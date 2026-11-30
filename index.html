@@ -1464,6 +1464,19 @@ html.tabs5 nav button:is([data-tab="people"],[data-tab="clubs"]){display:none}
 html.tabs5 header #add{grid-column:auto;margin:0;width:40px;height:40px;border:0;box-shadow:none;background:var(--ink);color:var(--cream)}
 html.tabs5 header #add svg{width:20px;height:20px}
 html.tabs5 #meBtn{display:none!important}
+/* the old look's pastel blocks, brought into the five tabs: a card with a hint of its colour,
+   the ink turning over with it; Feed's paint splats become rounded rings round the tile */
+html.tabs5 :is(.card.game.promptcard,.stk.promptcard,.card.promptcard.stkhead){background:color-mix(in srgb,var(--room,var(--butter)) 16%,var(--card))!important;color:var(--ink)!important;--onAccent:var(--ink);--onInkMute:var(--mute);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--room,var(--butter)) 30%,transparent)!important}
+html.tabs5 :is(.card.game.promptcard,.stk.promptcard,.stkhead) :is(.sub,small,.gline){color:var(--mute)}
+html.tabs5 :is(.card.game.promptcard,.stk.promptcard,.stkhead) .btn:not(.ghost):not(.quiet){background:var(--accent5);color:#10231A;border-color:var(--accent5)}
+html.tabs5 :is(.card.game.promptcard,.stk.promptcard) .tag{background:color-mix(in srgb,var(--room,var(--butter)) 30%,var(--card));color:var(--ink)}
+html.tabs5 .ynk div{background:var(--cream2)!important;color:var(--ink)}
+html.tabs5 .sring::before{-webkit-mask:none;mask:none;rotate:none;inset:11px 1px;border-radius:17px}
+html.tabs5 .sbub.fresh .sring::before{background:linear-gradient(140deg,var(--accent5),var(--gold))}
+html.tabs5 .sbub.mine .sring::before{background:linear-gradient(140deg,var(--gold),var(--accent5))}
+html.tabs5 .sring .sin{position:relative;z-index:1}
+html.tabs5 .pagetitle{font-family:var(--head);letter-spacing:-.03em}
+html.tabs5 .hl{background:none!important;color:inherit!important;padding:0}
 /* Home and You, as in the demo */
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 .hm-tn{background:var(--card);border-radius:24px;padding:12px;margin:0 -4px}
@@ -1638,6 +1651,7 @@ html.v2 .slip .who .av::before{content:"";position:absolute;inset:-7px;z-index:-
 html.v2 main section .lbl{font:900 17px/1.25 var(--head);color:var(--ink);letter-spacing:-.01em}
 html.v2 mark.lmk{background:var(--tint,var(--pink));color:var(--onAccent);padding:0 .16em .05em;border-radius:5px;display:inline-block;rotate:-2deg;margin-right:.1em}
 html.v2 .card .h mark.lmk{rotate:1.5deg}
+html.tabs5 mark.lmk{background:none;color:inherit;padding:0;rotate:none;margin-right:.22em}
 /* 44: a mascot peeking over an empty section */
 .blank1{position:relative;margin-top:24px!important}
 .b1-peek{position:absolute;left:18px;top:-19px;width:30px;height:20px;border-radius:11px 11px 0 0;background:var(--c);overflow:hidden}
@@ -8803,14 +8817,14 @@ function wireCaughtUp(root) { const el = $(".caughtup", root); if (!el) return;
    has its own colour, tip and roundness. A room's name picks which word from the name
    itself, so every room looks different but the same room always looks the same. */
 const TITLE_MARKS = { Feed:{ at:[0, 4], r:-3, col:"butter", rad:".2em" }, Queue:{ at:[0, 5], r:2.5, rad:".16em" }, Stacks:{ at:[0, 6], r:-2, col:"pink", rad:".18em" } };
-function markHTML(t, sp) {
+function markHTML(t, sp) { if (TABS5) return esc(t);
   /* never cut an emoji in half: a cut on the second half of a pair moves past it */
   const whole = i => i > 0 && i < t.length && /[\uDC00-\uDFFF]/.test(t[i]) ? i + 1 : i;
   const a = whole(sp.at[0]), b = whole(sp.at[1]);
   if (!(b > a) || !t.slice(a, b).trim()) return esc(t);
   return `${esc(t.slice(0, a))}<span class="mk" style="--r:${sp.r}deg;--rad:${sp.rad}${sp.col ? `;--mkc:var(--${sp.col})` : ""}">${esc(t.slice(a, b))}</span>${esc(t.slice(b))}`; }
 const titleMark = t => TITLE_MARKS[t] ? markHTML(t, TITLE_MARKS[t]) : esc(t);
-function roomMark(name) { const t = String(name || ""); if (!t.trim()) return esc(t);
+function roomMark(name) { const t = String(name || ""); if (!t.trim() || TABS5) return esc(t);
   /* one word, whole: the only word, or the first or the last (never "the", "a" or "of" on its own) */
   const h = avHash(t), words = [...t.matchAll(/\S+/g)].map(m => [m.index, m.index + m[0].length]);
   const small = ([a, b]) => /^(the|a|an|of|and|&|our|my)$/i.test(t.slice(a, b));
