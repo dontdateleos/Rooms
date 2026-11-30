@@ -1440,10 +1440,9 @@ html.tabs5{--head:Inter,system-ui,sans-serif}
 html.tabs5[data-theme="dark"]{--cream:#0F1613;--cream2:#141D19;--card:#17211C;--line:#22302A;--ink:#ECE7DC;--mute:#879389;--veil:rgba(15,22,19,.94);--mroom:#1B2722;--gold:#D9B56A;--accent5:#F2A0B8}
 html.tabs5:not([data-theme="dark"]){--cream:#F4EFE6;--cream2:#ECE5D9;--card:#FFFFFF;--line:#E4DDD0;--ink:#10231A;--mute:#6B7A70;--veil:rgba(244,239,230,.96);--gold:#A8802F;--accent5:#C2466F}
 html.tabs5{--wallc:#F28AAE}
-html.tabs5[data-tab="shelf"],html.tabs5[data-tab="clubs"]{--wallc:#F2C14E}
-html.tabs5[data-tab="archive"]{--wallc:#7FD3B0}
+html.tabs5:is([data-tab="shelf"],[data-tab="archive"]){--wallc:#F2C14E}html.tabs5[data-tab="clubs"]{--wallc:#7FD3B0}html.tabs5[data-tab="people"]{--wallc:#F59A5B}
 html.tabs5[data-tab="doors"]{--wallc:#9DB4FF}
-html.tabs5[data-tab="taste"]{--wallc:#F59A5B}
+html.tabs5[data-tab="taste"]{--wallc:#B9A6FF}
 html.tabs5.wallon #wall{height:calc(236px + env(safe-area-inset-top,0px));background:var(--wallc)}
 html.tabs5.wallon #wall .wt{opacity:.32;filter:saturate(.3)}
 html.tabs5.wallon #wall .wt.lit{opacity:1;filter:none}
@@ -1460,10 +1459,12 @@ html.tabs5 nav button[data-tab]{font-size:12px!important;gap:5px!important;displ
 html.tabs5 nav button[data-tab]::after{content:"";width:5px;height:5px;border-radius:50%;background:transparent}
 html.tabs5 nav button[data-tab].on{color:var(--accent5)}
 html.tabs5 nav button[data-tab].on::after{background:var(--accent5)}
-html.tabs5 nav button:is([data-tab="people"],[data-tab="clubs"]){display:none}
 html.tabs5 header #add{grid-column:auto;margin:0;width:40px;height:40px;border:0;box-shadow:none;background:var(--ink);color:var(--cream)}
 html.tabs5 header #add svg{width:20px;height:20px}
-html.tabs5 #meBtn{display:none!important}
+html.tabs5 #meName{display:none}
+html.tabs5 #meBtn{padding:0;width:46px;height:40px;border-radius:12px;background:none;border:0;overflow:visible}
+html.tabs5 #meBtn .av{width:46px;height:46px;display:block}html.tabs5 #meBtn .av svg{width:100%;height:100%}
+html.tabs5 #meBtn.on{box-shadow:0 0 0 2.5px var(--accent5);border-radius:10px}
 /* the old look's pastel blocks, brought into the five tabs: a card with a hint of its colour,
    the ink turning over with it; Feed's paint splats become rounded rings round the tile */
 html.tabs5 :is(.card.game.promptcard,.stk.promptcard,.card.promptcard.stkhead){background:color-mix(in srgb,var(--room,var(--butter)) 16%,var(--card))!important;color:var(--ink)!important;--onAccent:var(--ink);--onInkMute:var(--mute);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--room,var(--butter)) 30%,transparent)!important}
@@ -1522,8 +1523,6 @@ html.tabs5 #avCols .sw{width:34px;height:34px;border-radius:10px;border:1px soli
 html.tabs5 #avCols .sw.on{box-shadow:0 0 0 2.5px var(--cream),0 0 0 5px var(--accent5)}
 html.tabs5 #avCols .sw.own{width:auto;height:34px;padding:0 12px;font:700 12px var(--body);color:#10231A}
 html.tabs5 .pin.atile{overflow:visible}
-html.tabs5 #libBar [data-lib="shelf"]{display:none}
-html.tabs5[data-tab="shelf"] #libBar .seg{display:none}
 #libStacks{display:none}
 html.tabs5[data-tab="shelf"] #libStacks{display:inline-flex;margin:2px 0 8px;padding:8px 14px;border:0;border-radius:99px;background:var(--card);color:var(--ink);font:700 13px var(--body)}
 /* Home */
@@ -4759,10 +4758,10 @@ const V2 = /[?&]v2\b/.test(location.search) || !(/[?&]v1\b/.test(location.search
 const TABS5 = V2;
 if (TABS5) { const h = document.documentElement; h.classList.add("tabs5"); const nav = document.querySelector("#nav .in"), q = s => nav?.querySelector(s);
   if (nav) { const mk = (tab, label) => { const b = document.createElement("button"); b.dataset.tab = tab; b.innerHTML = `<span>${label}</span>`; return b; };
-    const lib = q('[data-tab="library"]'), doors = q('[data-tab="doors"]'), add = q("#add");
+    const lib = q('[data-tab="library"]'), doors = q('[data-tab="doors"]'), feed = q('[data-tab="people"]'), stacks = q('[data-tab="clubs"]'), add = q("#add");
     if (lib) lib.querySelector("span").textContent = "Library";
-    nav.append(mk("home", "Home"), lib, mk("archive", "Journal"), doors, mk("taste", "You"), q('[data-tab="people"]'), q('[data-tab="clubs"]'));
-    if (add) document.querySelector("header .hr")?.prepend(add); }
+    nav.append(mk("home", "Home"), feed, lib, doors, stacks);
+    const hr = document.querySelector("header .hr"); if (add) hr?.prepend(add); const meB = hr?.querySelector("#meBtn"); if (meB) hr.append(meB); }
   const main = document.querySelector("main");
   if (main) { const head = document.createElement("div"); head.id = "wallHead"; head.setAttribute("aria-hidden", "true");
     const sec = document.createElement("section"); sec.id = "tab-home"; sec.innerHTML = `<div id="homeBody"></div>`; main.prepend(head); head.after(sec); } }
@@ -7227,7 +7226,7 @@ if (window.ResizeObserver) { const nb = $("nav .in");
   if (nb) new ResizeObserver(() => requestAnimationFrame(() => movePill(true))).observe(nb); }
 document.fonts?.ready.then(() => movePill(true)).catch(() => {});
 
-const TAB_ORDER = TABS5 ? ["home", "shelf", "archive", "doors", "taste"] : ["doors", "people", "shelf", "archive", "clubs"];
+const TAB_ORDER = TABS5 ? ["home", "people", "shelf", "archive", "doors", "clubs"] : ["doors", "people", "shelf", "archive", "clubs"];
 const drawnAt = {}; let swipeDrawT = 0;
 /* each tab keeps where you were in it; tapping the tab you're already on goes to the top */
 const tabScroll = {};
@@ -7237,13 +7236,13 @@ const tabScroll = {};
 const LIB = ["shelf", "archive"];
 /* a swipe goes between the pages on the bar, never between Queue's own two sides:
    into Queue lands on whichever side you last left it on */
-const SWIPE_ORDER = TABS5 ? ["home", "library", "archive", "doors", "taste"] : ["doors", "people", "library", "clubs"];
+const SWIPE_ORDER = TABS5 ? ["home", "people", "library", "doors", "clubs"] : ["doors", "people", "library", "clubs"];
 const besideTab = (n, dir) => { const t = SWIPE_ORDER[SWIPE_ORDER.indexOf(navOf(n)) + dir];
-  return !t ? null : t === "library" ? (TABS5 ? "shelf" : LIB.includes(P.libSide) ? P.libSide : "shelf") : t; };
-const navOf = n => TABS5 ? ({ shelf:"library", clubs:"library", people:"home" })[n] || n : LIB.includes(n) ? "library" : n;
+  return !t ? null : t === "library" ? (LIB.includes(P.libSide) ? P.libSide : "shelf") : t; };
+const navOf = n => LIB.includes(n) ? "library" : n;
 function paintLib(n, instant) { const bar = $("#libBar"); if (!bar) return;
   bar.hidden = !LIB.includes(n); if (bar.hidden) return;
-  if (TABS5 && !$("#libStacks")) { const b = document.createElement("button"); b.id = "libStacks"; b.type = "button"; b.textContent = "Stacks: lists to get through \u203a"; b.onclick = () => switchTab("clubs"); bar.append(b); }
+  if (TABS5) { const d = bar.querySelector('[data-lib="archive"]'); if (d && d.textContent !== "Journal") d.textContent = "Journal"; }
   const lit = n === "archive" && cabRanked() ? "ranked" : n;
   bar.style.setProperty("--mk", `var(--${lit === "shelf" ? "mint" : lit === "ranked" ? "lilac" : "sky"})`);
   $$("[data-lib]", bar).forEach(b => { const on = b.dataset.lib === lit;
@@ -7297,10 +7296,10 @@ function riseIn(sec) { if (!sec || REDUCED) return;
   blocks.forEach((el, i) => el.animate([{ opacity:0, transform:"translateY(14px)" }, { opacity:1, transform:"none" }],
     { duration:320, delay:i * 45, easing:"cubic-bezier(.2,.8,.2,1)", fill:"backwards" })); }
 let tabGoT = 0;
-function switchTab(n, how = {}) { document.documentElement.dataset.tab = n === "library" ? (TABS5 ? "shelf" : LIB.includes(P.libSide) ? P.libSide : "shelf") : n; if (V2) { setTimeout(paintNowBar, 0); if (wall?.el) { buildWall(); wallWave(.15); } } if (TABS5) paintWallHead(n === "library" ? "shelf" : n);
+function switchTab(n, how = {}) { document.documentElement.dataset.tab = n === "library" ? (LIB.includes(P.libSide) ? P.libSide : "shelf") : n; if (V2) { setTimeout(paintNowBar, 0); if (wall?.el) { buildWall(); wallWave(.15); } } if (TABS5) paintWallHead(n === "library" ? "shelf" : n);
   if (V2 && !REDUCED) { const h = document.documentElement; h.classList.remove("tabgo"); void h.offsetWidth; h.classList.add("tabgo"); clearTimeout(tabGoT); tabGoT = setTimeout(() => h.classList.remove("tabgo"), 1400);
     setTimeout(() => { if (n === "library") paintYearBand(); dealPosters($("#shelfGrid"), "shelf", ":scope > *"); const ct = $("#cabTrays"); if (ct && diaryGrid()) dealPosters(ct, "diary", ".dtile"); }, 40); } shelfEdit = false; $("#editDock")?.remove(); if (n !== "doors") hidePill();
-  if (n === "library") n = TABS5 ? "shelf" : LIB.includes(P.libSide) ? P.libSide : "shelf";
+  if (n === "library") n = LIB.includes(P.libSide) ? P.libSide : "shelf";
   if (LIB.includes(n) && P.libSide !== n) { P.libSide = n; saveP(); }
   const cur = currentTab(); if (cur) tabScroll[cur] = scrollY;
   /* the new tab enters from the side you came from, so the row of tabs reads as a row */
@@ -7366,7 +7365,7 @@ function warmBeside() { clearTimeout(warmBeside.t);
         if (sec && !sec.textContent.trim()) { try { RENDER[t]?.(); drawnAt[t] = Date.now(); } catch {} } } };
     "requestIdleCallback" in window ? requestIdleCallback(go, { timeout:1500 }) : go(); }, 900); }
 $$("nav button[data-tab]").forEach(b => b.onclick = () => { if (b.dataset.held) { delete b.dataset.held; return; }
-  if (me && navOf(currentTab()) === b.dataset.tab && !(TABS5 && ["clubs", "people"].includes(currentTab()))) return retap(b);
+  if (me && navOf(currentTab()) === b.dataset.tab) return retap(b);
   switchTab(b.dataset.tab); });
 /* the tab you're already on: the first tap goes back to the top, the way every big app
    does it, and a tap at the top fetches what's new */
@@ -8085,7 +8084,7 @@ function paintWallHead(n = currentTab()) { const el = $("#wallHead"); if (!el ||
   const day = d.toLocaleDateString("en-GB", { weekday:"long" }), y = String(d.getFullYear());
   const done = myEntries.filter(e => String(e.rated_on || "").startsWith(y) && !isPart(e.work_id)).length;
   const [k, t] = ({ home:[`${day} ${part === "evening" ? "night" : part}`, `Good ${part === "night" ? "evening" : part}, ${me.handle}`],
-    shelf:["Up next", "Library"], archive:[`${done} finished this year`, "Journal"], doors:[`${rooms.length} room${rooms.length === 1 ? "" : "s"}`, "Rooms"],
+    shelf:["Up next", "Library"], archive:[`Journal \u00b7 ${done} finished this year`, "Library"], doors:[`${rooms.length} room${rooms.length === 1 ? "" : "s"}`, "Rooms"],
     taste:["@" + me.handle, "You"], people:["Your friends, then everyone", "Feed"], clubs:["Lists anyone can make", "Stacks"] })[n] || ["", ""];
   el.innerHTML = `<small>${esc(k)}</small><b>${esc(t)}</b>`; }
 function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { el.innerHTML = ""; return; } paintWallHead("home");
@@ -8098,7 +8097,7 @@ function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { e
     <div class="hm-sec">On the go</div>${go.length ? `<div class="hm-list">${go.map(row).join("")}</div>` : `<button class="hm-empty" type="button" data-hgo="library">Nothing on the go. Pick something from your Library.</button>`}
     <div id="hmFriends"></div>
     <div class="hm-sec">Your rooms</div>${rooms.length ? rooms.map(room).join("") : `<button class="hm-empty" type="button" data-hgo="doors">You're not in a room yet. Start one, or join with a code.</button>`}
-    <div class="hm-sec">More</div><div class="hm-links"><button type="button" data-hgo="people" id="homeFeed"><b>Feed</b><small>What friends are logging</small></button><button type="button" data-hgo="clubs" id="homeStacks"><b>Stacks</b><small>Lists to get through</small></button></div>`;
+`;
   $$("[data-hw]", el).forEach(b => b.onclick = () => openWork(b.dataset.hw));
   $$("[data-hr]", el).forEach(b => b.onclick = () => { P.activeRoom = b.dataset.hr; P.feed = "room"; P.feedPicked = true; saveP(); drawnAt.doors = 0; switchTab("doors"); });
   $$("[data-hgo]", el).forEach(b => b.onclick = () => switchTab(b.dataset.hgo)); homeTonight(el); homeFriends(el); }
@@ -8235,11 +8234,12 @@ const TOUR = [
   { at:'#add', title:"Log something", body:"Finished a film, show, book or game? Tap + and drag across the stars. Then pick the one thing you loved most.", col:"#FFB36B" },
   /* the new look only: what you're on, in the bar along the bottom */
   { v2:true, at:'#nowBar', title:"What you're on", body:"Whatever you're watching, reading or playing sits here, on every page. Tap Done it, or swipe it up, when you finish.", col:"#FFE86A" },
-  { t5:true, at:'nav button[data-tab="home"]', title:"Home", body:"What you're in the middle of and your rooms, with the feed and stacks a tap away.", col:"#F28AAE" },
-  { t5:true, at:'nav button[data-tab="library"]', title:"Library", body:"Everything you mean to get to, with your year across the top: a stripe for each thing you finish.", col:"#F2C14E" },
-  { t5:true, at:'nav button[data-tab="archive"]', title:"Journal", body:"Everything you've finished, by date, and Ranked: your order of them.", col:"#7FD3B0" },
-  { t5:true, at:'nav button[data-tab="doors"]', title:"Rooms", body:"What your friends log lands here. Hold a heart to answer with your mascot, or tap the bubble to reply.", col:"#9DB4FF" },
-  { t5:true, at:'nav button[data-tab="taste"]', title:"You", body:"Your taste, your year, your animal and your settings. That's the whole tour.", col:"#F59A5B", last:true },
+  { t5:true, at:'nav button[data-tab="home"]', title:"Home", body:"Tonight's watch night, what you're in the middle of, what friends just finished, and your rooms.", col:"#F28AAE" },
+  { t5:true, at:'nav button[data-tab="people"]', title:"Feed", body:"The people you follow, then everyone else. A ring means they've logged something in the last two days: tap it to see.", col:"#F59A5B" },
+  { t5:true, at:'nav button[data-tab="library"]', title:"Library", body:"Up next is everything you mean to get to, Journal is everything you've finished, and Ranked is your order of them.", col:"#F2C14E" },
+  { t5:true, at:'nav button[data-tab="doors"]', title:"Rooms", body:"What your friends log lands here. Hold a heart to answer, or tap the bubble to reply.", col:"#9DB4FF" },
+  { t5:true, at:'nav button[data-tab="clubs"]', title:"Stacks", body:"Lists of films, shows, books and games that anyone can make and find. Start one of your own.", col:"#7FD3B0" },
+  { t5:true, at:'#meBtn', title:"You", body:"Your animal is you: tap it for your page, your year, your animal and your settings. That's the whole tour.", col:"#B9A6FF", last:true },
   { t4:true, at:'nav button[data-tab="doors"]', title:"Rooms", body:"What your friends log lands here. Hold a heart to answer with your mascot, or tap the bubble to reply.", col:"#F5A3C7" },
   { t4:true, at:'nav button[data-tab="people"]', title:"Feed", body:"The people you follow, then everyone else. A ring means they've logged something in the last two days — tap it to see.", col:"#9EF0C9" },
   { t4:true, at:'nav button[data-tab="library"]', title:"Queue", body:V2 ? "Up next is everything you mean to get to. Across the top is your year, a stripe for each thing you finish: touch one to see what it was." : "Up next is everything you mean to get to. Diary is everything you've finished, by date, and Ranked is your order of them.", col:"#B9A6FF" },

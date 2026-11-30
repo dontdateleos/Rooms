@@ -37,9 +37,9 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
     await page.addInitScript(s => { try { localStorage.setItem("rooms.prefs", JSON.stringify({ theme:s })); } catch {} }, scheme);
     const isV5 = async () => !!(await page.$("html.tabs5"));
     const tab = async name => { const v5 = await isV5();
-      if (v5 && name === "Feed") { await tab("Home"); await wait(900); return tap("#homeFeed"); }
-      if (v5 && name === "Stacks") { await tab("Library"); await wait(900); return tap("#libStacks"); }
       if (v5 && name === "Queue") return tap("nav button", "Library");
+      if (v5 && name === "Journal") return tap("nav button", "Library");
+      if (v5 && name === "You") return tap("#meBtn");
       if (!v5 && name === "Journal") return tap("nav button", "Queue");
       return tap("nav button", name); };
     await step("load the demo", async () => {
@@ -82,7 +82,6 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
       await tap('#stackPager [data-place="popular"]'); await wait(700); });
     await step("shelf", async () => { await tab("Stacks"); await wait(700);
       /* Library comes back to the side you left it on */
-      if (await isV5()) { await tab("Queue"); await wait(900); await expect("#tab-shelf.on", "Library, on Up next"); await expect("#shelfGrid .cell", "shelf posters"); return; }
       await tab("Queue"); await wait(900); await expect("#tab-archive.on", "the archive, where Library was left");
       await tap("#libBar [data-lib='shelf']"); await wait(900); await expect("#shelfGrid .cell", "shelf posters"); });
     /* the classic look has a Tonight card in the room; the new look has the bar along the
@@ -109,7 +108,7 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
         fire("touchstart", 200); for (let i = 1; i <= 6; i++) { fire("touchmove", 200 - i * 8); await new Promise(r => setTimeout(r, 120)); } fire("touchend", 152); });
       await wait(700); await expect("#tab-doors.on", "Rooms still, after a short drag");
       if (await page.$("section.incoming")) throw new Error("a peeking tab was left behind");
-      await swipe(-160); if (await isV5()) await expect("#tab-taste.on", "You after a swipe left"); else await expect("#tab-people.on", "Feed after a swipe left");
+      await swipe(-160); if (await isV5()) await expect("#tab-clubs.on", "Stacks after a swipe left"); else await expect("#tab-people.on", "Feed after a swipe left");
       await swipe(160); await expect("#tab-doors.on", "Rooms after a swipe back"); });
     await step("hold library to spin", async () => { await tab("Stacks"); await wait(600);
       const b = page.locator('nav button[data-tab="library"]'); const box = await b.boundingBox();
