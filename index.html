@@ -1462,13 +1462,26 @@ html.tabs5 nav button[data-tab].on::after{background:var(--accent5)}
 html.tabs5 header #add{grid-column:auto;margin:0;width:40px;height:40px;border:0;box-shadow:none;background:var(--ink);color:var(--cream)}
 html.tabs5 header #add svg{width:20px;height:20px}
 html.tabs5 #meName{display:none}
+/* THE TAB'S COLOUR CARRIES DOWN: the page's name, its section labels, the main buttons and the
+   bar's lit tab all take the banner's colour; on cream a deeper shade of it, so it reads */
+html.tabs5{--wallink:var(--wallc)}
+html.tabs5:not([data-theme="dark"]){--wallink:#C2466F}
+html.tabs5:not([data-theme="dark"])[data-tab="people"]{--wallink:#B8541A}
+html.tabs5:not([data-theme="dark"]):is([data-tab="shelf"],[data-tab="archive"]){--wallink:#8A6A12}
+html.tabs5:not([data-theme="dark"])[data-tab="doors"]{--wallink:#3B57C4}
+html.tabs5:not([data-theme="dark"])[data-tab="clubs"]{--wallink:#23805E}
+html.tabs5:not([data-theme="dark"])[data-tab="taste"]{--wallink:#6C55C8}
+html.tabs5 #wallHead b,html.tabs5.wallon #wallHead b{color:var(--wallink)}
+html.tabs5 :is(.hm-sec,main .lbl,.hm-go){color:var(--wallink)!important}
+html.tabs5 .hm-in,html.tabs5 main .btn:not(.ghost):not(.quiet):not(.bad):not(.soft),html.tabs5 :is(main,#sheet) :is(.promptcard,.stkhead) .btn:not(.ghost):not(.quiet){background:var(--wallc)!important;border-color:var(--wallc)!important;color:#10231A!important}
+html.tabs5 nav button[data-tab].on{color:var(--wallink)}html.tabs5 nav button[data-tab].on::after{background:var(--wallink)}
 /* ONE FLAT STYLE: no paint splats behind titles, faces or cards, no gradients or glows; rings
    are solid, posters sit flat, the blurred poster backdrops go. What's left is ink, hairlines,
    the posters and the animals. (Scrims that keep words readable on a picture stay.) */
 html.tabs5 :is(.pagetitle,[data-pagetitle])::before,html.tabs5 .av::before,html.tabs5 :is(.mo,.promptcard)::before,html.tabs5 :is(.mo,.promptcard)::after{display:none!important}
 html.tabs5 #couchRow,html.tabs5 .couchrow{background:none!important}
 html.tabs5 .gring{background:var(--accent5)!important}
-html.tabs5 .sring::before{background:none!important;box-shadow:inset 0 0 0 2.5px var(--accent5)}
+html.tabs5 .sring::before{background:none!important;box-shadow:inset 0 0 0 2.5px var(--wallink,var(--accent5))}
 html.tabs5 .sbub.seen .sring::before{box-shadow:inset 0 0 0 1.5px var(--line)}
 html.tabs5 .tcov.cfail,html.tabs5 .co.cfail{background:var(--cream2)!important}
 html.tabs5 .archcard .bg,html.tabs5 .hasbd::before,html.tabs5 .hasbd::after{display:none!important}
