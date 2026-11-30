@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-23",
+ "updated": "2026-11-30",
  "items": [
   {
    "id": "film:1567605",
@@ -28,7 +28,7 @@
    "kind": "film",
    "title": "The Hunger Games: Sunrise on the Reaping",
    "year": "2026",
-   "cover": "https://image.tmdb.org/t/p/w342/nzIXSQNgYZwFOMrmv0d0I3ulvkM.jpg",
+   "cover": "https://image.tmdb.org/t/p/w342/5ffVOGY3x3Sn3jovzvycJeizpks.jpg",
    "date": "2026-11-19",
    "where": "In cinemas",
    "why": null
@@ -69,7 +69,7 @@
    "kind": "film",
    "title": "Dune: Part Three",
    "year": "2026",
-   "cover": "https://image.tmdb.org/t/p/w342/gknAq4pAuToh1Aq5CJfVkGQkExT.jpg",
+   "cover": "https://image.tmdb.org/t/p/w342/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg",
    "date": "2026-12-16",
    "where": "In cinemas",
    "why": null
@@ -79,7 +79,7 @@
    "kind": "film",
    "title": "Avengers: Doomsday",
    "year": "2026",
-   "cover": "https://image.tmdb.org/t/p/w342/cWXtJhrlruF8CeYuaBGE8vdj3Q9.jpg",
+   "cover": "https://image.tmdb.org/t/p/w342/1zqWkLwC1zLBBBtIWzmkmWeMWnT.jpg",
    "date": "2026-12-16",
    "where": "In cinemas",
    "why": null
