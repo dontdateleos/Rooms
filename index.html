@@ -1462,6 +1462,22 @@ html.tabs5 nav button[data-tab].on::after{background:var(--accent5)}
 html.tabs5 header #add{grid-column:auto;margin:0;width:40px;height:40px;border:0;box-shadow:none;background:var(--ink);color:var(--cream)}
 html.tabs5 header #add svg{width:20px;height:20px}
 html.tabs5 #meName{display:none}
+/* Feed and the rest, as in the demo: each post its own card, the poster small beside the
+   title, the stars gold, the kind's colour stripe gone; the header's mark is the app icon */
+html.tabs5 .slip{background:var(--card)!important;box-shadow:none!important;border:0!important;border-radius:20px!important;padding:14px 16px!important;margin:10px 0 0!important}
+html.tabs5 .slip .who{color:var(--mute);font-weight:600}html.tabs5 .slip .who b{color:var(--ink);font-weight:700;font-size:14px}
+html.tabs5 .slip .who .av{width:40px;height:40px}
+html.tabs5 .slip .ttl .season-cover .co,html.tabs5 .slip .ttl .co{width:52px!important;height:74px!important;border-radius:9px!important}
+html.tabs5 .slip .ttl .season-cover{width:52px!important;height:74px!important}
+html.tabs5 .slip .ttl b{font-family:var(--head);font-weight:800;font-size:18px;letter-spacing:-.02em}
+html.tabs5 .slip.feature .ttl{align-items:center}
+html.tabs5 .slip .q{font-weight:500;color:color-mix(in srgb,var(--ink) 82%,transparent)}
+html.tabs5 .slip .foot{margin-top:8px}
+html.tabs5 .stars i:not(.off):not(.half){background:var(--gold)!important}
+html.tabs5 .stars i.half{background:linear-gradient(90deg,var(--gold) 50%,color-mix(in srgb,var(--ink) 18%,transparent) 50%)!important}
+html.tabs5 .stars i.off{background:color-mix(in srgb,var(--ink) 18%,transparent)!important}
+html.tabs5 header .logo .mark{display:none}
+html.tabs5 header .logo::before{content:"";width:34px;height:34px;border-radius:9px;background:url(icons/rooms-180.png) center/cover;display:block}
 html.tabs5 #meBtn{padding:0;width:46px;height:40px;border-radius:12px;background:none;border:0;overflow:visible}
 html.tabs5 #meBtn .av{width:46px;height:46px;display:block}html.tabs5 #meBtn .av svg{width:100%;height:100%}
 html.tabs5 #meBtn.on{box-shadow:0 0 0 2.5px var(--accent5);border-radius:10px}
@@ -4451,7 +4467,7 @@ const tileOf = a => TILE_COLS[a?.tile] || ANIMAL_TILE[pinOf(a)] || "#FEEFD8";
 let tileDefs = false;
 function tileSVG(a) { const n = pinOf(a);
   if (!tileDefs && document.body) { tileDefs = true; document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs><clipPath id="tileClip" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".13" ry=".18"/></clipPath></defs></svg>`); }
-  return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin atile" aria-hidden="true"><g clip-path="url(#tileClip)"><rect x="0" y="15" width="100" height="70" fill="${tileOf(a)}"/><image href="${animalSrc(n)}" x="0" y="15" width="100" height="70" preserveAspectRatio="xMidYMid slice"/></g>${a?.founder ? COMET : (a?.ring || "")}</svg>`; }
+  return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin atile" aria-hidden="true"><g clip-path="url(#tileClip)"><rect x="0" y="15" width="100" height="70" fill="${tileOf(a)}"/><image href="${animalSrc(n)}" x="0" y="15" width="100" height="70" preserveAspectRatio="xMidYMid slice"/></g>${a?.founder ? COMET : ""}</svg>`; }
 function pinSVG(a) { const n = pinOf(a), pl = pinPal(a);
   return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin" aria-hidden="true"><ellipse class="avgr" cx="50" cy="94" rx="27" ry="4" fill="#000" opacity=".22"/><g class="avb">${
     ["f", "l", "r"].map(f => `<image class="pf pf-${f}" href="${pinSrc(n, f === "r" ? "l" : f, pl)}"${f === "r" ? ` transform="matrix(-1 0 0 1 100 0)"` : ""} x="0" y="0" width="100" height="100"/>`).join("")}</g>${a.founder ? COMET : (a.ring || "")}</svg>`; }
