@@ -1425,6 +1425,7 @@ html[data-theme="dark"] #wall{background:color-mix(in srgb,var(--tintx,var(--pin
 #wall .wt{position:absolute;left:0;top:0;aspect-ratio:7/5;border-radius:10px;overflow:hidden;opacity:.3;filter:saturate(.55);will-change:transform}
 #wall .wt.lit{opacity:1;filter:none;box-shadow:0 6px 14px rgba(0,0,0,.16)}
 #wall .wt img{position:absolute;left:50%;top:6%;width:80%;height:auto;translate:-50% 0}
+#wall .wt.flat img{left:0;top:0;width:100%;height:100%;object-fit:cover;translate:none}
 html.wallon body{background-image:none}
 html.wallon body::after{display:none}
 html.wallon main{position:relative;z-index:1}
@@ -1463,13 +1464,58 @@ html.tabs5 nav button:is([data-tab="people"],[data-tab="clubs"]){display:none}
 html.tabs5 header #add{grid-column:auto;margin:0;width:40px;height:40px;border:0;box-shadow:none;background:var(--ink);color:var(--cream)}
 html.tabs5 header #add svg{width:20px;height:20px}
 html.tabs5 #meBtn{display:none!important}
+/* Home and You, as in the demo */
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+.hm-tn{background:var(--card);border-radius:24px;padding:12px;margin:0 -4px}
+.hm-tnimg{display:block;position:relative;width:100%;height:190px;border:0;padding:0;border-radius:16px;overflow:hidden;background:var(--cream2);cursor:pointer}
+.hm-tnimg .co{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+.hm-tnimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(10,16,13,.9))}
+.hm-tnov{position:absolute;left:16px;right:16px;bottom:13px;z-index:1;text-align:left;color:#F3EEE6}
+.hm-tnov small{display:block;font-size:12.5px;opacity:.85}.hm-tnov b{display:block;font-family:var(--head);font-weight:800;font-size:26px;letter-spacing:-.02em;line-height:1.1}
+.hm-tnrow{display:flex;align-items:center;gap:10px;margin-top:12px}
+.hm-tnn{flex:1;color:var(--mute);font-size:13px;white-space:nowrap}
+.hm-in{flex:none;width:auto!important;margin:0!important;white-space:nowrap;border-radius:99px!important;padding:10px 18px!important;background:var(--accent5)!important;color:#10231A!important;border:0!important;font-weight:800}
+.hm-in:disabled{opacity:1}
+.hm-tn.empty{padding:18px}.hm-tn.empty small{color:var(--mute);font-size:12.5px}.hm-tn.empty b{display:block;font-family:var(--head);font-weight:800;font-size:22px;margin:2px 0 4px}
+.hm-tn.empty p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.hm-fa{flex:none;width:56px;line-height:0}.hm-fa svg{width:56px;height:56px;margin:-8px 0}
+.hm-st{color:var(--gold);letter-spacing:1px;font-size:12px;font-weight:600}
+.yt{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:-6px;position:relative}
+.yt-av{width:150px;line-height:0}.yt-av svg{width:150px;height:150px;margin:-22px 0}
+.yt b.yt-h{display:block;font-family:var(--head);font-weight:900;font-size:30px;letter-spacing:-.03em;margin-top:14px}
+.yt small{color:var(--mute);font-size:14px}
+.yt-cog{position:absolute;right:0;top:0;width:40px;height:40px;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.yt-cog svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
+.yt-st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:18px}
+.yt-st div{background:var(--card);border-radius:16px;padding:12px 4px;text-align:center}.yt-st b{display:block;font-family:var(--head);font-weight:800;font-size:24px}.yt-st small{color:var(--mute);font-size:12px}
+.yt-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.yt-pick button{border:0;padding:0;background:none;border-radius:12px;line-height:0;cursor:pointer}.yt-pick button.on{box-shadow:0 0 0 2.5px var(--accent5)}
+.yt-pick svg{width:100%;height:auto;margin:-15% 0}
+.yt-cols{display:flex;flex-wrap:wrap;gap:8px}
+.yt-cols button{width:32px;height:32px;border-radius:10px;border:1px solid rgba(0,0,0,.08);cursor:pointer;padding:0}
+.yt-cols button.on{box-shadow:0 0 0 2.5px var(--cream),0 0 0 5px var(--accent5)}
+.yt-cols button.own{width:auto;padding:0 12px;font:700 12px var(--body);color:#10231A;white-space:nowrap}
+.hm-sec span{float:right;color:var(--mute);font-weight:600}
+html.tabs5 #tasteBody .youhero{display:none}
+html.tabs5 #avCols .sw.own{white-space:nowrap}
+html.tabs5 #avShapes{grid-template-columns:repeat(4,1fr);gap:8px}
+html.tabs5 #avShapes button{padding:0;border:0;background:none;border-radius:12px;line-height:0}
+html.tabs5 #avShapes button.on{box-shadow:0 0 0 2.5px var(--accent5)}
+html.tabs5 #avShapes svg{width:100%;height:auto;display:block;margin:-15% 0}
+html.tabs5 #avCols{display:block;padding:2px}
+html.tabs5 #avCols .tset{margin-top:10px}html.tabs5 #avCols .tset small{display:block;color:var(--mute);font-weight:700;font-size:12px;margin-bottom:6px}
+html.tabs5 #avCols .tset div{display:flex;flex-wrap:wrap;gap:8px}
+html.tabs5 #avCols .sw{width:34px;height:34px;border-radius:10px;border:1px solid rgba(0,0,0,.08)}
+html.tabs5 #avCols .sw.on{box-shadow:0 0 0 2.5px var(--cream),0 0 0 5px var(--accent5)}
+html.tabs5 #avCols .sw.own{width:auto;height:34px;padding:0 12px;font:700 12px var(--body);color:#10231A}
+html.tabs5 .pin.atile{overflow:visible}
 html.tabs5 #libBar [data-lib="shelf"]{display:none}
 html.tabs5[data-tab="shelf"] #libBar .seg{display:none}
 #libStacks{display:none}
 html.tabs5[data-tab="shelf"] #libStacks{display:inline-flex;margin:2px 0 8px;padding:8px 14px;border:0;border-radius:99px;background:var(--card);color:var(--ink);font:700 13px var(--body)}
 /* Home */
 .hm-sec{margin:20px 2px 8px;font-family:var(--body);font-weight:700;font-size:13px;color:var(--gold,var(--mute))}
-.hm-sec:first-of-type{margin-top:4px}
+.hm-sec:first-of-type{margin-top:4px}#hmTonight+.hm-sec{margin-top:22px}
 .hm-list{background:var(--card);border-radius:20px;padding:2px 14px}
 .hm-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 0;background:none;border:0;color:inherit;text-align:left;font:inherit;cursor:pointer}
 .hm-row+.hm-row{border-top:1px solid var(--line)}
@@ -4375,6 +4421,24 @@ const PIN_BADGE = {
   laugh:`<text y="4" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="900" font-size="11" fill="#FFE86A">ha</text>`,
   wow:`<text y="5.5" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="900" font-size="15" fill="#FFB36B">!</text>` };
 const pinBadgeSVG = k => PIN_BADGE[k] ? `<g class="pbadge" transform="translate(77 75)"><circle r="13" fill="#151320"/>${PIN_BADGE[k]}</g>` : "";
+/* THE ANIMAL TILES (the five tabs): each person is one of the sixteen flat animals from the
+   Mascot Color System sheet, on a rounded tile in a colour they pick from its four palettes.
+   The animals were lifted off the sheet (icons/animals/<animal>.webp) so any tile colour
+   works; a mascot with no tile picked sits on the colour the sheet gave its animal. */
+const TILE_SETS = [
+  ["Signature", ["#FD8A22", "#095DF4", "#F1462D", "#FEEFD8", "#0B0B0A", "#FDE77A", "#FDBCCC", "#B7E034", "#A35CF2"]],
+  ["Warm sunset", ["#822F19", "#BF4328", "#FD6D53", "#FE8F26", "#FEB341", "#FCC48F", "#FDE6C7"]],
+  ["Cool ocean", ["#01347E", "#1265F6", "#89CDFD", "#59D3DA", "#039DA2", "#91EADC", "#93A6B1", "#FEF6E5"]],
+  ["Soft pastel", ["#CAA8FB", "#FDAD81", "#FEEF8A", "#CAF9D6", "#ADDEFD", "#FCC4D3", "#FC8C7D", "#FEF2DB"]] ];
+const TILE_COLS = TILE_SETS.flatMap(t => t[1]);
+const ANIMAL_TILE = { horse:"#FC6F21", donkey:"#FBE9CC", bull:"#1D70FB", dog:"#FDEACF", bear:"#FCD723", panda:"#A85FF5", chicken:"#FC8E23", pig:"#FCA0D0",
+  crocodile:"#1F75FD", goat:"#FBEACF", ram:"#214ED3", parrot:"#BAE131", flamingo:"#FCDE35", zebra:"#FBEBD1", giraffe:"#1D74FC", unicorn:"#A360F7" };
+const animalSrc = n => `icons/animals/${n}.webp`;
+const tileOf = a => TILE_COLS[a?.tile] || ANIMAL_TILE[pinOf(a)] || "#FEEFD8";
+let tileDefs = false;
+function tileSVG(a) { const n = pinOf(a);
+  if (!tileDefs && document.body) { tileDefs = true; document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs><clipPath id="tileClip" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".13" ry=".18"/></clipPath></defs></svg>`); }
+  return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin atile" aria-hidden="true"><g clip-path="url(#tileClip)"><rect x="0" y="15" width="100" height="70" fill="${tileOf(a)}"/><image href="${animalSrc(n)}" x="0" y="15" width="100" height="70" preserveAspectRatio="xMidYMid slice"/></g>${a?.founder ? COMET : (a?.ring || "")}</svg>`; }
 function pinSVG(a) { const n = pinOf(a), pl = pinPal(a);
   return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin" aria-hidden="true"><ellipse class="avgr" cx="50" cy="94" rx="27" ry="4" fill="#000" opacity=".22"/><g class="avb">${
     ["f", "l", "r"].map(f => `<image class="pf pf-${f}" href="${pinSrc(n, f === "r" ? "l" : f, pl)}"${f === "r" ? ` transform="matrix(-1 0 0 1 100 0)"` : ""} x="0" y="0" width="100" height="100"/>`).join("")}</g>${a.founder ? COMET : (a.ring || "")}</svg>`; }
@@ -4506,7 +4570,7 @@ function av3dDefs() { if (av3d || !V2 || !document.body) return; av3d = true;
     <radialGradient id="avSheen" gradientUnits="userSpaceOnUse" cx="36" cy="30" r="66"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".12" stop-color="#fff" stop-opacity=".28"/>
       <stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>
     ${Object.keys(AV_SHAPES).map(k => `<clipPath id="avc-${k}" clipPathUnits="userSpaceOnUse">${flat(k)}</clipPath>`).join("")}</defs></svg>`); }
-function avSVG(a) { if (V2) return pinSVG(a); av3dDefs();
+function avSVG(a) { if (V2) return TABS5 ? tileSVG(a) : pinSVG(a); av3dDefs();
   const base = AV_COLS[a.col] || AV_COLS[0], dark = base === "#151320";
   const c = { base, light: dark ? "#3A3650" : avShade(base, .30), dark: dark ? "#0B0A12" : avShade(base, -.18) };
   const ink = dark ? "#FFF7EC" : "#151320";
@@ -4622,6 +4686,7 @@ function heartBurst(el, n = 5) {
       { duration:720 + Math.random() * 220, easing:"cubic-bezier(.2,.8,.3,1)", fill:"both" }).onfinish = () => h.remove(); } }
 /* the logo's confetti, thrown from wherever something just happened */
 function burstAt(el, n = 28, delay = 0) { if (wall?.el) wallWave(delay / 1000);
+  if (TABS5) { setTimeout(() => fireworks(el, fxCols()), delay); return; }
   if (REDUCED || !el) return; const r = el.getBoundingClientRect(); if (!r.width) return;
   const fx = document.createElement("div");
   fx.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none;z-index:70`;
@@ -7104,7 +7169,7 @@ function together(e, all) {
 }
 
 /* ============ shell ============ */
-const RENDER = { doors:renderDoors, people:renderPeople, archive:renderCabinet, shelf:renderShelf, taste:renderTaste, clubs:renderStacks, home:renderHome };
+const RENDER = { doors:renderDoors, people:renderPeople, archive:renderCabinet, shelf:renderShelf, taste:TABS5 ? () => { paintYouTop(); return renderTaste(); } : renderTaste, clubs:renderStacks, home:renderHome };
 /* 19 — the pill follows the tab you land on.
    It caches pixel geometry in inline styles, which means anything that moves the nav
    behind its back leaves it pointing at a layout that no longer exists. The way to see
@@ -7936,6 +8001,70 @@ async function enter() { hideSplash();
   if (!P.onboarded && !myEntries.length) setTimeout(openWelcome, 400); else if (P.tourDue) maybeTour();
   setTimeout(askTerms, 900);
 }
+/* fireworks in the page's colours: the five tabs' answer to the classic look's confetti */
+let fxCv = null, fxParts = [], fxRaf = 0;
+function fireworks(el, cols) { if (REDUCED) return;
+  if (!fxCv) { fxCv = document.createElement("canvas"); fxCv.id = "fx"; fxCv.setAttribute("aria-hidden", "true"); document.body.append(fxCv); }
+  const cx = fxCv.getContext("2d"), dk = document.documentElement.dataset.theme === "dark";
+  if (!fxRaf) { const d = devicePixelRatio || 1; fxCv.width = innerWidth * d; fxCv.height = innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+  const r = (el || document.body).getBoundingClientRect(), mx = r.left + r.width / 2, my = Math.max(130, r.top + Math.min(r.height, 220) / 2);
+  const burst = (x, y, col, delay) => { fxParts.push({ x, y:y + 160, life:-delay, max:24, step:p => { p.y += (y - p.y) * .17; }, draw:p => { cx.globalAlpha = 1; cx.fillStyle = col; cx.beginPath(); cx.arc(p.x, p.y, 2.2, 0, 7); cx.fill(); } });
+    for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2 + Math.random() * .1, sp = 1.8 + Math.random() * 2.8, c2 = i % 5 ? col : (dk ? "#FFF6E6" : "#10231A");
+      fxParts.push({ x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, life:-delay - 22, max:84 + Math.random() * 30, step:p => { p.vx *= .962; p.vy = p.vy * .962 + .05; p.x += p.vx; p.y += p.vy; },
+        draw:p => { const f = 1 - p.life / p.max; cx.globalAlpha = Math.max(0, f); cx.fillStyle = c2; cx.beginPath(); cx.arc(p.x, p.y, 2 * f + .5, 0, 7); cx.fill(); cx.globalAlpha = 1; } }); } };
+  burst(mx - 90, my + 30, cols[0], 0); burst(mx + 40, my - 20, cols[1], 14); burst(mx + 110, my + 50, cols[2] || cols[0], 28);
+  if (fxRaf) return;
+  const tick = () => { cx.globalCompositeOperation = "source-over"; cx.clearRect(0, 0, innerWidth, innerHeight); cx.globalCompositeOperation = dk ? "lighter" : "source-over";
+    fxParts = fxParts.filter(p => p.life < p.max); for (const p of fxParts) { p.life++; if (p.life < 0) continue; p.step(p); p.draw(p); }
+    if (fxParts.length) fxRaf = requestAnimationFrame(tick); else { fxRaf = 0; cx.clearRect(0, 0, innerWidth, innerHeight); } };
+  fxRaf = requestAnimationFrame(tick); }
+const fxCols = () => [getComputedStyle(document.documentElement).getPropertyValue("--wallc").trim() || "#F28AAE", "#D9B56A", "#F2A0B8"];
+const halfStars = sc => "★".repeat(Math.floor((sc || 0) / 2)) + ((sc || 0) % 2 ? "½" : "");
+/* tonight: the active room's next watch night, the faces of whoever's in, and I'm in */
+async function homeTonight(el) { const box = $("#hmTonight", el), R = activeRoom(); if (!box || !R) return;
+  const ns = await loadNights(R).catch(() => []); if (!box.isConnected) return;
+  const n = ns.filter(x => dayNo(x.at) >= dayNo(today())).sort((a, b) => a.at.localeCompare(b.at))[0];
+  if (!n) { box.innerHTML = `<div class="hm-tn empty"><small>${esc(R.name)}</small><b>Nothing planned yet</b><p>Pick a night and two or three things, and the room votes on what you watch.</p><button class="btn" type="button" id="hmPlan">Plan a night</button></div>`;
+    $("#hmPlan", box).onclick = () => openPlanNight(R, () => renderHome()); return; }
+  let vs = []; try { vs = await q(sb.from("room_votes").select("voter,choice").eq("room_id", R.id).eq("game", "night:" + n.id)); } catch {}
+  if (!box.isConnected) return;
+  const lead = nightLeader(n, { votes:vs.map(v => ({ ...v, game:"night:" + n.id })) }), w = works[lead.id] || {};
+  const ids = [...new Set(vs.map(v => v.voter))], mine = ids.includes(me.id), others = ids.filter(id => id !== me.id).length;
+  box.innerHTML = `<div class="hm-tn"><button class="hm-tnimg" type="button" data-hw="${esc(w.id || "")}">${cover(w)}<span class="hm-tnov"><small>${esc(R.name)} · ${esc(nightLabel(n.at))}</small><b>${esc(w.title || "Watch night")}</b></span></button>
+    <div class="hm-tnrow"><span class="hm-faces">${ids.map(id => R.members.find(m => m.id === id)).filter(Boolean).map(m => `<span>${avSVG(avFor(m))}</span>`).join("")}</span>
+    <span class="hm-tnn">${ids.length ? `${ids.length} of ${R.members.length} in` : "Nobody's in yet"}</span><button class="btn hm-in" type="button" id="hmIn"${mine ? " disabled" : ""}>${mine ? "You're in ✓" : "I'm in"}</button></div></div>`;
+  if (nightLabel(n.at) === "Tonight" && others) { const b = $("#wallHead b"); if (b && currentTab() === "home") b.textContent = `${NUMWORD[others] || others} ${others === 1 ? "friend is" : "friends are"} in tonight`; }
+  const img = $("[data-hw]", box); if (img && w.id) img.onclick = () => openWork(w.id);
+  const go = $("#hmIn", box); if (go && !mine) go.onclick = async () => { go.disabled = true; buzz(10);
+    try { await q(sb.from("room_votes").upsert({ room_id:R.id, game:"night:" + n.id, voter:me.id, choice:lead.id })); }
+    catch (e) { go.disabled = false; return oops(e, "Couldn't say you're in"); }
+    fireworks(box, fxCols()); if (wall?.el) wallWave(); say(`You're in. ${nightLabel(n.at)}'s ${w.title || "on"}`); homeTonight(el); }; }
+/* friends just finished: the latest from everyone in your rooms */
+async function homeFriends(el) { const box = $("#hmFriends", el); if (!box) return;
+  const ids = [...new Set(rooms.flatMap(r => r.members.map(m => m.id)))].filter(id => id !== me.id);
+  if (!ids.length) { box.remove(); return; }
+  let rows = []; try { rows = feedRows(await q(sb.from("entries").select(ENTRY_SEL).in("user_id", ids).order("created_at", { ascending:false }).limit(12))).filter(e => !isPart(e.work_id)).slice(0, 4); } catch {}
+  if (!box.isConnected) return; if (!rows.length) { box.remove(); return; }
+  box.innerHTML = `<div class="hm-sec">Friends just finished</div><div class="hm-list">${rows.map(e => { const w = e.works || works[e.work_id] || {}, pr = e.profiles || {};
+    return `<button class="hm-row" type="button" data-hw="${esc(e.work_id)}"><span class="hm-fa">${avSVG(avFor(pr))}</span><span class="hm-t"><b>${esc(pr.handle || "")} finished ${esc(w.title || "")} <span class="hm-st">${halfStars(e.score)}</span></b><small>${e.note ? `“${esc(String(e.note).slice(0, 90))}”` : esc(nightLabel(String(e.rated_on || e.created_at || "").slice(0, 10)))}</small></span></button>`; }).join("")}</div>`;
+  $$("[data-hw]", box).forEach(b => b.onclick = () => openWork(b.dataset.hw)); }
+/* You, as in the demo: your animal big, your counts, and your animal and its tile to pick right here */
+async function saveAvatar(av) { me.avatar = av; paintMeAv();
+  try { if (sb.__local) { sb.__db.profile.avatar = av; sb.__save(); } else await q(sb.from("profiles").update({ avatar:av }).eq("id", me.id)); } catch (e) { oops(e, "Couldn't save your animal"); } }
+function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); const body = $("#tasteBody"); if (!body) return;
+  if (!top) { top = document.createElement("div"); top.id = "youTop"; body.before(top); }
+  const a = avFor(me), n = pinOf(a), tile = me.avatar?.tile;
+  const cnt = k => myEntries.filter(e => !isPart(e.work_id) && (works[e.work_id]?.kind || kindOf(e.work_id)) === k).length;
+  top.innerHTML = `<div class="yt"><button class="yt-cog" type="button" id="ytCog" aria-label="Settings">${COG}</button><span class="yt-av">${avSVG(Object.assign({}, a, { ring:"", founder:false }))}</span><b class="yt-h">${esc(me.handle)}</b>${me.bio ? `<small>${esc(me.bio)}</small>` : ""}</div>
+    <div class="yt-st">${["film", "tv", "game", "book"].map(k => `<div><b>${cnt(k)}</b><small>${KINDS[k].plural === "TV" ? "TV" : KINDS[k].plural}</small></div>`).join("")}</div>
+    <div class="hm-sec">Your animal <span>${PIN_NAMES[n]}</span></div>
+    <div class="yt-pick">${PINATAS.map(x => `<button type="button" class="${x === n ? "on" : ""}" data-ypin="${x}" aria-label="${PIN_NAMES[x]}" aria-pressed="${x === n}">${tileSVG({ animal:x, tile })}</button>`).join("")}</div>
+    <div class="hm-sec">Its tile</div>
+    <div class="yt-cols"><button type="button" class="own ${TILE_COLS[tile] ? "" : "on"}" data-ytile="-1" style="background:${ANIMAL_TILE[n]}">Its own</button>${TILE_COLS.map((c, i) => `<button type="button" class="${tile === i ? "on" : ""}" data-ytile="${i}" aria-label="Tile colour ${i + 1}" style="background:${c}"></button>`).join("")}</div>`;
+  $("#ytCog", top).onclick = () => $("#tasteCog")?.click();
+  const base = () => Object.assign({}, me.avatar || {}, { animal:pinOf(avFor(me)) });
+  $$("[data-ypin]", top).forEach(b => b.onclick = () => { const av = base(); av.animal = b.dataset.ypin; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
+  $$("[data-ytile]", top).forEach(b => b.onclick = () => { const av = base(), t = +b.dataset.ytile; if (t < 0) delete av.tile; else av.tile = t; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); }); }
 /* THE FIVE TABS: the name set big in the wall, and Home. */
 function paintWallHead(n = currentTab()) { const el = $("#wallHead"); if (!el || !TABS5) return; if (!me) { el.innerHTML = ""; return; }
   const d = new Date(), h = d.getHours(), part = h < 5 ? "night" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
@@ -7951,13 +8080,14 @@ function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { e
   const row = n => { const w = n.works || works[n.work_id]; let line = ""; try { line = nowLine(n); } catch {}
     return `<button class="hm-row" type="button" data-hw="${esc(w.id)}"><span class="hm-po">${cover(w)}</span><span class="hm-t"><b>${esc(w.title)}</b><small>${esc(line)}</small></span><span class="hm-go">Open</span></button>`; };
   const room = r => `<button class="hm-room" type="button" data-hr="${esc(r.id)}"><span class="hm-rn"><b>${esc(r.name)}</b><small>${r.members.length} in here</small></span><span class="hm-faces">${r.members.slice(0, 5).map(m => `<span>${avSVG(avFor(m))}</span>`).join("")}</span></button>`;
-  el.innerHTML = `<h2 class="sr-only" data-pagetitle="Home">Home</h2>
+  el.innerHTML = `<h2 class="sr-only" data-pagetitle="Home">Home</h2>${activeRoom() ? `<div id="hmTonight"></div>` : ""}
     <div class="hm-sec">On the go</div>${go.length ? `<div class="hm-list">${go.map(row).join("")}</div>` : `<button class="hm-empty" type="button" data-hgo="library">Nothing on the go. Pick something from your Library.</button>`}
+    <div id="hmFriends"></div>
     <div class="hm-sec">Your rooms</div>${rooms.length ? rooms.map(room).join("") : `<button class="hm-empty" type="button" data-hgo="doors">You're not in a room yet. Start one, or join with a code.</button>`}
     <div class="hm-sec">More</div><div class="hm-links"><button type="button" data-hgo="people" id="homeFeed"><b>Feed</b><small>What friends are logging</small></button><button type="button" data-hgo="clubs" id="homeStacks"><b>Stacks</b><small>Lists to get through</small></button></div>`;
   $$("[data-hw]", el).forEach(b => b.onclick = () => openWork(b.dataset.hw));
   $$("[data-hr]", el).forEach(b => b.onclick = () => { P.activeRoom = b.dataset.hr; P.feed = "room"; P.feedPicked = true; saveP(); drawnAt.doors = 0; switchTab("doors"); });
-  $$("[data-hgo]", el).forEach(b => b.onclick = () => switchTab(b.dataset.hgo)); }
+  $$("[data-hgo]", el).forEach(b => b.onclick = () => switchTab(b.dataset.hgo)); homeTonight(el); homeFriends(el); }
 /* THE WALL: see its styles. Built once you're known and rebuilt only when the lit animals
    change; drawn each frame only while it's on screen; still under reduced motion; gone in
    the classic look or when it's switched off in Your mascot (P.noWall). */
@@ -7966,13 +8096,16 @@ const WALL = { cols:11, rows:5, w:64, gx:74, gy:54 };
 var wall = { el:null, tiles:[], waveAt:-1e9, t0:performance.now(), on:false, key:"" };
 function wallLit() { const out = [], add = p => { if (!p) return; const a = avFor(p), n = pinOf(a), pl = pinPal(a); if (!out.some(x => x.n === n)) out.push({ n, pl }); };
   add(me); const r = rooms.find(x => x.id === P.activeRoom) || rooms[0]; (r?.members || []).forEach(add); return out.slice(0, 6); }
+function wallLitT() { const out = [], add = p => { if (!p) return; const a = avFor(p), n = pinOf(a); if (!out.some(x => x.n === n)) out.push({ n, c:tileOf(a) }); };
+  add(me); const r = rooms.find(x => x.id === P.activeRoom) || rooms[0]; (r?.members || []).forEach(add); return out.slice(0, 6); }
 function buildWall() { const on = V2 && !P.noWall && !!me; document.documentElement.classList.toggle("wallon", on);
   if (!on) { $("#wall")?.remove(); wall.el = null; wall.key = ""; return; }
   let el = $("#wall"); if (!el) { el = document.createElement("div"); el.id = "wall"; el.setAttribute("aria-hidden", "true"); document.body.prepend(el); }
-  const lit = wallLit(), key = lit.map(x => x.n + x.pl).join(); if (wall.el === el && wall.key === key) return; wall.el = el; wall.key = key;
+  const lit = TABS5 ? wallLitT() : wallLit(), key = lit.map(x => x.n + (x.pl ?? x.c)).join(); if (wall.el === el && wall.key === key) return; wall.el = el; wall.key = key;
   const spots = [[2, 4], [1, 7], [3, 2], [2, 9], [1, 1], [3, 6]], litAt = new Map(lit.map((x, i) => [spots[i].join(), x])); let k = 0, html = "";
   for (let r = 0; r < WALL.rows; r++) for (let c = 0; c < WALL.cols; c++) { const L = litAt.get(r + "," + c), n = L ? L.n : PINATAS[(k++ * 5 + r) % 16];
-    html += `<i class="wt${L ? " lit" : ""}" style="width:${WALL.w}px;background:${WALL_TILE[(c * 3 + r * 5) % WALL_TILE.length]}" data-c="${c}" data-r="${r}"><img src="${pinSrc(n, "f", L ? L.pl : -1)}" alt="" decoding="async"></i>`; }
+    html += TABS5 ? `<i class="wt flat${L ? " lit" : ""}" style="width:${WALL.w}px;background:${L ? L.c : ANIMAL_TILE[n]}" data-c="${c}" data-r="${r}"><img src="${animalSrc(n)}" alt="" decoding="async"></i>`
+      : `<i class="wt${L ? " lit" : ""}" style="width:${WALL.w}px;background:${WALL_TILE[(c * 3 + r * 5) % WALL_TILE.length]}" data-c="${c}" data-r="${r}"><img src="${pinSrc(n, "f", L ? L.pl : -1)}" alt="" decoding="async"></i>`; }
   el.innerHTML = `<div class="wr">${html}</div>`; wall.tiles = [...el.querySelectorAll(".wt")].map(t => ({ t, c:+t.dataset.c, r:+t.dataset.r }));
   if (!wall.on) { wall.on = true; wallTick(performance.now()); } }
 function wallTick(now) { const el = wall.el; if (!el || !el.isConnected) { wall.on = false; return; }
@@ -17670,13 +17803,18 @@ async function openYou() { let top = { items:[] }; try { top = await ensureMyTop
     $("#avPreview").innerHTML = avSVG(av); if (av.pers) $("#avPreview").dataset.pers = av.pers; else delete $("#avPreview").dataset.pers;
     $("#avPers").innerHTML = Object.entries(AV_PERS).map(([k, l]) => `<button class="chip ${k === (av.pers || "") ? "on" : ""}" type="button" data-avp="${k}" aria-pressed="${k === (av.pers || "")}">${l}</button>`).join("");
     $("#avNote").textContent = me.avatar ? "yours, chosen" : "made from your handle";
-    if (V2) { $("#avShapes").innerHTML = PINATAS.map(n => `<button class="${n === pinOf(av) ? "on" : ""}" type="button" data-avpin="${n}" aria-label="${PIN_NAMES[n]}" aria-pressed="${n === pinOf(av)}">${pinSVG({ animal:n, pal:pinPal(av) })}</button>`).join("");
+    if (TABS5) $("#avShapes").innerHTML = PINATAS.map(n => `<button class="${n === pinOf(av) ? "on" : ""}" type="button" data-avpin="${n}" aria-label="${PIN_NAMES[n]}" aria-pressed="${n === pinOf(av)}">${tileSVG({ animal:n, tile:av.tile })}</button>`).join("");
+    if (TABS5) $$("[data-avpin]").forEach(b => b.onclick = () => { av.animal = b.dataset.avpin; buzz(4); paintAv(); });
+    else if (V2) { $("#avShapes").innerHTML = PINATAS.map(n => `<button class="${n === pinOf(av) ? "on" : ""}" type="button" data-avpin="${n}" aria-label="${PIN_NAMES[n]}" aria-pressed="${n === pinOf(av)}">${pinSVG({ animal:n, pal:pinPal(av) })}</button>`).join("");
       $$("[data-avpin]").forEach(b => b.onclick = () => { av.animal = b.dataset.avpin; buzz(4); paintAv(); }); }
     else $("#avShapes").innerHTML = AV_NAMES.map(n =>
       `<button class="${n === av.shape ? "on" : ""}" data-avs="${n}">${avSVG({ shape:n, col:av.col, eyes:av.eyes, tilt:0 })}</button>`).join("");
     $("#avEyes").innerHTML = AV_EYE_NAMES.map(n =>
       `<button class="${n === av.eyes ? "on" : ""}" data-ave="${n}">${avSVG({ shape:av.shape, col:av.col, eyes:n, tilt:0 })}</button>`).join("");
-    $("#avCols").innerHTML = V2 ? PIN_PALS.map((p, i) =>
+    $("#avCols").innerHTML = TABS5 ? `<button class="sw own ${TILE_COLS[av.tile] ? "" : "on"}" type="button" data-avtile="-1" aria-label="The animal's own colour" aria-pressed="${!TILE_COLS[av.tile]}" style="background:${ANIMAL_TILE[pinOf(av)]}">Its own</button>` +
+      TILE_SETS.map(([name, cs], k) => { const at = TILE_SETS.slice(0, k).reduce((t, x) => t + x[1].length, 0);
+        return `<div class="tset"><small>${name}</small><div>${cs.map((c, j) => `<button class="sw ${av.tile === at + j ? "on" : ""}" type="button" data-avtile="${at + j}" aria-label="${name} ${j + 1}" aria-pressed="${av.tile === at + j}" style="background:${c}"></button>`).join("")}</div></div>`; }).join("")
+      : V2 ? PIN_PALS.map((p, i) =>
       `<button class="sw ${i === pinPal(av) ? "on" : ""}" type="button" data-avpal="${i}" aria-label="${p.name}" aria-pressed="${i === pinPal(av)}" style="background:${palSwatch(i)}"></button>`).join("")
       : AV_COLS.map((c,i) =>
       `<button class="sw ${i === av.col ? "on" : ""}" data-avc="${i}" style="background:${c}"></button>`).join("");
@@ -17684,6 +17822,7 @@ async function openYou() { let top = { items:[] }; try { top = await ensureMyTop
     $$("[data-ave]").forEach(b => b.onclick = () => { av.eyes = b.dataset.ave; paintAv(); });
     $$("[data-avc]").forEach(b => b.onclick = () => { av.col = +b.dataset.avc; av.auto = false; delete av.pal; paintAv(); });
     $$("[data-avpal]").forEach(b => b.onclick = () => { av.pal = +b.dataset.avpal; av.col = PIN_PALS[av.pal].col; av.auto = false; buzz(4); paintAv(); });
+    $$("[data-avtile]").forEach(b => b.onclick = () => { const t = +b.dataset.avtile; if (t < 0) delete av.tile; else av.tile = t; av.auto = false; buzz(4); paintAv(); });
     $$("[data-avp]").forEach(b => b.onclick = () => { av.pers = b.dataset.avp; buzz(4); paintAv(); }); };
   paintAv();
   $("#classicSw").onclick = () => { P.classicLook = !P.classicLook; saveP(); location.reload(); };
@@ -17694,7 +17833,7 @@ async function openYou() { let top = { items:[] }; try { top = await ensureMyTop
   $("#avShuffle").onclick = () => { av = { shape:AV_NAMES[Math.floor(Math.random()*AV_NAMES.length)],
     col:Math.floor(Math.random()*AV_COLS.length), eyes:AV_EYE_NAMES[Math.floor(Math.random()*AV_EYE_NAMES.length)],
     tilt:Math.floor(Math.random()*9)-4, pers:av.pers || "", animal:V2 ? PINATAS[Math.floor(Math.random() * PINATAS.length)] : av.animal };
-    if (V2) { av.pal = Math.floor(Math.random() * PIN_PALS.length); av.col = PIN_PALS[av.pal].col; } paintAv(); };
+    if (V2) { av.pal = Math.floor(Math.random() * PIN_PALS.length); av.col = PIN_PALS[av.pal].col; } if (TABS5) av.tile = Math.floor(Math.random() * TILE_COLS.length); paintAv(); };
   $("#yBackdrop").onclick = () => openBackdropPick();
   $("#avReset").onclick = async () => { me.avatar = null; av = Object.assign({}, avFor(me));
     try { if (sb.__local) { sb.__db.profile.avatar = null; sb.__save(); } else await q(sb.from("profiles").update({ avatar:null }).eq("id", me.id)); }

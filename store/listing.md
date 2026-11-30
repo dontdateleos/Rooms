@@ -53,7 +53,7 @@ No ads and no tracking. Your rooms are yours. Report and block are always one ta
 
 Rooms has a new look, and five simple tabs: Home, Library, Journal, Rooms and You. Home has what you're in the middle of and your rooms; Library is everything you mean to get to; Journal is everything you've finished. Every page has its own colour, deep green at night and cream by day, and a title opens on its poster, big, in that poster's colour. If you'd rather have the old one, Settings has a Classic look switch for now.
 
-Everyone's a piñata now: pick from sixteen, from a horse or a panda to a flamingo or a unicorn, painted in one of twelve palettes, from Chilli to Midnight. They look around, chat on the couch, and turn to see what you've just logged. Pick yours, and whether it's calm, curious or chatty, under your name.
+Everyone's an animal now: pick from sixteen, from a horse or a panda to a flamingo or a unicorn, on a tile in one of thirty-two colours, right on You. Home has tonight's watch night up top: tap I'm in and the room lights up with fireworks.
 
 The top of every page is a wall of them, in that page's colour. Yours and your room's are lit, the wall drifts slowly by, and it does a wave when something lands. You can turn it off under your name.
 
