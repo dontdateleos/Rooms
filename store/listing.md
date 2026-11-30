@@ -55,6 +55,8 @@ Rooms has a new look. Every page has its own colour, and a title opens on its po
 
 Everyone's a piñata now: pick from sixteen, from a horse or a panda to a flamingo or a unicorn, painted in one of twelve palettes, from Chilli to Midnight. They look around, chat on the couch, and turn to see what you've just logged. Pick yours, and whether it's calm, curious or chatty, under your name.
 
+The top of every page is a wall of them, in that page's colour. Yours and your room's are lit, the wall drifts slowly by, and it does a wave when something lands. You can turn it off under your name.
+
 Your year in colour: a stripe for everything you finish this year, across the top of Queue. Slide along it to see what each one was, or share it as a picture.
 
 What you're on sits in a bar at the bottom, everywhere. Tap Done it, or swipe it up, to log it.

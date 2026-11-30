@@ -1413,6 +1413,22 @@ svg .comet{transform-box:fill-box;transform-origin:center;animation:cometTurn 4.
 @property --tintx{syntax:"<color>";inherits:true;initial-value:transparent}
 html.v2 body{--tintx:var(--tint,transparent);transition:--tintx .6s ease;background-image:linear-gradient(180deg,color-mix(in srgb,var(--tintx) 34%,transparent),transparent 440px);background-repeat:no-repeat;background-size:100% 440px}
 @media (prefers-reduced-motion:reduce){html.v2 body{transition:none}}
+
+/* THE WALL (new look): the top of each page is a block in the tab's colour, tiled with the
+   sixteen animals on a slant. Yours and your room's are lit; the rest sit back in the colour.
+   It drifts along its rows, does a wave when you change tab or something lands, and its
+   bottom edge is a slow ripple at the same slant as the tiles. The script below builds it. */
+#wall{position:absolute;left:0;right:0;top:0;height:calc(210px + env(safe-area-inset-top,0px));z-index:0;pointer-events:none;overflow:hidden;
+  background:color-mix(in srgb,var(--tintx,var(--pink)) 72%,var(--cream));transition:background .6s ease}
+html[data-theme="dark"] #wall{background:color-mix(in srgb,var(--tintx,var(--pink)) 52%,var(--cream))}
+#wall .wr{position:absolute;left:50%;top:calc(-58px + env(safe-area-inset-top,0px));width:820px;height:330px;margin-left:-410px;transform:rotate(-9deg)}
+#wall .wt{position:absolute;left:0;top:0;aspect-ratio:7/5;border-radius:10px;overflow:hidden;opacity:.3;filter:saturate(.55);will-change:transform}
+#wall .wt.lit{opacity:1;filter:none;box-shadow:0 6px 14px rgba(0,0,0,.16)}
+#wall .wt img{position:absolute;left:50%;top:6%;width:80%;height:auto;translate:-50% 0}
+html.wallon body{background-image:none}
+html.wallon body::after{display:none}
+html.wallon main{position:relative;z-index:1}
+html.wallon:not(.wallscroll) header{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 html.v2[data-tab="doors"] body{--tint:var(--room,var(--pink))}html.v2[data-tab="people"] body{--tint:var(--butter)}
 html.v2:is([data-tab="shelf"],[data-tab="archive"]) body{--tint:var(--mint)}html.v2[data-tab="clubs"] body{--tint:var(--lilac)}
 html.v2 .roomwash{display:none}
@@ -4549,7 +4565,7 @@ function heartBurst(el, n = 5) {
       { transform:`translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d - 16}px)) scale(${sc})`, opacity:0 }],
       { duration:720 + Math.random() * 220, easing:"cubic-bezier(.2,.8,.3,1)", fill:"both" }).onfinish = () => h.remove(); } }
 /* the logo's confetti, thrown from wherever something just happened */
-function burstAt(el, n = 28, delay = 0) {
+function burstAt(el, n = 28, delay = 0) { if (wall?.el) wallWave(delay / 1000);
   if (REDUCED || !el) return; const r = el.getBoundingClientRect(); if (!r.width) return;
   const fx = document.createElement("div");
   fx.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none;z-index:70`;
@@ -7134,7 +7150,7 @@ function riseIn(sec) { if (!sec || REDUCED) return;
   blocks.forEach((el, i) => el.animate([{ opacity:0, transform:"translateY(14px)" }, { opacity:1, transform:"none" }],
     { duration:320, delay:i * 45, easing:"cubic-bezier(.2,.8,.2,1)", fill:"backwards" })); }
 let tabGoT = 0;
-function switchTab(n, how = {}) { document.documentElement.dataset.tab = n; if (V2) setTimeout(paintNowBar, 0);
+function switchTab(n, how = {}) { document.documentElement.dataset.tab = n; if (V2) { setTimeout(paintNowBar, 0); if (wall?.el) { buildWall(); wallWave(.15); } }
   if (V2 && !REDUCED) { const h = document.documentElement; h.classList.remove("tabgo"); void h.offsetWidth; h.classList.add("tabgo"); clearTimeout(tabGoT); tabGoT = setTimeout(() => h.classList.remove("tabgo"), 1400);
     setTimeout(() => { if (n === "library") paintYearBand(); dealPosters($("#shelfGrid"), "shelf", ":scope > *"); const ct = $("#cabTrays"); if (ct && diaryGrid()) dealPosters(ct, "diary", ".dtile"); }, 40); } shelfEdit = false; $("#editDock")?.remove(); if (n !== "doors") hidePill();
   if (n === "library") n = LIB.includes(P.libSide) ? P.libSide : "shelf";
@@ -7852,7 +7868,36 @@ async function enter() { hideSplash();
   if (!P.onboarded && !myEntries.length) setTimeout(openWelcome, 400); else if (P.tourDue) maybeTour();
   setTimeout(askTerms, 900);
 }
-function paintMeAv() { const el = $("#meAv"); if (!el) return; el.innerHTML = avSVG(avFor(me));
+/* THE WALL: see its styles. Built once you're known and rebuilt only when the lit animals
+   change; drawn each frame only while it's on screen; still under reduced motion; gone in
+   the classic look or when it's switched off in Your mascot (P.noWall). */
+const WALL_TILE = ["#FF7A1A", "#F7E6C8", "#1E8CFF", "#FFD60A", "#9B5CF6", "#FF8FB8", "#7ED957", "#2EC4B6"];
+const WALL = { cols:11, rows:5, w:64, gx:74, gy:54 };
+var wall = { el:null, tiles:[], waveAt:-1e9, t0:performance.now(), on:false, key:"" };
+function wallLit() { const out = [], add = p => { if (!p) return; const a = avFor(p), n = pinOf(a), pl = pinPal(a); if (!out.some(x => x.n === n)) out.push({ n, pl }); };
+  add(me); const r = rooms.find(x => x.id === P.activeRoom) || rooms[0]; (r?.members || []).forEach(add); return out.slice(0, 6); }
+function buildWall() { const on = V2 && !P.noWall && !!me; document.documentElement.classList.toggle("wallon", on);
+  if (!on) { $("#wall")?.remove(); wall.el = null; wall.key = ""; return; }
+  let el = $("#wall"); if (!el) { el = document.createElement("div"); el.id = "wall"; el.setAttribute("aria-hidden", "true"); document.body.prepend(el); }
+  const lit = wallLit(), key = lit.map(x => x.n + x.pl).join(); if (wall.el === el && wall.key === key) return; wall.el = el; wall.key = key;
+  const spots = [[2, 4], [1, 7], [3, 2], [2, 9], [1, 1], [3, 6]], litAt = new Map(lit.map((x, i) => [spots[i].join(), x])); let k = 0, html = "";
+  for (let r = 0; r < WALL.rows; r++) for (let c = 0; c < WALL.cols; c++) { const L = litAt.get(r + "," + c), n = L ? L.n : PINATAS[(k++ * 5 + r) % 16];
+    html += `<i class="wt${L ? " lit" : ""}" style="width:${WALL.w}px;background:${WALL_TILE[(c * 3 + r * 5) % WALL_TILE.length]}" data-c="${c}" data-r="${r}"><img src="${pinSrc(n, "f", L ? L.pl : -1)}" alt="" decoding="async"></i>`; }
+  el.innerHTML = `<div class="wr">${html}</div>`; wall.tiles = [...el.querySelectorAll(".wt")].map(t => ({ t, c:+t.dataset.c, r:+t.dataset.r }));
+  if (!wall.on) { wall.on = true; wallTick(performance.now()); } }
+function wallTick(now) { const el = wall.el; if (!el || !el.isConnected) { wall.on = false; return; }
+  const H = el.offsetHeight, seen = scrollY < H + 40 && !document.hidden;
+  if (seen) { const t = (now - wall.t0) / 1000, { gx, gy, cols } = WALL, period = cols * gx, still = REDUCED;
+    for (const { t:tile, c, r } of wall.tiles) { const along = ((c * gx + (still ? 0 : t * 12)) % period + period) % period, vc = along / gx;
+      const front = (t - wall.waveAt) * 9 - (vc + r * .5), lift = still ? 0 : Math.exp(-front * front * .6), bob = still ? 0 : Math.sin(t * 1.6 + vc * .7 + r * .4) * 2;
+      tile.style.transform = `translate(${(along + (r % 2) * gx * .47).toFixed(1)}px,${(r * gy + bob - lift * 22).toFixed(1)}px) scale(${(1 + lift * .14).toFixed(3)})`; }
+    const W = el.clientWidth, rise = W * Math.tan(9 * Math.PI / 180) * .6; let d = `M0 0H${W}`;
+    for (let x = W; x >= -10; x -= 10) d += `L${x} ${(H - 8 - rise * x / W + (still ? 0 : Math.sin(x / W * 6 + t * .9) * 5)).toFixed(1)}`;
+    el.style.clipPath = `path("${d}Z")`; }
+  if (seen && !REDUCED) requestAnimationFrame(wallTick); else setTimeout(() => wallTick(performance.now()), 400); }
+const wallWave = (after = 0) => { wall.waveAt = (performance.now() - wall.t0) / 1000 + after; };
+addEventListener("scroll", () => document.documentElement.classList.toggle("wallscroll", scrollY > 6), { passive:true });
+function paintMeAv() { const el = $("#meAv"); if (!el) return; el.innerHTML = avSVG(avFor(me)); buildWall();
   /* your week shows on your face in the corner, and only there: a run of low scores and
      nothing loved makes it unimpressed until you love something again */
   { const wk = weekMood(); if (wk !== "ok") { const g = $(".eyes", el); g.dataset.orig = g.innerHTML; g.dataset.mood = wk;
@@ -17463,7 +17508,7 @@ async function openYou() { let top = { items:[] }; try { top = await ensureMyTop
     ${isFounder() ? `<div class="lbl" style="margin-top:10px">Founder</div><div class="stack"><button class="btn quiet" id="fTrends">Last week on Rooms</button><button class="btn quiet" id="fRS">Room Service</button><button class="btn quiet" id="fList">Copy the newsletter list</button></div>` : ""}
     <div class="lbl" style="margin-top:10px">How the app looks</div><div class="chips">${[["","Auto"],["light","Light"],["dark","Dark"]].map(([k,l]) => `<button class="chip ${(P.theme||"")===k?"on":""}" data-th="${k}">${l}</button>`).join("")}</div>
     <p class="sub" style="margin-top:4px">Auto follows your phone. The ground still warms and dims across the day either way.</p>
-    <div class="lbl">The mascots</div><div class="chips"><button class="chip ${P.tilt ? "on" : ""}" id="tiltSw">Eyes follow your tilt</button><button class="chip ${P.classicLook ? "on" : ""}" id="classicSw">Classic look</button></div>
+    <div class="lbl">The mascots</div><div class="chips"><button class="chip ${P.tilt ? "on" : ""}" id="tiltSw">Eyes follow your tilt</button><button class="chip ${P.classicLook ? "on" : ""}" id="classicSw">Classic look</button>${V2 ? `<button class="chip ${P.noWall ? "" : "on"}" id="wallSw">Animal wall</button>` : ""}</div>
     <p class="sub" style="margin-top:4px">Tilt your phone and every mascot looks the way it leans.</p>
     <div class="lbl">Cards</div><div class="chips">${[["","Auto"],["day","Day"],["night","Night"]].map(([k,l]) => `<button class="chip ${(P.cardTheme||"")===k?"on":""}" data-ct="${k}">${l}</button>`).join("")}</div>
     <p class="sub" style="margin-top:4px">Auto goes dark in the evening. The medium tints the light either way.</p>
@@ -17547,6 +17592,7 @@ async function openYou() { let top = { items:[] }; try { top = await ensureMyTop
     $$("[data-avp]").forEach(b => b.onclick = () => { av.pers = b.dataset.avp; buzz(4); paintAv(); }); };
   paintAv();
   $("#classicSw").onclick = () => { P.classicLook = !P.classicLook; saveP(); location.reload(); };
+  if ($("#wallSw")) $("#wallSw").onclick = e => { P.noWall = !P.noWall; saveP(); e.currentTarget.classList.toggle("on", !P.noWall); buildWall(); };
   $("#tiltSw").onclick = async () => { const b = $("#tiltSw");
     if (P.tilt) { P.tilt = false; saveP(); tiltOff(); b.classList.remove("on"); return; }
     if (await tiltOn(true)) { P.tilt = true; saveP(); b.classList.add("on"); } else say("Your phone didn't allow it"); };
