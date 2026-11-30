@@ -1462,6 +1462,20 @@ html.tabs5 nav button[data-tab].on::after{background:var(--accent5)}
 html.tabs5 header #add{grid-column:auto;margin:0;width:40px;height:40px;border:0;box-shadow:none;background:var(--ink);color:var(--cream)}
 html.tabs5 header #add svg{width:20px;height:20px}
 html.tabs5 #meName{display:none}
+/* ONE FLAT STYLE: no paint splats behind titles, faces or cards, no gradients or glows; rings
+   are solid, posters sit flat, the blurred poster backdrops go. What's left is ink, hairlines,
+   the posters and the animals. (Scrims that keep words readable on a picture stay.) */
+html.tabs5 :is(.pagetitle,[data-pagetitle])::before,html.tabs5 .av::before,html.tabs5 :is(.mo,.promptcard)::before,html.tabs5 :is(.mo,.promptcard)::after{display:none!important}
+html.tabs5 #couchRow,html.tabs5 .couchrow{background:none!important}
+html.tabs5 .gring{background:var(--accent5)!important}
+html.tabs5 .sring::before{background:none!important;box-shadow:inset 0 0 0 2.5px var(--accent5)}
+html.tabs5 .sbub.seen .sring::before{box-shadow:inset 0 0 0 1.5px var(--line)}
+html.tabs5 .tcov.cfail,html.tabs5 .co.cfail{background:var(--cream2)!important}
+html.tabs5 .archcard .bg,html.tabs5 .hasbd::before,html.tabs5 .hasbd::after{display:none!important}
+html.tabs5 :is(.po,.tcov,.archcard,.aska,.dtco,.wkfan span,.fan span,.season-cover,.nopt,.hero .co,.cell){box-shadow:none!important}
+html.tabs5 #nowBar{box-shadow:none!important;border:1px solid var(--line)}
+html.tabs5 main :is(.card,.slip,.hero,.btn,.chip,.tag){text-shadow:none!important}
+html.tabs5 main .hero{background-image:none!important}
 /* CLEAN & AIRY: the wall is a thin band at the top, the page's name sits big on the page
    itself, and lists are rows split by hairlines rather than boxes; colour comes from the
    animals, the posters and the moments */
@@ -1484,7 +1498,7 @@ html.tabs5 .hm-tnt small{display:block;color:var(--mute);font-size:13px;margin:2
 html.tabs5 .hm-tnt .hm-faces span{width:30px;height:30px}
 html.tabs5 .hm-tn.empty{display:block}
 html.tabs5 main .slip{background:none!important;border-radius:0!important;padding:18px 0!important;margin:0!important;border-bottom:1px solid var(--line)!important}
-html.tabs5 :is(main,#sheet) :is(.card.game.promptcard,.stk.promptcard,.card.promptcard.stkhead){background:transparent!important;box-shadow:inset 0 0 0 1px var(--line)!important}
+html.tabs5 :is(main,#sheet) :is(.card.game.promptcard,.stk.promptcard,.card.promptcard.stkhead,.promptcard){background:transparent!important;color:var(--ink)!important;--onAccent:var(--ink);box-shadow:inset 0 0 0 1px var(--line)!important}
 html.tabs5 main .card:not(.game):not(.promptcard):not(.stk){background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 html.tabs5 .yt-st{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0}
 html.tabs5 .yt-st div{background:none;border-radius:0}html.tabs5 .yt-st div+div{border-left:1px solid var(--line)}
