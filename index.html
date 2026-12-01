@@ -4291,6 +4291,13 @@ html.tabs5.tabs5.tabs5.tabs5 :is(#hmTonight .hm-tn, main .promptcard:not(.roomca
 .bfx{gap:46px;top:-10px}.bfx b{gap:70px;animation-duration:80s}.bfx b:nth-child(n+3){display:none}
 .bfx i{width:48px;opacity:.09}
 
+#wall .wpeek i::after{transform-origin:50% 100%;animation:aInflate .8s cubic-bezier(.3,1.2,.5,1) both;animation-delay:calc(.12s + var(--i) * 90ms)}
+html.tabs5.slam #wall .wpeek i{animation:heroBob 3.6s ease-in-out infinite;animation-delay:calc(var(--i) * -1.2s)}
+@media (prefers-reduced-motion:reduce){#wall .wpeek i::after{animation:none}}
+
+/* the colour blocks are plain colour now: nothing drifts inside them */
+.bfx{display:none}
+
 </style>
 </head>
 <body>
@@ -7490,7 +7497,7 @@ function switchTab(n, how = {}) { document.documentElement.dataset.tab = n === "
     });
   paintLib(n, !(LIB.includes(cur) && LIB.includes(n)));
   const swiped = how.swiped && !!$("#tab-" + n)?.textContent.trim();
-  requestAnimationFrame(() => { movePill(); watchTitle(); if (was !== now && !swiped) riseIn($("#tab-" + n));
+  requestAnimationFrame(() => { movePill(); watchTitle(); if (TABS5 && cur !== n) reinflate($("#tab-" + n)); if (was !== now && !swiped) riseIn($("#tab-" + n));
     /* a row of tabs drawn while its page was hidden had no width to measure its underline by */
     if (swiped) $$(".seg.glide", $("#tab-" + n)).forEach(g => glideSeg(g, true));
     liteWatch($("#tab-" + n)); feelTick(); });
@@ -8263,8 +8270,13 @@ if (TABS5 && !REDUCED) setInterval(() => { if (document.hidden) return;
   if (!vis.length) return; const pick = () => vis[Math.random() * vis.length | 0];
   for (let i = 0; i < Math.min(2, vis.length); i++) { if (Math.random() < .55) { const l = pick().querySelector(".lid"); if (l) { l.classList.remove("blink"); void l.getBoundingClientRect(); l.classList.add("blink"); } } }
   if (Math.random() < .16) { const t = pick(); t.classList.remove("hop"); void t.getBoundingClientRect(); t.classList.add("hop"); setTimeout(() => t.classList.remove("hop"), 700); } }, 900);
+/* switching tabs, the animals on the page you land on inflate in again, top to bottom */
+function reinflate(sec) { if (!sec || REDUCED) return; let k = 0;
+  for (const t of sec.querySelectorAll("svg.atile")) { const r = t.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue;
+    const a = t.querySelector(".ani"); if (!a?.getAnimations) continue; const d = Math.min(k++, 14) * 45;
+    for (const an of a.getAnimations()) { if (an.animationName !== "aInflate" && an.animationName !== "aBreathe") continue; an.cancel(); if (an.effect?.updateTiming) an.effect.updateTiming({ delay:an.animationName === "aInflate" ? d : d + 800 + (an.effect.getTiming().delay % 4000) }); an.play(); } } }
 /* the colour blocks' drifting tiles, laid into whichever blocks are on screen */
-if (TABS5) { const row = k => { const t = Array.from({ length:12 }, (_, i) => `<i style="background-image:url(${animalSrc(PINATAS[(i * 5 + k * 3) % 16])})"></i>`).join(""); return `<b>${t}${t}</b>`; };
+if (TABS5 && false) { const row = k => { const t = Array.from({ length:12 }, (_, i) => `<i style="background-image:url(${animalSrc(PINATAS[(i * 5 + k * 3) % 16])})"></i>`).join(""); return `<b>${t}${t}</b>`; };
   setInterval(() => { if (document.hidden) return; document.querySelectorAll("#hmTonight .hm-tn, main section.on .promptcard:not(.roomcard)").forEach(el => {
     if (!el.offsetParent || el.querySelector(":scope > .bfx")) return; const d = document.createElement("div"); d.className = "bfx"; d.setAttribute("aria-hidden", "true"); d.innerHTML = [0, 1, 2, 3, 4, 5].map(row).join(""); el.prepend(d); }); }, 500); }
 /* THE FIVE TABS: the name set big in the wall, and Home. */
