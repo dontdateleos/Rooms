@@ -1531,7 +1531,7 @@ html.tabs5 .stars i:not(.off):not(.half){background:var(--gold)!important}
 html.tabs5 .stars i.half{background:linear-gradient(90deg,var(--gold) 50%,color-mix(in srgb,var(--ink) 18%,transparent) 50%)!important}
 html.tabs5 .stars i.off{background:color-mix(in srgb,var(--ink) 18%,transparent)!important}
 html.tabs5 header .logo .mark{display:none}
-html.tabs5 header .logo::before{content:"";width:34px;height:34px;border-radius:9px;background:url(icons/rooms-180.png) center/cover;display:block}
+html.tabs5 header .logo::before{content:"";width:36px;height:36px;background:url(icons/rooms-mark.png) center/contain no-repeat;display:block}
 html.tabs5 #meBtn{padding:0;width:46px;height:40px;border-radius:12px;background:none;border:0;overflow:visible}
 html.tabs5 #meBtn .av{width:46px;height:46px;display:block}html.tabs5 #meBtn .av svg{width:100%;height:100%}
 html.tabs5 #meBtn.on{box-shadow:0 0 0 2.5px var(--accent5);border-radius:10px}
@@ -4245,8 +4245,8 @@ html.tabs5 #homeBody > .hm-room:not(.hm-room + .hm-room){margin-top:18px}
    the animals, so the word and the three animals carry the block; your animal in the header sits in a dark frame so it reads */
 html.tabs5.wallon #wall .wr{-webkit-mask:linear-gradient(transparent 52%,#000 80%);mask:linear-gradient(transparent 52%,#000 80%)}
 html.tabs5.wallon #wall .wt,html.tabs5.wallon #wall .wt.lit{opacity:.16;filter:brightness(0);box-shadow:none}
-html.tabs5 #meBtn{background:#10231A;border-radius:13px;padding:3px;width:52px;height:42px;box-shadow:0 0 0 2px rgba(255,255,255,.9)}
-html.tabs5 #meBtn .av{width:46px;height:46px;margin:-5px 0 0 0}
+html.tabs5 #meBtn{background:none;border-radius:11px;padding:0;width:40px;height:40px;box-shadow:0 0 0 2px rgba(255,255,255,.92)}
+html.tabs5 #meBtn .av{width:40px;height:40px;margin:0;display:block}html.tabs5 #meBtn .av svg{width:100%;height:100%;display:block}
 
 /* PEOPLE AS SQUARE TILES, and how they arrive */
 html.tabs5 .pin.atile{overflow:visible}
@@ -4278,6 +4278,10 @@ html.tabs5.tabs5.tabs5.tabs5 :is(#hmTonight .hm-tn, main .promptcard:not(.roomca
 #wall .wpeek i{background:none!important;box-shadow:none!important;overflow:visible}
 #wall .wpeek i::before{content:"";position:absolute;left:0;right:0;top:16%;bottom:0;border-radius:15px;background:var(--c);box-shadow:0 8px 0 rgba(16,35,26,.16)}
 #wall .wpeek i::after{content:"";position:absolute;left:6%;right:6%;top:-14%;bottom:0;background:var(--img) 50% 100%/contain no-repeat}
+
+/* the blocks, bare: a few faint animals far apart, drifting slowly in one row */
+.bfx{gap:46px;top:-10px}.bfx b{gap:70px;animation-duration:80s}.bfx b:nth-child(n+3){display:none}
+.bfx i{width:48px;opacity:.09}
 
 </style>
 </head>
