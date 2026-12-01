@@ -4463,6 +4463,25 @@ html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .sign .sg-av svg{width:44px;height:44
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .desk{display:inline-block;background:var(--wallc);color:#10231A;font:400 12px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px 2px;margin-top:4px}
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #sheet .desk{background:var(--ink);color:var(--cream)}
 
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .ph-row{border-radius:0!important;background:transparent!important;border-bottom:1px solid var(--line)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .ph-row em{border-radius:0!important;background:#10231A!important;color:var(--cream)!important;font:400 13px Anton,Impact,sans-serif!important;font-style:normal!important;letter-spacing:.06em;text-transform:uppercase}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .ph-row > i{border-radius:0!important;background:var(--wallc)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .promptcard:not(.roomcard) :is(.card,.qcard,.ask-w,.sugg){border-radius:0!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .btn{border-radius:0!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .btn:not(.ghost):not(.quiet):not(.soft){font-family:Anton,Impact,sans-serif!important;font-weight:400!important;letter-spacing:.06em;text-transform:uppercase}
+/* THE LAST COLOUR BLOCKS, ON PAPER: the boxes left over from the block look (Library's Up next,
+   Play's games, a room's questions, Home's empty night) become ruled boxes like the rest of the
+   paper, their heading a tag in the tab colour and their button in ink */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) :is(main .promptcard:not(.roomcard),#hmTonight .hm-tn){background:transparent!important;border:2px solid var(--ink)!important;border-radius:0!important;margin-left:0!important;margin-right:0!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) :is(main .promptcard:not(.roomcard),#hmTonight .hm-tn) .promptcard:not(.roomcard){border-width:0 0 1px!important;border-color:var(--line)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .promptcard:not(.roomcard) > .h{border-bottom:0!important;margin-bottom:6px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .promptcard:not(.roomcard) > .h > span:first-child{background:var(--wallc);color:#10231A;font:400 12px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px 2px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .promptcard:not(.roomcard) .tag{border-radius:0!important;background:var(--card)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) :is(main .promptcard:not(.roomcard),#hmTonight .hm-tn) :is(.btn,.hm-in,.b1-go){border-radius:0!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) :is(main .promptcard:not(.roomcard),#hmTonight .hm-tn) :is(.btn:not(.ghost):not(.quiet),.hm-in){background:#10231A!important;color:var(--cream)!important;font-family:Anton,Impact,sans-serif!important;font-weight:400!important;letter-spacing:.06em;text-transform:uppercase}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) :is(main .promptcard:not(.roomcard),#hmTonight .hm-tn) :is(.btn:not(.ghost):not(.quiet),.hm-in) *{color:var(--cream)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) :is(main .promptcard:not(.roomcard),#hmTonight .hm-tn) .btn.ghost{border:2px solid var(--ink)!important;background:transparent!important}
+
 </style>
 </head>
 <body>
