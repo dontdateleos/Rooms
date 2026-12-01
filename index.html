@@ -10,6 +10,7 @@
   deferred module and runs far too late for this. */
 (function(){try{var p=JSON.parse(localStorage.getItem("rooms.prefs")||"{}"),t="theme" in p?p.theme:"dark";  /* the app's own default, P.theme */
   if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+  if(!p.classicLook&&!/[?&]v1\b/.test(location.search))t="light";  /* the new look is newsprint: paper under every banner */
   document.documentElement.dataset.theme=t;
   if(t==="dark")document.querySelector('meta[name="theme-color"]').content="#16131C";}catch(e){}})();</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1438,7 +1439,7 @@ html.wallon:not(.wallscroll) header{background:transparent;backdrop-filter:none;
    Home and Stacks from Library, and + moves up into the header. */
 html.tabs5{--head:Inter,system-ui,sans-serif}
 html.tabs5[data-theme="dark"]{--cream:#0F1613;--cream2:#141D19;--card:#17211C;--line:#22302A;--ink:#ECE7DC;--mute:#879389;--veil:rgba(15,22,19,.94);--mroom:#1B2722;--gold:#D9B56A;--accent5:#F2A0B8}
-html.tabs5:not([data-theme="dark"]){--cream:#F4EFE6;--cream2:#ECE5D9;--card:#FFFFFF;--line:#E4DDD0;--ink:#10231A;--mute:#6B7A70;--veil:rgba(244,239,230,.96);--gold:#A8802F;--accent5:#C2466F}
+html.tabs5:not([data-theme="dark"]){--cream:#EAE3D6;--cream2:#E1D9CA;--card:#DFD7C8;--line:#CBC2B1;--ink:#10231A;--mute:#59635C;--veil:rgba(234,227,214,.96);--gold:#8A6A12;--accent5:#C2466F}
 html.tabs5{--wallc:#F28AAE}
 html.tabs5:is([data-tab="shelf"],[data-tab="archive"]){--wallc:#F2C14E}html.tabs5[data-tab="clubs"]{--wallc:#7FD3B0}html.tabs5[data-tab="people"]{--wallc:#F59A5B}
 html.tabs5[data-tab="doors"]{--wallc:#9DB4FF}
@@ -4369,6 +4370,99 @@ html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #hmTonight .hm-tn,html.tabs5:is(#tb1,
 @media (prefers-reduced-motion:no-preference){html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).slam #wallHead small{animation:strapIn .4s cubic-bezier(.2,1.3,.4,1) .18s both}}
 @keyframes strapIn{0%{transform:translateX(-14px);opacity:0}100%{transform:none;opacity:1}}
 
+/* NEWSPRINT, like the shareable front page: paper under every banner, ink type and ink rules,
+   a heavy rule under the strap like a masthead, and the bar at the bottom in ink */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #wallHead::after{content:"";position:absolute;left:2px;right:2px;top:324px;height:3px;background:var(--ink)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) nav{background:#10231A!important;border-top:0!important;backdrop-filter:none}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) nav button[data-tab]{color:rgba(236,231,220,.62)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) nav button[data-tab].on{color:var(--wallc)!important}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) nav button[data-tab].on::after{background:var(--wallc)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #nowBar{background:#10231A!important;color:#ECE7DC!important;border:0!important}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #nowBar *{color:inherit}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #nowBar .btn{background:var(--wallc)!important;color:#10231A!important}
+/* the lead story */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-lead{display:grid;gap:10px;padding:4px 2px 0}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-lead > .tag{justify-self:start;background:var(--wallc);color:#10231A;font:400 13px Anton,Impact,sans-serif;letter-spacing:.07em;text-transform:uppercase;padding:4px 8px 3px;border-radius:0}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-hl{margin:0;font:400 52px/.9 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:0;color:var(--ink);text-wrap:balance}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-ldr{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-lead .hm-tnpo{width:96px;height:138px;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--card)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-lead .hm-tnpo .co{width:100%!important;height:100%!important;border-radius:0!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-sf{margin:0;font:800 18px/1.28 Inter,sans-serif;color:var(--ink)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-sf::first-letter{font:400 40px/0 Anton,Impact,sans-serif;color:var(--wallink);vertical-align:-12px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-by{display:flex;align-items:center;gap:8px;margin-top:10px;font:600 12.5px Inter,sans-serif;color:var(--mute)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-by .hm-faces{display:flex}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-by .hm-faces span{width:26px;margin-right:-6px}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-by .hm-faces svg{width:26px;height:26px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-lead .hm-in{width:100%;border-radius:0!important;background:var(--wallc)!important;color:#10231A!important;border:0!important;font:400 17px Anton,Impact,sans-serif!important;letter-spacing:.08em;text-transform:uppercase;padding:12px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-lead .hm-in:disabled{background:var(--ink)!important;color:var(--cream)!important;opacity:1}
+
+/* ---- the paper's pages ---- */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #wallHead,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wallHead{height:342px}
+/* 11: the lead story's poster printed in halftone, in the tab colour */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-lead .hm-tnpo{position:relative;background:var(--wallc)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-lead .hm-tnpo img{filter:grayscale(1) contrast(1.35);mix-blend-mode:multiply}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-lead .hm-tnpo::after{content:"";position:absolute;inset:0;background:radial-gradient(var(--wallc) 1.2px,transparent 1.8px) 0 0/5px 5px;mix-blend-mode:screen;pointer-events:none}
+/* 10: Sunday roundup */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-sun{display:grid}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .sun-r{display:grid;gap:2px;text-align:left;background:none;border:0;border-bottom:2px solid var(--line);padding:12px 2px;color:var(--ink);cursor:pointer;font:inherit}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .sun-k{font:400 12px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--wallink)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .sun-r b{font:400 24px/1 Anton,Impact,sans-serif;text-transform:uppercase}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .sun-r b.sun-q{font:800 18px/1.3 Inter,sans-serif;text-transform:none}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .sun-r small{color:var(--mute);font-size:13px}
+/* 12: the crossword */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .clu-xw{background:transparent!important;border:2px solid var(--ink)!important;border-radius:0!important;box-shadow:none!important;padding:12px!important;display:grid;gap:10px;color:var(--ink)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .xw-h{display:flex;justify-content:space-between;align-items:center}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .xw-h .tag{background:var(--wallc);color:#10231A;font:400 12px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px 2px;border-radius:0}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .xw-st{font:600 12px Inter,sans-serif;color:var(--mute)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .xw-g{display:flex;gap:3px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .xw-g i{position:relative;width:38px;height:38px;background:var(--cream);border:2px solid var(--ink);font:400 20px/34px Anton,Impact,sans-serif;text-align:center;font-style:normal;color:#10231A}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .xw-g i.seen{background:var(--ink)}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .xw-g i.hit{background:var(--wallc)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .xw-g i sup{position:absolute;left:3px;top:1px;font:700 9px/1 Inter,sans-serif;color:var(--mute)}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .xw-g i.seen sup{color:var(--cream)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .xw-c{margin:0;font:600 15px/1.35 Inter,sans-serif}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .xw-c b{font:400 13px Anton,Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-right:4px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .clu-xw .hero-go{justify-self:start;border-radius:0!important;background:var(--ink)!important;color:var(--cream)!important;font:400 15px Anton,Impact,sans-serif!important;letter-spacing:.08em;text-transform:uppercase;padding:9px 18px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .clu-card .xw-g{margin:10px 0 4px}
+/* 20: the league table */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .clu-league{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lg-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lg-h small{color:var(--mute)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lg-h .tag{background:var(--wallc);color:#10231A;font:400 12px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px 2px;border-radius:0}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) table.lg{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;color:var(--ink)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lg th{font:400 12px Anton,Impact,sans-serif;letter-spacing:.06em;text-align:left;color:var(--mute);border-bottom:3px solid var(--ink);padding:5px 4px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lg td{border-bottom:1px solid var(--line);padding:7px 4px;font-size:14px}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lg .n{text-align:right}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lg tr.mine td{background:color-mix(in srgb,var(--wallc) 22%,transparent)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lg-p{display:flex;align-items:center;gap:7px}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lg-p .av,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lg-p svg{width:24px;height:24px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .form{display:inline-flex;gap:3px}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .form i{width:10px;height:10px;background:var(--line);display:block}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .form i.w{background:var(--ink)}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .form i.l{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ink)}
+/* 13: stacks as small ads */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) :is(main,#sheet) .stk{background:transparent!important;border:2px solid var(--ink)!important;border-radius:0!important;box-shadow:none!important;color:var(--ink)!important;--ink:#10231A}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .stk-kick{display:inline-block;font:400 15px Anton,Impact,sans-serif;font-style:normal;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--cream);padding:2px 7px 1px;margin-bottom:4px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .stk .stk-t b{font:400 22px/1 Anton,Impact,sans-serif!important;text-transform:uppercase}
+/* 14: letters */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lt-h{display:block;font:400 13px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;border-top:2px solid var(--ink);padding-top:6px;margin-top:4px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .rep.letter{display:block;padding:8px 0;border-bottom:1px solid var(--line)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .rep.letter p{margin:0;font-style:italic;font-size:15px;line-height:1.4}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lt-sir{font-style:normal;font-weight:800}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lt-sig{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12.5px;color:var(--mute)}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lt-sig .av,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lt-sig svg{width:20px;height:20px}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .lt-sig b::before{content:"\2014 "}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .rep.letter{background:transparent!important;border-radius:0!important;box-shadow:none!important;padding:8px 2px!important}
+/* 15: forecast */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .wx{border:2px solid var(--ink);padding:12px;margin:14px 0;color:var(--ink)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .wx-h{display:flex;justify-content:space-between;align-items:baseline}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .wx-h b{font:400 15px Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .wx-h small{color:var(--mute)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .wx-n{display:flex;gap:22px;margin:8px 0}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .wx-n em{display:block;font:400 34px/1 Anton,Impact,sans-serif;font-style:normal;color:var(--wallink)}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .wx-n small{color:var(--mute);font-size:12px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .wx p{margin:0;font-size:14px}
+/* 16: the page turns: a crease of shadow down the edge of the sheet you're moving */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).tabdrag main > section.on,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).tabdrag main > section.swipenext{background:var(--cream);box-shadow:-16px 0 24px -14px rgba(16,35,26,.55),16px 0 24px -14px rgba(16,35,26,.55)}
+/* 17: the newsie */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .blank1.news{display:grid;justify-items:center;text-align:center;gap:8px;padding:18px 8px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .blank1.news .b1-peek{position:static;display:grid;justify-items:center;gap:6px;width:auto;height:auto;transform:none}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .blank1.news .b1-peek img{width:110px;height:auto;animation:newsBob 1.8s ease-in-out infinite}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .blank1.news .bub{position:relative;font:400 20px/1 Anton,Impact,sans-serif;font-style:normal;text-transform:uppercase;background:var(--ink);color:var(--cream);padding:8px 11px;border-radius:12px;animation:newsShout 1.8s ease-in-out infinite}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .blank1.news .bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--ink);border-bottom:0}
+@keyframes newsBob{50%{transform:translateY(-5px)}}@keyframes newsShout{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(2deg) scale(1.04)}}
+@media (prefers-reduced-motion:reduce){html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .blank1.news :is(img,.bub){animation:none}}
+/* 18: corrections */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .corr{border:1.5px dashed var(--mute);padding:8px 10px;margin:10px 0 4px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .corr .tag{background:var(--ink);color:var(--cream);font:400 11px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px 1px;border-radius:0}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .corr p{margin:6px 0 0;font-size:13.5px;line-height:1.4}
+/* 19: the watchoscope */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .scope{display:grid}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .sign{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:start}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .sign .sg-av svg{width:44px;height:44px}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .sign b{font:400 14px Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .sign p{margin:2px 0 0;font-size:14px;line-height:1.35}
+/* the desk tags on profiles */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .desk{display:inline-block;background:var(--wallc);color:#10231A;font:400 12px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px 2px;margin-top:4px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #sheet .desk{background:var(--ink);color:var(--cream)}
+
 </style>
 </head>
 <body>
@@ -4715,6 +4809,12 @@ const ANIMAL_EYE = { horse:[.5299,.4911,.0537,"#fff"], donkey:[.5445,.5404,.0541
   panda:[.42,.52,.072,"#141414","#F3E7D3"], chicken:[.4674,.4758,.0375,"#fff"], pig:[.4739,.4236,.0492,"#fff"], crocodile:[.718,.308,.0406,"#fff"], goat:[.4742,.507,.0465,"#fff"],
   ram:[.4291,.442,.0422,"#fff"], parrot:[.5125,.3406,.0547,"#fff"], flamingo:[.4978,.2715,.0465,"#fff"], zebra:[.4296,.4404,.0426,"#fff"], giraffe:[.4593,.4415,.0437,"#fff"], unicorn:[.3847,.5216,.0379,"#fff"] };
 const BULL_LID = { lime:"#C6DB0A", sunset:"#DD3C22", ocean:"#03989F", forest:"#D2542C", lilac:"#AF78E4", mono:"#5C584E" };
+/* THE PAPER'S STAFF: what you log most decides your desk */
+const DESK = { film:"Film critic", tv:"TV correspondent", book:"Books editor", game:"Games desk" };
+const deskOf = kinds => { const t = Object.entries(kinds || {}).sort((a, b) => b[1] - a[1]), n = t.reduce((x, y) => x + y[1], 0);
+  if (n < 3) return "Cub reporter"; if (t.length >= 3 && t[0][1] / n < .4) return "Editor at large"; return DESK[t[0][0]] || "Columnist"; };
+const SUNDAY = () => new Date().getDay() === 0 || /[?&]sunday\b/.test(location.search);
+const dayAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 function tileSVG(a) { const n = pinOf(a), id = "tc" + (++tileUid);
   if (!tileNT) tileNT = requestAnimationFrame(() => { tileN = 0; tileNT = 0; });
   const d = Math.min(tileN++, 14) * 45, [W, H] = ANIMAL_SZ[n] || [640, 500], sc = Math.min(82 / W, 88 / H), w = W * sc, h = H * sc, x = 9 + (82 - w) / 2, y = 100 - h;
@@ -6743,7 +6843,7 @@ function leaveOut(el, after) {
    changes it afterwards, and the one thing the head script cannot do: keep following
    the phone while you leave it on Auto. */
 const DARK_Q = matchMedia("(prefers-color-scheme: dark)");
-const themeNow = () => P.theme === "light" || P.theme === "dark" ? P.theme : (DARK_Q.matches ? "dark" : "light");
+const themeNow = () => TABS5 ? "light" : P.theme === "light" || P.theme === "dark" ? P.theme : (DARK_Q.matches ? "dark" : "light");
 function paintTheme(animate) { const t = themeNow();
   if (document.documentElement.dataset.theme === t) { paintThemeColour(); return; }
   /* a wipe, not a flip. View transitions do it properly where they exist; everywhere else a
@@ -8325,16 +8425,38 @@ async function homeTonight(el) { const box = $("#hmTonight", el), R = activeRoom
   if (!box.isConnected) return;
   const lead = nightLeader(n, { votes:vs.map(v => ({ ...v, game:"night:" + n.id })) }), w = works[lead.id] || {};
   const ids = [...new Set(vs.map(v => v.voter))], mine = ids.includes(me.id), others = ids.filter(id => id !== me.id).length;
-  box.innerHTML = `<div class="hm-tn"><button class="hm-tnpo" type="button" data-hw="${esc(w.id || "")}" aria-label="${esc(w.title || "Watch night")}">${cover(w)}</button>
-    <div class="hm-tnt"><b>${esc(w.title || "Watch night")}</b><small>${esc(R.name)} \u00b7 ${esc(nightLabel(n.at))} \u00b7 ${ids.length ? `${ids.length} of ${R.members.length} in` : "nobody's in yet"}</small>
-    <span class="hm-faces">${ids.map(id => R.members.find(m => m.id === id)).filter(Boolean).map(m => `<span>${avSVG(avFor(m))}</span>`).join("")}</span></div>
-    <button class="btn hm-in" type="button" id="hmIn"${mine ? " disabled" : ""}>${mine ? "In \u2713" : "I'm in"}</button></div>`;
-  if (nightLabel(n.at) === "Tonight" && others) { const b = $("#wallHead small"); if (b && currentTab() === "home") b.textContent = `${NUMWORD[others] || others} ${others === 1 ? "friend is" : "friends are"} in tonight`; }
+  /* the lead story: a friend's line about it as the standfirst, if anyone in the room has one */
+  let sf = null; try { const ms = R.members.map(m => m.id); if (w.id) sf = (await q(sb.from("entries").select("note,user_id").eq("work_id", w.id).in("user_id", ms).not("note", "is", null).limit(3))).find(x => String(x.note || "").trim()); } catch {}
+  if (!box.isConnected) return;
+  const by = sf && R.members.find(m => m.id === sf.user_id), when = nightLabel(n.at), inN = ids.length;
+  const head = `${esc(w.title || "Watch night")}.<br>${esc(when)}.${inN ? "" : " Who's in?"}${inN && !mine ? " Be there." : ""}`;
+  box.innerHTML = `<article class="hm-lead"><span class="tag">${esc(when)} · ${esc(R.name)}</span><h3 class="hm-hl">${head}</h3>
+    <div class="hm-ldr"><button class="hm-tnpo" type="button" data-hw="${esc(w.id || "")}" aria-label="${esc(w.title || "Watch night")}">${cover(w)}</button>
+      <div class="hm-ldt">${sf ? `<p class="hm-sf">“${esc(String(sf.note).trim().slice(0, 110))}”</p>` : `<p class="hm-sf">The room votes on what you watch. The leader so far is up top.</p>`}
+        <div class="hm-by"><span class="hm-faces">${ids.map(id => R.members.find(m => m.id === id)).filter(Boolean).slice(0, 5).map(m => `<span>${avSVG(avFor(m))}</span>`).join("")}</span><span>${by ? `${esc(by.handle)} · ` : ""}${inN ? `${inN} of ${R.members.length} in` : "nobody's in yet"}</span></div></div></div>
+    <button class="btn hm-in" type="button" id="hmIn"${mine ? " disabled" : ""}>${mine ? "You're in ✓" : "I'm in"}</button></article>`;
   const img = $("[data-hw]", box); if (img && w.id) img.onclick = () => openWork(w.id);
   const go = $("#hmIn", box); if (go && !mine) go.onclick = async () => { go.disabled = true; buzz(10);
     try { await q(sb.from("room_votes").upsert({ room_id:R.id, game:"night:" + n.id, voter:me.id, choice:lead.id })); }
     catch (e) { go.disabled = false; return oops(e, "Couldn't say you're in"); }
     fireworks(box, fxCols()); if (wall?.el) wallWave(); say(`You're in. ${nightLabel(n.at)}'s ${w.title || "on"}`); homeTonight(el); }; }
+/* SUNDAY EDITION: the week in your rooms. The most watched thing, the line of the week, and
+   the hot take: the score furthest from what everyone else gave the same thing. */
+async function homeSunday(el) { const box = $("#hmSunday", el); if (!box) return;
+  const ids = [...new Set(rooms.flatMap(r => r.members.map(m => m.id)))];
+  let es = []; try { es = feedRows(await q(sb.from("entries").select(ENTRY_SEL).in("user_id", ids).gte("rated_on", dayAgo(7)).order("created_at", { ascending:false }).limit(80))).filter(e => !isPart(e.work_id)); } catch {}
+  if (!box.isConnected) return; if (!es.length) { box.remove(); return; }
+  const by = {}; es.forEach(e => (by[e.work_id] ||= []).push(e));
+  const top = Object.values(by).sort((a, b) => new Set(b.map(x => x.user_id)).size - new Set(a.map(x => x.user_id)).size)[0];
+  const quote = es.filter(e => e.note && String(e.note).length <= 140).sort((a, b) => (b.reactions?.length || 0) - (a.reactions?.length || 0) || String(b.note).length - String(a.note).length)[0];
+  let hot = null, gap = 0; for (const e of es) { const o = (by[e.work_id] || []).filter(x => x !== e); if (!o.length) continue; const g = Math.abs(e.score - o.reduce((t, x) => t + x.score, 0) / o.length); if (g > gap) { gap = g; hot = e; } }
+  if (!hot) hot = es.slice().sort((a, b) => a.score - b.score)[0];
+  const t = e => esc((e.works || works[e.work_id] || {}).title || ""), who = e => esc(e.user_id === me.id ? "you" : e.profiles?.handle || "someone");
+  box.innerHTML = `<div class="hm-sec">The week in your rooms</div><div class="hm-sun">
+    <button class="sun-r" type="button" data-hw="${esc(top[0].work_id)}"><span class="sun-k">Most watched</span><b>${t(top[0])}</b><small>${new Set(top.map(x => x.user_id)).size} of you</small></button>
+    ${quote ? `<button class="sun-r" type="button" data-hw="${esc(quote.work_id)}"><span class="sun-k">Line of the week</span><b class="sun-q">“${esc(String(quote.note).trim())}”</b><small>${who(quote)} on ${t(quote)}</small></button>` : ""}
+    <button class="sun-r" type="button" data-hw="${esc(hot.work_id)}"><span class="sun-k">Hot take</span><b>${who(hot)} ${halfStars(hot.score)} ${t(hot)}</b><small>${gap ? "against the room" : "the week's lowest"}</small></button></div>`;
+  $$("[data-hw]", box).forEach(b => b.onclick = () => openWork(b.dataset.hw)); }
 /* friends just finished: the latest from everyone in your rooms */
 async function homeFriends(el) { const box = $("#hmFriends", el); if (!box) return;
   const ids = [...new Set(rooms.flatMap(r => r.members.map(m => m.id)))].filter(id => id !== me.id);
@@ -8344,6 +8466,20 @@ async function homeFriends(el) { const box = $("#hmFriends", el); if (!box) retu
   box.innerHTML = `<div class="hm-sec">Friends just finished</div><div class="hm-list">${rows.map(e => { const w = e.works || works[e.work_id] || {}, pr = e.profiles || {};
     return `<button class="hm-row" type="button" data-hw="${esc(e.work_id)}"><span class="hm-fa">${avSVG(avFor(pr))}</span><span class="hm-t"><b><span class="hm-who">${esc(pr.handle || "")} finished</span> <span class="hm-wt">${esc(w.title || "")}</span> <span class="hm-st">${halfStars(e.score)}</span></b><small>${e.note ? `“${esc(String(e.note).slice(0, 90))}”` : esc(nightLabel(String(e.rated_on || e.created_at || "").slice(0, 10)))}</small></span></button>`; }).join("")}</div>`;
   $$("[data-hw]", box).forEach(b => b.onclick = () => openWork(b.dataset.hw)); }
+/* THE WATCHOSCOPE: a stars column for you and your room, each under their animal. It turns
+   over every Monday; nobody's reading it for the science. */
+const SCOPE = ["A slow-burn {k} rewards your patience this week.", "Avoid sequels until Thursday.", "Someone in {room} is about to change your mind about {ks}.",
+  "Mercury is in subtitles. Lean in.", "A five-star is closer than you think.", "Finish what you started before you start what you shouldn't.",
+  "Your Up next is a cry for help. Pick one tonight.", "Trust the next thing {friend} tells you to watch. Just this once.", "A short one will surprise you. Under two hours, over four stars.",
+  "Rewatch something you loved at fifteen. Report back.", "Your hot take is due. The room is ready.", "Leave the ending unspoiled. It's worth it."];
+const LUCKY = { film:"thriller", tv:"limited series", book:"short novel", game:"co-op" };
+function watchoscopeHTML() { const R = activeRoom(), wk = Math.floor((Date.now() / 864e5 + 3) / 7), people = [me, ...(R?.members || []).filter(m => m.id !== me.id)].slice(0, 4);
+  const mineK = Object.entries(tasteOf(myEntries).kinds).sort((a, b) => b[1] - a[1])[0]?.[0] || "film";
+  const used = new Set();
+  return `<div class="hm-sec">Your stars this week</div><div class="scope">${people.map((m, i) => { const h = avHash(m.handle + wk), k = i ? ["film", "tv", "book", "game"][h % 4] : mineK, other = people[(i + 1) % people.length];
+    let j = h % SCOPE.length; while (used.has(j)) j = (j + 1) % SCOPE.length; used.add(j);
+    const line = SCOPE[j].replace("{ks}", K(k).plural === "TV" ? "TV" : K(k).plural.toLowerCase()).replace("{k}", K(k).label.toLowerCase()).replace("{room}", R?.name || "your room").replace("{friend}", other && other.id !== m.id ? other.handle : "a friend");
+    return `<div class="sign"><span class="sg-av">${avSVG(Object.assign({}, avFor(m), { ring:"", founder:false }))}</span><div><b>${esc(PIN_NAMES[pinOf(avFor(m))])} (${esc(m.id === me.id ? "you" : m.handle)})</b><p>${esc(line)} Lucky genre: ${LUCKY[k]}.</p></div></div>`; }).join("")}</div>`; }
 /* You, as in the demo: your animal big, your counts, and your animal and its tile to pick right here */
 async function saveAvatar(av) { me.avatar = av; paintMeAv(); if (typeof paintPeek === "function") paintPeek();
   try { if (sb.__local) { sb.__db.profile.avatar = av; sb.__save(); } else await q(sb.from("profiles").update({ avatar:av }).eq("id", me.id)); } catch (e) { oops(e, "Couldn't save your animal"); } }
@@ -8351,8 +8487,9 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
   if (!top) { top = document.createElement("div"); top.id = "youTop"; body.before(top); }
   const a = avFor(me), n = pinOf(a), cw = cwOf(a), bg = tileIdx(a);
   const cnt = k => myEntries.filter(e => !isPart(e.work_id) && (works[e.work_id]?.kind || kindOf(e.work_id)) === k).length;
-  top.innerHTML = `<div class="yt"><button class="yt-cog" type="button" id="ytCog" aria-label="Settings">${COG}</button><span class="yt-av">${avSVG(Object.assign({}, a, { ring:"", founder:false }))}</span><b class="yt-h">${esc(me.handle)}</b>${me.bio ? `<small>${esc(me.bio)}</small>` : ""}</div>
+  top.innerHTML = `<div class="yt"><button class="yt-cog" type="button" id="ytCog" aria-label="Settings">${COG}</button><span class="yt-av">${avSVG(Object.assign({}, a, { ring:"", founder:false }))}</span><b class="yt-h">${esc(me.handle)}</b>${`<span class="desk">${deskOf(tasteOf(myEntries).kinds)}</span>`}${me.bio ? `<small>${esc(me.bio)}</small>` : ""}</div>
     <div class="yt-st">${["film", "tv", "game", "book"].map(k => `<div><b>${cnt(k)}</b><small>${KINDS[k].plural === "TV" ? "TV" : KINDS[k].plural}</small></div>`).join("")}</div>
+    ${watchoscopeHTML()}
     <div class="hm-sec">Your animal <span>${PIN_NAMES[n]}</span></div>
     <div class="yt-pick">${PINATAS.map(x => `<button type="button" class="${x === n ? "on" : ""}" data-ypin="${x}" aria-label="${PIN_NAMES[x]}" aria-pressed="${x === n}">${tileSVG({ animal:x, bg, cw })}</button>`).join("")}</div>
     <div class="hm-sec">Its colours <span>${cwName(cw)}</span></div>
@@ -8402,7 +8539,7 @@ function paintWallHead(n = currentTab()) { paintPeek(n); const el = $("#wallHead
     doors:["Rooms", `${rooms.length} room${rooms.length === 1 ? "" : "s"}, your people`], taste:["You", "@" + me.handle], people:["Feed", "Your friends, then everyone"], clubs:["Stacks", "Lists anyone can make"] })[n] || ["", ""];
   /* the tabloid strap: today, and which issue this is: the days since you joined Rooms */
   const since = Date.parse(me.created_at || ""), issue = since ? Math.max(1, Math.floor((Date.now() - since) / 864e5) + 1) : 0;
-  const strap = `${d.toLocaleDateString("en-GB", { weekday:"long" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month:"long" })}${issue ? ` · No. ${issue}` : ""}`;
+  const strap = `${SUNDAY() ? "Sunday edition" : `${d.toLocaleDateString("en-GB", { weekday:"long" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month:"long" })}`}${issue ? ` · No. ${issue}` : ""}`;
   const was = el.dataset.word; el.dataset.word = word;
   if (was !== word) { el.innerHTML = `<span class="bigw" aria-hidden="true">${[...word].map((c, k) => `<i style="--k:${k}">${esc(c)}</i>`).join("")}</span><h2 class="sr-only">${esc(word)}</h2><small aria-label="${esc(line)}">${esc(strap)}</small>`;
     fitWord(); if (was && !REDUCED) { const r = document.documentElement; r.classList.remove("slam"); void r.offsetWidth; r.classList.add("slam"); clearTimeout(paintWallHead.t); paintWallHead.t = setTimeout(() => r.classList.remove("slam"), 1100); } }
@@ -8419,12 +8556,12 @@ function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { e
   const room = r => `<button class="hm-room" type="button" data-hr="${esc(r.id)}"><span class="hm-rn"><b>${esc(r.name)}</b><small>${r.members.length} in here</small></span><span class="hm-faces">${r.members.slice(0, 5).map(m => `<span>${avSVG(avFor(m))}</span>`).join("")}</span></button>`;
   el.innerHTML = `<h2 class="sr-only" data-pagetitle="Home">Home</h2>${activeRoom() ? `<div id="hmTonight"></div>` : ""}
     <div class="hm-sec">On the go</div>${go.length ? `<div class="hm-list">${go.map(row).join("")}</div>` : `<button class="hm-empty" type="button" data-hgo="library">Nothing on the go. Pick something from your Library.</button>`}
-    <div id="hmFriends"></div>
+    ${TABS5 && SUNDAY() && rooms.length ? `<div id="hmSunday"></div>` : ""}<div id="hmFriends"></div>
     <div class="hm-sec">Your rooms</div>${rooms.length ? rooms.map(room).join("") : `<button class="hm-empty" type="button" data-hgo="doors">You're not in a room yet. Start one, or join with a code.</button>`}
 `;
   $$("[data-hw]", el).forEach(b => b.onclick = () => openWork(b.dataset.hw));
   $$("[data-hr]", el).forEach(b => b.onclick = () => { P.activeRoom = b.dataset.hr; P.feed = "room"; P.feedPicked = true; saveP(); drawnAt.doors = 0; switchTab("doors"); });
-  $$("[data-hgo]", el).forEach(b => b.onclick = () => switchTab(b.dataset.hgo)); homeTonight(el); homeFriends(el); }
+  $$("[data-hgo]", el).forEach(b => b.onclick = () => switchTab(b.dataset.hgo)); homeTonight(el); homeFriends(el); if (TABS5 && SUNDAY()) homeSunday(el); }
 /* THE WALL: see its styles. Built once you're known and rebuilt only when the lit animals
    change; drawn each frame only while it's on screen; still under reduced motion; gone in
    the classic look or when it's switched off in Your mascot (P.noWall). */
@@ -8720,7 +8857,7 @@ function emptyDoor(colour, mark) {
   </svg>`; }
 function blank(colour, mark, title, body, actions = []) {
   /* one line with its one button; any other buttons stay (hidden) so whatever wires them still finds them */
-  if (V2) return `<div class="blank1" style="--c:${colour}"><span class="b1-peek" aria-hidden="true">${markSVG({ shape:"arch", col:colour, eyes:"pair" })}</span><span class="b1-t"><b>${title}</b><small>${body}</small></span>${actions.map(([id, label], i) =>
+  if (V2) return `<div class="blank1${TABS5 ? " news" : ""}" style="--c:${colour}"><span class="b1-peek" aria-hidden="true">${TABS5 ? `<i class="bub">Extra! Extra!</i><img src="${animalSrc(PINATAS[avHash(title) % PINATAS.length])}" alt="">` : markSVG({ shape:"arch", col:colour, eyes:"pair" })}</span><span class="b1-t"><b>${title}</b><small>${body}</small></span>${actions.map(([id, label], i) =>
     `<button class="b1-go" id="${id}"${i ? " hidden" : ""}>${label}</button>`).join("")}</div>`;
   return `<div class="blank">${emptyDoor(colour, mark)}<h3>${title}</h3><p>${body}</p>
     ${actions.length ? `<div class="stack">${actions.map(([id,label,cls]) => `<button class="btn ${cls||"soft"}" id="${id}">${label}</button>`).join("")}</div>` : ""}</div>`; }
@@ -8995,6 +9132,15 @@ function wireTonight() { const c = $("#tonight"); if (!c) return;
   const sp = $("#tonightSpin"); if (sp) sp.onclick = () => openWheel();
   const lg = $("#tonightLog"); if (lg) lg.onclick = () => { const w = works[lg.dataset.log]; if (w) openLog(w); };
 }
+/* THE ROOM FORECAST: a weather box written from the room's last seven days */
+function forecastHTML(R, es) { const wk = (es || []).filter(e => !isPart(e.work_id) && String(e.rated_on || e.created_at || "") >= dayAgo(7));
+  if (!wk.length) return `<div class="wx"><div class="wx-h"><b>${esc(R.name)} · outlook</b><small>This week</small></div><p>Calm. Nothing logged yet this week. Conditions ideal for a first review.</p></div>`;
+  const avg = wk.reduce((t, e) => t + e.score, 0) / wk.length, fives = Math.round(wk.filter(e => e.score >= 9).length / wk.length * 100), lows = wk.filter(e => e.score <= 4).length;
+  const kc = {}; wk.forEach(e => { const k = (works[e.work_id] || e.works || {}).kind; if (k) kc[k] = (kc[k] || 0) + 1; }); const tk = Object.entries(kc).sort((a, b) => b[1] - a[1]);
+  const sky = avg >= 8 ? "Glorious" : avg >= 6.5 ? "Fair" : avg >= 5 ? "Changeable" : "Stormy", heavy = tk[0] ? `${tk[0][1] / wk.length >= .5 ? "Heavy" : "Scattered"} ${K(tk[0][0]).plural === "TV" ? "TV" : K(tk[0][0]).plural.toLowerCase()}` : "Mixed";
+  return `<div class="wx"><div class="wx-h"><b>${esc(R.name)} · outlook</b><small>This week</small></div>
+    <div class="wx-n"><div><em>${fives}%</em><small>chance of five stars</small></div><div><em>${esc(sky)}</em><small>${(avg / 2).toFixed(1)}★ average</small></div></div>
+    <p>${esc(heavy)}, ${wk.length} ${wk.length === 1 ? "log" : "logs"} so far.${lows ? ` Risk of ${lows === 1 ? "a grumble" : `${lows} grumbles`}.` : " No grumbles forecast."}${tk[1] ? ` ${K(tk[1][0]).plural === "TV" ? "TV" : K(tk[1][0]).plural} clearing in later.` : ""}</p></div>`; }
 async function renderDoors() {
   const body = $("#doorsBody"); const R = activeRoom();
   const mem = memories()[0], rev = dueReview();
@@ -9527,6 +9673,7 @@ function slipHTML(e, opts = {}) { const w = remember(e.works) || works[e.work_id
     ${e.loved?.length ? `<p class="lovedline">Loved ${e.loved.slice(0,3).map(k => `<b>${esc(k.startsWith("person:") ? k.slice(7) : k)}</b>`).join(", ").replace(/, ([^,]*)$/, " and $1")}</p>` : ""}
     <div class="foot"><div class="acts">${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
       }${mine && (e.private ?? myEntries.find(x => x.id === e.id)?.private) ? `<span class="tag dim">just me</span>` : mine && e.room_only ? `<span class="tag dim">room only</span>` : ""}</div></div>
+    ${TABS5 && e.context?.was && e.context.was !== e.score ? `<div class="corr"><span class="tag">Correction</span><p>${e.context.fixed && e.context.fixed !== today() ? `On ${esc(nightLabel(e.context.fixed))}` : "Earlier today"} ${esc(mine ? "you" : e.profiles?.handle || "they")} gave ${esc(w.title || "this")} ${halfStars(e.context.was)}. ${esc(mine ? "You" : e.profiles?.handle || "They")} now ${mine ? "say" : "says"} <b>${halfStars(e.score)}</b>. We regret the error.</p></div>` : ""}
     <div class="likes" data-likes="${e.id}">${(() => { const l = likeLine(e); return l ? `${rfHTML(e)}<span>${l}</span>` : ""; })()}</div>
     <div class="thread" data-thread="${e.id}">${threadHTML(e)}</div></div>`; }
 /* your own log's menu: change the stars, change anything, or take it down */
@@ -9808,7 +9955,9 @@ async function restar(e) { const w = works[e.work_id] || e.works || {}; let v = 
     row.onpointerup = row.onpointercancel = () => row.classList.remove("holding");
     $("#rsSave").onclick = () => done(v); $("#rsNo").onclick = () => done(null); paint(); });
   if (!next || next === e.score) return;
-  try { await q(sb.from("entries").update({ score:next }).eq("id", e.id).eq("user_id", me.id)); }
+  /* the change runs as a correction in the feed: what it was, and when it changed */
+  const fix = { ...(e.context || {}), was:e.score, fixed:today() };
+  try { await q(sb.from("entries").update({ score:next, context:fix }).eq("id", e.id).eq("user_id", me.id)); e.context = fix; }
   catch (err) { oops(err, "Couldn't save that"); return; }
   e.score = next; await loadMine(); say(`${w.title || "It"}: now ${fmt(next)}`, "good"); refresh(); }
 /* Replies: the table has been there since the start and nothing ever showed one. The last
@@ -9816,7 +9965,9 @@ async function restar(e) { const w = works[e.work_id] || e.works || {}; let v = 
 function threadHTML(e, all = false) { const rs = (e.replies || []).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
   const shown = all ? rs : rs.slice(-2);
   return (rs.length > shown.length ? `<button class="more" data-allreplies="${e.id}">See all ${rs.length} replies</button>` : "")
-    + shown.map(r => `<div class="rep ${r.user_id === me.id ? "mine" : ""}" ${r.user_id === me.id ? `data-unreply="${esc(r.id)}" data-of="${e.id}"` : ""}>${avatar(r.profiles || { id:r.user_id })}<p><b>${esc(r.user_id === me.id ? "you" : r.profiles?.handle || "someone")}</b> ${noteHTML(r.body)}</p></div>`).join("")
+    + (TABS5 && rs.length ? `<span class="lt-h">Letters</span>` : "")
+    + shown.map(r => TABS5 ? `<div class="rep letter ${r.user_id === me.id ? "mine" : ""}" ${r.user_id === me.id ? `data-unreply="${esc(r.id)}" data-of="${e.id}"` : ""}><p><span class="lt-sir">Sir, —</span> ${noteHTML(r.body)}</p><span class="lt-sig">${avatar(r.profiles || { id:r.user_id })}<b>${esc(r.user_id === me.id ? "you" : r.profiles?.handle || "someone")}</b></span></div>`
+      : `<div class="rep ${r.user_id === me.id ? "mine" : ""}" ${r.user_id === me.id ? `data-unreply="${esc(r.id)}" data-of="${e.id}"` : ""}>${avatar(r.profiles || { id:r.user_id })}<p><b>${esc(r.user_id === me.id ? "you" : r.profiles?.handle || "someone")}</b> ${noteHTML(r.body)}</p></div>`).join("")
     + (rs.length ? `<button class="replyin" data-reply="${e.id}">Reply</button>` : ""); }
 const BUBBLE = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 function logLineHTML(es) { const e = es[0], mine = e.user_id === me.id;
@@ -10014,6 +10165,7 @@ async function renderRoomFeed(fb, R) {
       <div class="hero-body room-body"><p class="nowline" id="roomNow"></p>${(() => {
         const ws = [...new Set(es.filter(e => !isPart(e.work_id)).map(e => e.work_id))].map(id => works[id]).filter(w => w?.cover).slice(0, 4);
         return ws.length ? fanHTML(ws) : ""; })()}</div></div>
+      ${TABS5 && R.members.length > 1 ? forecastHTML(R, es) : ""}
       ${R.members.length < 2 ? `<div class="card promptcard alonecard mo"><div class="alone"><b>It's just you in here.</b>
         <span>Rooms only does anything with other people in it — agreement, the year, the arguments.
         Send one person the link and the whole thing switches on.</span>
@@ -13893,6 +14045,10 @@ async function cluesEveryone() {
       rows = Object.values(by).map(g => ({ ...g, avg_clues:g.solved ? g.sum / g.solved : null })); }
     else rows = await q(sb.rpc("clues_today", { p_day:today() })); } catch {}
   cluesAll = { day:today(), rows:rows || [] }; return cluesAll.rows; }
+/* the five clues as a crossword row: a square per clue, inked once it's been seen, the one you
+   got it on ticked in the tab colour */
+const xwGrid = s => `<div class="xw-g" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => { const seen = s.done ? i <= s.shown : i <= (s.guesses?.length || 0) + 1, hit = s.done && s.solved && i === s.shown;
+  return `<i class="${hit ? "hit" : seen ? "seen" : ""}"><sup>${i}</sup>${hit ? "✓" : ""}</i>`; }).join("")}</div>`;
 async function paintDaily(R, box, o = {}) {
   if (!box) return; const k = MEDIA_PICK.some(([x]) => x === P.cluesKind) ? P.cluesKind : "any", s = cluesState(k);
   const what = k === "any" ? "film, show, book or game" : K(k).label.toLowerCase();
@@ -13901,6 +14057,13 @@ async function paintDaily(R, box, o = {}) {
   const qk = k === "any" ? ["film", "tv", "book", "game"] : [k, k, k, k];
   /* on the Feed it's a strip: the posts are what that page is for. The full card, with
      the choice of medium and how everyone did, is in a room's Play */
+  if (o.everyone && TABS5) {
+    box.innerHTML = `<div class="card game clu-xw"><div class="xw-h"><span class="tag">Puzzle · No. ${cluesNo()}</span><span class="xw-st">${s.done ? (s.solved ? `${cluePoints(s)} points` : "missed") : "daily"}</span></div>
+      ${xwGrid(s)}<p class="xw-c"><b>Across</b> ${esc(shortHead)} (5 clues)</p><button class="btn hero-go ${s.done ? "ghost" : ""}" id="cluOpen" type="button">${s.done ? "Answer" : s.guesses.length ? "Keep going" : "Play"}</button>
+      <p class="sub gline clu-streak" id="cluStreak" hidden></p></div>`;
+    $("#cluOpen", box).onclick = () => openClues(() => paintDaily(R, box, o), k);
+    cluesStreak().then(st => { const el = $("#cluStreak", box); if (!el || !st?.cur) return; el.hidden = false; el.innerHTML = `<b>${st.cur} ${st.cur === 1 ? "day" : "days"} in a row</b>`; });
+    return; }
   if (o.everyone) {
     box.innerHTML = `<div class="card game promptcard clu-card hero mid clu-slim" style="--room:var(--sky)"><div class="h"><span>Five Clues · #${cluesNo()}</span><span class="tag dim">${s.done ? (s.solved ? `${cluePoints(s)} points` : "missed") : "daily"}</span></div>
       <div class="hero-body"><div class="gprompt">${esc(shortHead)}</div><button class="btn hero-go ${s.done ? "ghost" : ""}" id="cluOpen" type="button">${s.done ? "Answer" : s.guesses.length ? "Keep going" : "Play"}</button></div>
@@ -13909,7 +14072,7 @@ async function paintDaily(R, box, o = {}) {
     cluesStreak().then(st => { const el = $("#cluStreak", box); if (!el || !st?.cur) return; el.hidden = false; el.innerHTML = `<b>${st.cur} ${st.cur === 1 ? "day" : "days"} in a row</b>`; });
     return; }
   box.innerHTML = `<div class="card game promptcard clu-card hero upbig mo${fanIn("clues")}" style="--room:var(--sky)"><div class="h"><span>Five Clues · #${cluesNo()}</span><span class="tag dim">${s.done ? (s.solved ? `${cluePoints(s)} points` : "missed") : "daily"}</span></div>
-    <div class="hero-body"><div class="gprompt">${esc(shortHead)}</div><div class="hero-fan four" aria-hidden="true">${qk.map(x => `<span class="hero-po"><span class="co qco" style="--kc:${K(x).colour}">?</span></span>`).join("")}</div></div>
+    <div class="hero-body"><div class="gprompt">${esc(shortHead)}</div>${TABS5 ? xwGrid(s) : `<div class="hero-fan four" aria-hidden="true">${qk.map(x => `<span class="hero-po"><span class="co qco" style="--kc:${K(x).colour}">?</span></span>`).join("")}</div>`}</div>
     <div class="clu-kinds" role="tablist" aria-label="Which one">${MEDIA_PICK.map(([x, l]) => { const st = cluesState(x);
       return `<button class="chip ${x === k ? "on" : ""}" data-ck="${x}" role="tab" aria-selected="${x === k}">${l}${st.done ? `<em class="${st.solved ? "ok" : "x"}">${st.solved ? cluePoints(st) : "×"}</em>` : ""}</button>`; }).join("")}</div>
     <button class="btn hero-go ${s.done ? "ghost" : ""}" id="cluOpen" type="button">${s.done ? "See the answer" : s.guesses.length ? "Keep going" : "Play today's"}</button>
@@ -13932,6 +14095,11 @@ async function paintDailyTable(R, el) {
   const crown = prev[0]?.n > 0 && prev[0].n > (prev[1]?.n ?? -1) ? prev[0].id : null;
   const todayRows = id => rows.filter(r => r.user_id === id && r.day === today());
   if (!week.some(x => x.n) && !rows.some(r => r.day >= wk)) { el.innerHTML = `<p class="sub clu-tnote">The room's week of Five Clues adds up here.</p>`; return; }
+  if (TABS5) { const days = [4, 3, 2, 1, 0].map(dayAgo), wkRows = id => rows.filter(r => r.user_id === id && r.day >= wk);
+    const form = id => days.map(d => { const rs = rows.filter(r => r.user_id === id && r.day === d); return `<i class="${rs.some(r => r.solved) ? "w" : rs.length ? "l" : ""}" title="${d}"></i>`; }).join("");
+    el.innerHTML = `<div class="card clu-table clu-league"><div class="lg-h"><span class="tag">${esc(R.name)} · Five Clues table</span><small>This week</small></div>
+      <table class="lg"><thead><tr><th>#</th><th>Player</th><th class="n">P</th><th>Form</th><th class="n">Pts</th></tr></thead><tbody>${week.map((x, i) => { const m = R.members.find(p => p.id === x.id) || {};
+        return `<tr class="${x.id === me.id ? "mine" : ""}"><td>${i + 1}</td><td><span class="lg-p">${avatar(m)}<b>${esc(x.id === me.id ? "you" : m.handle || "")}</b>${crown === x.id ? `<i class="crown" title="Won last week" aria-label="won last week">♛</i>` : ""}</span></td><td class="n">${wkRows(x.id).length}</td><td><span class="form">${form(x.id)}</span></td><td class="n"><b>${x.n}</b></td></tr>`; }).join("")}</tbody></table></div>`; return; }
   el.innerHTML = `<div class="card clu-table"><div class="h"><span>This week's table</span><span class="tag dim">Five Clues</span></div>
     ${week.map((x, i) => { const m = R.members.find(p => p.id === x.id) || {}, tr = todayRows(x.id), tp = tr.reduce((t, r) => t + pts(r), 0);
       return `<div class="clu-tr${x.id === me.id ? " mine" : ""}"><span class="rk">${i + 1}</span><span class="clu-face">${avatar(m)}${crown === x.id ? `<i class="crown" title="Won last week" aria-label="won last week">♛</i>` : ""}</span>
@@ -15890,7 +16058,7 @@ function stackCardHTML(l) {
   const col = ["lilac", "pink", "sky", "mint", "butter", "apricot"][avHash(l.id) % 6];
   return `<button class="stk promptcard mo" style="--room:var(--${col})" data-tlist="${esc(l.id)}" type="button">
     <span class="stk-strip">${ws.slice(0, 5).map((w, i) => `<span style="--i:${i}">${tileCover(w)}</span>`).join("") || `<span class="stk-none">${l.curated ? "Finding the posters…" : "Nothing on it yet"}</span>`}</span>
-    <span class="stk-t"><b>${esc(l.title)}</b>
+    <span class="stk-t">${TABS5 ? `<i class="stk-kick">${l.curated ? "Notice" : l.open ? "Wanted" : l.due ? "Deadline" : l.owner === me.id ? "Your ad" : "For keeps"}</i>` : ""}<b>${esc(l.title)}</b>
       <small>${l.curated ? "picked by Rooms" : l.owner === me.id ? "yours" : `by ${esc(handleOf(l.owner))}`}${l.saved ? " · saved" : ""} · ${l.curated ? l.def.items.length : l.items.length} ${l.items.length === 1 ? "thing" : "things"}${l.likes.length ? ` · ♥ ${l.likes.length}` : ""}${l.open ? " · your rooms add to it" : ""}${l.due ? ` · ${stackDue(l)}` : ""}</small>
       ${tags.length ? `<span class="stk-tags">${tags.map(t => `<i>${STACK_TAG_WORD[t] || t}</i>`).join("")}</span>` : ""}
       ${ws.length && seen ? `<span class="stk-seen"><span class="pbar"><i style="width:${Math.max(3, pct)}%"></i></span><em>${seen} of ${ws.length}</em></span>` : ""}</span></button>`; }
@@ -16604,7 +16772,7 @@ async function openProfile(userId) { const self = userId === me.id;
   const shared = mine.craft.slice(0,5).map(c=>c[0]).filter(k => t.craft.slice(0,5).some(c => c[0] === k));
   const marks = marksFor(p, es, t, match, { clubsFinished: await clubsFinishedBy(userId) });
   ringCache[userId] = ringFromMarks(marks);
-  openSheet(`<div style="display:flex;align-items:center;gap:12px">${avatar(p, "meet")}<div style="flex:1"><h3>${esc(p.handle)}${self?` <span class="tag dim">you</span>`:""}</h3>${p.bio?`<p class="sub" style="margin-top:2px">${esc(p.bio)}</p>`:""}</div>${!self && match!==null?`<span class="ring"><b id="pMatch">${match}</b>% match</span>`:""}</div>
+  openSheet(`<div style="display:flex;align-items:center;gap:12px">${avatar(p, "meet")}<div style="flex:1"><h3>${esc(p.handle)}${self?` <span class="tag dim">you</span>`:""}</h3>${TABS5 ? `<span class="desk">${deskOf(t.kinds)}</span>` : ""}${p.bio?`<p class="sub" style="margin-top:2px">${esc(p.bio)}</p>`:""}</div>${!self && match!==null?`<span class="ring"><b id="pMatch">${match}</b>% match</span>`:""}</div>
     ${!self ? bondHTML(p, es) : ""}
     <div class="tally">${Object.keys(KINDS).filter(k=>t.kinds[k]).map(k => `<span><b>${t.kinds[k]}</b>${K(k).label.toLowerCase()}</span>`).join("")}
       <button class="chip" id="showFollowers" style="padding:5px 10px"><b style="margin-right:4px">${fc}</b>${fc === 1 ? "follower" : "followers"}</button><button class="chip" id="showFollowing" style="padding:5px 10px"><b style="margin-right:4px">${fg}</b>following</button></div>
@@ -16879,6 +17047,7 @@ function openLog(w, edit = null, preset = 0) { setDoing("logging"); const cfg = 
     if (line) ctx.line = line.slice(0, 300); else delete ctx.line;
     if (ctx.venue) { ctx.venue = String(ctx.venue).replace(/\s+/g, " ").trim().slice(0, 60); if (willNotName(ctx.venue)) { say(NAME_NO); return; } if (!ctx.venueKind) ctx.venueKind = w.kind === "film" ? "cinema" : "bookshop"; }
     else { delete ctx.venueRate; if (w.kind === "film") delete ctx.venueKind; }
+    if (edit?.id && edit.score && edit.score !== score) { ctx.was = edit.score; ctx.fixed = today(); }
     const e = { user_id:me.id, work_id:w.id, rated_on:$("#wDate").value || today(), score, note:$("#wNote").value.trim() || null, loved:loved.length?loved.slice():null, context:Object.keys(ctx).length?ctx:null, breakdown:null, room_only:roomOnly, ...(who === "me" || wasPrivate ? { private:who === "me" } : {}) };
     $("#wSave").disabled = true; $("#rateBuddy")?.classList.add("working"); try { await saveEntry(e, edit?.id); await loadMine();
       clearTimeout(dt); if (P.drafts?.[w.id]) { delete P.drafts[w.id]; saveP(); }
@@ -18073,7 +18242,7 @@ async function openYou() { let top = { items:[] }; try { top = await ensureMyTop
     <p class="sub" style="margin-top:4px">Once a month: each medium's top five, the one nobody agreed on, the stacks people saved and the Five Clues hardly anyone got. It goes to the email on your account. Switch it off here any time.</p>
     <div class="lbl" style="margin-top:10px">Public profile page</div><div id="ppSlot"></div>
     ${isFounder() ? `<div class="lbl" style="margin-top:10px">Founder</div><div class="stack"><button class="btn quiet" id="fTrends">Last week on Rooms</button><button class="btn quiet" id="fRS">Room Service</button><button class="btn quiet" id="fList">Copy the newsletter list</button></div>` : ""}
-    <div class="lbl" style="margin-top:10px">How the app looks</div><div class="chips">${[["","Auto"],["light","Light"],["dark","Dark"]].map(([k,l]) => `<button class="chip ${(P.theme||"")===k?"on":""}" data-th="${k}">${l}</button>`).join("")}</div>
+    ${TABS5 ? "" : `<div class="lbl" style="margin-top:10px">How the app looks</div>`}<div class="chips"${TABS5 ? " hidden" : ""}>${[["","Auto"],["light","Light"],["dark","Dark"]].map(([k,l]) => `<button class="chip ${(P.theme||"")===k?"on":""}" data-th="${k}">${l}</button>`).join("")}</div>
     <p class="sub" style="margin-top:4px">Auto follows your phone. The ground still warms and dims across the day either way.</p>
     <div class="lbl">The mascots</div><div class="chips"><button class="chip ${P.tilt ? "on" : ""}" id="tiltSw">Eyes follow your tilt</button><button class="chip ${P.classicLook ? "on" : ""}" id="classicSw">Classic look</button>${V2 ? `<button class="chip ${P.noWall ? "" : "on"}" id="wallSw">Animal wall</button>` : ""}</div>
     <p class="sub" style="margin-top:4px">Tilt your phone and every mascot looks the way it leans.</p>
