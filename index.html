@@ -10,7 +10,6 @@
   deferred module and runs far too late for this. */
 (function(){try{var p=JSON.parse(localStorage.getItem("rooms.prefs")||"{}"),t="theme" in p?p.theme:"dark";  /* the app's own default, P.theme */
   if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
-  if(!p.classicLook&&!/[?&]v1\b/.test(location.search))t="light";  /* the new look is newsprint: paper under every banner */
   document.documentElement.dataset.theme=t;
   if(t==="dark")document.querySelector('meta[name="theme-color"]').content="#16131C";}catch(e){}})();</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4540,6 +4539,30 @@ html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .hm-sec span{font:inherit;color:
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .card > .h > span:first-child{font:400 17px/1.1 Anton,Impact,'Arial Narrow',sans-serif!important;letter-spacing:.04em!important;text-transform:uppercase;color:var(--ink)}
 
 
+/* THE NIGHT EDITION (the default): the same paper, printed on the dark green. The ground and
+   type swap, the ink-filled bits (buttons, tags, the crossword) take the tab colour or light
+   ink instead so nothing goes dark on dark, and reviews sit on a dark card */
+html.tabs5[data-theme="dark"]{--cream:#0F1613;--cream2:#141D19;--card:#17211C;--line:#26352E;--ink:#ECE7DC;--mute:#8C978F;--veil:rgba(15,22,19,.94);--wallink:var(--wallc)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] :is(.hm-lead .hm-in,main .btn:not(.ghost):not(.quiet),main .chip.pickchip,main .btn.soft,.ph-row em,.clu-xw .hero-go){background:var(--wallc)!important;color:#10231A!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] :is(.hm-lead .hm-in,main .btn:not(.ghost):not(.quiet),main .btn.soft) *{color:#10231A!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] .hm-lead .hm-in:disabled{background:var(--ink)!important;color:#0F1613!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] :is(main .promptcard:not(.roomcard),#hmTonight .hm-tn) :is(.btn:not(.ghost):not(.quiet),.hm-in){background:var(--wallc)!important;color:#10231A!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] :is(main .promptcard:not(.roomcard),#hmTonight .hm-tn) :is(.btn:not(.ghost):not(.quiet),.hm-in) *{color:#10231A!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] :is(main .promptcard:not(.roomcard),#hmTonight .hm-tn){color:var(--ink)!important;--onAccent:var(--ink);--mute:#8C978F}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] :is(main .promptcard:not(.roomcard),#hmTonight .hm-tn) *{color:var(--ink)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] :is(main .promptcard:not(.roomcard),#hmTonight .hm-tn) :is(small,.sub,.gline){color:var(--mute)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] :is(.fp-tag,.stk-kick,.corr .tag){background:var(--ink)!important;color:#0F1613!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] .xw-g i{background:#0F1613!important;border-color:var(--ink)!important;color:var(--ink)!important}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] .xw-g i.seen{background:var(--ink)!important}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] .xw-g i.hit{background:var(--wallc)!important;color:#10231A!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] main .slip.fp{background:var(--card)!important;border-color:var(--line)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] #nowBar{background:#1B2722!important}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] #nowBar .btn{background:var(--wallc)!important;color:#10231A!important}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] #nowBar .btn *{color:#10231A!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] .stk{border-color:var(--line)!important;color:var(--ink)!important;--ink:#ECE7DC}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] .stk-kick{color:#0F1613!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] .form i.w{background:var(--ink)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] :is(main .promptcard:not(.roomcard),#hmTonight .hm-tn){--ink:#ECE7DC;--line:#26352E;--card:#17211C;--cream:#0F1613}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] #nowBar .nb-done{background:var(--wallc)!important;color:#10231A!important;border:0!important}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] #nowBar .nb-done *{color:#10231A!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] #nowBar :is(.nb-t b,.nb-t){color:#ECE7DC!important}
+
+
 </style>
 </head>
 <body>
@@ -6920,7 +6943,7 @@ function leaveOut(el, after) {
    changes it afterwards, and the one thing the head script cannot do: keep following
    the phone while you leave it on Auto. */
 const DARK_Q = matchMedia("(prefers-color-scheme: dark)");
-const themeNow = () => TABS5 ? "light" : P.theme === "light" || P.theme === "dark" ? P.theme : (DARK_Q.matches ? "dark" : "light");
+const themeNow = () => P.theme === "light" || P.theme === "dark" ? P.theme : (DARK_Q.matches ? "dark" : "light");
 function paintTheme(animate) { const t = themeNow();
   if (document.documentElement.dataset.theme === t) { paintThemeColour(); return; }
   /* a wipe, not a flip. View transitions do it properly where they exist; everywhere else a
@@ -18334,7 +18357,7 @@ async function openYou() { let top = { items:[] }; try { top = await ensureMyTop
     <p class="sub" style="margin-top:4px">Once a month: each medium's top five, the one nobody agreed on, the stacks people saved and the Five Clues hardly anyone got. It goes to the email on your account. Switch it off here any time.</p>
     <div class="lbl" style="margin-top:10px">Public profile page</div><div id="ppSlot"></div>
     ${isFounder() ? `<div class="lbl" style="margin-top:10px">Founder</div><div class="stack"><button class="btn quiet" id="fTrends">Last week on Rooms</button><button class="btn quiet" id="fRS">Room Service</button><button class="btn quiet" id="fList">Copy the newsletter list</button></div>` : ""}
-    ${TABS5 ? "" : `<div class="lbl" style="margin-top:10px">How the app looks</div>`}<div class="chips"${TABS5 ? " hidden" : ""}>${[["","Auto"],["light","Light"],["dark","Dark"]].map(([k,l]) => `<button class="chip ${(P.theme||"")===k?"on":""}" data-th="${k}">${l}</button>`).join("")}</div>
+    <div class="lbl" style="margin-top:10px">How the app looks</div><div class="chips">${(TABS5 ? [["dark","Night"],["light","Paper"],["","Follow the phone"]] : [["","Auto"],["light","Light"],["dark","Dark"]]).map(([k,l]) => `<button class="chip ${(P.theme||"")===k?"on":""}" data-th="${k}">${l}</button>`).join("")}</div>
     <p class="sub" style="margin-top:4px">Auto follows your phone. The ground still warms and dims across the day either way.</p>
     <div class="lbl">The mascots</div><div class="chips"><button class="chip ${P.tilt ? "on" : ""}" id="tiltSw">Eyes follow your tilt</button><button class="chip ${P.classicLook ? "on" : ""}" id="classicSw">Classic look</button>${V2 ? `<button class="chip ${P.noWall ? "" : "on"}" id="wallSw">Animal wall</button>` : ""}</div>
     <p class="sub" style="margin-top:4px">Tilt your phone and every mascot looks the way it leans.</p>
