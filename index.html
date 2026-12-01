@@ -1442,7 +1442,7 @@ html.tabs5:not([data-theme="dark"]){--cream:#EAE3D6;--cream2:#E1D9CA;--card:#DFD
 html.tabs5{--wallc:#F28AAE}
 html.tabs5:is([data-tab="shelf"],[data-tab="archive"]){--wallc:#F2C14E}html.tabs5[data-tab="clubs"]{--wallc:#7FD3B0}html.tabs5[data-tab="people"]{--wallc:#F59A5B}
 html.tabs5[data-tab="doors"]{--wallc:#9DB4FF}
-html.tabs5[data-tab="taste"]{--wallc:#E4DDD0}
+html.tabs5[data-tab="taste"]{--wallc:#9F8CF2}
 html.tabs5.wallon #wall{height:calc(236px + env(safe-area-inset-top,0px));background:var(--wallc)}
 html.tabs5.wallon #wall .wt{opacity:.32;filter:saturate(.3)}
 html.tabs5.wallon #wall .wt.lit{opacity:1;filter:none}
@@ -4562,6 +4562,21 @@ html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] :is(main .promptca
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] #nowBar .nb-done{background:var(--wallc)!important;color:#10231A!important;border:0!important}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] #nowBar .nb-done *{color:#10231A!important}
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] #nowBar :is(.nb-t b,.nb-t){color:#ECE7DC!important}
 
+
+/* THE BANNER: a white word on plain colour. The animals live in the banner's tile pattern but
+   only show as you arrive on a tab: the people in your room come up bright, everyone else faint,
+   and then the whole pattern fades away and leaves the colour and the word */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #wallHead .bigw{color:#FFF8EE!important;filter:drop-shadow(0 5px 0 rgba(16,35,26,.22))}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #wall .wpeek{display:none!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wr{-webkit-mask:none!important;mask:none!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wt,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wt.lit{opacity:0;box-shadow:none}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wt:not(.lit){filter:brightness(0)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wt.lit{filter:none!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon.wflash #wall .wt:not(.lit){animation:wtFaint 2.6s ease both}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon.wflash #wall .wt.lit{animation:wtBright 2.7s ease both}
+@keyframes wtFaint{0%{opacity:0}14%{opacity:.2}48%{opacity:.2}100%{opacity:0}}
+@keyframes wtBright{0%{opacity:0;scale:.8}14%{opacity:1;scale:1}62%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon.wflash #wall .wt{animation:none!important}}
 
 </style>
 </head>
@@ -7889,7 +7904,7 @@ let tabDrag = false;
   const W = () => innerWidth;
   /* the banner comes along: its word and animals travel with the page you're leaving and fade,
      and its colour blends into the next tab's as you go. Between Library's two sides it stays. */
-  const WALLC = { home:"#F28AAE", people:"#F59A5B", shelf:"#F2C14E", archive:"#F2C14E", doors:"#9DB4FF", clubs:"#7FD3B0", taste:"#E4DDD0" };
+  const WALLC = { home:"#F28AAE", people:"#F59A5B", shelf:"#F2C14E", archive:"#F2C14E", doors:"#9DB4FF", clubs:"#7FD3B0", taste:"#9F8CF2" };
   const hdrMoves = d => TABS5 && !REDUCED && d.to && !(LIB.includes(d.cur) && LIB.includes(d.to));
   const hdr = (x, o, t) => { for (const el of [$("#wallHead"), $("#wall .wpeek")]) { if (!el) continue; el.style.transition = t || "none";
       el.style.transform = x ? `translate3d(${x}px,0,0)` : ""; el.style.opacity = o == null ? "" : Math.max(0, o).toFixed(3); } };
@@ -8643,6 +8658,9 @@ function paintWallHead(n = currentTab()) { paintPeek(n); const el = $("#wallHead
   const was = el.dataset.word; el.dataset.word = word;
   if (was !== word) { el.innerHTML = `<span class="bigw" aria-hidden="true">${[...word].map((c, k) => `<i style="--k:${k}">${esc(c)}</i>`).join("")}</span><h2 class="sr-only">${esc(word)}</h2><small aria-label="${esc(line)}">${esc(strap)}</small>`;
     fitWord(); if (was && !REDUCED) { const r = document.documentElement; r.classList.remove("slam"); void r.offsetWidth; r.classList.add("slam"); clearTimeout(paintWallHead.t); paintWallHead.t = setTimeout(() => r.classList.remove("slam"), 1100); } }
+    /* the banner's animals come up as the word lands: the people in your room bright, the rest
+       faint, then all of it fades away to the plain colour */
+    if (!REDUCED) { const r = document.documentElement; r.classList.remove("wflash"); void r.offsetWidth; r.classList.add("wflash"); clearTimeout(paintWallHead.f); paintWallHead.f = setTimeout(() => r.classList.remove("wflash"), 2800); }
   else { const sm = $("small", el); if (sm) { sm.textContent = strap; sm.setAttribute("aria-label", line); } } }
 /* the word fills the width, whatever its length */
 function fitWord() { const b = $("#wallHead .bigw"); if (!b) return; b.style.fontSize = "100px"; const w = b.scrollWidth, room = b.parentElement.clientWidth - 2;
