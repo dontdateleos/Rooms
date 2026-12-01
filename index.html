@@ -4298,6 +4298,29 @@ html.tabs5.slam #wall .wpeek i{animation:heroBob 3.6s ease-in-out infinite;anima
 /* the colour blocks are plain colour now: nothing drifts inside them */
 .bfx{display:none}
 
+/* THE HEADER'S VOICE CARRIED DOWN: the names of things (films, shows, books, games, rooms) in
+   Anton like the page's word; bigger posters and quotes in Feed; one small spoken label above
+   each group on Home in the tab's colour; Rooms without its outline box or tile glows */
+html.tabs5 :is(main .slip .ttl b,.hm-tnt b,.hm-row .hm-t > b:not(:has(.hm-wt)),.hm-wt,.hm-rn b,#feedPick,.nowrow .t b){font-family:Anton,Impact,'Arial Narrow',sans-serif!important;font-weight:400!important;text-transform:uppercase;letter-spacing:.01em}
+html.tabs5 main .slip .ttl b{font-size:30px!important;line-height:1}
+html.tabs5 main .slip .ttl .co,html.tabs5 main .slip .ttl .season-cover{width:74px!important;height:106px!important;border-radius:10px!important}
+html.tabs5 main .slip .q{font-size:18px!important;line-height:1.35!important;font-weight:500!important;color:var(--ink)!important}
+html.tabs5 main .slip .who b{font-size:15px!important}
+html.tabs5 .hm-tnt b{font-size:34px!important;line-height:1}
+html.tabs5 .hm-row .hm-t > b{font-size:22px!important;line-height:1.05;white-space:normal!important}
+html.tabs5 .hm-row .hm-t > b:has(.hm-wt){font:600 15px var(--body)!important;text-transform:none;letter-spacing:0}
+html.tabs5 .hm-who{color:var(--mute);font-weight:600}
+html.tabs5 .hm-wt{display:block;font-size:22px;line-height:1.05;margin:2px 0}
+html.tabs5 .hm-t small{font-size:13.5px!important}
+html.tabs5 .hm-rn b{font-size:26px!important;line-height:1}
+html.tabs5 #feedPick{font-size:44px!important;line-height:1}
+html.tabs5 .nowrow .t b{font-size:21px!important;line-height:1.05}
+html.tabs5 .hm-po{width:52px!important;height:74px!important}
+html.tabs5 #homeBody .hm-sec{display:block!important;font:400 15px Anton,Impact,sans-serif!important;letter-spacing:.08em;text-transform:uppercase;color:var(--wallink)!important;margin:30px 2px 6px!important}
+html.tabs5 #homeBody > .hm-sec:first-of-type,html.tabs5 #hmTonight + .hm-sec{margin-top:26px!important}
+html.tabs5.tabs5.tabs5 :is(main,#sheet) .roomcard{box-shadow:none!important;background:transparent!important}
+html.tabs5 :is(.nowrow,.couchrow) .av{filter:none!important}
+
 </style>
 </head>
 <body>
@@ -8243,7 +8266,7 @@ async function homeFriends(el) { const box = $("#hmFriends", el); if (!box) retu
   let rows = []; try { rows = feedRows(await q(sb.from("entries").select(ENTRY_SEL).in("user_id", ids).order("created_at", { ascending:false }).limit(12))).filter(e => !isPart(e.work_id)).slice(0, 4); } catch {}
   if (!box.isConnected) return; if (!rows.length) { box.remove(); return; }
   box.innerHTML = `<div class="hm-sec">Friends just finished</div><div class="hm-list">${rows.map(e => { const w = e.works || works[e.work_id] || {}, pr = e.profiles || {};
-    return `<button class="hm-row" type="button" data-hw="${esc(e.work_id)}"><span class="hm-fa">${avSVG(avFor(pr))}</span><span class="hm-t"><b>${esc(pr.handle || "")} finished ${esc(w.title || "")} <span class="hm-st">${halfStars(e.score)}</span></b><small>${e.note ? `“${esc(String(e.note).slice(0, 90))}”` : esc(nightLabel(String(e.rated_on || e.created_at || "").slice(0, 10)))}</small></span></button>`; }).join("")}</div>`;
+    return `<button class="hm-row" type="button" data-hw="${esc(e.work_id)}"><span class="hm-fa">${avSVG(avFor(pr))}</span><span class="hm-t"><b><span class="hm-who">${esc(pr.handle || "")} finished</span> <span class="hm-wt">${esc(w.title || "")}</span> <span class="hm-st">${halfStars(e.score)}</span></b><small>${e.note ? `“${esc(String(e.note).slice(0, 90))}”` : esc(nightLabel(String(e.rated_on || e.created_at || "").slice(0, 10)))}</small></span></button>`; }).join("")}</div>`;
   $$("[data-hw]", box).forEach(b => b.onclick = () => openWork(b.dataset.hw)); }
 /* You, as in the demo: your animal big, your counts, and your animal and its tile to pick right here */
 async function saveAvatar(av) { me.avatar = av; paintMeAv();
