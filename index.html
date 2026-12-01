@@ -1588,7 +1588,8 @@ html.tabs5 #avShapes button.on{box-shadow:0 0 0 2.5px var(--accent5)}
 html.tabs5 #avShapes svg{width:100%;height:auto;display:block;margin:0}
 html.tabs5 #avCols{display:block;padding:2px}
 html.tabs5 #avCols .tset{margin-top:10px}html.tabs5 #avCols .tset small{display:block;color:var(--mute);font-weight:700;font-size:12px;margin-bottom:6px}
-html.tabs5 #avCols .tset div{display:flex;flex-wrap:wrap;gap:8px}
+html.tabs5 #avCols .tset div{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+html.tabs5 #avCols .tset .sw{width:auto;height:auto;aspect-ratio:1;min-width:0}
 html.tabs5 #avCols .sw{width:34px;height:34px;border-radius:10px;border:1px solid rgba(0,0,0,.08)}
 html.tabs5 #avCols .sw.on{box-shadow:0 0 0 2.5px var(--cream),0 0 0 5px var(--accent5)}
 html.tabs5 #avCols .sw.own{width:auto;height:34px;padding:0 12px;font:700 12px var(--body);color:#10231A}
@@ -4324,6 +4325,13 @@ html.tabs5 :is(.nowrow,.couchrow) .av{filter:none!important}
 /* every poster grid: columns stay equal whatever the caption under a poster says */
 :is(.grid,.dgrid,.wkgrid,.ywall,#shelfGrid,.cuts) > *{min-width:0}
 
+/* the colourway picker: the person's own animal in each of the six, plus its original */
+.yt-cw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:4px}
+.yt-cw button{border:0;padding:0;background:none;border-radius:10px;line-height:0;cursor:pointer;min-width:0}
+.yt-cw button.on{box-shadow:0 0 0 2.5px var(--accent5)}
+.yt-cw svg{width:100%;height:auto;margin:0}
+#avCols .yt-cw{width:100%;margin-bottom:10px}
+
 </style>
 </head>
 <body>
@@ -4635,16 +4643,30 @@ const pinBadgeSVG = k => PIN_BADGE[k] ? `<g class="pbadge" transform="translate(
    Mascot Color System sheet, on a rounded tile in a colour they pick from its four palettes.
    The animals were lifted off the sheet (icons/animals-35/<animal>.webp) so any tile colour
    works; a mascot with no tile picked sits on the colour the sheet gave its animal. */
-const TILE_SETS = [
-  ["Signature", ["#FD8A22", "#095DF4", "#F1462D", "#FEEFD8", "#0B0B0A", "#FDE77A", "#FDBCCC", "#B7E034", "#A35CF2"]],
-  ["Warm sunset", ["#822F19", "#BF4328", "#FD6D53", "#FE8F26", "#FEB341", "#FCC48F", "#FDE6C7"]],
-  ["Cool ocean", ["#01347E", "#1265F6", "#89CDFD", "#59D3DA", "#039DA2", "#91EADC", "#93A6B1", "#FEF6E5"]],
-  ["Soft pastel", ["#CAA8FB", "#FDAD81", "#FEEF8A", "#CAF9D6", "#ADDEFD", "#FCC4D3", "#FC8C7D", "#FEF2DB"]] ];
-const TILE_COLS = TILE_SETS.flatMap(t => t[1]);
-const ANIMAL_TILE = { horse:"#FC6F21", donkey:"#FBE9CC", bull:"#1D70FB", dog:"#FDEACF", bear:"#FCD723", panda:"#A85FF5", chicken:"#FC8E23", pig:"#FCA0D0",
+/* the nine tile grounds: the colourway sheet's deep, muted family, lifted so each one still
+   reads as a tile on the app's deep green (#0F1613), plus three light ones */
+const TILE9 = [["Graphite", "#2A3040"], ["Slate", "#46506A"], ["Midnight", "#145A55"], ["Forest", "#2A6B45"], ["Olive", "#5F6E2C"],
+  ["Clay", "#B8664E"], ["Sand", "#E9E2D6"], ["Blush", "#F4CDD6"], ["Lilac mist", "#E7D6FF"]];
+const TILE_COLS = TILE9.map(t => t[1]);
+/* the old 32 tile colours (avatars saved before the nine): each lands on its nearest of the nine */
+const TILE_OLD = ["#FD8A22", "#095DF4", "#F1462D", "#FEEFD8", "#0B0B0A", "#FDE77A", "#FDBCCC", "#B7E034", "#A35CF2", "#822F19", "#BF4328", "#FD6D53", "#FE8F26", "#FEB341", "#FCC48F", "#FDE6C7",
+  "#01347E", "#1265F6", "#89CDFD", "#59D3DA", "#039DA2", "#91EADC", "#93A6B1", "#FEF6E5", "#CAA8FB", "#FDAD81", "#FEEF8A", "#CAF9D6", "#ADDEFD", "#FCC4D3", "#FC8C7D", "#FEF2DB"];
+const nearTile = hex => { const v = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), a = v(hex); let bi = 0, bd = 1e9;
+  TILE_COLS.forEach((c, i) => { const b = v(c), d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; };
+/* each animal's own ground (one of the nine) until its person picks one */
+const ANIMAL_BG = { horse:2, donkey:6, bull:0, dog:3, bear:8, panda:5, chicken:1, pig:4, crocodile:7, goat:5, ram:0, parrot:6, flamingo:3, zebra:8, giraffe:1, unicorn:2 };
+/* the bright colours the sheet gave each animal: still the banner wall's unlit tiles */
+const ANIMAL_BRIGHT = { horse:"#FC6F21", donkey:"#FBE9CC", bull:"#1D70FB", dog:"#FDEACF", bear:"#FCD723", panda:"#A85FF5", chicken:"#FC8E23", pig:"#FCA0D0",
   crocodile:"#1F75FD", goat:"#FBEACF", ram:"#214ED3", parrot:"#BAE131", flamingo:"#FCDE35", zebra:"#FBEBD1", giraffe:"#1D74FC", unicorn:"#A360F7" };
-const animalSrc = n => `icons/animals-35/${n}.webp`;
-const tileOf = a => TILE_COLS[a?.tile] || ANIMAL_TILE[pinOf(a)] || "#FEEFD8";
+const ANIMAL_TILE = Object.fromEntries(Object.entries(ANIMAL_BG).map(([k, i]) => [k, TILE_COLS[i]]));
+/* the six colourways from the sheet; each animal was recoloured into each (icons/animals-cw) */
+const ANIMAL_CW = [["lime", "Lime energy"], ["sunset", "Sunset punch"], ["ocean", "Ocean deep"], ["forest", "Forest classic"], ["lilac", "Lilac glow"], ["mono", "Mono luxe"]];
+const CW_KEYS = ANIMAL_CW.map(c => c[0]);
+const cwName = k => k ? ANIMAL_CW.find(c => c[0] === k)[1] : "Original";
+const cwOf = a => CW_KEYS.includes(a?.cw) ? a.cw : "";
+const animalSrc = (n, cw) => cw && CW_KEYS.includes(cw) ? `icons/animals-cw/${n}-${cw}.webp` : `icons/animals-35/${n}.webp`;
+const tileIdx = a => Number.isInteger(a?.bg) && TILE_COLS[a.bg] ? a.bg : Number.isInteger(a?.tile) && TILE_OLD[a.tile] ? nearTile(TILE_OLD[a.tile]) : ANIMAL_BG[pinOf(a)] ?? 6;
+const tileOf = a => TILE_COLS[tileIdx(a)];
 let tileDefs = false;
 const TILE_X = { horse:-20, donkey:-20, bull:-30, dog:-8, bear:-24, panda:-20, chicken:-26, pig:-20, crocodile:-30, goat:-18, ram:-30, parrot:-30, flamingo:-26, zebra:-10, giraffe:-30, unicorn:-22 };
 let tileN = 0, tileNT = 0; let tileUid = 0;
@@ -4655,12 +4677,13 @@ const ANIMAL_SZ = { bear:[640,519], bull:[636,576], chicken:[640,569], crocodile
 const ANIMAL_EYE = { horse:[.5299,.4911,.0537,"#fff"], donkey:[.5445,.5404,.0541,"#fff"], bull:[.433,.507,.03,"#E33A2C"], dog:[.4341,.4007,.052,"#fff"], bear:[.4654,.432,.052,"#fff"],
   panda:[.42,.52,.072,"#141414","#F3E7D3"], chicken:[.4674,.4758,.0375,"#fff"], pig:[.4739,.4236,.0492,"#fff"], crocodile:[.718,.308,.0406,"#fff"], goat:[.4742,.507,.0465,"#fff"],
   ram:[.4291,.442,.0422,"#fff"], parrot:[.5125,.3406,.0547,"#fff"], flamingo:[.4978,.2715,.0465,"#fff"], zebra:[.4296,.4404,.0426,"#fff"], giraffe:[.4593,.4415,.0437,"#fff"], unicorn:[.3847,.5216,.0379,"#fff"] };
+const BULL_LID = { lime:"#C6DB0A", sunset:"#DD3C22", ocean:"#03989F", forest:"#D2542C", lilac:"#AF78E4", mono:"#5C584E" };
 function tileSVG(a) { const n = pinOf(a), id = "tc" + (++tileUid);
   if (!tileNT) tileNT = requestAnimationFrame(() => { tileN = 0; tileNT = 0; });
   const d = Math.min(tileN++, 14) * 45, [W, H] = ANIMAL_SZ[n] || [640, 500], sc = Math.min(82 / W, 88 / H), w = W * sc, h = H * sc, x = 9 + (82 - w) / 2, y = 100 - h;
-  const e = ANIMAL_EYE[n], lid = e ? (() => { const cx = x + e[0] * w, cy = y + e[1] * h, r = e[2] * w;
+  const cw = cwOf(a), e = n === "bull" && cw ? Object.assign([], ANIMAL_EYE[n], { 3:BULL_LID[cw] }) : ANIMAL_EYE[n], lid = e ? (() => { const cx = x + e[0] * w, cy = y + e[1] * h, r = e[2] * w;
     return `<g class="lid"><circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${e[3]}"/><rect x="${(cx - r * .76).toFixed(2)}" y="${(cy - r * .16).toFixed(2)}" width="${(r * 1.52).toFixed(2)}" height="${(r * .32).toFixed(2)}" rx="${(r * .16).toFixed(2)}" fill="${e[4] || "#141414"}"/></g>`; })() : "";
-  return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin atile" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (tileUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><rect y="-40" width="100" height="140" rx="24"/></clipPath></defs><rect class="tb" width="100" height="100" rx="24" fill="${tileOf(a)}"/><g clip-path="url(#${id})"><g class="ani"><image class="ti" href="${animalSrc(n)}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"/>${lid}</g></g>${a?.founder ? COMET : ""}</svg>`; }
+  return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin atile" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (tileUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><rect y="-40" width="100" height="140" rx="24"/></clipPath></defs><rect class="tb" width="100" height="100" rx="24" fill="${tileOf(a)}"/><g clip-path="url(#${id})"><g class="ani"><image class="ti" href="${animalSrc(n, cw)}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"/>${lid}</g></g>${a?.founder ? COMET : ""}</svg>`; }
 function pinSVG(a) { const n = pinOf(a), pl = pinPal(a);
   return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin" aria-hidden="true"><ellipse class="avgr" cx="50" cy="94" rx="27" ry="4" fill="#000" opacity=".22"/><g class="avb">${
     ["f", "l", "r"].map(f => `<image class="pf pf-${f}" href="${pinSrc(n, f === "r" ? "l" : f, pl)}"${f === "r" ? ` transform="matrix(-1 0 0 1 100 0)"` : ""} x="0" y="0" width="100" height="100"/>`).join("")}</g>${a.founder ? COMET : (a.ring || "")}</svg>`; }
@@ -4677,7 +4700,8 @@ function avFor(p) {
   const founder = !!p?.founder || founderIds.has(p?.id);
   const ring = ringCache[p?.id] || null;
   if (a && AV_SHAPES[a.shape] && AV_COLS[a.col] !== undefined)
-    return { shape:a.shape, col:a.col, eyes:AV_EYES[a.eyes] ? a.eyes : "pair", tilt:a.tilt ?? 0, pers:AV_PERS[a.pers] ? a.pers : "", animal:pinName(a.animal), pal:PIN_PALS[a.pal] ? a.pal : undefined, founder, ring };
+    return { shape:a.shape, col:a.col, eyes:AV_EYES[a.eyes] ? a.eyes : "pair", tilt:a.tilt ?? 0, pers:AV_PERS[a.pers] ? a.pers : "", animal:pinName(a.animal), pal:PIN_PALS[a.pal] ? a.pal : undefined,
+      tile:Number.isInteger(a.tile) ? a.tile : undefined, bg:Number.isInteger(a.bg) ? a.bg : undefined, cw:CW_KEYS.includes(a.cw) ? a.cw : undefined, founder, ring };
   const h = avHash(p?.handle);
   return { shape:AV_DEFAULT[h % AV_DEFAULT.length], col:(h >> 3) % AV_COLS.length,
     eyes:AV_EYE_DEFAULT[(h >> 11) % AV_EYE_DEFAULT.length], tilt:((h >> 7) % 9) - 4, founder, ring, auto:true }; }
@@ -8276,18 +8300,22 @@ async function saveAvatar(av) { me.avatar = av; paintMeAv();
   try { if (sb.__local) { sb.__db.profile.avatar = av; sb.__save(); } else await q(sb.from("profiles").update({ avatar:av }).eq("id", me.id)); } catch (e) { oops(e, "Couldn't save your animal"); } }
 function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); const body = $("#tasteBody"); if (!body) return;
   if (!top) { top = document.createElement("div"); top.id = "youTop"; body.before(top); }
-  const a = avFor(me), n = pinOf(a), tile = me.avatar?.tile;
+  const a = avFor(me), n = pinOf(a), cw = cwOf(a), bg = tileIdx(a);
   const cnt = k => myEntries.filter(e => !isPart(e.work_id) && (works[e.work_id]?.kind || kindOf(e.work_id)) === k).length;
   top.innerHTML = `<div class="yt"><button class="yt-cog" type="button" id="ytCog" aria-label="Settings">${COG}</button><span class="yt-av">${avSVG(Object.assign({}, a, { ring:"", founder:false }))}</span><b class="yt-h">${esc(me.handle)}</b>${me.bio ? `<small>${esc(me.bio)}</small>` : ""}</div>
     <div class="yt-st">${["film", "tv", "game", "book"].map(k => `<div><b>${cnt(k)}</b><small>${KINDS[k].plural === "TV" ? "TV" : KINDS[k].plural}</small></div>`).join("")}</div>
     <div class="hm-sec">Your animal <span>${PIN_NAMES[n]}</span></div>
-    <div class="yt-pick">${PINATAS.map(x => `<button type="button" class="${x === n ? "on" : ""}" data-ypin="${x}" aria-label="${PIN_NAMES[x]}" aria-pressed="${x === n}">${tileSVG({ animal:x, tile })}</button>`).join("")}</div>
-    <div class="hm-sec">Its tile</div>
-    <div class="yt-cols"><button type="button" class="own ${TILE_COLS[tile] ? "" : "on"}" data-ytile="-1" style="background:${ANIMAL_TILE[n]}">Its own</button>${TILE_COLS.map((c, i) => `<button type="button" class="${tile === i ? "on" : ""}" data-ytile="${i}" aria-label="Tile colour ${i + 1}" style="background:${c}"></button>`).join("")}</div>`;
+    <div class="yt-pick">${PINATAS.map(x => `<button type="button" class="${x === n ? "on" : ""}" data-ypin="${x}" aria-label="${PIN_NAMES[x]}" aria-pressed="${x === n}">${tileSVG({ animal:x, bg, cw })}</button>`).join("")}</div>
+    <div class="hm-sec">Its colours <span>${cwName(cw)}</span></div>
+    <div class="yt-cw">${["", ...CW_KEYS].map(k => `<button type="button" class="${k === cw ? "on" : ""}" data-ycw="${k}" aria-label="${cwName(k)}" aria-pressed="${k === cw}">${tileSVG({ animal:n, bg, cw:k })}</button>`).join("")}</div>
+    <div class="hm-sec">Its tile <span>${TILE9[bg][0]}</span></div>
+    <div class="yt-cols">${TILE9.map(([nm, c], i) => `<button type="button" class="${bg === i ? "on" : ""}" data-ytile="${i}" aria-label="${nm}" aria-pressed="${bg === i}" style="background:${c}"></button>`).join("")}</div>`;
   $("#ytCog", top).onclick = () => $("#tasteCog")?.click();
-  const base = () => Object.assign({}, me.avatar || {}, { animal:pinOf(avFor(me)) });
+  /* start from the whole current avatar, even one made from the handle, so a pick always saves */
+  const base = () => { const v = Object.assign({}, avFor(me), me.avatar || {}, { animal:pinOf(avFor(me)) }); for (const k of ["founder", "ring", "auto"]) delete v[k]; return v; };
   $$("[data-ypin]", top).forEach(b => b.onclick = () => { const av = base(); av.animal = b.dataset.ypin; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
-  $$("[data-ytile]", top).forEach(b => b.onclick = () => { const av = base(), t = +b.dataset.ytile; if (t < 0) delete av.tile; else av.tile = t; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); }); }
+  $$("[data-ycw]", top).forEach(b => b.onclick = () => { const av = base(); if (b.dataset.ycw) av.cw = b.dataset.ycw; else delete av.cw; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
+  $$("[data-ytile]", top).forEach(b => b.onclick = () => { const av = base(); av.bg = +b.dataset.ytile; delete av.tile; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); }); }
 /* the animals, alive: every so often a couple of the ones on screen blink, and now and then
    one does a small hop. Only what's on screen, never while the app is in the background,
    and nothing at all under reduced motion. */
@@ -8351,15 +8379,15 @@ const WALL = { cols:11, rows:5, w:64, gx:74, gy:54 };
 var wall = { el:null, tiles:[], waveAt:-1e9, t0:performance.now(), on:false, key:"" };
 function wallLit() { const out = [], add = p => { if (!p) return; const a = avFor(p), n = pinOf(a), pl = pinPal(a); if (!out.some(x => x.n === n)) out.push({ n, pl }); };
   add(me); const r = rooms.find(x => x.id === P.activeRoom) || rooms[0]; (r?.members || []).forEach(add); return out.slice(0, 6); }
-function wallLitT() { const out = [], add = p => { if (!p) return; const a = avFor(p), n = pinOf(a); if (!out.some(x => x.n === n)) out.push({ n, c:tileOf(a) }); };
+function wallLitT() { const out = [], add = p => { if (!p) return; const a = avFor(p), n = pinOf(a); if (!out.some(x => x.n === n)) out.push({ n, c:tileOf(a), cw:cwOf(a) }); };
   add(me); const r = rooms.find(x => x.id === P.activeRoom) || rooms[0]; (r?.members || []).forEach(add); return out.slice(0, 6); }
 function buildWall() { const on = V2 && !P.noWall && !!me; document.documentElement.classList.toggle("wallon", on);
   if (!on) { $("#wall")?.remove(); wall.el = null; wall.key = ""; return; }
   let el = $("#wall"); if (!el) { el = document.createElement("div"); el.id = "wall"; el.setAttribute("aria-hidden", "true"); document.body.prepend(el); }
-  const lit = TABS5 ? wallLitT() : wallLit(), key = lit.map(x => x.n + (x.pl ?? x.c)).join(); if (wall.el === el && wall.key === key) return; wall.el = el; wall.key = key;
+  const lit = TABS5 ? wallLitT() : wallLit(), key = lit.map(x => x.n + (x.pl ?? x.c) + (x.cw || "")).join(); if (wall.el === el && wall.key === key) return; wall.el = el; wall.key = key;
   const spots = [[2, 4], [1, 7], [3, 2], [2, 9], [1, 1], [3, 6]], litAt = new Map(lit.map((x, i) => [spots[i].join(), x])); let k = 0, html = "";
   for (let r = 0; r < WALL.rows; r++) for (let c = 0; c < WALL.cols; c++) { const L = litAt.get(r + "," + c), n = L ? L.n : PINATAS[(k++ * 5 + r) % 16];
-    html += TABS5 ? `<i class="wt flat${L ? " lit" : ""}" style="width:${WALL.w}px;background:${L ? L.c : ANIMAL_TILE[n]}" data-c="${c}" data-r="${r}"><img src="${animalSrc(n)}" alt="" decoding="async"></i>`
+    html += TABS5 ? `<i class="wt flat${L ? " lit" : ""}" style="width:${WALL.w}px;background:${L ? L.c : ANIMAL_BRIGHT[n]}" data-c="${c}" data-r="${r}"><img src="${animalSrc(n, L?.cw)}" alt="" decoding="async"></i>`
       : `<i class="wt${L ? " lit" : ""}" style="width:${WALL.w}px;background:${WALL_TILE[(c * 3 + r * 5) % WALL_TILE.length]}" data-c="${c}" data-r="${r}"><img src="${pinSrc(n, "f", L ? L.pl : -1)}" alt="" decoding="async"></i>`; }
   const heroes = TABS5 ? `<div class="wpeek"></div>` : "";
   el.innerHTML = `<div class="wr">${html}</div>${heroes}`; wall.tiles = [...el.querySelectorAll(".wt")].map(t => ({ t, c:+t.dataset.c, r:+t.dataset.r })); paintPeek();
@@ -18060,7 +18088,7 @@ async function openYou() { let top = { items:[] }; try { top = await ensureMyTop
     $("#avPreview").innerHTML = avSVG(av); if (av.pers) $("#avPreview").dataset.pers = av.pers; else delete $("#avPreview").dataset.pers;
     $("#avPers").innerHTML = Object.entries(AV_PERS).map(([k, l]) => `<button class="chip ${k === (av.pers || "") ? "on" : ""}" type="button" data-avp="${k}" aria-pressed="${k === (av.pers || "")}">${l}</button>`).join("");
     $("#avNote").textContent = me.avatar ? "yours, chosen" : "made from your handle";
-    if (TABS5) $("#avShapes").innerHTML = PINATAS.map(n => `<button class="${n === pinOf(av) ? "on" : ""}" type="button" data-avpin="${n}" aria-label="${PIN_NAMES[n]}" aria-pressed="${n === pinOf(av)}">${tileSVG({ animal:n, tile:av.tile })}</button>`).join("");
+    if (TABS5) $("#avShapes").innerHTML = PINATAS.map(n => `<button class="${n === pinOf(av) ? "on" : ""}" type="button" data-avpin="${n}" aria-label="${PIN_NAMES[n]}" aria-pressed="${n === pinOf(av)}">${tileSVG({ animal:n, bg:tileIdx(av), cw:cwOf(av) })}</button>`).join("");
     if (TABS5) $$("[data-avpin]").forEach(b => b.onclick = () => { av.animal = b.dataset.avpin; buzz(4); paintAv(); });
     else if (V2) { $("#avShapes").innerHTML = PINATAS.map(n => `<button class="${n === pinOf(av) ? "on" : ""}" type="button" data-avpin="${n}" aria-label="${PIN_NAMES[n]}" aria-pressed="${n === pinOf(av)}">${pinSVG({ animal:n, pal:pinPal(av) })}</button>`).join("");
       $$("[data-avpin]").forEach(b => b.onclick = () => { av.animal = b.dataset.avpin; buzz(4); paintAv(); }); }
@@ -18068,9 +18096,8 @@ async function openYou() { let top = { items:[] }; try { top = await ensureMyTop
       `<button class="${n === av.shape ? "on" : ""}" data-avs="${n}">${avSVG({ shape:n, col:av.col, eyes:av.eyes, tilt:0 })}</button>`).join("");
     $("#avEyes").innerHTML = AV_EYE_NAMES.map(n =>
       `<button class="${n === av.eyes ? "on" : ""}" data-ave="${n}">${avSVG({ shape:av.shape, col:av.col, eyes:n, tilt:0 })}</button>`).join("");
-    $("#avCols").innerHTML = TABS5 ? `<button class="sw own ${TILE_COLS[av.tile] ? "" : "on"}" type="button" data-avtile="-1" aria-label="The animal's own colour" aria-pressed="${!TILE_COLS[av.tile]}" style="background:${ANIMAL_TILE[pinOf(av)]}">Its own</button>` +
-      TILE_SETS.map(([name, cs], k) => { const at = TILE_SETS.slice(0, k).reduce((t, x) => t + x[1].length, 0);
-        return `<div class="tset"><small>${name}</small><div>${cs.map((c, j) => `<button class="sw ${av.tile === at + j ? "on" : ""}" type="button" data-avtile="${at + j}" aria-label="${name} ${j + 1}" aria-pressed="${av.tile === at + j}" style="background:${c}"></button>`).join("")}</div></div>`; }).join("")
+    $("#avCols").innerHTML = TABS5 ? `<div class="yt-cw">${["", ...CW_KEYS].map(k => `<button type="button" class="${k === cwOf(av) ? "on" : ""}" data-avcw="${k}" aria-label="${cwName(k)}" aria-pressed="${k === cwOf(av)}">${tileSVG({ animal:pinOf(av), bg:tileIdx(av), cw:k })}</button>`).join("")}</div>` +
+      `<div class="tset"><div>${TILE9.map(([nm, c], i) => `<button class="sw ${tileIdx(av) === i ? "on" : ""}" type="button" data-avtile="${i}" aria-label="${nm}" aria-pressed="${tileIdx(av) === i}" style="background:${c}"></button>`).join("")}</div></div>`
       : V2 ? PIN_PALS.map((p, i) =>
       `<button class="sw ${i === pinPal(av) ? "on" : ""}" type="button" data-avpal="${i}" aria-label="${p.name}" aria-pressed="${i === pinPal(av)}" style="background:${palSwatch(i)}"></button>`).join("")
       : AV_COLS.map((c,i) =>
@@ -18079,7 +18106,8 @@ async function openYou() { let top = { items:[] }; try { top = await ensureMyTop
     $$("[data-ave]").forEach(b => b.onclick = () => { av.eyes = b.dataset.ave; paintAv(); });
     $$("[data-avc]").forEach(b => b.onclick = () => { av.col = +b.dataset.avc; av.auto = false; delete av.pal; paintAv(); });
     $$("[data-avpal]").forEach(b => b.onclick = () => { av.pal = +b.dataset.avpal; av.col = PIN_PALS[av.pal].col; av.auto = false; buzz(4); paintAv(); });
-    $$("[data-avtile]").forEach(b => b.onclick = () => { const t = +b.dataset.avtile; if (t < 0) delete av.tile; else av.tile = t; av.auto = false; buzz(4); paintAv(); });
+    $$("[data-avtile]").forEach(b => b.onclick = () => { av.bg = +b.dataset.avtile; delete av.tile; av.auto = false; buzz(4); paintAv(); });
+    $$("[data-avcw]").forEach(b => b.onclick = () => { if (b.dataset.avcw) av.cw = b.dataset.avcw; else delete av.cw; av.auto = false; buzz(4); paintAv(); });
     $$("[data-avp]").forEach(b => b.onclick = () => { av.pers = b.dataset.avp; buzz(4); paintAv(); }); };
   paintAv();
   $("#classicSw").onclick = () => { P.classicLook = !P.classicLook; saveP(); location.reload(); };
@@ -18090,7 +18118,7 @@ async function openYou() { let top = { items:[] }; try { top = await ensureMyTop
   $("#avShuffle").onclick = () => { av = { shape:AV_NAMES[Math.floor(Math.random()*AV_NAMES.length)],
     col:Math.floor(Math.random()*AV_COLS.length), eyes:AV_EYE_NAMES[Math.floor(Math.random()*AV_EYE_NAMES.length)],
     tilt:Math.floor(Math.random()*9)-4, pers:av.pers || "", animal:V2 ? PINATAS[Math.floor(Math.random() * PINATAS.length)] : av.animal };
-    if (V2) { av.pal = Math.floor(Math.random() * PIN_PALS.length); av.col = PIN_PALS[av.pal].col; } if (TABS5) av.tile = Math.floor(Math.random() * TILE_COLS.length); paintAv(); };
+    if (V2) { av.pal = Math.floor(Math.random() * PIN_PALS.length); av.col = PIN_PALS[av.pal].col; } if (TABS5) { av.bg = Math.floor(Math.random() * TILE_COLS.length); const k = Math.floor(Math.random() * (CW_KEYS.length + 1)); if (k) av.cw = CW_KEYS[k - 1]; } paintAv(); };
   $("#yBackdrop").onclick = () => openBackdropPick();
   $("#avReset").onclick = async () => { me.avatar = null; av = Object.assign({}, avFor(me));
     try { if (sb.__local) { sb.__db.profile.avatar = null; sb.__save(); } else await q(sb.from("profiles").update({ avatar:null }).eq("id", me.id)); }
