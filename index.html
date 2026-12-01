@@ -9572,7 +9572,7 @@ function swipeNowBar(bar) { let y0 = null, dy = 0, moved = false;
 /* 52: your year in colour, at the top of Queue: a thin stripe for each thing you finished,
    in its poster's colour where it's known (its medium's until then) */
 let bandBusy = false, bandN = null, bandFresh = 0;
-function paintYearBand() { if (!V2) return; const bar = $("#libBar"); if (!bar) return; let el = $("#yearBand");
+function paintYearBand() { if (!V2) return; if (TABS5) { $("#yearBand")?.remove(); return; } const bar = $("#libBar"); if (!bar) return; let el = $("#yearBand");
   const y = String(new Date().getFullYear()), es = myEntries.filter(e => String(e.rated_on || "").startsWith(y) && !isPart(e.work_id)).sort((a, b) => String(a.rated_on).localeCompare(String(b.rated_on)));
   if (!me) { el?.remove(); return; }
   /* the stripe row stays put between paints, so drawing itself in (76) isn't restarted
