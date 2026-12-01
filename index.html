@@ -4241,9 +4241,10 @@ html.tabs5 #homeBody .hm-sec{display:none}
 html.tabs5 #homeBody > :is(.hm-list,.hm-empty,#hmFriends){margin-top:18px}
 html.tabs5 #homeBody > .hm-room:not(.hm-room + .hm-room){margin-top:18px}
 
-/* the whisper: the wall's pattern faint and greyed behind the word, so the word and the
-   three animals carry the block; your animal in the header sits in a dark frame so it reads */
-html.tabs5.wallon #wall .wt,html.tabs5.wallon #wall .wt.lit{opacity:.1;filter:saturate(.2);box-shadow:none}
+/* the clean top: no pattern behind the word, only a faint trace of it along the bottom behind
+   the animals, so the word and the three animals carry the block; your animal in the header sits in a dark frame so it reads */
+html.tabs5.wallon #wall .wr{-webkit-mask:linear-gradient(transparent 52%,#000 80%);mask:linear-gradient(transparent 52%,#000 80%)}
+html.tabs5.wallon #wall .wt,html.tabs5.wallon #wall .wt.lit{opacity:.16;filter:brightness(0);box-shadow:none}
 html.tabs5 #meBtn{background:#10231A;border-radius:13px;padding:3px;width:52px;height:42px;box-shadow:0 0 0 2px rgba(255,255,255,.9)}
 html.tabs5 #meBtn .av{width:46px;height:46px;margin:-5px 0 0 0}
 
