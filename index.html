@@ -4274,6 +4274,11 @@ html.tabs5.tabs5.tabs5.tabs5 :is(#hmTonight .hm-tn, main .promptcard:not(.roomca
 @keyframes bfxDrift{to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.bfx b{animation:none}}
 
+/* ...and out of the box: the animal's head rises over the top edge of its tile */
+#wall .wpeek i{background:none!important;box-shadow:none!important;overflow:visible}
+#wall .wpeek i::before{content:"";position:absolute;left:0;right:0;top:16%;bottom:0;border-radius:15px;background:var(--c);box-shadow:0 8px 0 rgba(16,35,26,.16)}
+#wall .wpeek i::after{content:"";position:absolute;left:0;right:0;top:-18%;bottom:0;background:var(--img) center bottom/cover no-repeat;clip-path:inset(-50% 0 0 0 round 0 0 15px 15px)}
+
 </style>
 </head>
 <body>
@@ -4601,7 +4606,7 @@ let tileN = 0, tileNT = 0; let tileUid = 0;
 function tileSVG(a) { const n = pinOf(a), id = "tc" + (++tileUid);
   if (!tileNT) tileNT = requestAnimationFrame(() => { tileN = 0; tileNT = 0; });
   const d = Math.min(tileN++, 14) * 45;
-  return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin atile" aria-hidden="true" style="--td:${d}ms"><defs><clipPath id="${id}"><rect width="100" height="100" rx="24"/></clipPath></defs><g clip-path="url(#${id})"><rect class="tb" width="100" height="100" fill="${tileOf(a)}"/><image class="ti" href="${animalSrc(n)}" x="${TILE_X[n] ?? -26}" y="0" width="140" height="100"/></g>${a?.founder ? COMET : ""}</svg>`; }
+  return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin atile" aria-hidden="true" style="--td:${d}ms"><defs><clipPath id="${id}"><rect y="-60" width="100" height="160" rx="24"/></clipPath></defs><g clip-path="url(#${id})"><rect class="tb" y="20" width="100" height="80" rx="22" fill="${tileOf(a)}"/><image class="ti" href="${animalSrc(n)}" x="${((TILE_X[n] ?? -26) * .55 - 9).toFixed(1)}" y="-2" width="128.8" height="92"/></g>${a?.founder ? COMET : ""}</svg>`; }
 function pinSVG(a) { const n = pinOf(a), pl = pinPal(a);
   return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin" aria-hidden="true"><ellipse class="avgr" cx="50" cy="94" rx="27" ry="4" fill="#000" opacity=".22"/><g class="avb">${
     ["f", "l", "r"].map(f => `<image class="pf pf-${f}" href="${pinSrc(n, f === "r" ? "l" : f, pl)}"${f === "r" ? ` transform="matrix(-1 0 0 1 100 0)"` : ""} x="0" y="0" width="100" height="100"/>`).join("")}</g>${a.founder ? COMET : (a.ring || "")}</svg>`; }
@@ -8243,7 +8248,7 @@ PEEK.archive = PEEK.shelf;
 function paintPeek(n = currentTab()) { const el = $("#wall .wpeek"); if (!el) return; const set = (PEEK[n] || PEEK.home).slice(), at = [[12, 234, -9], [138, 244, 5], [264, 226, -6]];
   if (n === "taste" && me) { const a = avFor(me); set[1] = [pinOf(a), tileOf(a)]; }
   const key = n + set.map(x => x.join()).join(); if (el.dataset.k === key) return; el.dataset.k = key;
-  el.innerHTML = set.map(([a, c], i) => `<i style="--i:${i};left:${at[i][0]}px;top:calc(${at[i][1]}px + env(safe-area-inset-top,0px));--r:${at[i][2]}deg;background-color:${c};background-image:url(${animalSrc(a)})"></i>`).join(""); }
+  el.innerHTML = set.map(([a, c], i) => `<i style="--i:${i};left:${at[i][0]}px;top:calc(${at[i][1]}px + env(safe-area-inset-top,0px));--r:${at[i][2]}deg;--c:${c};--img:url(${animalSrc(a)})"></i>`).join(""); }
 function paintWallHead(n = currentTab()) { paintPeek(n); const el = $("#wallHead"); if (!el || !TABS5) return; if (!me) { el.innerHTML = ""; return; }
   const d = new Date(), h = d.getHours(), part = h < 5 ? "evening" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening", y = String(d.getFullYear());
   const done = myEntries.filter(e => String(e.rated_on || "").startsWith(y) && !isPart(e.work_id)).length;
