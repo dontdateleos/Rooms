@@ -4241,6 +4241,12 @@ html.tabs5 #homeBody .hm-sec{display:none}
 html.tabs5 #homeBody > :is(.hm-list,.hm-empty,#hmFriends){margin-top:18px}
 html.tabs5 #homeBody > .hm-room:not(.hm-room + .hm-room){margin-top:18px}
 
+/* the whisper: the wall's pattern faint and greyed behind the word, so the word and the
+   three animals carry the block; your animal in the header sits in a dark frame so it reads */
+html.tabs5.wallon #wall .wt,html.tabs5.wallon #wall .wt.lit{opacity:.1;filter:saturate(.2);box-shadow:none}
+html.tabs5 #meBtn{background:#10231A;border-radius:13px;padding:3px;width:52px;height:42px;box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+html.tabs5 #meBtn .av{width:46px;height:46px;margin:-5px 0 0 0}
+
 </style>
 </head>
 <body>
@@ -8194,7 +8200,17 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
   $$("[data-ypin]", top).forEach(b => b.onclick = () => { const av = base(); av.animal = b.dataset.ypin; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
   $$("[data-ytile]", top).forEach(b => b.onclick = () => { const av = base(), t = +b.dataset.ytile; if (t < 0) delete av.tile; else av.tile = t; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); }); }
 /* THE FIVE TABS: the name set big in the wall, and Home. */
-function paintWallHead(n = currentTab()) { const el = $("#wallHead"); if (!el || !TABS5) return; if (!me) { el.innerHTML = ""; return; }
+/* each tab's three animals, on tiles picked to sit well on that tab's colour; on You, the
+   middle one is your own animal on your own tile */
+const PEEK = { home:[["dog", "#FEEFD8"], ["flamingo", "#FDE77A"], ["unicorn", "#A35CF2"]], people:[["parrot", "#B7E034"], ["chicken", "#FEEFD8"], ["bull", "#095DF4"]],
+  shelf:[["bear", "#FD8A22"], ["panda", "#A35CF2"], ["giraffe", "#095DF4"]], doors:[["pig", "#FDBCCC"], ["horse", "#FD8A22"], ["zebra", "#FEEFD8"]],
+  clubs:[["crocodile", "#01347E"], ["goat", "#FCC4D3"], ["ram", "#FEB341"]], taste:[["donkey", "#FDE77A"], null, ["panda", "#FDBCCC"]] };
+PEEK.archive = PEEK.shelf;
+function paintPeek(n = currentTab()) { const el = $("#wall .wpeek"); if (!el) return; const set = (PEEK[n] || PEEK.home).slice(), at = [[12, 234, -9], [138, 244, 5], [264, 226, -6]];
+  if (n === "taste" && me) { const a = avFor(me); set[1] = [pinOf(a), tileOf(a)]; }
+  const key = n + set.map(x => x.join()).join(); if (el.dataset.k === key) return; el.dataset.k = key;
+  el.innerHTML = set.map(([a, c], i) => `<i style="--i:${i};left:${at[i][0]}px;top:calc(${at[i][1]}px + env(safe-area-inset-top,0px));--r:${at[i][2]}deg;background-color:${c};background-image:url(${animalSrc(a)})"></i>`).join(""); }
+function paintWallHead(n = currentTab()) { paintPeek(n); const el = $("#wallHead"); if (!el || !TABS5) return; if (!me) { el.innerHTML = ""; return; }
   const d = new Date(), h = d.getHours(), part = h < 5 ? "evening" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening", y = String(d.getFullYear());
   const done = myEntries.filter(e => String(e.rated_on || "").startsWith(y) && !isPart(e.work_id)).length;
   const [word, line] = ({ home:["Home", `Good ${part}, ${me.handle}`], shelf:["Library", "Everything you mean to get to"], archive:["Library", `${done} finished this year`],
@@ -8205,7 +8221,7 @@ function paintWallHead(n = currentTab()) { const el = $("#wallHead"); if (!el ||
   else { const sm = $("small", el); if (sm) sm.textContent = line; } }
 /* the word fills the width, whatever its length */
 function fitWord() { const b = $("#wallHead .bigw"); if (!b) return; b.style.fontSize = "100px"; const w = b.scrollWidth, room = b.parentElement.clientWidth - 2;
-  if (w) b.style.fontSize = Math.min(214, room / w * 100).toFixed(1) + "px"; }
+  if (w) b.style.fontSize = Math.min(168, room / w * 100).toFixed(1) + "px"; }
 if (TABS5) { addEventListener("resize", () => fitWord()); document.fonts?.ready.then(() => fitWord()).catch(() => {}); document.fonts?.load?.("100px Anton").then(() => fitWord()).catch(() => {}); }
 function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { el.innerHTML = ""; return; } paintWallHead("home");
   const go = (myNow || []).filter(x => (x.works || works[x.work_id]) && !isPart(x.work_id))
@@ -8239,10 +8255,8 @@ function buildWall() { const on = V2 && !P.noWall && !!me; document.documentElem
   for (let r = 0; r < WALL.rows; r++) for (let c = 0; c < WALL.cols; c++) { const L = litAt.get(r + "," + c), n = L ? L.n : PINATAS[(k++ * 5 + r) % 16];
     html += TABS5 ? `<i class="wt flat${L ? " lit" : ""}" style="width:${WALL.w}px;background:${L ? L.c : ANIMAL_TILE[n]}" data-c="${c}" data-r="${r}"><img src="${animalSrc(n)}" alt="" decoding="async"></i>`
       : `<i class="wt${L ? " lit" : ""}" style="width:${WALL.w}px;background:${WALL_TILE[(c * 3 + r * 5) % WALL_TILE.length]}" data-c="${c}" data-r="${r}"><img src="${pinSrc(n, "f", L ? L.pl : -1)}" alt="" decoding="async"></i>`; }
-  const heroes = TABS5 ? (() => { const hs = lit.slice(0, 3); for (const n of ["panda", "flamingo", "crocodile"]) if (hs.length < 3 && !hs.some(x => x.n === n)) hs.push({ n, c:ANIMAL_TILE[n] });
-      const at = [[12, 234, -9], [138, 244, 5], [264, 226, -6]];
-      return `<div class="wpeek">${hs.map((x, i) => `<i style="--i:${i};left:${at[i][0]}px;top:calc(${at[i][1]}px + env(safe-area-inset-top,0px));--r:${at[i][2]}deg;background-color:${x.c};background-image:url(${animalSrc(x.n)})"></i>`).join("")}</div>`; })() : "";
-  el.innerHTML = `<div class="wr">${html}</div>${heroes}`; wall.tiles = [...el.querySelectorAll(".wt")].map(t => ({ t, c:+t.dataset.c, r:+t.dataset.r }));
+  const heroes = TABS5 ? `<div class="wpeek"></div>` : "";
+  el.innerHTML = `<div class="wr">${html}</div>${heroes}`; wall.tiles = [...el.querySelectorAll(".wt")].map(t => ({ t, c:+t.dataset.c, r:+t.dataset.r })); paintPeek();
   if (!wall.on) { wall.on = true; wallTick(performance.now()); } }
 function wallTick(now) { const el = wall.el; if (!el || !el.isConnected) { wall.on = false; return; }
   const H = el.offsetHeight, seen = scrollY < H + 40 && !document.hidden;
