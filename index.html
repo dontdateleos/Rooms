@@ -2500,7 +2500,7 @@ nav button .dot{top:0;right:calc(50% - 24px)}
 
 /* the shelf in Queue: four posters across on a phone rather than three, so a full shelf
    is a glance rather than a scroll; the tag, the tick and the caption shrink to match */
-#shelfGrid{grid-template-columns:repeat(4,1fr);gap:10px 8px}
+#shelfGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}#shelfGrid > *{min-width:0}
 #shelfGrid .po{border-radius:11px;padding:6px}
 #shelfGrid .po b{font-size:10.5px}
 #shelfGrid .po .tag{top:4px;left:4px;font-size:8.5px;padding:3px 6px}
@@ -2508,8 +2508,8 @@ nav button .dot{top:0;right:calc(50% - 24px)}
 #shelfGrid .po .tick.done:after{left:6.5px;top:3px;width:5px;height:9px}
 #shelfGrid .cap{font-size:10px;margin-top:4px;gap:4px}
 #shelfGrid .cap span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (min-width:760px){#shelfGrid{grid-template-columns:repeat(5,1fr)}}
-@media (min-width:1200px){#shelfGrid{grid-template-columns:repeat(6,1fr)}}
+@media (min-width:760px){#shelfGrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (min-width:1200px){#shelfGrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 
 /* ---------- Seasons ---------- */
 .sn-hero{padding-bottom:16px;padding-right:18px}
@@ -4320,6 +4320,9 @@ html.tabs5 #homeBody .hm-sec{display:block!important;font:400 15px Anton,Impact,
 html.tabs5 #homeBody > .hm-sec:first-of-type,html.tabs5 #hmTonight + .hm-sec{margin-top:26px!important}
 html.tabs5.tabs5.tabs5 :is(main,#sheet) .roomcard{box-shadow:none!important;background:transparent!important}
 html.tabs5 :is(.nowrow,.couchrow) .av{filter:none!important}
+
+/* every poster grid: columns stay equal whatever the caption under a poster says */
+:is(.grid,.dgrid,.wkgrid,.ywall,#shelfGrid,.cuts) > *{min-width:0}
 
 </style>
 </head>
