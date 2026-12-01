@@ -4349,6 +4349,26 @@ html.tabs5.wallon #wall{transition:background-color .3s ease}
 html.tabs5.tabdrag.wallon #wall{transition:none}
 html.tabs5 .toast.good{background:var(--wallc);color:#10231A}html.tabs5 .toast.good *{color:#10231A}
 
+/* TABLOID: Anton louder; newsprint dots across the banner; a strap under it with the date and
+   the issue; section labels and post kickers as tags in the tab colour; a big quote mark in
+   the tab colour; thick rules between posts and plain rules between rows, square corners */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall{background-image:radial-gradient(rgba(16,35,26,.16) 1.1px,transparent 1.5px);background-size:6px 6px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #wallHead small{display:inline-block;right:auto!important;max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--wallc);color:#10231A!important;font:400 15px Anton,Impact,sans-serif!important;letter-spacing:.05em!important;text-transform:uppercase!important;padding:5px 10px 4px;top:290px;opacity:1}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #homeBody .hm-sec{display:table!important;background:var(--wallc);color:#10231A!important;font:400 15px Anton,Impact,sans-serif!important;letter-spacing:.06em!important;padding:5px 9px 3px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) :is(.hm-tnt b,.hm-wt,.hm-row .hm-t > b:not(:has(.hm-wt)),.hm-rn b,main .slip .ttl b,.nowrow .t b){letter-spacing:0!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .slip .ttl b{font-size:38px!important;line-height:.95!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .slip .ttl > div::before{content:"Logged";display:inline-block;font:400 12px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:var(--wallc);color:#10231A;padding:3px 6px 2px;margin-bottom:6px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .slip:has(.q) .ttl > div::before{content:"Review"}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) :is(main .slip .q,.hm-t small){font:800 19px/1.3 Inter,sans-serif!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .slip .q::first-letter{font:400 46px/0 Anton,Impact,sans-serif;color:var(--wallc);vertical-align:-14px;margin-right:2px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):not([data-theme="dark"]) main .slip .q::first-letter{color:var(--wallink)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .slip{border-radius:0!important;background:transparent!important;border-top:4px solid var(--ink)!important;padding-top:14px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-row{border-radius:0!important;background:transparent!important;border-bottom:2px solid var(--line)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-list{gap:0!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #hmTonight .hm-tn,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .hm-room{border-radius:0!important}
+@media (prefers-reduced-motion:no-preference){html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).slam #wallHead small{animation:strapIn .4s cubic-bezier(.2,1.3,.4,1) .18s both}}
+@keyframes strapIn{0%{transform:translateX(-14px);opacity:0}100%{transform:none;opacity:1}}
+
 </style>
 </head>
 <body>
@@ -8380,10 +8400,13 @@ function paintWallHead(n = currentTab()) { paintPeek(n); const el = $("#wallHead
   const done = myEntries.filter(e => String(e.rated_on || "").startsWith(y) && !isPart(e.work_id)).length;
   const [word, line] = ({ home:["Home", `Good ${part}, ${me.handle}`], shelf:["Library", "Everything you mean to get to"], archive:["Library", `${done} finished this year`],
     doors:["Rooms", `${rooms.length} room${rooms.length === 1 ? "" : "s"}, your people`], taste:["You", "@" + me.handle], people:["Feed", "Your friends, then everyone"], clubs:["Stacks", "Lists anyone can make"] })[n] || ["", ""];
+  /* the tabloid strap: today, and which issue this is: the days since you joined Rooms */
+  const since = Date.parse(me.created_at || ""), issue = since ? Math.max(1, Math.floor((Date.now() - since) / 864e5) + 1) : 0;
+  const strap = `${d.toLocaleDateString("en-GB", { weekday:"long" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month:"long" })}${issue ? ` · No. ${issue}` : ""}`;
   const was = el.dataset.word; el.dataset.word = word;
-  if (was !== word) { el.innerHTML = `<span class="bigw" aria-hidden="true">${[...word].map((c, k) => `<i style="--k:${k}">${esc(c)}</i>`).join("")}</span><h2 class="sr-only">${esc(word)}</h2><small>${esc(line)}</small>`;
+  if (was !== word) { el.innerHTML = `<span class="bigw" aria-hidden="true">${[...word].map((c, k) => `<i style="--k:${k}">${esc(c)}</i>`).join("")}</span><h2 class="sr-only">${esc(word)}</h2><small aria-label="${esc(line)}">${esc(strap)}</small>`;
     fitWord(); if (was && !REDUCED) { const r = document.documentElement; r.classList.remove("slam"); void r.offsetWidth; r.classList.add("slam"); clearTimeout(paintWallHead.t); paintWallHead.t = setTimeout(() => r.classList.remove("slam"), 1100); } }
-  else { const sm = $("small", el); if (sm) sm.textContent = line; } }
+  else { const sm = $("small", el); if (sm) { sm.textContent = strap; sm.setAttribute("aria-label", line); } } }
 /* the word fills the width, whatever its length */
 function fitWord() { const b = $("#wallHead .bigw"); if (!b) return; b.style.fontSize = "100px"; const w = b.scrollWidth, room = b.parentElement.clientWidth - 2;
   if (w) b.style.fontSize = Math.min(168, room / w * 100).toFixed(1) + "px"; }
