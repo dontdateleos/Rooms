@@ -4332,6 +4332,23 @@ html.tabs5 :is(.nowrow,.couchrow) .av{filter:none!important}
 .yt-cw svg{width:100%;height:auto;margin:0}
 #avCols .yt-cw{width:100%;margin-bottom:10px}
 
+/* ONE COLOUR FAMILY: the old pastels, badges, greens and blues that were still about now come
+   from the tab colours; the badge and the bar's lit tab take the tab you're on */
+html.tabs5{--apricot:#F59A5B;--pink:#F28AAE;--butter:#F2C14E;--mint:#7FD3B0;--sky:#9DB4FF;--lilac:#B9A6FF}
+html.tabs5[data-theme="dark"]{--accent5:var(--wallc)}
+html.tabs5:not([data-theme="dark"]){--accent5:var(--wallink)}
+html.tabs5 :is(nav button,.bell) .dot{background:var(--wallc)!important;color:#10231A!important}
+html.tabs5 .newline{color:var(--wallink)}
+html.tabs5 :is(.onsvc){color:var(--mint)}
+html.tabs5:not([data-theme="dark"]) .onsvc{color:#1F7A55}
+html.tabs5 :is(.ar-dot,.here .dot){background:var(--mint)}
+html.tabs5 .po .tick.done{background:var(--mint);box-shadow:inset 0 0 0 2px var(--mint)}
+html.tabs5 .yearrow{background:var(--wallc);color:#10231A}html.tabs5 .yearrow :is(b,small,span){color:#10231A}
+/* the banner's colour eases from tab to tab rather than snapping */
+html.tabs5.wallon #wall{transition:background-color .3s ease}
+html.tabs5.tabdrag.wallon #wall{transition:none}
+html.tabs5 .toast.good{background:var(--wallc);color:#10231A}html.tabs5 .toast.good *{color:#10231A}
+
 </style>
 </head>
 <body>
@@ -7529,9 +7546,9 @@ function riseIn(sec) { if (!sec || REDUCED) return;
   blocks.forEach((el, i) => el.animate([{ opacity:0, transform:"translateY(14px)" }, { opacity:1, transform:"none" }],
     { duration:320, delay:i * 45, easing:"cubic-bezier(.2,.8,.2,1)", fill:"backwards" })); }
 let tabGoT = 0;
-function switchTab(n, how = {}) { document.documentElement.dataset.tab = n === "library" ? (LIB.includes(P.libSide) ? P.libSide : "shelf") : n; if (V2) { setTimeout(paintNowBar, 0); if (wall?.el) { buildWall(); wallWave(.15); } } if (TABS5) paintWallHead(n === "library" ? "shelf" : n);
+function switchTab(n, how = {}) { document.documentElement.dataset.tab = n === "library" ? (LIB.includes(P.libSide) ? P.libSide : "shelf") : n; if (V2) { setTimeout(paintNowBar, 0); if (wall?.el) { buildWall(); if (!TABS5) wallWave(.15); } } if (TABS5) paintWallHead(n === "library" ? "shelf" : n);
   if (V2 && !REDUCED) { const h = document.documentElement; h.classList.remove("tabgo"); void h.offsetWidth; h.classList.add("tabgo"); clearTimeout(tabGoT); tabGoT = setTimeout(() => h.classList.remove("tabgo"), 1400);
-    setTimeout(() => { if (n === "library") paintYearBand(); dealPosters($("#shelfGrid"), "shelf", ":scope > *"); const ct = $("#cabTrays"); if (ct && diaryGrid()) dealPosters(ct, "diary", ".dtile"); }, 40); } shelfEdit = false; $("#editDock")?.remove(); if (n !== "doors") hidePill();
+    if (!TABS5) setTimeout(() => { if (n === "library") paintYearBand(); dealPosters($("#shelfGrid"), "shelf", ":scope > *"); const ct = $("#cabTrays"); if (ct && diaryGrid()) dealPosters(ct, "diary", ".dtile"); }, 40); } shelfEdit = false; $("#editDock")?.remove(); if (n !== "doors") hidePill();
   if (n === "library") n = LIB.includes(P.libSide) ? P.libSide : "shelf";
   if (LIB.includes(n) && P.libSide !== n) { P.libSide = n; saveP(); }
   const cur = currentTab(); if (cur) tabScroll[cur] = scrollY;
@@ -7547,7 +7564,7 @@ function switchTab(n, how = {}) { document.documentElement.dataset.tab = n === "
     });
   paintLib(n, !(LIB.includes(cur) && LIB.includes(n)));
   const swiped = how.swiped && !!$("#tab-" + n)?.textContent.trim();
-  requestAnimationFrame(() => { movePill(); watchTitle(); if (TABS5 && cur !== n) reinflate($("#tab-" + n)); if (was !== now && !swiped) riseIn($("#tab-" + n));
+  requestAnimationFrame(() => { movePill(); watchTitle(); if (TABS5 && cur !== n && !swiped) reinflate($("#tab-" + n)); if (was !== now && !swiped) riseIn($("#tab-" + n));
     /* a row of tabs drawn while its page was hidden had no width to measure its underline by */
     if (swiped) $$(".seg.glide", $("#tab-" + n)).forEach(g => glideSeg(g, true));
     liteWatch($("#tab-" + n)); feelTick(); });
@@ -7650,6 +7667,15 @@ let tabDrag = false;
   const libBar = $("#libBar"), root = document.documentElement;
   const reach = x => 56 * (1 - 1 / (Math.abs(x) / 90 + 1)) * Math.sign(x);
   const W = () => innerWidth;
+  /* the banner comes along: its word and animals travel with the page you're leaving and fade,
+     and its colour blends into the next tab's as you go. Between Library's two sides it stays. */
+  const WALLC = { home:"#F28AAE", people:"#F59A5B", shelf:"#F2C14E", archive:"#F2C14E", doors:"#9DB4FF", clubs:"#7FD3B0", taste:"#E4DDD0" };
+  const hdrMoves = d => TABS5 && !REDUCED && d.to && !(LIB.includes(d.cur) && LIB.includes(d.to));
+  const hdr = (x, o, t) => { for (const el of [$("#wallHead"), $("#wall .wpeek")]) { if (!el) continue; el.style.transition = t || "none";
+      el.style.transform = x ? `translate3d(${x}px,0,0)` : ""; el.style.opacity = o == null ? "" : Math.max(0, o).toFixed(3); } };
+  const hdrBlend = d => { if (!hdrMoves(d)) return; const k = Math.min(1, Math.abs(d.x) / W());
+    root.style.setProperty("--wallc", `color-mix(in srgb, ${WALLC[d.cur] || "#F28AAE"}, ${WALLC[d.to] || "#F28AAE"} ${(k * 100).toFixed(1)}%)`); hdr(d.x * .6, 1 - k * 1.6); };
+  const hdrReset = t => { hdr(0, null, t); root.style.removeProperty("--wallc"); };
   const groupOf = (tab, other) => { const sec = $("#tab-" + tab); if (!sec) return [];
     return LIB.includes(tab) && !LIB.includes(other) && libBar ? [libBar, sec] : [sec]; };
   const setX = (els, x, t) => els.forEach(el => { el.style.transition = t || (x ? "none" : ""); el.style.transform = x ? `translate3d(${x}px,0,0)` : ""; });
@@ -7676,13 +7702,14 @@ let tabDrag = false;
     const hd = $("header"); let under = mr.top + scrollY;
     if (hd) { const bar = $(".wrap", hd);       /* the page starts under the full 58px bar, compact or not */
       under = hd.offsetHeight - (bar ? bar.offsetHeight : 0) + 58; }
+    if (TABS5) under = r.top + scrollY;   /* the five tabs: pages start under the tall banner */
     let top = both ? libBar.getBoundingClientRect().bottom : under - d.target;
     for (const el of d.nbEls) { el.classList.add("swipenext");
       Object.assign(el.style, { position:"fixed", top:top + "px", left:r.left + "px", width:r.width + "px", zIndex:"1" });
       top += el.getBoundingClientRect().height; }
     setX(d.nbEls, d.dir * W());
     $$(".seg.glide", sec).forEach(g => glideSeg(g, true)); }
-  function unprepare(d) { setX(d.curEls, 0); unfix(d.nbEls);
+  function unprepare(d) { setX(d.curEls, 0); unfix(d.nbEls); hdrReset();
     if (d.nbEls[0] === libBar && !LIB.includes(d.cur)) libBar.hidden = true;
     if (LIB.includes(d.cur)) paintLib(d.cur, true);
     d.nbEls = []; }
@@ -7702,7 +7729,7 @@ let tabDrag = false;
       const dir = s.x < 0 ? 1 : -1;
       if (dir !== s.dir) { if (s.dir) unprepare(s); s.dir = dir; prepare(s); }
       if (!s.to || REDUCED) { setX(s.curEls, REDUCED ? 0 : reach(s.x) * .5); return; }
-      setX(s.curEls, s.x); setX(s.nbEls, s.dir * W() + s.x); }); }, { passive:false });
+      setX(s.curEls, s.x); setX(s.nbEls, s.dir * W() + s.x); hdrBlend(s); }); }, { passive:false });
   const end = () => { if (!s || s.done) return; const d = s; d.done = true; tabDrag = false;
     cancelAnimationFrame(d.raf);
     /* a flick so quick it ended before the first frame drew: line the page up now */
@@ -7716,6 +7743,7 @@ let tabDrag = false;
       const left = W() - Math.abs(d.x), ms = Math.round(Math.max(150, Math.min(300, left / Math.max(Math.abs(v), 1.4))));
       const ease = `transform ${ms}ms cubic-bezier(.2,.8,.2,1)`;
       setX(d.curEls, -d.dir * W(), ease); setX(d.nbEls, 0, ease);
+      if (hdrMoves(d)) { hdr(-d.dir * W() * .6, 0, ease.replace("transform", "transform") + `,opacity ${ms}ms ease`); root.style.setProperty("--wallc", WALLC[d.to] || "#F28AAE"); }
       /* the bar lights the tab you're going to as the page starts moving, not after it lands */
       $$("nav button[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === navOf(d.to)));
       buzz(6);
@@ -7724,12 +7752,13 @@ let tabDrag = false;
         if (LIB.includes(d.cur) && LIB.includes(d.to)) tabScroll[d.to] = d.target;
         /* in the same moment: the new page takes its place in the page, the old one goes,
            and the stand-in styles come off — so there's no frame in between */
-        switchTab(d.to, { swiped:true }); unfix(d.nbEls); setX(d.curEls, 0); finish(); }, ms + 16);
+        switchTab(d.to, { swiped:true }); unfix(d.nbEls); setX(d.curEls, 0); hdrReset(); finish(); }, ms + 16);
       return; }
     if (go) { unprepare(d); switchTab(d.to); finish(); return; }
     const ease = "transform .24s cubic-bezier(.2,.8,.2,1)";
     setX(d.curEls, 0, ease); if (d.nbEls.length) setX(d.nbEls, d.dir * W(), ease);
-    setTimeout(() => { if (currentTab() !== d.cur) { unfix(d.nbEls); setX(d.curEls, 0); } else unprepare(d); finish(); }, 260); };
+    if (hdrMoves(d)) { hdr(0, 1, ease + ",opacity .24s ease"); root.style.setProperty("--wallc", WALLC[d.cur] || "#F28AAE"); }
+    setTimeout(() => { if (currentTab() !== d.cur) { unfix(d.nbEls); setX(d.curEls, 0); } else unprepare(d); hdrReset(); finish(); }, 260); };
   main.addEventListener("touchend", end, { passive:true });
   main.addEventListener("touchcancel", end, { passive:true }); })();
 const HOLDS = { library: () => openWheel(), doors: () => { if (currentTab() !== "doors") switchTab("doors"); openFeedPick(); } };
