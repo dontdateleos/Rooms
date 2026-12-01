@@ -4248,6 +4248,32 @@ html.tabs5.wallon #wall .wt,html.tabs5.wallon #wall .wt.lit{opacity:.16;filter:b
 html.tabs5 #meBtn{background:#10231A;border-radius:13px;padding:3px;width:52px;height:42px;box-shadow:0 0 0 2px rgba(255,255,255,.9)}
 html.tabs5 #meBtn .av{width:46px;height:46px;margin:-5px 0 0 0}
 
+/* PEOPLE AS SQUARE TILES, and how they arrive */
+html.tabs5 .pin.atile{overflow:visible}
+html.tabs5 .pin.atile g{transform-box:fill-box;transform-origin:50% 60%;animation:tPop .42s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--td,0ms)}
+html.tabs5 .pin.atile .ti{animation:tUp .55s cubic-bezier(.25,1.45,.5,1) both;animation-delay:calc(var(--td,0ms) + 140ms)}
+@keyframes tPop{0%{transform:scale(0) rotate(-14deg)}100%{transform:none}}
+@keyframes tUp{0%{transform:translateY(105px)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){html.tabs5 .pin.atile g,html.tabs5 .pin.atile .ti{animation:none}}
+/* no outlines round people: Feed's rings go, a person with something new keeps their count */
+html.tabs5 .sring::before{display:none!important}
+html.tabs5 .sbub .sring{width:76px;height:76px;margin:0}
+html.tabs5 .hm-faces span,html.tabs5 .hm-fa{border:0;box-shadow:none}
+/* THE COLOUR BLOCKS: each page's main block in the tab's colour, dark ink, with the animal
+   tiles drifting slowly through it tone-on-tone, like the banner */
+html.tabs5.tabs5.tabs5.tabs5 :is(#hmTonight .hm-tn, main .promptcard:not(.roomcard)){background:var(--wallc)!important;color:#10231A!important;--onAccent:#10231A;--ink:#10231A;--mute:rgba(16,35,26,.66);--card:rgba(16,35,26,.1);--line:rgba(16,35,26,.14);box-shadow:none!important;border-radius:22px!important;position:relative;overflow:hidden;isolation:isolate}
+html.tabs5 #hmTonight .hm-tn{padding:14px!important;margin:0 -4px!important}
+html.tabs5.tabs5.tabs5.tabs5 :is(#hmTonight .hm-tn, main .promptcard:not(.roomcard)) *{color:#10231A}
+html.tabs5.tabs5.tabs5.tabs5 :is(#hmTonight .hm-tn, main .promptcard:not(.roomcard)) :is(small,.sub,.gline){color:rgba(16,35,26,.68)!important}
+html.tabs5.tabs5.tabs5.tabs5 :is(#hmTonight .hm-tn, main .promptcard:not(.roomcard)) :is(.btn:not(.ghost):not(.quiet),.hm-in){background:#10231A!important;color:var(--wallc)!important;border-color:#10231A!important}
+html.tabs5.tabs5.tabs5.tabs5 :is(#hmTonight .hm-tn, main .promptcard:not(.roomcard)) :is(.btn:not(.ghost):not(.quiet),.hm-in) *{color:var(--wallc)!important}
+html.tabs5.tabs5.tabs5.tabs5 :is(#hmTonight .hm-tn, main .promptcard:not(.roomcard)) .tag{background:rgba(16,35,26,.12)!important;color:#10231A!important}
+.bfx{position:absolute;left:-60px;right:-60px;top:-50px;bottom:-50px;z-index:-1;pointer-events:none;transform:rotate(-9deg);display:grid;align-content:start;gap:10px}
+.bfx b{display:flex;gap:12px;width:max-content;animation:bfxDrift 48s linear infinite}.bfx b:nth-child(2n){animation-duration:60s;margin-left:-40px}
+.bfx i{flex:none;width:64px;aspect-ratio:7/5;border-radius:9px;background:center/cover no-repeat;filter:brightness(0);opacity:.13}
+@keyframes bfxDrift{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.bfx b{animation:none}}
+
 </style>
 </head>
 <body>
@@ -4570,9 +4596,12 @@ const ANIMAL_TILE = { horse:"#FC6F21", donkey:"#FBE9CC", bull:"#1D70FB", dog:"#F
 const animalSrc = n => `icons/animals/${n}.webp`;
 const tileOf = a => TILE_COLS[a?.tile] || ANIMAL_TILE[pinOf(a)] || "#FEEFD8";
 let tileDefs = false;
-function tileSVG(a) { const n = pinOf(a);
-  if (!tileDefs && document.body) { tileDefs = true; document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs><clipPath id="tileClip" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".13" ry=".18"/></clipPath></defs></svg>`); }
-  return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin atile" aria-hidden="true"><g clip-path="url(#tileClip)"><rect x="0" y="15" width="100" height="70" fill="${tileOf(a)}"/><image href="${animalSrc(n)}" x="0" y="15" width="100" height="70" preserveAspectRatio="xMidYMid slice"/></g>${a?.founder ? COMET : ""}</svg>`; }
+const TILE_X = { horse:-20, donkey:-20, bull:-30, dog:-8, bear:-24, panda:-20, chicken:-26, pig:-20, crocodile:-30, goat:-18, ram:-30, parrot:-30, flamingo:-26, zebra:-10, giraffe:-30, unicorn:-22 };
+let tileN = 0, tileNT = 0; let tileUid = 0;
+function tileSVG(a) { const n = pinOf(a), id = "tc" + (++tileUid);
+  if (!tileNT) tileNT = requestAnimationFrame(() => { tileN = 0; tileNT = 0; });
+  const d = Math.min(tileN++, 14) * 45;
+  return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin atile" aria-hidden="true" style="--td:${d}ms"><defs><clipPath id="${id}"><rect width="100" height="100" rx="24"/></clipPath></defs><g clip-path="url(#${id})"><rect class="tb" width="100" height="100" fill="${tileOf(a)}"/><image class="ti" href="${animalSrc(n)}" x="${TILE_X[n] ?? -26}" y="0" width="140" height="100"/></g>${a?.founder ? COMET : ""}</svg>`; }
 function pinSVG(a) { const n = pinOf(a), pl = pinPal(a);
   return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin" aria-hidden="true"><ellipse class="avgr" cx="50" cy="94" rx="27" ry="4" fill="#000" opacity=".22"/><g class="avb">${
     ["f", "l", "r"].map(f => `<image class="pf pf-${f}" href="${pinSrc(n, f === "r" ? "l" : f, pl)}"${f === "r" ? ` transform="matrix(-1 0 0 1 100 0)"` : ""} x="0" y="0" width="100" height="100"/>`).join("")}</g>${a.founder ? COMET : (a.ring || "")}</svg>`; }
@@ -8200,6 +8229,10 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
   const base = () => Object.assign({}, me.avatar || {}, { animal:pinOf(avFor(me)) });
   $$("[data-ypin]", top).forEach(b => b.onclick = () => { const av = base(); av.animal = b.dataset.ypin; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
   $$("[data-ytile]", top).forEach(b => b.onclick = () => { const av = base(), t = +b.dataset.ytile; if (t < 0) delete av.tile; else av.tile = t; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); }); }
+/* the colour blocks' drifting tiles, laid into whichever blocks are on screen */
+if (TABS5) { const row = k => { const t = Array.from({ length:12 }, (_, i) => `<i style="background-image:url(${animalSrc(PINATAS[(i * 5 + k * 3) % 16])})"></i>`).join(""); return `<b>${t}${t}</b>`; };
+  setInterval(() => { if (document.hidden) return; document.querySelectorAll("#hmTonight .hm-tn, main section.on .promptcard:not(.roomcard)").forEach(el => {
+    if (!el.offsetParent || el.querySelector(":scope > .bfx")) return; const d = document.createElement("div"); d.className = "bfx"; d.setAttribute("aria-hidden", "true"); d.innerHTML = [0, 1, 2, 3, 4, 5].map(row).join(""); el.prepend(d); }); }, 500); }
 /* THE FIVE TABS: the name set big in the wall, and Home. */
 /* each tab's three animals, on tiles picked to sit well on that tab's colour; on You, the
    middle one is your own animal on your own tile */
