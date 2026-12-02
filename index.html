@@ -4563,19 +4563,15 @@ html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] #nowBar .nb-done{b
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5)[data-theme="dark"] #nowBar :is(.nb-t b,.nb-t){color:#ECE7DC!important}
 
 
-/* THE BANNER: a white word on plain colour. The animals live in the banner's tile pattern but
-   only show as you arrive on a tab: the people in your room come up bright, everyone else faint,
-   and then the whole pattern fades away and leaves the colour and the word */
+/* THE BANNER: a white word over the animal tiles, drifting as faint tone-on-tone shapes. As you
+   arrive on a tab the people in your room light up in their own colours among them, then settle
+   back into the faint pattern */
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #wallHead .bigw{color:#FFF8EE!important;filter:drop-shadow(0 5px 0 rgba(16,35,26,.22))}
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) #wall .wpeek{display:none!important}
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wr{-webkit-mask:none!important;mask:none!important}
-html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wt,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wt.lit{opacity:0;box-shadow:none}
-html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wt:not(.lit){filter:brightness(0)!important}
-html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wt.lit{filter:none!important}
-html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon.wflash #wall .wt:not(.lit){animation:wtFaint 2.6s ease both}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wt,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wt.lit{opacity:.2;filter:brightness(0);box-shadow:none}
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon.wflash #wall .wt.lit{animation:wtBright 2.7s ease both}
-@keyframes wtFaint{0%{opacity:0}14%{opacity:.2}48%{opacity:.2}100%{opacity:0}}
-@keyframes wtBright{0%{opacity:0;scale:.8}14%{opacity:1;scale:1}62%{opacity:1}100%{opacity:0}}
+@keyframes wtBright{0%{opacity:.2;filter:brightness(0);scale:.85}14%{opacity:1;filter:brightness(1);scale:1}60%{opacity:1;filter:brightness(1)}100%{opacity:.2;filter:brightness(0)}}
 @media (prefers-reduced-motion:reduce){html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon.wflash #wall .wt{animation:none!important}}
 
 </style>
