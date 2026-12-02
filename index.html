@@ -4511,8 +4511,8 @@ html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .slip.fp :is(.kept,.lovedline){m
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) main .slip.fp .fp-q{border:0!important;padding:0!important;background:none!important}
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .fp-po .co{width:40px!important;height:57px!important}
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .fp-mast{align-items:center}
-html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .fp-st{--gold:#10231A;--butter:#10231A;--sun:#10231A}
-html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .fp-st .stars :is(i,svg,path){color:#10231A!important;fill:#10231A!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .fp-st{--gold:var(--ink);--butter:var(--ink);--sun:var(--ink)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .fp-st .stars :is(i,svg,path){color:var(--ink)!important;fill:var(--ink)!important}
 
 /* ONE TYPE SCALE FOR THE PAPER. Anton for anything that names or heads: section labels (a tag
    in the tab colour on the page, a ruled head in sheets), sheet titles, month heads, the names
@@ -4573,6 +4573,14 @@ html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon #wall .wt,html.tabs5:is(#tb1,.
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon.wflash #wall .wt.lit{animation:wtBright 2.7s ease both}
 @keyframes wtBright{0%{opacity:.2;filter:brightness(0);scale:.85}14%{opacity:1;filter:brightness(1);scale:1}60%{opacity:1;filter:brightness(1)}100%{opacity:.2;filter:brightness(0)}}
 @media (prefers-reduced-motion:reduce){html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5).wallon.wflash #wall .wt{animation:none!important}}
+
+/* THE BANNER, SHORTER: the word the same size, the date strap tucked into the banner's foot in
+   ink so it doesn't take its own row, and the page starting straight after. No dots: the colour,
+   the word and the drifting animal tiles are enough */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5).wallon #wall{height:calc(300px + env(safe-area-inset-top,0px))!important;background-image:none!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #wallHead,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5).wallon #wallHead{height:228px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #wallHead small{top:150px!important;background:#10231A!important;color:#FFF8EE!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #wallHead::after{display:none!important}
 
 </style>
 </head>
@@ -4885,10 +4893,10 @@ const pinBadgeSVG = k => PIN_BADGE[k] ? `<g class="pbadge" transform="translate(
    Mascot Color System sheet, on a rounded tile in a colour they pick from its four palettes.
    The animals were lifted off the sheet (icons/animals-35/<animal>.webp) so any tile colour
    works; a mascot with no tile picked sits on the colour the sheet gave its animal. */
-/* the nine tile grounds: the colourway sheet's deep, muted family, lifted so each one still
-   reads as a tile on the app's deep green (#0F1613), plus three light ones */
-const TILE9 = [["Graphite", "#2A3040"], ["Slate", "#46506A"], ["Midnight", "#145A55"], ["Forest", "#2A6B45"], ["Olive", "#5F6E2C"],
-  ["Clay", "#B8664E"], ["Sand", "#E9E2D6"], ["Blush", "#F4CDD6"], ["Lilac mist", "#E7D6FF"]];
+/* the nine tile grounds: jewel tones, deeper versions of the tab colours, so a tile reads on the
+   dark ground and its animal stands out of it */
+const TILE9 = [["Rose", "#B8406E"], ["Ember", "#C2602A"], ["Mustard", "#B98A1C"], ["Olive", "#6F7F25"], ["Jade", "#1E8A68"],
+  ["Teal", "#1C7C8C"], ["Cobalt", "#3E5FC6"], ["Violet", "#6A55C8"], ["Plum", "#8B3B7E"]];
 const TILE_COLS = TILE9.map(t => t[1]);
 /* the old 32 tile colours (avatars saved before the nine): each lands on its nearest of the nine */
 const TILE_OLD = ["#FD8A22", "#095DF4", "#F1462D", "#FEEFD8", "#0B0B0A", "#FDE77A", "#FDBCCC", "#B7E034", "#A35CF2", "#822F19", "#BF4328", "#FD6D53", "#FE8F26", "#FEB341", "#FCC48F", "#FDE6C7",
@@ -4896,7 +4904,7 @@ const TILE_OLD = ["#FD8A22", "#095DF4", "#F1462D", "#FEEFD8", "#0B0B0A", "#FDE77
 const nearTile = hex => { const v = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), a = v(hex); let bi = 0, bd = 1e9;
   TILE_COLS.forEach((c, i) => { const b = v(c), d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; };
 /* each animal's own ground (one of the nine) until its person picks one */
-const ANIMAL_BG = { horse:2, donkey:6, bull:0, dog:3, bear:8, panda:5, chicken:1, pig:4, crocodile:7, goat:5, ram:0, parrot:6, flamingo:3, zebra:8, giraffe:1, unicorn:2 };
+const ANIMAL_BG = { horse:6, donkey:2, bull:4, dog:5, bear:7, panda:0, chicken:8, pig:3, crocodile:1, goat:7, ram:8, parrot:5, flamingo:4, zebra:1, giraffe:6, unicorn:2 };
 /* the bright colours the sheet gave each animal: still the banner wall's unlit tiles */
 const ANIMAL_BRIGHT = { horse:"#FC6F21", donkey:"#FBE9CC", bull:"#1D70FB", dog:"#FDEACF", bear:"#FCD723", panda:"#A85FF5", chicken:"#FC8E23", pig:"#FCA0D0",
   crocodile:"#1F75FD", goat:"#FBEACF", ram:"#214ED3", parrot:"#BAE131", flamingo:"#FCDE35", zebra:"#FBEBD1", giraffe:"#1D74FC", unicorn:"#A360F7" };
@@ -4928,10 +4936,12 @@ const SUNDAY = () => new Date().getDay() === 0 || /[?&]sunday\b/.test(location.s
 const dayAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 function tileSVG(a) { const n = pinOf(a), id = "tc" + (++tileUid);
   if (!tileNT) tileNT = requestAnimationFrame(() => { tileN = 0; tileNT = 0; });
-  const d = Math.min(tileN++, 14) * 45, [W, H] = ANIMAL_SZ[n] || [640, 500], sc = Math.min(82 / W, 88 / H), w = W * sc, h = H * sc, x = 9 + (82 - w) / 2, y = 100 - h;
+  /* placed by its eye, not its outline: the same size for all sixteen, the eye at the same spot
+     in every tile, so a row of people looks even and a small tile still shows the face */
+  const d = Math.min(tileN++, 14) * 45, [W, H] = ANIMAL_SZ[n] || [640, 500], ee = ANIMAL_EYE[n] || [.5, .45], sc = Math.min(102 / W, 104 / H), w = W * sc, h = H * sc, x = 54 - ee[0] * w; let y = 48 - ee[1] * h; if (y + h < 100) y = 100 - h;
   const cw = cwOf(a), e = n === "bull" && cw ? Object.assign([], ANIMAL_EYE[n], { 3:BULL_LID[cw] }) : ANIMAL_EYE[n], lid = e ? (() => { const cx = x + e[0] * w, cy = y + e[1] * h, r = e[2] * w;
     return `<g class="lid"><circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${e[3]}"/><rect x="${(cx - r * .76).toFixed(2)}" y="${(cy - r * .16).toFixed(2)}" width="${(r * 1.52).toFixed(2)}" height="${(r * .32).toFixed(2)}" rx="${(r * .16).toFixed(2)}" fill="${e[4] || "#141414"}"/></g>`; })() : "";
-  return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin atile" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (tileUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><rect y="-40" width="100" height="140" rx="24"/></clipPath></defs><rect class="tb" width="100" height="100" rx="24" fill="${tileOf(a)}"/><g clip-path="url(#${id})"><g class="ani"><image class="ti" href="${animalSrc(n, cw)}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"/>${lid}</g></g>${a?.founder ? COMET : ""}</svg>`; }
+  return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin atile" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (tileUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><rect width="100" height="100" rx="24"/></clipPath></defs><rect class="tb" width="100" height="100" rx="24" fill="${tileOf(a)}"/><g clip-path="url(#${id})"><g class="ani"><image class="ti" href="${animalSrc(n, cw)}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"/>${lid}</g></g>${a?.founder ? COMET : ""}</svg>`; }
 function pinSVG(a) { const n = pinOf(a), pl = pinPal(a);
   return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin" aria-hidden="true"><ellipse class="avgr" cx="50" cy="94" rx="27" ry="4" fill="#000" opacity=".22"/><g class="avb">${
     ["f", "l", "r"].map(f => `<image class="pf pf-${f}" href="${pinSrc(n, f === "r" ? "l" : f, pl)}"${f === "r" ? ` transform="matrix(-1 0 0 1 100 0)"` : ""} x="0" y="0" width="100" height="100"/>`).join("")}</g>${a.founder ? COMET : (a.ring || "")}</svg>`; }
