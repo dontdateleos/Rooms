@@ -4252,9 +4252,9 @@ html.tabs5 #meBtn .av{width:40px;height:40px;margin:0;display:block}html.tabs5 #
 /* PEOPLE AS SQUARE TILES, and how they arrive */
 html.tabs5 .pin.atile{overflow:visible}
 html.tabs5 .pin.atile :is(.ani,.tb,.lid){transform-box:fill-box}
-html.tabs5 .pin.atile .ani{transform-origin:50% 100%;animation:aInflate .8s cubic-bezier(.3,1.2,.5,1) both var(--td,0ms),aBreathe 3.8s ease-in-out calc(var(--td,0ms) + .8s + var(--bd,0s)) infinite}
+html.tabs5 .pin.atile .ani{transform-origin:50% 100%;animation:aInflate .8s cubic-bezier(.3,1.2,.5,1) both var(--td,0ms),aBreathe 3.2s ease-in-out calc(var(--td,0ms) + .8s + var(--bd,0s)) infinite}
 @keyframes aInflate{0%{transform:scale(.15);opacity:0}15%{opacity:1}45%{transform:scale(.7,.62)}60%{transform:scale(1.1,1.06)}78%{transform:scale(.97,1.02)}100%{transform:none}}
-@keyframes aBreathe{0%,100%{transform:none}50%{transform:scale(1.012,1.025)}}
+@keyframes aBreathe{0%,100%{transform:none}50%{transform:scale(1.03,1.06) rotate(-.8deg)}}
 html.tabs5 .pin.atile .lid{transform-origin:50% 0;transform:scaleY(0)}
 html.tabs5 .pin.atile .lid.blink{animation:aBlink .24s ease-in-out}
 @keyframes aBlink{0%,100%{transform:scaleY(0)}45%,55%{transform:scaleY(1)}}
