@@ -4587,6 +4587,30 @@ html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .fp-tags{display:flex;flex-wrap:wrap;
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .fp-tags .fp-tag{margin:0}
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .fp-love{font:400 12px/1 Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);padding:5px 7px 4px}
 
+/* ONE SCALE. Anton: 52 lead · 34 titles · 30/24 quotes · 22 names · 15 labels, buttons, switchers ·
+   12 tags. Inter: 18 bold for a card's question · 15 to read · 13 for details · never under 12.
+   Buttons and fields take the page's face rather than the system's. */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) :is(main,#sheet) :is(button,input,select,textarea){font-family:inherit}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .feedpick .hl,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .yt-h{font-size:34px!important;line-height:1!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .fp-q.big{font-size:30px!important}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .fp-q.mid{font-size:24px!important}html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .fp-q.fp-only{font-size:30px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .hm-rn b,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .hm-row .hm-t > b:not(:has(.hm-wt)),html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .hm-wt,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .stk .stk-t b{font-size:22px!important;line-height:1.02!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main :is(.t > b,.tvw-t b){font:400 21px/1.04 Anton,Impact,'Arial Narrow',sans-serif!important;text-transform:uppercase;letter-spacing:.01em!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main :is(.gprompt,.askcard p > span,.caught b,.caughtup b,.gt b,.st-t b){font:800 18px/1.25 Inter,sans-serif!important;text-transform:none;letter-spacing:-.005em}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .hm-row .hm-t small{font:600 13px/1.35 Inter,sans-serif!important;color:var(--mute)!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #hmFriends .hm-row .hm-t small{font:600 14px/1.4 Inter,sans-serif!important;color:var(--ink)!important;opacity:.85}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .bs-q{font:600 15px/1.4 Inter,sans-serif!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .card > .h > span:first-child,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .seg button,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .btn:not(.ghost):not(.quiet):not(.soft),html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .btn.soft{font-size:15px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .hm-lead .hm-in{font-size:17px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main :is(.tag,.soon-tag,.dnf,.scnt){font-size:12px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .fp-mt small{font-size:12px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .fp-po,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .fp-po .co{width:40px!important;height:57px!important;border-radius:0!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .fp-mast{margin-bottom:12px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .likes:empty,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .thread:empty{display:none}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .fp-row{display:flex;align-items:center;gap:8px;margin:2px 0 0}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .fp-row .fp-by{flex:1;min-width:0;margin:0!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .fp-row .foot{border:0;padding:0;margin:0;flex:none}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .fp-row .acts{display:flex;gap:2px}
+
 </style>
 </head>
 <body>
@@ -8681,7 +8705,7 @@ function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { e
   const go = (myNow || []).filter(x => (x.works || works[x.work_id]) && !isPart(x.work_id))
     .sort((a, b) => String(b.updated_at || b.started_on || "").localeCompare(String(a.updated_at || a.started_on || ""))).slice(0, 6);
   const row = n => { const w = n.works || works[n.work_id]; let line = ""; try { line = nowLine(n); } catch {}
-    return `<button class="hm-row" type="button" data-hw="${esc(w.id)}"><span class="hm-po">${cover(w)}</span><span class="hm-t"><b>${esc(w.title)}</b><small>${esc(line)}</small></span><span class="hm-go">Open</span></button>`; };
+    return `<button class="hm-row" type="button" data-hw="${esc(w.id)}"><span class="hm-po">${cover(w)}</span><span class="hm-t"><b>${esc(w.title)}</b><small>${esc(line)}</small></span>${TABS5 ? "" : `<span class="hm-go">Open</span>`}</button>`; };
   const room = r => `<button class="hm-room" type="button" data-hr="${esc(r.id)}"><span class="hm-rn"><b>${esc(r.name)}</b><small>${r.members.length} in here</small></span><span class="hm-faces">${r.members.slice(0, 5).map(m => `<span>${avSVG(avFor(m))}</span>`).join("")}</span></button>`;
   el.innerHTML = `<h2 class="sr-only" data-pagetitle="Home">Home</h2>${activeRoom() ? `<div id="hmTonight"></div>` : ""}
     <div class="hm-sec">On the go</div>${go.length ? `<div class="hm-list">${go.map(row).join("")}</div>` : `<button class="hm-empty" type="button" data-hgo="library">Nothing on the go. Pick something from your Library.</button>`}
@@ -9802,9 +9826,8 @@ function slipHTML(e, opts = {}) { const w = remember(e.works) || works[e.work_id
   if (TABS5) return `<div class="slip fp${opts.feature ? " feature" : ""}${popStars && popStars === e.id ? " popstars" : ""}" data-slip="${e.id}" style="--kc:var(--${w.kind || "film"})">
     ${head}
     ${lineOf(e) ? `<blockquote class="kept" style="--k:${K(w.kind || "film").colour}">${esc(lineOf(e))}</blockquote>` : ""}
-    <div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by} on ${esc(w.title || "this")}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div>
-    <div class="foot"><div class="acts">${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
-      }${mine && (e.private ?? myEntries.find(x => x.id === e.id)?.private) ? `<span class="tag dim">just me</span>` : mine && e.room_only ? `<span class="tag dim">room only</span>` : ""}</div></div>
+    <div class="fp-row"><div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by} on ${esc(w.title || "this")}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div><div class="foot"><div class="acts">${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
+      }${mine && (e.private ?? myEntries.find(x => x.id === e.id)?.private) ? `<span class="tag dim">just me</span>` : mine && e.room_only ? `<span class="tag dim">room only</span>` : ""}</div></div></div>
     ${e.context?.was && e.context.was !== e.score ? `<div class="corr"><span class="tag">Correction</span><p>${e.context.fixed && e.context.fixed !== today() ? `On ${esc(nightLabel(e.context.fixed))}` : "Earlier today"} ${esc(mine ? "you" : e.profiles?.handle || "they")} gave ${esc(w.title || "this")} ${halfStars(e.context.was)}. ${esc(mine ? "You" : e.profiles?.handle || "They")} now ${mine ? "say" : "says"} <b>${halfStars(e.score)}</b>. We regret the error.</p></div>` : ""}
     <div class="likes" data-likes="${e.id}">${(() => { const l = likeLine(e); return l ? `${rfHTML(e)}<span>${l}</span>` : ""; })()}</div>
     <div class="thread" data-thread="${e.id}">${threadHTML(e)}</div></div>`;
