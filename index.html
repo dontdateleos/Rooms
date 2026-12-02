@@ -4611,6 +4611,26 @@ html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .fp-row .fp-by{flex:1
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .fp-row .foot{border:0;padding:0;margin:0;flex:none}
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .slip.fp .fp-row .acts{display:flex;gap:2px}
 
+/* STREAMLINED. Friends just finished: title, then "rue · ★★★★★", then their line. Feed's row of
+   people is smaller. A room's week of covers is a one-line "8 this week" link. Up next's counts
+   are kickers beside its label. Stacks list as small ads, their posters kept for the stack itself. */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #hmFriends .hm-row .hm-t > b{display:grid;gap:3px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #hmFriends .hm-wt{margin:0!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #hmFriends .hm-who{font:600 13px Inter,sans-serif;color:var(--mute);text-transform:none;letter-spacing:0}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #hmFriends .hm-who .hm-st{color:var(--ink);letter-spacing:1px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .storyrow{padding-block:2px!important;gap:14px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .storyrow .sbub :is(.sring,.av){width:46px!important;height:46px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .storyrow .sbub :is(.sring,.av) svg{width:46px!important;height:46px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .storyrow .sbub small,html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .storyrow .sbub b{font-size:12px!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #wkFan{display:inline-flex!important;width:auto!important;height:auto!important;min-height:0!important;padding:0!important;margin:6px 0 2px!important;background:none!important;border:0!important;box-shadow:none!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #wkFan > span{display:none!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #wkFan em{position:static!important;font:400 13px Anton,Impact,'Arial Narrow',sans-serif!important;font-style:normal!important;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)!important;box-shadow:inset 0 0 0 1.5px var(--ink);padding:5px 8px 4px;background:none!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .hs-kicks{display:flex;flex-wrap:wrap;gap:5px;flex:1;min-width:0}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) .hs-kicks i{font:400 11px/1 Anton,Impact,'Arial Narrow',sans-serif;font-style:normal;letter-spacing:.07em;text-transform:uppercase;box-shadow:inset 0 0 0 1.5px var(--ink);padding:4px 6px 3px;color:var(--ink)}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .promptcard:not(.roomcard) > .h:has(.hs-kicks){justify-content:flex-start;align-items:center;gap:6px;flex-wrap:wrap}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .stk .stk-strip{display:none!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .stk{padding:12px 14px!important;min-height:0!important}
+
 </style>
 </head>
 <body>
@@ -8614,7 +8634,7 @@ async function homeFriends(el) { const box = $("#hmFriends", el); if (!box) retu
   let rows = []; try { rows = feedRows(await q(sb.from("entries").select(ENTRY_SEL).in("user_id", ids).order("created_at", { ascending:false }).limit(12))).filter(e => !isPart(e.work_id)).slice(0, 4); } catch {}
   if (!box.isConnected) return; if (!rows.length) { box.remove(); return; }
   box.innerHTML = `<div class="hm-sec">Friends just finished</div><div class="hm-list">${rows.map(e => { const w = e.works || works[e.work_id] || {}, pr = e.profiles || {};
-    return `<button class="hm-row" type="button" data-hw="${esc(e.work_id)}"><span class="hm-fa">${avSVG(avFor(pr))}</span><span class="hm-t"><b><span class="hm-who">${esc(pr.handle || "")} finished</span> <span class="hm-wt">${esc(w.title || "")}</span> <span class="hm-st">${halfStars(e.score)}</span></b><small>${e.note ? `“${esc(String(e.note).slice(0, 90))}”` : esc(nightLabel(String(e.rated_on || e.created_at || "").slice(0, 10)))}</small></span></button>`; }).join("")}</div>`;
+    return `<button class="hm-row" type="button" data-hw="${esc(e.work_id)}"><span class="hm-fa">${avSVG(avFor(pr))}</span><span class="hm-t"><b>${TABS5 ? `<span class="hm-wt">${esc(w.title || "")}</span><span class="hm-who">${esc(pr.handle || "")} \u00b7 <span class="hm-st">${halfStars(e.score)}</span></span>` : `<span class="hm-who">${esc(pr.handle || "")} finished</span> <span class="hm-wt">${esc(w.title || "")}</span> <span class="hm-st">${halfStars(e.score)}</span>`}</b><small>${e.note ? `“${esc(String(e.note).slice(0, 90))}”` : esc(nightLabel(String(e.rated_on || e.created_at || "").slice(0, 10)))}</small></span></button>`; }).join("")}</div>`;
   $$("[data-hw]", box).forEach(b => b.onclick = () => openWork(b.dataset.hw)); }
 /* THE WATCHOSCOPE: a stars column for you and your room, each under their animal. It turns
    over every Monday; nobody's reading it for the science. */
@@ -10949,7 +10969,7 @@ function heroHTML(o) {
   const fan = (o.fan || []).filter(Boolean).slice(0, 4);
   /* the middle size: the same pieces, smaller, with the button beside the line under it */
   if (o.mid) return `<div class="card game promptcard hero mid${o.cls ? " " + o.cls : ""}"${o.id ? ` id="${o.id}"` : ""} style="--room:${o.col.startsWith("#") ? o.col : `var(--${o.col})`}">
-    <div class="h"><span>${esc(o.label)}</span><span class="tag dim hs-tag"${o.tag ? "" : " hidden"}>${esc(o.tag || "")}</span></div>
+    <div class="h"><span>${esc(o.label)}</span>${o.kicks?.length ? `<span class="hs-kicks">${o.kicks.map(k => `<i>${esc(k)}</i>`).join("")}</span>` : ""}<span class="tag dim hs-tag"${o.tag ? "" : " hidden"}>${esc(o.tag || "")}</span></div>
     <div class="hero-body"><div class="gprompt">${o.head}</div>${fan.length ? `<div class="hero-fan${fan.length > 3 ? " four" : ""}">${fan.map(w => `<button class="hero-po" data-herow="${esc(w.id)}" type="button" aria-label="${esc(w.title || "")}">${cover(w)}</button>`).join("")}</div>` : ""}${o.btn ? `<button class="btn hero-go" id="${o.btn.id}" type="button"${o.btn.aria ? ` aria-label="${esc(o.btn.aria)}"` : ""}>${o.btn.icon || ""}${esc(o.btn.label)}</button>` : ""}</div>${o.meta ? `<p class="sub gline">${o.meta}</p>` : ""}</div>`;
   return `<div class="card game promptcard hero${o.cls ? " " + o.cls : ""}${fanIn(o.id || o.label)}"${o.id ? ` id="${o.id}"` : ""} style="--room:${o.col.startsWith("#") ? o.col : `var(--${o.col})`}">
     <div class="h"><span>${esc(o.label)}</span>${o.tag ? `<span class="tag dim">${esc(o.tag)}</span>` : ""}</div>
@@ -11392,7 +11412,7 @@ function renderShelf() { paintYearBand();
       : first ? `Next up: ${esc(first.title)}.` : `All caught up.${soonCount ? ` ${soonCount} still to come out.` : ""}`;
     const bits = [on.length ? `${on.length} on the go` : "", soonCount ? `${soonCount} coming` : "", mineCount ? `${mineCount} on your services` : "", done ? `${done} done` : ""].filter(Boolean);
     const fan = left.slice(0, 3);
-    return heroHTML({ mid:true, col:P.shelfFilter ? KIND_TONE[P.shelfFilter] : "mint", label:"Up next", tag:`${all.length} in here`, head, meta:bits.join(" · "), fan,
+    return heroHTML({ mid:true, col:P.shelfFilter ? KIND_TONE[P.shelfFilter] : "mint", label:"Up next", tag:TABS5 ? "" : `${all.length} in here`, head, meta:TABS5 ? "" : bits.join(" · "), kicks:TABS5 ? bits : null, fan,
       btn:{ id:"spinOpen", icon:ICON_DICE, label:left.length >= 2 ? "Pick one" : "Find one", aria:left.length >= 2 ? `Can't decide? Pick from ${left.length}` : "Spin the best of something" } }); })();
   $("#shelfBody").innerHTML = `${V2 ? "" : pagerHTML(places, P.shelfFilter || "", { id:"shelfPager", mode:"chips", allLabel:"All" })}${all.length ? upTop : `<p class="sub shelfsub">Everything you meant to get to.</p>`}
     <div class="shelfsearch"><input id="search" type="search" placeholder="Search ${esc(scope)}" aria-label="Search ${esc(scope)}" autocomplete="off">${all.length ? `<button class="cabfind ${P.when ? "on" : ""}" id="shelfFilterBtn" aria-label="Filter Up next">${SLIDERS}</button>` : ""}${
