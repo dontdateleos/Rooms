@@ -4631,6 +4631,19 @@ html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .promptcard:not(
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .stk .stk-strip{display:none!important}
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) main .stk{padding:12px 14px!important;min-height:0!important}
 
+/* THE BOTTOM BAR, STAMPED: an ink bar in both editions, the tabs in bone Anton capitals; the tab
+   you're on is stamped in bone, landing with a little thunk each time you arrive */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) nav{background:#10231A!important;border-top:1px solid #26352E!important;backdrop-filter:none!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) nav .ni{display:none!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) nav button[data-tab]{display:grid!important;place-items:center;padding:13px 0 11px!important;background:none!important;color:rgba(236,231,220,.5)!important;font:400 14px Anton,Impact,'Arial Narrow',sans-serif!important;letter-spacing:.06em!important;text-transform:uppercase}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) nav button[data-tab]::after{display:none!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) nav button[data-tab] > span:not(.dot){display:inline-block;padding:5px 8px 3px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) nav button[data-tab].on{color:#10231A!important}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) nav button[data-tab].on > span:not(.dot){background:#ECE7DC;animation:navStamp .36s cubic-bezier(.2,1.6,.4,1)}
+@keyframes navStamp{0%{transform:scale(1.5) rotate(-6deg);opacity:0}60%{transform:scale(.94) rotate(-2deg);opacity:1}100%{transform:none}}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) nav button[data-tab] .dot{top:2px!important;right:calc(50% - 34px)!important}
+@media (prefers-reduced-motion:reduce){html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) nav button[data-tab].on > span:not(.dot){animation:none}}
+
 </style>
 </head>
 <body>
