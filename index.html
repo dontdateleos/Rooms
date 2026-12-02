@@ -4582,6 +4582,11 @@ html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #wallHead,html.tabs5:
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #wallHead small{top:150px!important;background:#10231A!important;color:#FFF8EE!important}
 html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) #wallHead::after{display:none!important}
 
+/* what they loved, as kickers beside the Review tag: outlined, so the tag stays the headline */
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .fp-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .fp-tags .fp-tag{margin:0}
+html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5) .fp-love{font:400 12px/1 Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);padding:5px 7px 4px}
+
 </style>
 </head>
 <body>
@@ -9792,12 +9797,11 @@ function slipHTML(e, opts = {}) { const w = remember(e.works) || works[e.work_id
   const starsBit = mine ? `<button class="restar" type="button" data-restar="${e.id}" aria-label="Change your stars">${stars(e.score, "sm")}</button>` : stars(e.score, "sm");
   const nl = String(e.note || "").length, by = esc(mine ? "you" : e.profiles?.handle || "someone");
   const head = TABS5 ? `${opts.here ? (dnfOf(e) ? `<div class="here-dnf">${dnfLine(e)}</div>` : "") : `<div class="ttl fp-mast" data-work="${esc(e.work_id)}"><span class="fp-mt"><b>${esc(w.title)}</b><small>${esc(w.year || "")}${w.creator ? ` \u00b7 ${esc(String(w.creator).split(",")[0])}` : ""}${dnfOf(e) ? ` ${dnfLine(e)}` : ""}</small></span><span class="season-cover fp-po">${cover(w)}</span></div>`}
-    <span class="fp-tag">${e.note ? "Review" : "Logged"}</span>
+    <span class="fp-tags"><span class="fp-tag">${e.note ? "Review" : "Logged"}</span>${(e.loved || []).slice(0, 3).map(k => `<span class="fp-love">${esc(k.startsWith("person:") ? k.slice(7) : k.replace(/^the /, ""))}</span>`).join("")}</span>
     ${e.note ? `<div class="q fp-q ${nl < 70 ? "big" : nl < 140 ? "mid" : "long"}${nl > 210 ? " clip" : ""}">\u201c${noteHTML(e.note)}\u201d</div>${nl > 210 ? `<button class="more" data-more="${e.id}">More</button>` : ""}` : `<div class="fp-q fp-only">${halfStars(e.score)}</div>`}` : "";
   if (TABS5) return `<div class="slip fp${opts.feature ? " feature" : ""}${popStars && popStars === e.id ? " popstars" : ""}" data-slip="${e.id}" style="--kc:var(--${w.kind || "film"})">
     ${head}
     ${lineOf(e) ? `<blockquote class="kept" style="--k:${K(w.kind || "film").colour}">${esc(lineOf(e))}</blockquote>` : ""}
-    ${e.loved?.length ? `<p class="lovedline">Loved ${e.loved.slice(0,3).map(k => `<b>${esc(k.startsWith("person:") ? k.slice(7) : k)}</b>`).join(", ").replace(/, ([^,]*)$/, " and $1")}</p>` : ""}
     <div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by} on ${esc(w.title || "this")}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div>
     <div class="foot"><div class="acts">${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
       }${mine && (e.private ?? myEntries.find(x => x.id === e.id)?.private) ? `<span class="tag dim">just me</span>` : mine && e.room_only ? `<span class="tag dim">room only</span>` : ""}</div></div>
