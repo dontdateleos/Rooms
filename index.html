@@ -4674,6 +4674,22 @@ html.tabs5:is(#tw1,.tabs5):is(#tw2,.tabs5):is(#tw3,.tabs5):is(#tw4,.tabs5) main 
 html.tabs5:is(#tw1,.tabs5):is(#tw2,.tabs5):is(#tw3,.tabs5):is(#tw4,.tabs5) .yt .desk{align-self:center;flex:none;height:auto;white-space:nowrap;margin:4px 0 2px}
 @media (prefers-reduced-motion:reduce){.pre-stamp{opacity:1}.stamped{animation:none}}
 
+/* THE MASTHEAD: every tab's header as the front page cards' masthead. Bone paper from the top of
+   the screen, the word in ink, the date, issue and editor typed on the right, a heavy rule, the
+   kicker, a thin rule. The word still stamps in and the date still types out. */
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5).wallon #wall{height:var(--mh-h,260px)!important;background:#ECE7DC!important;background-image:none!important;clip-path:none!important;transition:none!important;animation:none!important}
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5).wallon #wall .wr,html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wall .wpeek{display:none!important}
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead,html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5).wallon #wallHead{height:auto!important;min-height:0!important;padding:6px 2px 0!important;color:#10231A!important}
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead::before,html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead::after{display:none!important}
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead .mh{display:grid;color:#10231A}
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead .mh-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin-bottom:10px}
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead .bigw{margin:0!important;line-height:.84!important;color:#10231A!important;filter:none!important}
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead small{position:static!important;display:block!important;background:none!important;padding:0 0 3px!important;margin:0!important;min-height:0!important;max-width:118px!important;font:700 12.5px/1.4 'Courier Prime',ui-monospace,monospace!important;letter-spacing:.02em!important;text-transform:uppercase!important;text-align:right;white-space:normal!important;overflow-wrap:anywhere;color:#10231A!important;opacity:1!important;animation:none!important}
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead .mh-r8{height:8px;background:#10231A}
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead .mh-r2{height:2px;background:#10231A}
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead .mh-kick{padding:7px 0 6px;font:700 12px 'Courier Prime',ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;color:#10231A}
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) header #add{background:#10231A!important;color:#ECE7DC!important}
+
 </style>
 </head>
 <body>
@@ -4813,8 +4829,10 @@ const canShareText = () => NATIVE || !!navigator.share;
 const shareText = text => NATIVE ? plug("Share").share({ text }) : navigator.share({ text });
 if (NATIVE) { document.documentElement.classList.add("native");
   /* light text on the dark theme, dark text on the light one */
-  const bar = () => plug("StatusBar")?.setStyle({ style:document.documentElement.dataset.theme === "light" ? "LIGHT" : "DARK" }).catch(() => {});
-  new MutationObserver(bar).observe(document.documentElement, { attributes:true, attributeFilter:["data-theme"] }); bar(); }
+  let barNow = "";
+  const bar = () => { const r = document.documentElement, onMast = r.classList.contains("tabs5") && r.classList.contains("wallon") && scrollY < 60;
+    const st = r.dataset.theme === "light" || onMast ? "LIGHT" : "DARK"; if (st === barNow) return; barNow = st; plug("StatusBar")?.setStyle({ style:st }).catch(() => {}); };
+  new MutationObserver(bar).observe(document.documentElement, { attributes:true, attributeFilter:["data-theme", "class"] }); addEventListener("scroll", bar, { passive:true }); bar(); }
 const SUPABASE_ANON_KEY = "sb_publishable_zvZhatlvUg6F_CDzTmxX9A_Vlv0n3PX";
 /* When the app breaks on somebody's phone, it says so — a line in client_errors (read it in
    the Supabase dashboard), so it can be fixed before they mention it. Five a visit at most,
@@ -8821,16 +8839,23 @@ function paintWallHead(n = currentTab()) { paintPeek(n); const el = $("#wallHead
   /* the tabloid strap: today, and which issue this is: the days since you joined Rooms */
   const since = Date.parse(me.created_at || ""), issue = since ? Math.max(1, Math.floor((Date.now() - since) / 864e5) + 1) : 0;
   /* the strap: the date, the issue, and who edits this paper: you */
-  const strap = `${SUNDAY() ? "Sunday edition" : `${d.toLocaleDateString("en-GB", { weekday:"short" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month:"short" })}`}${issue ? ` · No. ${issue}` : ""} · Ed. ${me.handle}`;
+  const dayLine = SUNDAY() ? "Sunday edition" : `${d.toLocaleDateString("en-GB", { weekday:"short" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month:"short" })}`;
+  const strapParts = [dayLine, issue ? `No. ${issue}` : "", `Ed. ${me.handle}`].filter(Boolean), strap = strapParts.join("\n");
   const was = el.dataset.word; el.dataset.word = word;
-  if (was !== word) { el.innerHTML = `<span class="bigw" aria-hidden="true">${[...word].map((c, k) => `<i style="--k:${k}">${esc(c)}</i>`).join("")}</span><h2 class="sr-only">${esc(word)}</h2><small aria-label="${esc(line)}">${esc(strap)}</small>`;
+  /* THE MASTHEAD, as on the front page cards: the word, the date, issue and editor typed in the
+     corner, a heavy rule, the kicker, a thin rule */
+  if (was !== word) { el.innerHTML = `<div class="mh"><div class="mh-top"><span class="bigw" aria-hidden="true">${[...word].map((c, k) => `<i style="--k:${k}">${esc(c)}</i>`).join("")}</span><small aria-label="${esc(line)}">${strapParts.map(esc).join("<br>")}</small></div><div class="mh-r8"></div><div class="mh-kick">The front page · ${esc(word)}</div><div class="mh-r2"></div></div><h2 class="sr-only">${esc(word)}</h2>`;
     fitWord(); if (was && !REDUCED) { const r = document.documentElement; r.classList.remove("slam"); void r.offsetWidth; r.classList.add("slam"); clearTimeout(paintWallHead.t); paintWallHead.t = setTimeout(() => r.classList.remove("slam"), 1100); }
     /* the banner's animals come up as the word lands: the people in your room bright, the rest
        faint, then they settle back into the faint pattern */
     if (!REDUCED) { const r = document.documentElement; r.classList.remove("wflash"); void r.offsetWidth; r.classList.add("wflash"); clearTimeout(paintWallHead.f); paintWallHead.f = setTimeout(() => r.classList.remove("wflash"), 2800); }
     /* and the date line under it types itself out, like the top of a dispatch */
     if (TABS5) typeOut($("small", el), strap, { delay:was ? 260 : 0 }); }
-  else { const sm = $("small", el); if (sm) { if (!sm.dataset.typing) sm.textContent = strap; sm.setAttribute("aria-label", line); } } }
+  else { const sm = $("small", el); if (sm) { if (!sm.dataset.typing) sm.innerHTML = strapParts.map(esc).join("<br>"); sm.setAttribute("aria-label", line); } }
+  requestAnimationFrame(sizeMast); }
+/* the bone behind the masthead runs from the top of the screen to just under its thin rule */
+function sizeMast() { const h = $("#wallHead"), w = $("#wall"); if (!h || !w || !TABS5) return; const b = h.querySelector(".mh-r2") || h;
+  w.style.setProperty("--mh-h", Math.round(b.getBoundingClientRect().bottom + scrollY + 12) + "px"); }
 /* THE TYPEWRITER: text typed out a key at a time with a block cursor, the cursor gone a moment
    after the last key. A new typing on the same element cancels the old one; reduced motion just
    sets the text. Letters can strike with a little bounce; words never break mid-word. */
@@ -8840,7 +8865,8 @@ function typeOut(el, text, o = {}) { if (!el) return; const tok = (el.__tw = (el
   el.dataset.typing = "1"; el.textContent = ""; el.appendChild(caret); let word = null, i = 0;
   const done = () => { if (el.__tw !== tok) return; setTimeout(() => { if (el.__tw !== tok) return; caret.remove(); delete el.dataset.typing; o.after?.(); }, o.hold ?? 520); };
   const step = () => { if (el.__tw !== tok) return; if (i >= text.length) return done(); const ch = text[i++]; el.appendChild(caret);
-    if (ch === " ") { word = null; el.insertBefore(document.createTextNode(" "), caret); }
+    if (ch === "\n") { word = null; el.insertBefore(document.createElement("br"), caret); }
+    else if (ch === " ") { word = null; el.insertBefore(document.createTextNode(" "), caret); }
     else { if (!word) { word = document.createElement("span"); word.className = "tww"; el.insertBefore(word, caret); }
       const k = document.createElement("span"); if (o.bounce) k.className = "twk"; k.textContent = ch; word.appendChild(k); word.appendChild(caret); }
     setTimeout(step, speed * (ch === " " ? 1.5 : /[.,·!?]/.test(ch) ? 2.2 : .7 + Math.random() * .6)); };
@@ -8855,8 +8881,9 @@ const twIO = TABS5 && !REDUCED && "IntersectionObserver" in window ? new Interse
 if (twIO) new MutationObserver(() => { for (const q of document.querySelectorAll("main .slip.fp .fp-q:is(.big,.mid):not([data-tw])")) { q.dataset.tw = "1"; const id = q.closest("[data-slip]")?.dataset.slip; if (id && !twSeen.has(id)) twIO.observe(q); } })
   .observe(document.querySelector("main") || document.body, { childList:true, subtree:true });
 /* the word fills the width, whatever its length */
-function fitWord() { const b = $("#wallHead .bigw"); if (!b) return; b.style.fontSize = "100px"; const w = b.scrollWidth, room = b.parentElement.clientWidth - 2;
-  if (w) b.style.fontSize = Math.min(168, room / w * 100).toFixed(1) + "px"; }
+function fitWord() { const b = $("#wallHead .bigw"); if (!b) return; b.style.fontSize = "100px"; const w = b.scrollWidth, top = b.closest(".mh-top");
+  const room = top ? top.clientWidth - 112 : b.parentElement.clientWidth - 2;
+  if (w) b.style.fontSize = Math.min(top ? 124 : 168, room / w * 100).toFixed(1) + "px"; requestAnimationFrame(sizeMast); }
 if (TABS5) { addEventListener("resize", () => fitWord()); document.fonts?.ready.then(() => fitWord()).catch(() => {}); document.fonts?.load?.("100px Anton").then(() => fitWord()).catch(() => {}); }
 function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { el.innerHTML = ""; return; } paintWallHead("home");
   const go = (myNow || []).filter(x => (x.works || works[x.work_id]) && !isPart(x.work_id))
