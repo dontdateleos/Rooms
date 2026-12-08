@@ -4664,6 +4664,16 @@ html.tabs5:is(#tw1,.tabs5):is(#tw2,.tabs5):is(#tw3,.tabs5):is(#tw4,.tabs5).slam 
 @keyframes wordStamp{0%{transform:scale(1.55) rotate(-7deg);opacity:0}55%{transform:scale(.93) rotate(-2deg);opacity:1}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.twc,.twk,html.tabs5:is(#tw1,.tabs5):is(#tw2,.tabs5):is(#tw3,.tabs5):is(#tw4,.tabs5).slam #wallHead .bigw i{animation:none}}
 
+/* stamped in, the exclusive, and the share button */
+.pre-stamp{opacity:0}
+.stamped{animation:blockStamp .38s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes blockStamp{0%{transform:scale(1.5) rotate(-6deg);opacity:0}60%{transform:scale(.94) rotate(-2deg);opacity:1}100%{transform:none;opacity:1}}
+html.tabs5:is(#tw1,.tabs5):is(#tw2,.tabs5):is(#tw3,.tabs5):is(#tw4,.tabs5) .fp-excl{display:inline-block;background:#FF5702;color:#FFF8EE;font:400 13px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px 3px}
+html.tabs5:is(#tw1,.tabs5):is(#tw2,.tabs5):is(#tw3,.tabs5):is(#tw4,.tabs5) .fp-exline{margin:-4px 0 10px;font:700 12px/1.35 'Courier Prime',ui-monospace,monospace;letter-spacing:.02em;text-transform:uppercase;color:var(--mute)}
+html.tabs5:is(#tw1,.tabs5):is(#tw2,.tabs5):is(#tw3,.tabs5):is(#tw4,.tabs5) main .slip.fp .fpshare svg{width:21px;height:21px}
+html.tabs5:is(#tw1,.tabs5):is(#tw2,.tabs5):is(#tw3,.tabs5):is(#tw4,.tabs5) .yt .desk{align-self:center;flex:none;height:auto;white-space:nowrap;margin:4px 0 2px}
+@media (prefers-reduced-motion:reduce){.pre-stamp{opacity:1}.stamped{animation:none}}
+
 </style>
 </head>
 <body>
@@ -7938,7 +7948,7 @@ function warmBeside() { clearTimeout(warmBeside.t);
     "requestIdleCallback" in window ? requestIdleCallback(go, { timeout:1500 }) : go(); }, 900); }
 $$("nav button[data-tab]").forEach(b => b.onclick = () => { if (b.dataset.held) { delete b.dataset.held; return; }
   if (me && navOf(currentTab()) === b.dataset.tab) return retap(b);
-  switchTab(b.dataset.tab); });
+  switchTab(b.dataset.tab); if (TABS5) buzz(6); });
 /* the tab you're already on: the first tap goes back to the top, the way every big app
    does it, and a tap at the top fetches what's new */
 function retap(b) { buzz(6);
@@ -8621,7 +8631,7 @@ const halfStars = sc => "★".repeat(Math.floor((sc || 0) / 2)) + ((sc || 0) % 2
 async function homeTonight(el) { const box = $("#hmTonight", el), R = activeRoom(); if (!box || !R) return;
   const ns = await loadNights(R).catch(() => []); if (!box.isConnected) return;
   const n = ns.filter(x => dayNo(x.at) >= dayNo(today())).sort((a, b) => a.at.localeCompare(b.at))[0];
-  if (!n) { box.innerHTML = `<div class="hm-tn empty"><small>${esc(R.name)}</small><b>Nothing planned yet</b><p>Pick a night and two or three things, and the room votes on what you watch.</p><button class="btn" type="button" id="hmPlan">Plan a night</button></div>`;
+  if (!n) { box.innerHTML = `<div class="hm-tn empty"><small>${esc(R.name)}</small><b>${TABS5 ? "No lead story yet" : "Nothing planned yet"}</b><p>${TABS5 ? "You're the editor. Pick a night and two or three things, and the room votes on the lead." : "Pick a night and two or three things, and the room votes on what you watch."}</p><button class="btn" type="button" id="hmPlan">Plan a night</button></div>`;
     $("#hmPlan", box).onclick = () => openPlanNight(R, () => renderHome()); return; }
   let vs = []; try { vs = await q(sb.from("room_votes").select("voter,choice").eq("room_id", R.id).eq("game", "night:" + n.id)); } catch {}
   if (!box.isConnected) return;
@@ -8659,6 +8669,75 @@ async function homeSunday(el) { const box = $("#hmSunday", el); if (!box) return
     ${quote ? `<button class="sun-r" type="button" data-hw="${esc(quote.work_id)}"><span class="sun-k">Line of the week</span><b class="sun-q">“${esc(String(quote.note).trim())}”</b><small>${who(quote)} on ${t(quote)}</small></button>` : ""}
     <button class="sun-r" type="button" data-hw="${esc(hot.work_id)}"><span class="sun-k">Hot take</span><b>${who(hot)} ${halfStars(hot.score)} ${t(hot)}</b><small>${gap ? "against the room" : "the week's lowest"}</small></button></div>`;
   $$("[data-hw]", box).forEach(b => b.onclick = () => openWork(b.dataset.hw)); }
+
+/* ---------- THE FRONT PAGE: a review as a tabloid front page, 1080×1920 for stories ----------
+   The masthead, the date and issue typed in the corner, a Review tag, the quote as the headline
+   (as big as it will go), the title, and the byline with the reviewer's animal. Spoilers are
+   blacked out. */
+const FPSHARE = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+async function tileCanvas(x, a, X, Y, S) { const im = await imgLoad(animalSrc(pinOf(a), cwOf(a)), false);
+  x.save(); x.beginPath(); x.roundRect(X, Y, S, S, S * .24); x.clip(); x.fillStyle = tileOf(a); x.fillRect(X, Y, S, S); if (im) x.drawImage(im, X, Y, S, S); x.restore(); }
+async function shareFrontPage(e) { const w = remember(e.works) || works[e.work_id] || {}, pr = e.user_id === me.id ? me : (e.profiles || {}), who = e.user_id === me.id ? me.handle : (pr.handle || "someone");
+  try { await Promise.all([document.fonts.load("400 100px Anton"), document.fonts.load("700 30px 'Courier Prime'"), document.fonts.load("800 40px Inter")]); } catch {}
+  const W = 1080, H = 1920, M = 80, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), INK = "#10231A", BONE = "#ECE7DC";
+  x.fillStyle = BONE; x.fillRect(0, 0, W, H);
+  /* masthead */
+  x.fillStyle = INK; x.font = "400 250px Anton"; x.textBaseline = "alphabetic"; x.fillText("ROOMS", M - 6, 320);
+  const d = new Date(e.rated_on || e.created_at || Date.now()), since = Date.parse(me.created_at || ""), no = since ? Math.max(1, Math.floor((Date.now() - since) / 864e5) + 1) : 0;
+  x.font = "700 34px 'Courier Prime'"; x.textAlign = "right"; x.fillText(d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" }).toUpperCase(), W - M, 236);
+  if (no) x.fillText("NO. " + no, W - M, 282); x.textAlign = "left";
+  x.fillRect(M, 348, W - M * 2, 16);
+  x.font = "700 34px 'Courier Prime'"; x.fillText(`THE FRONT PAGE · ${(K(w.kind || "film").label || "").toUpperCase()}`, M, 420);
+  /* the Review tag */
+  x.font = "400 52px Anton"; const tag = e.note ? "REVIEW" : "LOGGED", tw = x.measureText(tag).width; x.fillRect(M, 460, tw + 40, 80); x.fillStyle = BONE; x.fillText(tag, M + 20, 522); x.fillStyle = INK;
+  /* the headline: the quote, as big as fits between the tag and the title */
+  const note = String(e.note || "").replace(/\|\|[^|]*\|\|/g, "████").replace(/\s+/g, " ").trim(), head = note ? `“${note}”` : (w.title || "");
+  const top = 600, bottom = 1360, maxW = W - M * 2; let size = 240, lines = [];
+  const wrap = sz => { x.font = `400 ${sz}px Anton`; const out = []; let line = ""; for (const wd of head.toUpperCase().split(" ")) { const t = line ? line + " " + wd : wd; if (x.measureText(t).width > maxW && line) { out.push(line); line = wd; } else line = t; } if (line) out.push(line); return out; };
+  for (; size >= 54; size -= 6) { lines = wrap(size); if (lines.length * size * .98 <= bottom - top) break; }
+  x.font = `400 ${size}px Anton`; lines.slice(0, Math.floor((bottom - top) / (size * .98))).forEach((l, i) => x.fillText(l, M, top + size * .86 + i * size * .98));
+  /* the title, and the byline */
+  x.fillRect(M, 1400, W - M * 2, 6);
+  x.font = "400 76px Anton"; x.fillText(String(w.title || "").toUpperCase().slice(0, 26), M, 1500);
+  x.font = "700 32px 'Courier Prime'"; x.fillText([w.year, w.creator && String(w.creator).split(",")[0]].filter(Boolean).join(" · ").toUpperCase(), M, 1550);
+  await tileCanvas(x, avFor(pr), M, 1610, 230);
+  x.fillStyle = INK; x.font = "800 50px Inter"; x.fillText(`${who} on ${String(w.title || "").slice(0, 22)}`, M + 270, 1680);
+  x.__star = INK; x.__empty = "rgba(16,35,26,.2)"; cardStars(x, e.score, M + 270, 1712, 50, 12);
+  x.font = "700 34px 'Courier Prime'"; x.fillText("ROOMS.APP", M + 270, 1822);
+  await cardOut(c, `rooms-${String(w.title || "review").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.png`); }
+
+/* ---------- EXCLUSIVE: first in your room to finish it ----------
+   For each review on screen: if its writer logged that title before anyone else in a room they
+   share, and someone in the room has logged it since, the review gets an EXCLUSIVE stamp and a
+   typed line saying by how much. */
+const exclDone = new Map();
+async function markExclusives(el, by) {
+  const ids = [...new Set(Object.values(by || {}).filter(e => e && !isPart(e.work_id)).map(e => e.work_id))].filter(id => !exclDone.has(id));
+  const members = [...new Set(rooms.flatMap(r => r.members.map(m => m.id)))];
+  if (ids.length && members.length > 1) { let rows = [];
+    try { rows = await q(sb.from("entries").select("id,user_id,work_id,created_at").in("work_id", ids.slice(0, 60)).in("user_id", members).order("created_at", { ascending:true })); } catch { return; }
+    for (const id of ids.slice(0, 60)) { const rs = rows.filter(r => r.work_id === id), first = rs[0], next = first && rs.find(r => r.user_id !== first.user_id);
+      const room = first && next && rooms.find(r => r.members.some(m => m.id === first.user_id) && r.members.some(m => m.id === next.user_id));
+      exclDone.set(id, room ? { entry:first.id, room:room.name, days:Math.round((Date.parse(next.created_at) - Date.parse(first.created_at)) / 864e5), after:room.members.find(m => m.id === next.user_id)?.handle || "the room" } : null); } }
+  if (!el.isConnected) return;
+  for (const slip of el.querySelectorAll(".slip.fp[data-slip]")) { const e = by?.[slip.dataset.slip], x = e && exclDone.get(e.work_id);
+    if (!x || x.entry !== e.id || slip.querySelector(".fp-excl")) continue;
+    const tags = slip.querySelector(".fp-tags"); if (!tags) continue;
+    tags.insertAdjacentHTML("beforeend", `<span class="fp-excl">Exclusive</span>`);
+    const line = document.createElement("p"); line.className = "fp-exline"; const txt = `First in ${x.room} to finish it · ${x.days < 1 ? "the same day as" : x.days === 1 ? "a day ahead of" : `${x.days} days ahead of`} ${x.after}`;
+    line.textContent = txt; (slip.querySelector(".fp-q") || tags).after(line); } }
+
+/* ---------- STAMPED IN: the paper's blocks (tags, section labels, desks) stamp onto the page
+   the first time they come into view, like the tabs at the bottom; each one once a session ---------- */
+const stampSeen = new Set();
+const STAMP_SEL = "main .fp-tags > *, main .hm-sec, main .lbl, main .stk-kick, main .hm-lead > .tag, main .xw-h .tag, main .lg-h .tag, main .corr .tag, .yt .desk";
+const stampKey = el => (el.closest("[data-slip]")?.dataset.slip || currentTab()) + "|" + el.textContent.trim();
+const stampIO = TABS5 && !REDUCED && "IntersectionObserver" in window ? new IntersectionObserver(es => { const now = es.filter(en => en.isIntersecting).map(en => en.target);
+  now.forEach(el => { stampIO.unobserve(el); const k = stampKey(el); stampSeen.add(k); const i = [...el.parentElement.children].indexOf(el);
+    el.style.animationDelay = (Math.max(0, i) * 70) + "ms"; el.classList.remove("pre-stamp"); el.classList.add("stamped");
+    if (el.classList.contains("fp-excl")) setTimeout(() => buzz(10), Math.max(0, i) * 70 + 120); }); }, { threshold:.9 }) : null;
+if (stampIO) new MutationObserver(() => { for (const el of document.querySelectorAll(STAMP_SEL)) { if (el.dataset.st) continue; el.dataset.st = "1"; if (stampSeen.has(stampKey(el))) continue; el.classList.add("pre-stamp"); stampIO.observe(el); } })
+  .observe(document.body, { childList:true, subtree:true });
 /* friends just finished: the latest from everyone in your rooms */
 async function homeFriends(el) { const box = $("#hmFriends", el); if (!box) return;
   const ids = [...new Set(rooms.flatMap(r => r.members.map(m => m.id)))].filter(id => id !== me.id);
@@ -8689,7 +8768,7 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
   if (!top) { top = document.createElement("div"); top.id = "youTop"; body.before(top); }
   const a = avFor(me), n = pinOf(a), cw = cwOf(a), bg = tileIdx(a);
   const cnt = k => myEntries.filter(e => !isPart(e.work_id) && (works[e.work_id]?.kind || kindOf(e.work_id)) === k).length;
-  top.innerHTML = `<div class="yt"><button class="yt-cog" type="button" id="ytCog" aria-label="Settings">${COG}</button><span class="yt-av">${avSVG(Object.assign({}, a, { ring:"", founder:false }))}</span><b class="yt-h">${esc(me.handle)}</b>${`<span class="desk">${deskOf(tasteOf(myEntries).kinds)}</span>`}${me.bio ? `<small>${esc(me.bio)}</small>` : ""}</div>
+  top.innerHTML = `<div class="yt"><button class="yt-cog" type="button" id="ytCog" aria-label="Settings">${COG}</button><span class="yt-av">${avSVG(Object.assign({}, a, { ring:"", founder:false }))}</span><b class="yt-h">${esc(me.handle)}</b><span class="desk">Editor-in-chief</span>${me.bio ? `<small>${esc(me.bio)}</small>` : ""}</div>
     <div class="yt-st">${["film", "tv", "game", "book"].map(k => `<div><b>${cnt(k)}</b><small>${KINDS[k].plural === "TV" ? "TV" : KINDS[k].plural}</small></div>`).join("")}</div>
     ${watchoscopeHTML()}
     <div class="hm-sec">Your animal <span>${PIN_NAMES[n]}</span></div>
@@ -8741,7 +8820,8 @@ function paintWallHead(n = currentTab()) { paintPeek(n); const el = $("#wallHead
     doors:["Rooms", `${rooms.length} room${rooms.length === 1 ? "" : "s"}, your people`], taste:["You", "@" + me.handle], people:["Feed", "Your friends, then everyone"], clubs:["Stacks", "Lists anyone can make"] })[n] || ["", ""];
   /* the tabloid strap: today, and which issue this is: the days since you joined Rooms */
   const since = Date.parse(me.created_at || ""), issue = since ? Math.max(1, Math.floor((Date.now() - since) / 864e5) + 1) : 0;
-  const strap = `${SUNDAY() ? "Sunday edition" : `${d.toLocaleDateString("en-GB", { weekday:"long" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month:"long" })}`}${issue ? ` · No. ${issue}` : ""}`;
+  /* the strap: the date, the issue, and who edits this paper: you */
+  const strap = `${SUNDAY() ? "Sunday edition" : `${d.toLocaleDateString("en-GB", { weekday:"short" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month:"short" })}`}${issue ? ` · No. ${issue}` : ""} · Ed. ${me.handle}`;
   const was = el.dataset.word; el.dataset.word = word;
   if (was !== word) { el.innerHTML = `<span class="bigw" aria-hidden="true">${[...word].map((c, k) => `<i style="--k:${k}">${esc(c)}</i>`).join("")}</span><h2 class="sr-only">${esc(word)}</h2><small aria-label="${esc(line)}">${esc(strap)}</small>`;
     fitWord(); if (was && !REDUCED) { const r = document.documentElement; r.classList.remove("slam"); void r.offsetWidth; r.classList.add("slam"); clearTimeout(paintWallHead.t); paintWallHead.t = setTimeout(() => r.classList.remove("slam"), 1100); }
@@ -8785,9 +8865,9 @@ function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { e
     return `<button class="hm-row" type="button" data-hw="${esc(w.id)}"><span class="hm-po">${cover(w)}</span><span class="hm-t"><b>${esc(w.title)}</b><small>${esc(line)}</small></span>${TABS5 ? "" : `<span class="hm-go">Open</span>`}</button>`; };
   const room = r => `<button class="hm-room" type="button" data-hr="${esc(r.id)}"><span class="hm-rn"><b>${esc(r.name)}</b><small>${r.members.length} in here</small></span><span class="hm-faces">${r.members.slice(0, 5).map(m => `<span>${avSVG(avFor(m))}</span>`).join("")}</span></button>`;
   el.innerHTML = `<h2 class="sr-only" data-pagetitle="Home">Home</h2>${activeRoom() ? `<div id="hmTonight"></div>` : ""}
-    <div class="hm-sec">On the go</div>${go.length ? `<div class="hm-list">${go.map(row).join("")}</div>` : `<button class="hm-empty" type="button" data-hgo="library">Nothing on the go. Pick something from your Library.</button>`}
+    <div class="hm-sec">On the go</div>${go.length ? `<div class="hm-list">${go.map(row).join("")}</div>` : `<button class="hm-empty" type="button" data-hgo="library">${TABS5 ? "Nothing on the go, editor. Pick something from your Library." : "Nothing on the go. Pick something from your Library."}</button>`}
     ${TABS5 && SUNDAY() && rooms.length ? `<div id="hmSunday"></div>` : ""}<div id="hmFriends"></div>
-    <div class="hm-sec">Your rooms</div>${rooms.length ? rooms.map(room).join("") : `<button class="hm-empty" type="button" data-hgo="doors">You're not in a room yet. Start one, or join with a code.</button>`}
+    <div class="hm-sec">Your rooms</div>${rooms.length ? rooms.map(room).join("") : `<button class="hm-empty" type="button" data-hgo="doors">${TABS5 ? "No rooms on your beat yet. Start one, or join with a code." : "You're not in a room yet. Start one, or join with a code."}</button>`}
 `;
   $$("[data-hw]", el).forEach(b => b.onclick = () => openWork(b.dataset.hw));
   $$("[data-hr]", el).forEach(b => b.onclick = () => { P.activeRoom = b.dataset.hr; P.feed = "room"; P.feedPicked = true; saveP(); drawnAt.doors = 0; switchTab("doors"); });
@@ -9505,7 +9585,7 @@ function roomMood(es) { const dot = $("#pager .tdot"); if (!dot) return;
    little guy nods the first time you scroll down to it; under it the feed is a touch quieter. */
 const SLEEPY = V2 ? `<span class="sleepy" aria-hidden="true">${markSVG({ shape:"bun", col:"lilac", eyes:"sleepy" })}<em>z</em><em>z</em></span>`
   : `<span class="sleepy" aria-hidden="true"><i></i><em>z</em><em>z</em></span>`;
-const caughtUpHTML = () => V2 ? `<div class="caughtup sleepyup" role="separator" aria-label="You're all caught up">${SLEEPY}<b>You're all caught up</b><small>Earlier</small></div>` : `<div class="caughtup" role="separator" aria-label="You're all caught up"><span class="cl"></span>
+const caughtUpHTML = () => V2 ? `<div class="caughtup sleepyup" role="separator" aria-label="You're all caught up">${SLEEPY}<b>${TABS5 ? "That's the whole edition" : "You're all caught up"}</b><small>Earlier</small></div>` : `<div class="caughtup" role="separator" aria-label="You're all caught up"><span class="cl"></span>
   <span class="cm"><svg class="ctick" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11"/><path d="M8 13.5l3.4 3.4L18.5 9.6"/></svg>
   <b>You're all caught up</b><small>Earlier</small></span><span class="cl"></span></div>`;
 function wireCaughtUp(root) { const el = $(".caughtup", root); if (!el) return;
@@ -9903,7 +9983,7 @@ function slipHTML(e, opts = {}) { const w = remember(e.works) || works[e.work_id
   if (TABS5) return `<div class="slip fp${opts.feature ? " feature" : ""}${popStars && popStars === e.id ? " popstars" : ""}" data-slip="${e.id}" style="--kc:var(--${w.kind || "film"})">
     ${head}
     ${lineOf(e) ? `<blockquote class="kept" style="--k:${K(w.kind || "film").colour}">${esc(lineOf(e))}</blockquote>` : ""}
-    <div class="fp-row"><div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by} on ${esc(w.title || "this")}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div><div class="foot"><div class="acts">${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
+    <div class="fp-row"><div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by} on ${esc(w.title || "this")}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div><div class="foot"><div class="acts"><button class="lk fpshare" type="button" data-fpshare="${e.id}" aria-label="Share as a front page">${FPSHARE}</button>${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
       }${mine && (e.private ?? myEntries.find(x => x.id === e.id)?.private) ? `<span class="tag dim">just me</span>` : mine && e.room_only ? `<span class="tag dim">room only</span>` : ""}</div></div></div>
     ${e.context?.was && e.context.was !== e.score ? `<div class="corr"><span class="tag">Correction</span><p>${e.context.fixed && e.context.fixed !== today() ? `On ${esc(nightLabel(e.context.fixed))}` : "Earlier today"} ${esc(mine ? "you" : e.profiles?.handle || "they")} gave ${esc(w.title || "this")} ${halfStars(e.context.was)}. ${esc(mine ? "You" : e.profiles?.handle || "They")} now ${mine ? "say" : "says"} <b>${halfStars(e.score)}</b>. We regret the error.</p></div>` : ""}
     <div class="likes" data-likes="${e.id}">${(() => { const l = likeLine(e); return l ? `${rfHTML(e)}<span>${l}</span>` : ""; })()}</div>
@@ -10258,6 +10338,8 @@ function wireSlips(el, es) { const by = Object.fromEntries(es.map(e => [e.id, e]
   $$("[data-delete-review]", el).forEach(b => b.onclick = () => deleteReview(by[b.dataset.deleteReview]));
   $$("[data-restar]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = by[b.dataset.restar]; if (e && e.user_id === me.id) restar(e); });
   $$("[data-mine-menu]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = by[b.dataset.mineMenu]; if (e && e.user_id === me.id) mineMenu(e); });
+  $$("[data-fpshare]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = by[b.dataset.fpshare]; if (e) { buzz(8); shareFrontPage(e); } });
+  if (TABS5) markExclusives(el, by);
   wireThreads(el, by);
   $$("[data-more]", el).forEach(b => b.onclick = ev => { ev.stopPropagation();
     const qd = b.previousElementSibling; qd.classList.toggle("clip"); b.textContent = qd.classList.contains("clip") ? "More" : "Less"; });
@@ -10714,7 +10796,7 @@ async function renderPeople() {
     <div id="pplFol">${!ids.length
       ? blank("var(--lilac)", "✦", "Your people go here", "Follow someone whose taste interests you, or bring friends into a room, and what they log comes first here.", [])
       : `<div id="folTop"></div>${shown.map(e => slipHTML(e)).join("")}
-        ${shown.length ? `<div class="caught${V2 ? " sleepyup" : ""}">${V2 ? SLEEPY : `<span class="ctick" aria-hidden="true">✓</span>`}<b>You're all caught up</b><small>That's your people. Here's what everyone else is finishing, most liked first.</small></div>`
+        ${shown.length ? `<div class="caught${V2 ? " sleepyup" : ""}">${V2 ? SLEEPY : `<span class="ctick" aria-hidden="true">✓</span>`}<b>${TABS5 ? "That's the whole edition" : "You're all caught up"}</b><small>That's your people. Here's what everyone else is finishing, most liked first.</small></div>`
           : `<p class="sub" style="text-align:center;margin:18px 0">Nobody you follow has logged anything yet.</p>`}`}</div>
     <div id="pplBest">${bestSaidHTML(all)}</div><div id="pplAll"></div>`;
   paintStoryRow(); paintDaily(null, $("#pplDaily"), { everyone:true });
@@ -16270,7 +16352,7 @@ async function openCurated(def, after = null) {
   $("#rsSave").onclick = async () => { const b = $("#rsSave"); b.disabled = true;
     try { const t = await q(sb.from("theme_lists").insert({ owner:me.id, title:def.title, note:def.note, ranked:false, open:false }).select().single());
       let i = 0; for (const h of hits) { try { const w = await ensureWork(h); await q(sb.from("theme_list_items").insert({ list_id:t.id, work_id:w.id, added_by:me.id, position:i++ })); } catch {} }
-      say("Saved to your stacks", "good"); buzz(8); openThemeList(t.id, after); }
+      say(TABS5 ? "Filed to your stacks" : "Saved to your stacks", "good"); buzz(8); openThemeList(t.id, after); }
     catch (e) { b.disabled = false; oops(e, "Couldn't save it"); } };
   const rw = $("#rsWatch"); if (rw) rw.onclick = () => watchWithRoom(screen);
 }
@@ -17015,7 +17097,7 @@ async function openProfile(userId) { const self = userId === me.id;
   const shared = mine.craft.slice(0,5).map(c=>c[0]).filter(k => t.craft.slice(0,5).some(c => c[0] === k));
   const marks = marksFor(p, es, t, match, { clubsFinished: await clubsFinishedBy(userId) });
   ringCache[userId] = ringFromMarks(marks);
-  openSheet(`<div style="display:flex;align-items:center;gap:12px">${avatar(p, "meet")}<div style="flex:1"><h3>${esc(p.handle)}${self?` <span class="tag dim">you</span>`:""}</h3>${TABS5 ? `<span class="desk">${deskOf(t.kinds)}</span>` : ""}${p.bio?`<p class="sub" style="margin-top:2px">${esc(p.bio)}</p>`:""}</div>${!self && match!==null?`<span class="ring"><b id="pMatch">${match}</b>% match</span>`:""}</div>
+  openSheet(`<div style="display:flex;align-items:center;gap:12px">${avatar(p, "meet")}<div style="flex:1"><h3>${esc(p.handle)}${self?` <span class="tag dim">you</span>`:""}</h3>${TABS5 ? `<span class="desk">${self ? "Editor-in-chief" : deskOf(t.kinds)}</span>` : ""}${p.bio?`<p class="sub" style="margin-top:2px">${esc(p.bio)}</p>`:""}</div>${!self && match!==null?`<span class="ring"><b id="pMatch">${match}</b>% match</span>`:""}</div>
     ${!self ? bondHTML(p, es) : ""}
     <div class="tally">${Object.keys(KINDS).filter(k=>t.kinds[k]).map(k => `<span><b>${t.kinds[k]}</b>${K(k).label.toLowerCase()}</span>`).join("")}
       <button class="chip" id="showFollowers" style="padding:5px 10px"><b style="margin-right:4px">${fc}</b>${fc === 1 ? "follower" : "followers"}</button><button class="chip" id="showFollowing" style="padding:5px 10px"><b style="margin-right:4px">${fg}</b>following</button></div>
@@ -17820,8 +17902,31 @@ function wrappedData(year) {
 async function avImg(a, size = 600) { if (V2) return pinCanvas(a, size);
   const svg = avSVG(a).replace("<svg ", `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" `);
   return imgLoad("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg), false); }
+
+/* THE SPECIAL EDITION: your year as a front page, 1080×1920. The masthead, the big number in the
+   donkey's orange, your number one and your best line, edited by you. */
+async function specialEdition(w) {
+  try { await Promise.all([document.fonts.load("400 100px Anton"), document.fonts.load("700 30px 'Courier Prime'"), document.fonts.load("800 40px Inter")]); } catch {}
+  const W = 1080, H = 1920, M = 80, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), INK = "#10231A";
+  x.fillStyle = "#ECE7DC"; x.fillRect(0, 0, W, H); x.fillStyle = INK;
+  x.font = "400 214px Anton"; x.fillText("ROOMS", M - 6, 320);
+  x.font = "700 36px 'Courier Prime'"; x.textAlign = "right"; x.fillText("SPECIAL EDITION", W - M, 236); x.fillText(String(w.year), W - M, 284); x.textAlign = "left";
+  x.fillRect(M, 348, W - M * 2, 16);
+  x.font = "700 36px 'Courier Prime'"; x.fillText(`YOUR ${w.year}, IN ONE PAGE`, M, 424);
+  x.fillStyle = "#FF5702"; x.font = "400 520px Anton"; x.fillText(trNum(w.d.n), M - 10, 900);
+  x.fillStyle = INK; x.font = "400 92px Anton"; x.fillText(w.d.n === 1 ? "THING FINISHED" : "THINGS FINISHED", M, 1010);
+  x.fillRect(M, 1060, W - M * 2, 6);
+  const one = w.top5[0] && (works[w.top5[0].work_id] || {}), line = w.es.filter(e => e.note && String(e.note).length <= 120).sort((a, b) => (b.reactions?.length || 0) - (a.reactions?.length || 0) || b.score - a.score)[0];
+  x.font = "400 44px Anton"; x.fillText("YOUR NUMBER ONE", M, 1140); x.fillText("YOUR BEST LINE", W / 2 + 20, 1140);
+  cardWrap(x, String(one?.title || "—").toUpperCase(), M, 1230, W / 2 - M - 30, 84, "400 80px Anton", INK);
+  cardWrap(x, line ? `“${String(line.note).replace(/\|\|[^|]*\|\|/g, "████")}”` : "—", W / 2 + 20, 1210, W / 2 - M - 20, 48, "800 38px Inter", INK);
+  await tileCanvas(x, avFor(me), M, 1610, 230);
+  x.fillStyle = INK; x.font = "800 50px Inter"; x.fillText(`Edited by ${me.handle}`, M + 270, 1700);
+  x.font = "700 34px 'Courier Prime'"; x.fillText("ROOMS.APP", M + 270, 1770);
+  return c; }
 function wrappedCards(w, roomYear) {
   const L = "WRAPPED " + w.year, out = [], d = w.d;
+  if (TABS5) out.push(["Special edition", () => specialEdition(w)]);
   const kindWords = ["film", "tv", "book", "game"].filter(k => d.kinds[k]).map(k => `${d.kinds[k]} ${d.kinds[k] === 1 ? (k === "tv" ? "show" : K(k).label.toLowerCase()) : k === "tv" ? "shows" : K(k).plural.toLowerCase()}`);
   out.push(["Your year", async () => { const { c, x, col } = trBase(L, "#8FD3FF");
     const y = trTitle(x, "Rooms Wrapped", `Your ${w.year}`, col);
