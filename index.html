@@ -4811,6 +4811,26 @@ html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.t
 html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead .mh-r2{order:2}
 html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead .mh-kick{order:3;justify-self:start;margin-top:6px;position:relative;z-index:2;background:var(--wallc);color:#10231A!important;font:400 14px Anton,Impact,'Arial Narrow',sans-serif!important;letter-spacing:.07em!important;padding:6px 10px 4px!important}
 
+/* REFINE: room to breathe under the tab's label; the pick's line clear of the puzzle; the review's
+   icons spaced; a room's listings a touch smaller so titles keep their room; the masthead word
+   no bigger than it needs to be */
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5) #wallHead,html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5).wallon #wallHead{margin-bottom:22px!important}
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5) .edpick{margin-top:22px}
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5) main .slip.fp .fp-row .acts{gap:5px!important}
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5) main .slip.fp .fp-row .acts .lk{padding:3px!important}
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5) main .slip.fp .fp-st{white-space:nowrap}
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5) main .slip.fp .fp-st .when{white-space:nowrap}
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5) main .nowrow .t > small{font-size:11px!important;letter-spacing:.01em!important}
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5) main .nowrow{padding-block:9px!important}
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5) #homeBody > #hmTonight{margin-top:0}
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5) .hm-lead > .tag{margin-bottom:2px}
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5) .hads{margin-top:34px}
+
+/* paper: the masthead a lighter sheet than the page, so its edge reads; search boxes ruled in ink */
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5)[data-theme="light"].wallon #wall{background:#FBF8F2!important;box-shadow:0 1px 0 rgba(16,35,26,.12)}
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5)[data-theme="light"] main input[type="search"]{background:transparent!important;border:2px solid var(--ink)!important;border-radius:0!important;color:var(--ink)!important}
+html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5)[data-theme="light"] main input[type="search"]::placeholder{color:var(--mute)!important;opacity:1}
+
 </style>
 </head>
 <body>
@@ -9050,7 +9070,7 @@ if (twIO) new MutationObserver(() => { for (const q of document.querySelectorAll
 /* the word fills the width, whatever its length */
 function fitWord() { const b = $("#wallHead .bigw"); if (!b) return; b.style.fontSize = "100px"; const w = b.scrollWidth, top = b.closest(".mh-top");
   const room = top ? top.clientWidth - 112 : b.parentElement.clientWidth - 2;
-  if (w) b.style.fontSize = Math.min(top ? 124 : 168, room / w * 100).toFixed(1) + "px"; requestAnimationFrame(sizeMast); }
+  if (w) b.style.fontSize = Math.min(top ? 112 : 168, room / w * 100).toFixed(1) + "px"; requestAnimationFrame(sizeMast); }
 if (TABS5) { addEventListener("resize", () => fitWord()); document.fonts?.ready.then(() => fitWord()).catch(() => {}); document.fonts?.load?.("100px Anton").then(() => fitWord()).catch(() => {}); }
 function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { el.innerHTML = ""; return; } paintWallHead("home");
   const go = (myNow || []).filter(x => (x.works || works[x.work_id]) && !isPart(x.work_id))
