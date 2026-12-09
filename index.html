@@ -4807,6 +4807,10 @@ html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.t
 .pnl-av{position:absolute;left:50%;bottom:14px;translate:-50% 0;width:70px;height:70px}.pnl-av svg{width:70px;height:70px;display:block}
 .pnl-n{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 10px 'Courier Prime',ui-monospace,Menlo,monospace;text-transform:uppercase;color:var(--mute)}
 
+/* the tab's label: a box in the tab's colour, sitting on the edge where the masthead meets the page */
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead .mh-r2{order:2}
+html.tabs5:is(#mh1,.tabs5):is(#mh2,.tabs5):is(#mh3,.tabs5):is(#mh4,.tabs5):is(#mh5,.tabs5) #wallHead .mh-kick{order:3;justify-self:start;margin-top:6px;position:relative;z-index:2;background:var(--wallc);color:#10231A!important;font:400 14px Anton,Impact,'Arial Narrow',sans-serif!important;letter-spacing:.07em!important;padding:6px 10px 4px!important}
+
 </style>
 </head>
 <body>
@@ -9016,8 +9020,9 @@ function paintWallHead(n = currentTab()) { paintPeek(n); const el = $("#wallHead
   else { const sm = $("small", el); if (sm) { if (!sm.dataset.typing) sm.innerHTML = strapParts.map(esc).join("<br>"); sm.setAttribute("aria-label", line); } }
   requestAnimationFrame(sizeMast); }
 /* the bone behind the masthead runs from the top of the screen to just under its thin rule */
-function sizeMast() { const h = $("#wallHead"), w = $("#wall"); if (!h || !w || !TABS5) return; const b = h.querySelector(".mh-r2") || h;
-  w.style.setProperty("--mh-h", Math.round(b.getBoundingClientRect().bottom + scrollY + 12) + "px"); }
+function sizeMast() { const h = $("#wallHead"), w = $("#wall"); if (!h || !w || !TABS5) return; const k = h.querySelector(".mh-kick"), b = h.querySelector(".mh-r2") || h;
+  /* the bone stops halfway down the tab's label, so the label sits on the edge */
+  const r = (k || b).getBoundingClientRect(); w.style.setProperty("--mh-h", Math.round((k ? r.top + r.height / 2 : r.bottom + 12) + scrollY) + "px"); }
 /* THE TYPEWRITER: text typed out a key at a time with a block cursor, the cursor gone a moment
    after the last key. A new typing on the same element cancels the old one; reduced motion just
    sets the text. Letters can strike with a little bounce; words never break mid-word. */
