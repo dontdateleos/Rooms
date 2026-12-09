@@ -4831,6 +4831,34 @@ html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#r
 html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5)[data-theme="light"] main input[type="search"]{background:transparent!important;border:2px solid var(--ink)!important;border-radius:0!important;color:var(--ink)!important}
 html.tabs5:is(#rf1,.tabs5):is(#rf2,.tabs5):is(#rf3,.tabs5):is(#rf4,.tabs5):is(#rf5,.tabs5):is(#rf6,.tabs5)[data-theme="light"] main input[type="search"]::placeholder{color:var(--mute)!important;opacity:1}
 
+/* SIMPLER. One kind of label: section labels are plain words in the tab's colour with a rule
+   running off them (the coloured box is only the masthead's). Rules between things instead of
+   boxes round them. Page numbers only on the masthead. */
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main :is(.hm-sec,.lbl){display:flex!important;align-items:center;gap:0;width:auto!important;background:none!important;padding:0!important;margin:28px 0 10px!important;color:var(--wallink,var(--wallc))!important;font:400 16px/1 Anton,Impact,'Arial Narrow',sans-serif!important;letter-spacing:.06em!important;text-transform:uppercase!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main :is(.hm-sec,.lbl)::after{content:"";flex:1;min-width:24px;margin-left:10px;height:2px;background:currentColor;opacity:.55}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main :is(.hm-sec,.lbl) *{color:inherit!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main :is(.hm-sec,.lbl) mark.lmk{background:none!important;padding:0!important;margin:0 .28em 0 0!important;box-shadow:none!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main :is(.hm-sec,.lbl) > :is(button,.chip){margin-left:10px!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main :is(.hm-sec,.lbl) span{opacity:.7;margin-left:.3em}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main :is(.hm-sec,.lbl)[data-pg]::before{display:none!important;content:none!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) nav button[data-tab]::after{display:none!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) nav button[data-tab]{padding-top:13px!important;padding-bottom:11px!important}
+/* reviews: no box, a heavy rule above each */
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main .slip.fp{background:transparent!important;border:0!important;border-top:3px solid var(--ink)!important;border-radius:0!important;padding:16px 0 8px!important;margin:0 0 18px!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main .edpick .slip.fp{border-top-width:6px!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5)[data-theme="light"] main .slip.fp{background:transparent!important}
+/* the puzzle, the outlook, stacks, Up next: ruled, not boxed */
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main :is(.clu-xw,.wx){border:0!important;border-top:3px solid var(--ink)!important;border-bottom:1px solid var(--line)!important;padding:12px 0!important;border-radius:0!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main .stk{border:0!important;border-bottom:1px solid var(--line)!important;padding:14px 0!important;border-radius:0!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main .stk:first-of-type{border-top:3px solid var(--ink)!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main .promptcard:not(.roomcard){border:0!important;border-top:3px solid var(--ink)!important;border-bottom:1px solid var(--line)!important;padding:12px 0!important;border-radius:0!important}
+/* the review's more: pin and share wait behind it */
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main .slip.fp .acts .fppin,html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main .slip.fp .acts .fpshare{display:none!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main .slip.fp .acts.more-open .fppin,html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main .slip.fp .acts.more-open .fpshare{display:inline-flex!important}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main .slip.fp .acts.more-open .fpmore{color:var(--wallc)}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main .slip.fp .fpmore svg{width:20px;height:20px}
+html.tabs5:is(#sm1,.tabs5):is(#sm2,.tabs5):is(#sm3,.tabs5):is(#sm4,.tabs5):is(#sm5,.tabs5):is(#sm6,.tabs5):is(#sm7,.tabs5) main .slip.fp .fppin.on{display:inline-flex!important}
+
 </style>
 </head>
 <body>
@@ -8848,6 +8876,7 @@ async function homeSunday(el) { const box = $("#hmSunday", el); if (!box) return
    The masthead, the date and issue typed in the corner, a Review tag, the quote as the headline
    (as big as it will go), the title, and the byline with the reviewer's animal. Spoilers are
    blacked out. */
+const FPMORE = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><circle cx="5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="19" cy="12" r="1.9" fill="currentColor"/></svg>`;
 const FPPIN = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><path d="M9 3.5h6l-1 5.5 3.5 3v1.5h-11V12L10 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13.5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 const FPSHARE = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 async function tileCanvas(x, a, X, Y, S) { const im = await imgLoad(animalSrc(pinOf(a), cwOf(a)), false);
@@ -9027,7 +9056,7 @@ function paintWallHead(n = currentTab()) { paintPeek(n); const el = $("#wallHead
   const since = Date.parse(me.created_at || ""), issue = since ? Math.max(1, Math.floor((Date.now() - since) / 864e5) + 1) : 0;
   /* the strap: the date, the issue, and who edits this paper: you */
   const dayLine = SUNDAY() ? "Sunday edition" : `${d.toLocaleDateString("en-GB", { weekday:"short" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month:"short" })}`;
-  const strapParts = [dayLine, issue ? `No. ${issue}` : "", `Ed. ${me.handle}`].filter(Boolean), strap = strapParts.join("\n");
+  const strapParts = [dayLine, issue ? `No. ${issue}` : "", n === "home" || n === "taste" ? `Ed. ${me.handle}` : ""].filter(Boolean), strap = strapParts.join("\n");
   const was = el.dataset.word; el.dataset.word = word;
   /* THE MASTHEAD, as on the front page cards: the word, the date, issue and editor typed in the
      corner, a heavy rule, the kicker, a thin rule */
@@ -10192,12 +10221,12 @@ function slipHTML(e, opts = {}) { const w = remember(e.works) || works[e.work_id
   const starsBit = mine ? `<button class="restar" type="button" data-restar="${e.id}" aria-label="Change your stars">${stars(e.score, "sm")}</button>` : stars(e.score, "sm");
   const nl = String(e.note || "").length, by = esc(mine ? "you" : e.profiles?.handle || "someone");
   const head = TABS5 ? `${opts.here ? (dnfOf(e) ? `<div class="here-dnf">${dnfLine(e)}</div>` : "") : `<div class="ttl fp-mast" data-work="${esc(e.work_id)}"><span class="fp-mt"><b>${esc(w.title)}</b><small>${esc(w.year || "")}${w.creator ? ` \u00b7 ${esc(String(w.creator).split(",")[0])}` : ""}${dnfOf(e) ? ` ${dnfLine(e)}` : ""}</small></span><span class="season-cover fp-po">${cover(w)}</span></div>`}
-    <span class="fp-tags"><span class="fp-tag">${e.note ? "Review" : "Logged"}</span>${(e.loved || []).slice(0, 3).map(k => `<span class="fp-love">${esc(k.startsWith("person:") ? k.slice(7) : k.replace(/^the /, ""))}</span>`).join("")}</span>
+    <span class="fp-tags">${e.note ? "" : `<span class="fp-tag">Logged</span>`}${(e.loved || []).slice(0, 3).map(k => `<span class="fp-love">${esc(k.startsWith("person:") ? k.slice(7) : k.replace(/^the /, ""))}</span>`).join("")}</span>
     ${e.note ? `<div class="q fp-q ${nl < 70 ? "big" : nl < 140 ? "mid" : "long"}${nl > 210 ? " clip" : ""}">\u201c${noteHTML(e.note)}\u201d</div>${nl > 210 ? (() => { const c = `Continued on ${SECTION_OF[currentTab()] || "B"}${2 + avHash(e.id) % 7} ›`; return `<button class="more fp-cont" data-more="${e.id}" data-cont="${c}">${c}</button>`; })() : ""}` : `<div class="fp-q fp-only">${halfStars(e.score)}</div>`}` : "";
   if (TABS5) return `<div class="slip fp${opts.feature ? " feature" : ""}${popStars && popStars === e.id ? " popstars" : ""}" data-slip="${e.id}" style="--kc:var(--${w.kind || "film"})">
     ${head}
     ${lineOf(e) ? `<blockquote class="kept" style="--k:${K(w.kind || "film").colour}">${esc(lineOf(e))}</blockquote>` : ""}
-    <div class="fp-row"><div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by} on ${esc(w.title || "this")}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div><div class="foot"><div class="acts"><button class="lk fppin${P.edPick === e.id ? " on" : ""}" type="button" data-fppin="${e.id}" aria-label="Make this the editor's pick" aria-pressed="${P.edPick === e.id}">${FPPIN}</button><button class="lk fpshare" type="button" data-fpshare="${e.id}" aria-label="Share as a front page">${FPSHARE}</button>${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
+    <div class="fp-row"><div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by} on ${esc(w.title || "this")}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div><div class="foot"><div class="acts"><button class="lk fpmore" type="button" data-fpmore aria-label="More: pin or share" aria-expanded="false">${FPMORE}</button><button class="lk fppin${P.edPick === e.id ? " on" : ""}" type="button" data-fppin="${e.id}" aria-label="Make this the editor's pick" aria-pressed="${P.edPick === e.id}">${FPPIN}</button><button class="lk fpshare" type="button" data-fpshare="${e.id}" aria-label="Share as a front page">${FPSHARE}</button>${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
       }${mine && (e.private ?? myEntries.find(x => x.id === e.id)?.private) ? `<span class="tag dim">just me</span>` : mine && e.room_only ? `<span class="tag dim">room only</span>` : ""}</div></div></div>
     ${e.context?.was && e.context.was !== e.score ? `<div class="corr"><span class="tag">Correction</span><p>${e.context.fixed && e.context.fixed !== today() ? `On ${esc(nightLabel(e.context.fixed))}` : "Earlier today"} ${esc(mine ? "you" : e.profiles?.handle || "they")} gave ${esc(w.title || "this")} ${halfStars(e.context.was)}. ${esc(mine ? "You" : e.profiles?.handle || "They")} now ${mine ? "say" : "says"} <b>${halfStars(e.score)}</b>. We regret the error.</p></div>` : ""}
     <div class="likes" data-likes="${e.id}">${(() => { const l = likeLine(e); return l ? `${rfHTML(e)}<span>${l}</span>` : ""; })()}</div>
@@ -10552,6 +10581,8 @@ function wireSlips(el, es) { const by = Object.fromEntries(es.map(e => [e.id, e]
   $$("[data-delete-review]", el).forEach(b => b.onclick = () => deleteReview(by[b.dataset.deleteReview]));
   $$("[data-restar]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = by[b.dataset.restar]; if (e && e.user_id === me.id) restar(e); });
   $$("[data-mine-menu]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = by[b.dataset.mineMenu]; if (e && e.user_id === me.id) mineMenu(e); });
+  $$("[data-fpmore]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const a = b.closest(".acts"), open = !a.classList.contains("more-open");
+    a.classList.toggle("more-open", open); b.setAttribute("aria-expanded", open); buzz(4); });
   $$("[data-fppin]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const id = b.dataset.fppin, off = P.edPick === id;
     P.edPick = off ? null : id; P.edPickAt = Date.now(); saveP(); buzz(10); say(off ? "Back to the week's most liked" : "Editor's pick: it leads Feed this week", "good");
     if (currentTab() === "people") { drawnAt.people = 0; renderPeople(); } else $$("[data-fppin]").forEach(x => { const on = x.dataset.fppin === P.edPick; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); });
