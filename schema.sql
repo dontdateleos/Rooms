@@ -2536,6 +2536,11 @@ begin
       'col', case when coalesce(p.avatar->>'col', '') ~ '^[0-8]$' then (p.avatar->>'col')::int else 0 end,
       'animal', animals[1 + floor(random() * 16)::int],
       'bg', floor(random() * 9)::int)
-    || case when random() < 2.0 / 3 then jsonb_build_object('cw', colourways[1 + floor(random() * 6)::int]) else '{}'::jsonb end;
+    || case when random() < 2.0 / 3 then jsonb_build_object('cw', colourways[1 + floor(random() * 6)::int]) else '{}'::jsonb end
+  -- a few old profiles predate the name and picture rules, which are checked again on any
+  -- update; those keep their animal rather than stopping the whole shuffle
+  where bad_name(p.handle) is not true and bad_name(p.bio) is not true
+    and (p.backdrop is null or p.backdrop ~ '^https://(image\.tmdb\.org|images\.igdb\.com)/')
+    and (p.covers is null or (jsonb_typeof(p.covers) = 'object' and pg_column_size(p.covers) < 20000));
   insert into settings (key, value) values ('avatars_shuffled_v1', to_jsonb(now()));
 end $$;
