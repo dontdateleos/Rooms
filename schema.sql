@@ -2515,3 +2515,27 @@ begin
 end $$;
 revoke all on function founder_health(date) from public, anon;
 grant execute on function founder_health(date) to authenticated;
+
+-- ---------- a one-time shuffle of everybody's animal ----------
+-- Almost everyone ended up with the same animal on the same tile, so the Feed was a row of
+-- identical faces. Once, and only once (the settings row below marks it done, so running
+-- this file again changes nothing), every existing profile gets a random animal, a random
+-- tile from the nine and, two times in three, a random colourway. The shape and colour the
+-- app checks a saved animal against are kept where valid. Anyone can pick again on You.
+do $$
+declare
+  animals text[] := array['horse','donkey','bull','dog','bear','panda','chicken','pig','crocodile','goat','ram','parrot','flamingo','zebra','giraffe','unicorn'];
+  colourways text[] := array['lime','sunset','ocean','forest','lilac','mono'];
+  shapes text[] := array['cube','box','ball','can','cone','pill','arch','ghost','step','drop','tri','cloud','bun','blob','clover'];
+begin
+  if exists (select 1 from settings where key = 'avatars_shuffled_v1') then return; end if;
+  update profiles p set avatar =
+    (coalesce(p.avatar, '{}'::jsonb) - 'tile' - 'cw' - 'pal' - 'auto')
+    || jsonb_build_object(
+      'shape', case when p.avatar->>'shape' = any(shapes) then p.avatar->>'shape' else 'cube' end,
+      'col', case when coalesce(p.avatar->>'col', '') ~ '^[0-8]$' then (p.avatar->>'col')::int else 0 end,
+      'animal', animals[1 + floor(random() * 16)::int],
+      'bg', floor(random() * 9)::int)
+    || case when random() < 2.0 / 3 then jsonb_build_object('cw', colourways[1 + floor(random() * 6)::int]) else '{}'::jsonb end;
+  insert into settings (key, value) values ('avatars_shuffled_v1', to_jsonb(now()));
+end $$;

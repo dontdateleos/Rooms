@@ -4254,17 +4254,53 @@ html.tabs5 .pin.atile{overflow:visible}
 html.tabs5 .pin.atile :is(.ani,.tb,.lid){transform-box:fill-box}
 html.tabs5 .pin.atile .ani{transform-origin:50% 100%;animation:aInflate .8s cubic-bezier(.3,1.2,.5,1) both var(--td,0ms),aBreathe 3.2s ease-in-out calc(var(--td,0ms) + .8s + var(--bd,0s)) infinite}
 @keyframes aInflate{0%{transform:scale(.15);opacity:0}15%{opacity:1}45%{transform:scale(.7,.62)}60%{transform:scale(1.1,1.06)}78%{transform:scale(.97,1.02)}100%{transform:none}}
-@keyframes aBreathe{0%,100%{transform:none}50%{transform:scale(1.03,1.06) rotate(-.8deg)}}
+@keyframes aBreathe{0%,100%{transform:none}50%{transform:scale(1.018,1.04)}}
 html.tabs5 .pin.atile .lid{transform-origin:50% 0;transform:scaleY(0)}
-html.tabs5 .pin.atile .lid.blink{animation:aBlink .24s ease-in-out}
-@keyframes aBlink{0%,100%{transform:scaleY(0)}45%,55%{transform:scaleY(1)}}
+html.tabs5 .pin.atile .lid.blink{animation:aBlink .26s cubic-bezier(.45,0,.55,1)}
+html.tabs5 .pin.atile .lid.nolid{display:none}
+@keyframes aBlink{0%,100%{transform:scaleY(0)}40%,60%{transform:scaleY(1)}}
 html.tabs5 .pin.atile .tb{transform-origin:50% 100%}
-html.tabs5 .pin.atile.hop .ani{animation:aHop .62s cubic-bezier(.3,1.4,.5,1)}
-html.tabs5 .pin.atile.hop .tb{animation:aStretch .62s cubic-bezier(.3,1.4,.5,1)}
-@keyframes aHop{0%{transform:none}35%{transform:translateY(-9%) scale(.98,1.03)}62%{transform:translateY(0) scale(1.04,.96)}100%{transform:none}}
-@keyframes aStretch{0%{transform:none}35%{transform:scaleY(1.07)}62%{transform:scaleY(.97)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){html.tabs5 .pin.atile :is(.ani,.tb,.lid){animation:none!important}}
+html.tabs5 .pin.atile.hop{transform-origin:50% 100%;animation:aHopT .6s cubic-bezier(.3,1.3,.5,1)}
+@keyframes aHopT{0%{transform:none}32%{transform:translateY(-9%) scale(.98,1.03)}58%{transform:translateY(0) scale(1.04,.96)}80%{transform:scale(.995,1.005)}100%{transform:none}}
+html.tabs5 .av:not(#meAv){animation:none!important}
+@media (prefers-reduced-motion:reduce){html.tabs5 .pin.atile,html.tabs5 .pin.atile :is(.ani,.tb,.lid){animation:none!important}}
 main .slip{content-visibility:auto;contain-intrinsic-size:auto 340px}
+/* SIMPLER FEED. Plain logs are briefs: who, then each thing on a dotted leader to its stars.
+   Reviews keep one rule above, the title, what was said and who said it. */
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief{padding:12px 0 14px!important;margin:0 0 14px!important;border:0!important;border-top:1px solid var(--line)!important;background:none!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief .ll-who{align-items:center;gap:8px}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief .ll-who .av svg{width:24px!important;height:24px!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief .ll-who p{margin:0;font:600 13px/1.3 Inter,sans-serif!important;color:var(--mute)}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief .ll-who p b{color:var(--ink);font-weight:800}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief .ll-who small{font:inherit!important;color:inherit!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief .ll-row{display:grid!important;gap:6px;margin:8px 0 0 32px!important;overflow:visible!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief .ll-w{display:flex!important;flex-direction:row!important;align-items:baseline;gap:8px;width:auto!important;padding:0!important;text-align:left;color:var(--ink)}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief .ll-w > b{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:400 18px/1.15 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief .ll-w > i{flex:1 1 12px;min-width:12px;border-bottom:2px dotted color-mix(in srgb,var(--ink) 35%,transparent);transform:translateY(-3px)}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief .ll-w .stars{zoom:1!important;flex:none;white-space:nowrap}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief .ll-w.ll-pick > b{color:var(--wallink,var(--wallc))}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .logline.brief .ll-edit{margin-left:auto}
+/* review cards: one rule, a smaller title and quote, the poster a small thumbnail */
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp{padding:14px 0 4px!important;margin:0 0 14px!important;border-top-width:2px!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .edpick .slip.fp{border-top-width:4px!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-mast{border-bottom:0!important;padding-bottom:0!important;margin-bottom:8px!important;align-items:start!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-mt b{font-size:26px!important;line-height:.95!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .edpick .slip.fp .fp-mt b{font-size:34px!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp :is(.fp-po,.fp-po .co){width:30px!important;height:45px!important;border-radius:2px!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-q.big{font-size:24px!important;line-height:1!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-q.mid{font-size:20px!important;line-height:1.04!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-q.long{font-size:15px!important;line-height:1.4!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-q{margin:0 0 10px!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-tags:not(:has(*)){display:none!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-mast{align-items:center!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp :is(.fp-po,.fp-po .co){width:26px!important;height:39px!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-tags{margin:0 0 8px!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-exline{display:none!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp :is(.fp-av,.fp-av .av,.fp-av svg){width:28px!important;height:28px!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-by{gap:10px!important}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-bt{display:flex!important;align-items:baseline;gap:8px;flex-wrap:wrap}
+html.tabs5:is(#fd1,.tabs5):is(#fd2,.tabs5):is(#fd3,.tabs5):is(#fd4,.tabs5):is(#fd5,.tabs5):is(#fd6,.tabs5):is(#fd7,.tabs5) main .slip.fp .fp-bt > b{font-size:14px!important}
+
 /* no outlines round people: Feed's rings go, a person with something new keeps their count */
 html.tabs5 .sring::before{display:none!important}
 html.tabs5 .sbub .sring{width:76px;height:76px;margin:0}
@@ -5207,6 +5243,23 @@ let tileN = 0, tileNT = 0; let tileUid = 0;
    line. The panda's eye is a black patch with no white, so it doesn't blink. */
 const ANIMAL_SZ = { horse:[512,512], donkey:[512,512], bull:[512,512], dog:[512,512], bear:[512,512], panda:[512,512], chicken:[512,512], pig:[512,512], crocodile:[512,512], goat:[512,512], ram:[512,512], parrot:[512,512], flamingo:[512,512], zebra:[512,512], giraffe:[512,512], unicorn:[512,512] };
 const ANIMAL_EYE = { horse:[0.5537,0.4922,0.0889,"#fff"], donkey:[0.5400,0.5166,0.0884,"#fff"], bull:[0.4785,0.5430,0.0391,"#E8291C"], dog:[0.4785,0.5217,0.0968,"#fff"], bear:[0.5186,0.4941,0.0879,"#fff"], chicken:[0.5059,0.4922,0.0818,"#fff"], pig:[0.5020,0.5088,0.0850,"#fff"], crocodile:[0.6680,0.4570,0.0791,"#fff"], goat:[0.4932,0.4980,0.0809,"#fff"], ram:[0.4746,0.5234,0.0791,"#fff"], parrot:[0.5186,0.4316,0.0884,"#fff"], flamingo:[0.5684,0.3486,0.0903,"#fff"], zebra:[0.5146,0.4326,0.0818,"#fff"], giraffe:[0.4922,0.4180,0.0820,"#fff"], unicorn:[0.5039,0.5156,0.0781,"#fff"] };
+/* the fur round each eye, read once from the picture itself (a ring just outside the eye, the
+   commonest colour there, averaged), so a blink is the animal's own colour in any colourway */
+const lidCols = new Map();
+function lidColour(n, cw) { const e = ANIMAL_EYE[n]; if (!e) return null; const k = n + "|" + (CW_KEYS.includes(cw) ? cw : "");
+  if (lidCols.has(k)) return lidCols.get(k); lidCols.set(k, null);
+  const im = new Image(); im.decoding = "async";
+  im.onload = () => { try { const S = 160, c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d", { willReadFrequently:true }); x.drawImage(im, 0, 0, S, S);
+      const d = x.getImageData(0, 0, S, S).data, groups = {};
+      for (let i = 0; i < 36; i++) { const t = i / 36 * Math.PI * 2; for (const rr of [1.3, 1.45, 1.6]) {
+        const px = Math.round((e[0] + Math.cos(t) * e[2] * rr) * S), py = Math.round((e[1] + Math.sin(t) * e[2] * rr) * S); if (px < 0 || py < 0 || px >= S || py >= S) continue;
+        const j = (py * S + px) * 4; if (d[j + 3] < 230) continue; const rgb = [d[j], d[j + 1], d[j + 2]]; if (Math.max(...rgb) < 70) continue;
+        const key = rgb.map(v => v >> 5).join(); (groups[key] ||= []).push(rgb); } }
+      const best = Object.values(groups).sort((a, b) => b.length - a.length)[0]; if (!best) return;
+      const hex = "#" + [0, 1, 2].map(ch => Math.round(best.reduce((a, p) => a + p[ch], 0) / best.length).toString(16).padStart(2, "0")).join("");
+      lidCols.set(k, hex);
+      document.querySelectorAll(`g.lid[data-lk="${k}"]`).forEach(g => { g.classList.remove("nolid"); g.querySelector("circle")?.setAttribute("fill", hex); }); } catch {} };
+  im.src = animalSrc(n, cw); return null; }
 const BULL_LID = { lime:"#C4C400", sunset:"#DB2417", ocean:"#028194", forest:"#CF3D21", lilac:"#AD61D9", mono:"#5A4143" };
 /* THE PAPER'S STAFF: what you log most decides your desk */
 const DESK = { film:"Film critic", tv:"TV correspondent", book:"Books editor", game:"Games desk" };
@@ -5218,8 +5271,9 @@ function tileSVG(a) { const n = pinOf(a), id = "tc" + (++tileUid);
   if (!tileNT) tileNT = requestAnimationFrame(() => { tileN = 0; tileNT = 0; });
   /* the art is drawn for the tile: each animal fills it, head and shoulders, cut off at the bottom */
   const d = Math.min(tileN++, 14) * 45, w = 100, h = 100, x = 0, y = 0;
-  const cw = cwOf(a), e = n === "bull" && cw ? Object.assign([], ANIMAL_EYE[n], { 3:BULL_LID[cw] }) : ANIMAL_EYE[n], lid = e ? (() => { const cx = x + e[0] * w, cy = y + e[1] * h, r = e[2] * w;
-    return `<g class="lid"><circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${e[3]}"/><rect x="${(cx - r * .76).toFixed(2)}" y="${(cy - r * .16).toFixed(2)}" width="${(r * 1.52).toFixed(2)}" height="${(r * .32).toFixed(2)}" rx="${(r * .16).toFixed(2)}" fill="${e[4] || "#141414"}"/></g>`; })() : "";
+  const cw = cwOf(a), e = ANIMAL_EYE[n], lid = e ? (() => { const cx = x + e[0] * w, cy = y + e[1] * h, r = e[2] * w, lk = n + "|" + (CW_KEYS.includes(cw) ? cw : ""), fur = lidColour(n, cw);
+    const f = v => v.toFixed(2), sw = Math.max(.9, r * .22);
+    return `<g class="lid${fur ? "" : " nolid"}" data-lk="${lk}"><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 1.1)}" fill="${fur || "none"}"/><path d="M${f(cx - r * .78)} ${f(cy - r * .02)}Q${f(cx)} ${f(cy + r * .62)} ${f(cx + r * .78)} ${f(cy - r * .02)}" fill="none" stroke="#17120F" stroke-width="${f(sw)}" stroke-linecap="round"/></g>`; })() : "";
   return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin atile" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (tileUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><rect width="100" height="100" rx="24"/></clipPath></defs><rect class="tb" width="100" height="100" rx="24" fill="${tileOf(a)}"/><g clip-path="url(#${id})"><g class="ani"><image class="ti" href="${animalSrc(n, cw)}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"/>${lid}</g></g>${a?.founder ? COMET : ""}</svg>`; }
 function pinSVG(a) { const n = pinOf(a), pl = pinPal(a);
   return `<svg viewBox="0 0 100 100" data-shape="${n}" class="pin" aria-hidden="true"><ellipse class="avgr" cx="50" cy="94" rx="27" ry="4" fill="#000" opacity=".22"/><g class="avb">${
@@ -10243,13 +10297,13 @@ function slipHTML(e, opts = {}) { const w = remember(e.works) || works[e.work_id
   const same = (e.reactions||[]).some(r => r.user_id === me.id), n = (e.reactions||[]).length;
   const starsBit = mine ? `<button class="restar" type="button" data-restar="${e.id}" aria-label="Change your stars">${stars(e.score, "sm")}</button>` : stars(e.score, "sm");
   const nl = String(e.note || "").length, by = esc(mine ? "you" : e.profiles?.handle || "someone");
-  const head = TABS5 ? `${opts.here ? (dnfOf(e) ? `<div class="here-dnf">${dnfLine(e)}</div>` : "") : `<div class="ttl fp-mast" data-work="${esc(e.work_id)}"><span class="fp-mt"><b>${esc(w.title)}</b><small>${esc(w.year || "")}${w.creator ? ` \u00b7 ${esc(String(w.creator).split(",")[0])}` : ""}${dnfOf(e) ? ` ${dnfLine(e)}` : ""}</small></span><span class="season-cover fp-po">${cover(w)}</span></div>`}
-    <span class="fp-tags">${e.note ? "" : `<span class="fp-tag">Logged</span>`}${(e.loved || []).slice(0, 3).map(k => `<span class="fp-love">${esc(k.startsWith("person:") ? k.slice(7) : k.replace(/^the /, ""))}</span>`).join("")}</span>
-    ${e.note ? `<div class="q fp-q ${nl < 70 ? "big" : nl < 140 ? "mid" : "long"}${nl > 210 ? " clip" : ""}">\u201c${noteHTML(e.note)}\u201d</div>${nl > 210 ? (() => { const c = `Continued on ${SECTION_OF[currentTab()] || "B"}${2 + avHash(e.id) % 7} ›`; return `<button class="more fp-cont" data-more="${e.id}" data-cont="${c}">${c}</button>`; })() : ""}` : `<div class="fp-q fp-only">${halfStars(e.score)}</div>`}` : "";
+  const head = TABS5 ? `${opts.here ? (dnfOf(e) ? `<div class="here-dnf">${dnfLine(e)}</div>` : "") : `<div class="ttl fp-mast" data-work="${esc(e.work_id)}"><span class="fp-mt"><b>${esc(w.title)}</b>${dnfOf(e) ? `<small>${dnfLine(e)}</small>` : ""}</span><span class="season-cover fp-po">${cover(w)}</span></div>`}
+    <span class="fp-tags">${(e.loved || []).slice(0, 2).map(k => `<span class="fp-love">${esc(k.startsWith("person:") ? k.slice(7) : k.replace(/^the /, ""))}</span>`).join("")}</span>
+    ${e.note ? `<div class="q fp-q ${nl < 70 ? "big" : nl < 140 ? "mid" : "long"}${nl > 210 ? " clip" : ""}">\u201c${noteHTML(e.note)}\u201d</div>${nl > 210 ? (() => { const c = `Continued on ${SECTION_OF[currentTab()] || "B"}${2 + avHash(e.id) % 7} ›`; return `<button class="more fp-cont" data-more="${e.id}" data-cont="${c}">${c}</button>`; })() : ""}` : ""}` : "";
   if (TABS5) return `<div class="slip fp${opts.feature ? " feature" : ""}${popStars && popStars === e.id ? " popstars" : ""}" data-slip="${e.id}" style="--kc:var(--${w.kind || "film"})">
     ${head}
     ${lineOf(e) ? `<blockquote class="kept" style="--k:${K(w.kind || "film").colour}">${esc(lineOf(e))}</blockquote>` : ""}
-    <div class="fp-row"><div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by} on ${esc(w.title || "this")}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div><div class="foot"><div class="acts"><button class="lk fpmore" type="button" data-fpmore aria-label="More: pin or share" aria-expanded="false">${FPMORE}</button><button class="lk fppin${P.edPick === e.id ? " on" : ""}" type="button" data-fppin="${e.id}" aria-label="Make this the editor's pick" aria-pressed="${P.edPick === e.id}">${FPPIN}</button><button class="lk fpshare" type="button" data-fpshare="${e.id}" aria-label="Share as a front page">${FPSHARE}</button>${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
+    <div class="fp-row"><div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div><div class="foot"><div class="acts"><button class="lk fpmore" type="button" data-fpmore aria-label="More: pin or share" aria-expanded="false">${FPMORE}</button><button class="lk fppin${P.edPick === e.id ? " on" : ""}" type="button" data-fppin="${e.id}" aria-label="Make this the editor's pick" aria-pressed="${P.edPick === e.id}">${FPPIN}</button><button class="lk fpshare" type="button" data-fpshare="${e.id}" aria-label="Share as a front page">${FPSHARE}</button>${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
       }${mine && (e.private ?? myEntries.find(x => x.id === e.id)?.private) ? `<span class="tag dim">just me</span>` : mine && e.room_only ? `<span class="tag dim">room only</span>` : ""}</div></div></div>
     ${e.context?.was && e.context.was !== e.score ? `<div class="corr"><span class="tag">Correction</span><p>${e.context.fixed && e.context.fixed !== today() ? `On ${esc(nightLabel(e.context.fixed))}` : "Earlier today"} ${esc(mine ? "you" : e.profiles?.handle || "they")} gave ${esc(w.title || "this")} ${halfStars(e.context.was)}. ${esc(mine ? "You" : e.profiles?.handle || "They")} now ${mine ? "say" : "says"} <b>${halfStars(e.score)}</b>. We regret the error.</p></div>` : ""}
     <div class="likes" data-likes="${e.id}">${(() => { const l = likeLine(e); return l ? `${rfHTML(e)}<span>${l}</span>` : ""; })()}</div>
@@ -10562,6 +10616,9 @@ function threadHTML(e, all = false) { const rs = (e.replies || []).slice().sort(
 const BUBBLE = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 function logLineHTML(es) { const e = es[0], mine = e.user_id === me.id;
   const ws = es.map(x => remember(x.works) || works[x.work_id] || {});
+  if (TABS5) { const verbs = [...new Set(ws.map(w => K(w.kind || "film").verb))];
+    return `<div class="logline brief"><div class="ll-who">${avatar(e.profiles)}<p><b data-prof="${esc(e.user_id)}">${esc(mine ? "you" : e.profiles?.handle || "someone")}</b> ${verbs.length === 1 ? verbs[0] : "logged"}<small> · ${whenE(e)}</small></p>${mine ? `<button class="minemenu ll-edit" type="button" data-ll-edit="${esc(e.id)}" aria-label="Edit, re-star or delete">Edit</button>` : ""}</div>
+    <div class="ll-row">${es.map((x, i) => `<button class="ll-w" type="button" data-entry="${esc(x.id)}" aria-label="${esc(`${ws[i].title || "Untitled"}, ${(x.score / 2).toFixed(1)} stars`)}"><b>${esc(ws[i].title || "Untitled")}</b><i aria-hidden="true"></i>${stars(x.score, "sm")}</button>`).join("")}</div></div>`; }
   const verbs = [...new Set(ws.map(w => K(w.kind || "film").verb))];
   const names = ws.map(w => `<b>${esc(w.title || "")}</b>`);
   const list = names.length < 3 ? names.join(" and ") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
@@ -11067,7 +11124,11 @@ async function renderPeople() {
     <div id="pplDaily"></div>
     <div id="pplFol">${!ids.length
       ? blank("var(--lilac)", "✦", "Your people go here", "Follow someone whose taste interests you, or bring friends into a room, and what they log comes first here.", [])
-      : `<div id="folTop"></div>${pick ? `<div class="edpick"><span class="edp-st" aria-hidden="true">Editor's pick</span><span class="edp-k">${P.edPick === pick.id ? "Picked by the editor: you" : "The week's most liked, until you pick one"}</span>${slipHTML(pick, { feature:true })}</div>` : ""}${rest.map(e => slipHTML(e)).join("")}
+      : `<div id="folTop"></div>${pick ? `<div class="edpick"><span class="edp-st" aria-hidden="true">Editor's pick</span><span class="edp-k">${P.edPick === pick.id ? "Picked by the editor: you" : "The week's most liked, until you pick one"}</span>${slipHTML(pick, { feature:true })}</div>` : ""}${(() => { if (!TABS5) return rest.map(e => slipHTML(e)).join("");
+          const plain = e => !e.note && !(e.loved || []).length, runs = [];
+          for (const e of rest) { const last = runs[runs.length - 1];
+            if (plain(e) && last?.plain && last.es[0].user_id === e.user_id && last.es.length < 4) last.es.push(e); else runs.push({ plain:plain(e), es:[e] }); }
+          return runs.map(r => r.plain ? logLineHTML(r.es) : slipHTML(r.es[0])).join(""); })()}
         ${shown.length ? `<div class="caught${V2 ? " sleepyup" : ""}">${V2 ? SLEEPY : `<span class="ctick" aria-hidden="true">✓</span>`}<b>${TABS5 ? "Below the fold" : "You're all caught up"}</b><small>${TABS5 ? "That's your people. Everyone else, most liked first." : "That's your people. Here's what everyone else is finishing, most liked first."}</small></div>`
           : `<p class="sub" style="text-align:center;margin:18px 0">Nobody you follow has logged anything yet.</p>`}`}</div>
     <div id="pplBest">${bestSaidHTML(all)}</div><div id="pplAll"></div>`;
