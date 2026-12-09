@@ -2057,6 +2057,37 @@ $$;
 revoke all on function push_targets_clues(int) from public, anon, authenticated;
 grant execute on function push_targets_clues(int) to service_role;
 
+-- ---------- the morning edition ----------
+-- The daily nudge, written as the morning paper: for everyone who asked for it at this hour,
+-- the newest thing someone in one of their rooms logged in the last day, as a headline, and
+-- whether they've done today's Five Clues. Never their own logs, never a "just me" log or an
+-- episode. Safe to re-run.
+create or replace function morning_edition(p_hour int)
+returns table (endpoint text, p256dh text, auth text, headline text, room text, puzzle_done boolean)
+language sql security definer stable set search_path = public as $$
+  select s.endpoint, s.p256dh, s.auth, h.headline, h.room,
+    exists (select 1 from daily_scores d where d.user_id = s.user_id and d.game like 'clues%'
+            and d.created_at > now() - interval '18 hours')
+  from push_subs s
+  join clue_reminders c on c.user_id = s.user_id
+  left join lateral (
+    select p.handle || ' gave ' || w.title || ' ' || repeat('★', e.score / 2) || case when e.score % 2 = 1 then '½' else '' end as headline,
+           r.name as room
+    from room_members mine
+    join room_members m on m.room_id = mine.room_id and m.user_id <> mine.user_id
+    join rooms r on r.id = mine.room_id
+    join entries e on e.user_id = m.user_id
+    join works w on w.id = e.work_id
+    join profiles p on p.id = e.user_id
+    where mine.user_id = s.user_id and e.created_at > now() - interval '24 hours'
+      and not e.private and not e.part
+    order by e.created_at desc limit 1
+  ) h on true
+  where c.hour_utc = p_hour;
+$$;
+revoke all on function morning_edition(int) from public, anon, authenticated;
+grant execute on function morning_edition(int) to service_role;
+
 -- ---------- the week on Rooms: totals for the founder's weekly report ----------
 -- What people logged, added up across everyone, for the weekly video and the newsletter.
 -- Only the founder can ask for it. It never names anyone: a title only shows once at

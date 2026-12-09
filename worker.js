@@ -642,10 +642,20 @@ async function runSchedule(env, at = localNow(env.TZ || "Australia/Sydney")) {
         body:`${R.answers} answers to this week's question. Pick your favourite before Sunday.`, url:link, tag:`prompt-${R.room_id}`.slice(0, 60) });
       if (hour === 17 && R.night) await toRoom(R.room_id, { title:`Watch night tonight in ${R.name}`,
         body:"Vote on what you're watching before it starts.", url:link, tag:`night-${R.room_id}`.slice(0, 60) }); } }
-  /* Five Clues, for whoever asked for a nudge at this hour (the hour is kept in UTC) */
-  { const r = await svcRpc(env, "push_targets_clues", { p_hour:new Date().getUTCHours() }).catch(() => null);
-    if (r?.ok) { const subs = await r.json(); if (subs.length) sent.push(await deliver(env, subs, { title:"Today's Five Clues is up",
-      body:"A new one to guess. How few clues will it take you?", url:"./#clues", tag:"clues" })); } }
+  /* THE MORNING EDITION, for whoever asked for the daily nudge at this hour (kept in UTC): the
+     newest headline from their rooms, and today's Five Clues if it's still to do. Falls back to
+     the plain Five Clues nudge if the edition can't be put together. */
+  { const h = new Date().getUTCHours(); let done = false;
+    const ed = await svcRpc(env, "morning_edition", { p_hour:h }).catch(() => null);
+    if (ed?.ok) { const rows = await ed.json(), by = {};
+      for (const x of rows) { if (!x.headline && x.puzzle_done) continue;
+        const body = x.headline ? `${x.headline}${x.room ? ` in ${x.room}` : ""}.${x.puzzle_done ? "" : " Today's Five Clues is up."}` : "Today's Five Clues is up. How few clues will it take you?";
+        (by[body] ||= []).push(x); }
+      for (const [body, subs] of Object.entries(by)) sent.push(await deliver(env, subs, { title:"The morning edition", body, url:"./#clues", tag:"morning" }));
+      done = true; }
+    if (!done) { const r = await svcRpc(env, "push_targets_clues", { p_hour:h }).catch(() => null);
+      if (r?.ok) { const subs = await r.json(); if (subs.length) sent.push(await deliver(env, subs, { title:"Today's Five Clues is up",
+        body:"A new one to guess. How few clues will it take you?", url:"./#clues", tag:"clues" })); } } }
   /* new episodes out today of shows people are on, told at six in the evening */
   if (hour === 18) { const r = await svcRpc(env, "push_targets_episodes", { p_day:ymd }).catch(() => null);
     if (r?.ok) { const rows = await r.json(), by = {};

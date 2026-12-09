@@ -4777,6 +4777,36 @@ html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.t
 /* the first issue's masthead sits at the top of the sign-up */
 .smast.first{padding-top:16px;margin:0 0 18px;border-radius:12px}
 
+/* the fold in Feed, where your people end */
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) main .caught{position:relative;display:grid!important;justify-items:center;gap:4px;margin:18px -16px!important;padding:16px 16px 12px!important;background:linear-gradient(#0F1613,#0a0f0d 46%,#25332c 54%,#0F1613)!important;border:0!important;box-shadow:none!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) main .caught::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(236,231,220,.22)}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) main .caught > :not(b):not(small){display:none!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) main .caught b{position:relative;background:var(--cream);padding:0 10px;font:700 13px 'Courier Prime',ui-monospace,Menlo,monospace!important;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) main .caught small{position:relative;margin-top:14px;font:600 12.5px Inter,sans-serif!important;color:var(--mute)!important;text-align:center}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5)[data-theme="light"] main .caught{background:linear-gradient(var(--cream),#d9d1c2 46%,#f5f0e7 54%,var(--cream))!important}
+/* editor's pick: the lead of Feed, stamped */
+.edpick{position:relative;margin:4px 0 22px}
+.edp-k{display:block;margin:0 2px 8px;font:700 11.5px 'Courier Prime',ui-monospace,Menlo,monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.edp-st{position:absolute;right:8px;top:24px;z-index:2;font:400 16px/1 Anton,Impact,'Arial Narrow',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#FF5702;border:3px solid #FF5702;padding:4px 8px 2px;transform:rotate(7deg);pointer-events:none;animation:edpStamp .42s cubic-bezier(.2,1.6,.4,1) .3s both}
+@keyframes edpStamp{0%{transform:scale(1.7) rotate(14deg);opacity:0}100%{transform:rotate(7deg);opacity:1}}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) main .edpick .slip.fp{border-width:3px!important;border-color:var(--ink)!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) main .edpick .slip.fp .fp-mt b{font-size:40px!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) main .slip.fp .fppin.on{color:#FF5702}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) main .slip.fp .fppin svg{width:20px;height:20px}
+@media (prefers-reduced-motion:reduce){.edp-st{animation:none}}
+/* continued on page */
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) main .slip.fp .more.fp-cont{display:block;margin:-6px 0 10px;padding:0;background:none;border:0;font:400 13px Anton,Impact,'Arial Narrow',sans-serif!important;letter-spacing:.07em;text-transform:uppercase;color:#FF5702!important;cursor:pointer}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) main .slip.fp .fp-q.long.clip{-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
+/* the comic strip */
+.strip-h{display:flex;justify-content:space-between;margin:22px 2px 8px;font:700 11px 'Courier Prime',ui-monospace,Menlo,monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.panel{all:unset;cursor:pointer;position:relative;height:190px;border:2px solid var(--ink);background:var(--card);overflow:hidden;display:block}
+.panel:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.bub{position:absolute;top:8px;left:6px;right:6px;z-index:1;background:#FFF8EE;color:#10231A;font:700 10.5px/1.25 'Courier Prime',ui-monospace,Menlo,monospace;text-transform:uppercase;padding:6px;border-radius:8px}
+.bub::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#FFF8EE;border-bottom:0}
+.pnl-av{position:absolute;left:50%;bottom:14px;translate:-50% 0;width:70px;height:70px}.pnl-av svg{width:70px;height:70px;display:block}
+.pnl-n{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 10px 'Courier Prime',ui-monospace,Menlo,monospace;text-transform:uppercase;color:var(--mute)}
+
 </style>
 </head>
 <body>
@@ -8787,13 +8817,14 @@ async function homeSunday(el) { const box = $("#hmSunday", el); if (!box) return
   box.innerHTML = `<div class="hm-sec">The week in your rooms</div><div class="hm-sun">
     <button class="sun-r" type="button" data-hw="${esc(top[0].work_id)}"><span class="sun-k">Most watched</span><b>${t(top[0])}</b><small>${new Set(top.map(x => x.user_id)).size} of you</small></button>
     ${quote ? `<button class="sun-r" type="button" data-hw="${esc(quote.work_id)}"><span class="sun-k">Line of the week</span><b class="sun-q">“${esc(String(quote.note).trim())}”</b><small>${who(quote)} on ${t(quote)}</small></button>` : ""}
-    <button class="sun-r" type="button" data-hw="${esc(hot.work_id)}"><span class="sun-k">Hot take</span><b>${who(hot)} ${halfStars(hot.score)} ${t(hot)}</b><small>${gap ? "against the room" : "the week's lowest"}</small></button></div>`;
+    <button class="sun-r" type="button" data-hw="${esc(hot.work_id)}"><span class="sun-k">Hot take</span><b>${who(hot)} ${halfStars(hot.score)} ${t(hot)}</b><small>${gap ? "against the room" : "the week's lowest"}</small></button></div>${comicStrip(es)}`;
   $$("[data-hw]", box).forEach(b => b.onclick = () => openWork(b.dataset.hw)); }
 
 /* ---------- THE FRONT PAGE: a review as a tabloid front page, 1080×1920 for stories ----------
    The masthead, the date and issue typed in the corner, a Review tag, the quote as the headline
    (as big as it will go), the title, and the byline with the reviewer's animal. Spoilers are
    blacked out. */
+const FPPIN = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><path d="M9 3.5h6l-1 5.5 3.5 3v1.5h-11V12L10 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13.5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 const FPSHARE = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 async function tileCanvas(x, a, X, Y, S) { const im = await imgLoad(animalSrc(pinOf(a), cwOf(a)), false);
   x.save(); x.beginPath(); x.roundRect(X, Y, S, S, S * .24); x.clip(); x.fillStyle = tileOf(a); x.fillRect(X, Y, S, S); if (im) x.drawImage(im, X, Y, S, S); x.restore(); }
@@ -8873,6 +8904,16 @@ function houseAds(el) { el.querySelector(".hads")?.remove(); const ads = [];
   const box = document.createElement("div"); box.className = "hads";
   box.innerHTML = `<span class="hads-k">Advertisement</span><div class="hads-g">${shown.map((a, i) => `<button type="button" class="had${a.big ? " big" : ""}" data-had="${i}"><b>${esc(a.h)}</b><span>${esc(a.t)}</span><i>${esc(a.go)}</i></button>`).join("")}</div>`;
   el.appendChild(box); $$("[data-had]", box).forEach(b => b.onclick = () => { buzz(6); shown[+b.dataset.had].act(); }); }
+/* THE COMIC STRIP: Sunday's edition ends with three panels starring the room's animals, each
+   saying what they actually said this week (or what they gave what, if they said nothing) */
+function comicStrip(es) { const seen = new Set(), panels = [];
+  for (const e of es.slice().sort((a, b) => (b.note ? 1 : 0) - (a.note ? 1 : 0) || b.score - a.score)) { if (seen.has(e.user_id) || panels.length >= 3) continue; seen.add(e.user_id);
+    const w = e.works || works[e.work_id] || {}, n = String(e.note || "").replace(/\|\|[\s\S]*?\|\|/g, "").replace(/\s+/g, " ").trim();
+    let line = n ? (n.match(/^[^.!?]+[.!?]?/) || [n])[0].trim() : `${w.title || "That"}. ${halfStars(e.score) || "½"}.`; if (line.length > 46) line = line.slice(0, 43).replace(/\s+\S*$/, "") + "…";
+    panels.push({ e, pr:e.user_id === me.id ? me : (e.profiles || {}), line }); }
+  if (panels.length < 2) return "";
+  const d0 = new Date(), wk = Math.ceil(((d0 - new Date(d0.getFullYear(), 0, 1)) / 864e5 + new Date(d0.getFullYear(), 0, 1).getDay() + 1) / 7);
+  return `<div class="strip-h"><span>The week in your rooms</span><span>Strip No. ${wk}</span></div><div class="strip">${panels.map(x => `<button class="panel" type="button" data-hw="${esc(x.e.work_id)}"><span class="bub">${esc(x.line)}</span><span class="pnl-av">${tileSVG(avFor(x.pr))}</span><span class="pnl-n">${esc(x.e.user_id === me.id ? "you" : x.pr.handle || "")}</span></button>`).join("")}</div>`; }
 /* friends just finished: the latest from everyone in your rooms */
 async function homeFriends(el) { const box = $("#hmFriends", el); if (!box) return;
   const ids = [...new Set(rooms.flatMap(r => r.members.map(m => m.id)))].filter(id => id !== me.id);
@@ -10128,11 +10169,11 @@ function slipHTML(e, opts = {}) { const w = remember(e.works) || works[e.work_id
   const nl = String(e.note || "").length, by = esc(mine ? "you" : e.profiles?.handle || "someone");
   const head = TABS5 ? `${opts.here ? (dnfOf(e) ? `<div class="here-dnf">${dnfLine(e)}</div>` : "") : `<div class="ttl fp-mast" data-work="${esc(e.work_id)}"><span class="fp-mt"><b>${esc(w.title)}</b><small>${esc(w.year || "")}${w.creator ? ` \u00b7 ${esc(String(w.creator).split(",")[0])}` : ""}${dnfOf(e) ? ` ${dnfLine(e)}` : ""}</small></span><span class="season-cover fp-po">${cover(w)}</span></div>`}
     <span class="fp-tags"><span class="fp-tag">${e.note ? "Review" : "Logged"}</span>${(e.loved || []).slice(0, 3).map(k => `<span class="fp-love">${esc(k.startsWith("person:") ? k.slice(7) : k.replace(/^the /, ""))}</span>`).join("")}</span>
-    ${e.note ? `<div class="q fp-q ${nl < 70 ? "big" : nl < 140 ? "mid" : "long"}${nl > 210 ? " clip" : ""}">\u201c${noteHTML(e.note)}\u201d</div>${nl > 210 ? `<button class="more" data-more="${e.id}">More</button>` : ""}` : `<div class="fp-q fp-only">${halfStars(e.score)}</div>`}` : "";
+    ${e.note ? `<div class="q fp-q ${nl < 70 ? "big" : nl < 140 ? "mid" : "long"}${nl > 210 ? " clip" : ""}">\u201c${noteHTML(e.note)}\u201d</div>${nl > 210 ? (() => { const c = `Continued on ${SECTION_OF[currentTab()] || "B"}${2 + avHash(e.id) % 7} ›`; return `<button class="more fp-cont" data-more="${e.id}" data-cont="${c}">${c}</button>`; })() : ""}` : `<div class="fp-q fp-only">${halfStars(e.score)}</div>`}` : "";
   if (TABS5) return `<div class="slip fp${opts.feature ? " feature" : ""}${popStars && popStars === e.id ? " popstars" : ""}" data-slip="${e.id}" style="--kc:var(--${w.kind || "film"})">
     ${head}
     ${lineOf(e) ? `<blockquote class="kept" style="--k:${K(w.kind || "film").colour}">${esc(lineOf(e))}</blockquote>` : ""}
-    <div class="fp-row"><div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by} on ${esc(w.title || "this")}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div><div class="foot"><div class="acts"><button class="lk fpshare" type="button" data-fpshare="${e.id}" aria-label="Share as a front page">${FPSHARE}</button>${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
+    <div class="fp-row"><div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by} on ${esc(w.title || "this")}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div><div class="foot"><div class="acts"><button class="lk fppin${P.edPick === e.id ? " on" : ""}" type="button" data-fppin="${e.id}" aria-label="Make this the editor's pick" aria-pressed="${P.edPick === e.id}">${FPPIN}</button><button class="lk fpshare" type="button" data-fpshare="${e.id}" aria-label="Share as a front page">${FPSHARE}</button>${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
       }${mine && (e.private ?? myEntries.find(x => x.id === e.id)?.private) ? `<span class="tag dim">just me</span>` : mine && e.room_only ? `<span class="tag dim">room only</span>` : ""}</div></div></div>
     ${e.context?.was && e.context.was !== e.score ? `<div class="corr"><span class="tag">Correction</span><p>${e.context.fixed && e.context.fixed !== today() ? `On ${esc(nightLabel(e.context.fixed))}` : "Earlier today"} ${esc(mine ? "you" : e.profiles?.handle || "they")} gave ${esc(w.title || "this")} ${halfStars(e.context.was)}. ${esc(mine ? "You" : e.profiles?.handle || "They")} now ${mine ? "say" : "says"} <b>${halfStars(e.score)}</b>. We regret the error.</p></div>` : ""}
     <div class="likes" data-likes="${e.id}">${(() => { const l = likeLine(e); return l ? `${rfHTML(e)}<span>${l}</span>` : ""; })()}</div>
@@ -10487,11 +10528,14 @@ function wireSlips(el, es) { const by = Object.fromEntries(es.map(e => [e.id, e]
   $$("[data-delete-review]", el).forEach(b => b.onclick = () => deleteReview(by[b.dataset.deleteReview]));
   $$("[data-restar]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = by[b.dataset.restar]; if (e && e.user_id === me.id) restar(e); });
   $$("[data-mine-menu]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = by[b.dataset.mineMenu]; if (e && e.user_id === me.id) mineMenu(e); });
+  $$("[data-fppin]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const id = b.dataset.fppin, off = P.edPick === id;
+    P.edPick = off ? null : id; P.edPickAt = Date.now(); saveP(); buzz(10); say(off ? "Back to the week's most liked" : "Editor's pick: it leads Feed this week", "good");
+    if (currentTab() === "people") { drawnAt.people = 0; renderPeople(); } else $$("[data-fppin]").forEach(x => { const on = x.dataset.fppin === P.edPick; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); });
   $$("[data-fpshare]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = by[b.dataset.fpshare]; if (e) { buzz(8); shareFrontPage(e); } });
   if (TABS5) markExclusives(el, by);
   wireThreads(el, by);
   $$("[data-more]", el).forEach(b => b.onclick = ev => { ev.stopPropagation();
-    const qd = b.previousElementSibling; qd.classList.toggle("clip"); b.textContent = qd.classList.contains("clip") ? "More" : "Less"; });
+    const qd = b.previousElementSibling; qd.classList.toggle("clip"); b.textContent = qd.classList.contains("clip") ? (b.dataset.cont || "More") : "Less"; });
   $$("[data-work]", el).forEach(x => x.onclick = () => openWork(x.dataset.work));
   $$("[data-prof]", el).forEach(x => x.onclick = () => x.closest("#feedBody") && activeRoom()?.members.some(m => m.id === x.dataset.prof)
     ? peekPerson(x.dataset.prof, x.querySelector(".av") || x) : openProfile(x.dataset.prof));
@@ -10938,18 +10982,18 @@ async function renderPeople() {
   /* yours, minus anything you kept to yourself */
   const priv = new Set(myEntries.filter(e => e.private).map(e => e.id));
   storyGroups = storyGroupsOf([...fol, ...all], all.filter(e => e.user_id === me.id && !priv.has(e.id)));
-  const shown = fol.slice(0, 40);
+  const shown = fol.slice(0, 40), pick = TABS5 ? editorsPick(fol) : null, rest = pick ? shown.filter(e => e.id !== pick.id) : shown;
   body.innerHTML = `<h2 class="pagetitle" data-pagetitle="Feed">${titleMark("Feed")}</h2>
     <div class="storyrow" id="storyRow" role="list" aria-label="Who's logged something lately"></div>
     <div id="pplDaily"></div>
     <div id="pplFol">${!ids.length
       ? blank("var(--lilac)", "✦", "Your people go here", "Follow someone whose taste interests you, or bring friends into a room, and what they log comes first here.", [])
-      : `<div id="folTop"></div>${shown.map(e => slipHTML(e)).join("")}
+      : `<div id="folTop"></div>${pick ? `<div class="edpick"><span class="edp-st" aria-hidden="true">Editor's pick</span><span class="edp-k">${P.edPick === pick.id ? "Picked by the editor: you" : "The week's most liked, until you pick one"}</span>${slipHTML(pick, { feature:true })}</div>` : ""}${rest.map(e => slipHTML(e)).join("")}
         ${shown.length ? `<div class="caught${V2 ? " sleepyup" : ""}">${V2 ? SLEEPY : `<span class="ctick" aria-hidden="true">✓</span>`}<b>${TABS5 ? "Below the fold" : "You're all caught up"}</b><small>${TABS5 ? "That's your people. Everyone else, most liked first." : "That's your people. Here's what everyone else is finishing, most liked first."}</small></div>`
           : `<p class="sub" style="text-align:center;margin:18px 0">Nobody you follow has logged anything yet.</p>`}`}</div>
     <div id="pplBest">${bestSaidHTML(all)}</div><div id="pplAll"></div>`;
   paintStoryRow(); paintDaily(null, $("#pplDaily"), { everyone:true });
-  const fb = $("#pplFol"); wireSlips(fb, shown); revealIn(fb);
+  const fb = $("#pplFol"); wireSlips(fb, pick && !shown.includes(pick) ? [pick, ...shown] : shown); revealIn(fb);
   if (feedSeenObs) $$(":scope > .slip[data-slip]", fb).forEach(x => { if (!P.feedSeen?.[x.dataset.slip]) feedSeenObs.observe(x); });
   /* the first time it's drawn this session, open where you left off; and if it's drawn
      again just after you arrived (with something new in it) before you've moved, again */
@@ -11017,6 +11061,11 @@ function bestSaidHTML(es) { const best = bestSaid(es); if (!best.length) return 
     ${best.map(e => { const w = works[e.work_id] || e.works || {}; const t = plainNote(e.note);
       return `<button class="bs-row" type="button" data-best="${esc(e.id)}"><span class="bs-q">\u201c${esc(t.length > 140 ? t.slice(0, 137).replace(/\s+\S*$/, "") + "…" : t)}\u201d</span>
         <span class="bs-by">${avatar(e.profiles || { id:e.user_id })}<b>${esc(e.profiles?.handle || "someone")}</b> on <b>${esc(w.title || "")}</b> · ${stars(e.score, "sm")}<em>\u2665 ${(e.reactions || []).length}</em></span></button>`; }).join("")}</div>`; }
+/* EDITOR'S PICK: the lead of Feed. Yours if you've pinned one this week, otherwise the week's
+   most liked from your people, otherwise their best-rated review with something to say */
+function editorsPick(fol) { const since = Date.now() - 7 * 864e5, recent = fol.filter(e => Date.parse(e.created_at || e.rated_on || 0) >= since && !isPart(e.work_id));
+  return (P.edPick && Date.now() - (P.edPickAt || 0) < 7 * 864e5 && recent.find(e => e.id === P.edPick)) || bestSaid(recent, 1)[0]
+    || recent.filter(e => e.note && String(e.note).length >= 12).sort((a, b) => b.score - a.score)[0] || null; }
 /* everyone you don't follow: what's splitting people, then what they said */
 function paintEveryone(box, es) { if (!box) return;
   const fs = friendSet(), rest = es.filter(e => e.user_id !== me.id && !fs.has(e.user_id));
@@ -18731,7 +18780,7 @@ async function openYou() { let top = { items:[] }; try { top = await ensureMyTop
     <div class="stack"><button class="btn" id="ySave">Save</button></div><p class="msg" id="yMsg"></p>
     <div class="lbl">Settings</div>
     <div id="pushSlot"></div>
-    <div class="lbl" style="margin-top:10px">Five Clues reminder</div><div class="chips" id="cluRemind">${[["", "Off"], ["9", "9am"], ["12", "Noon"], ["18", "6pm"], ["20", "8pm"]].map(([k, l]) => `<button class="chip ${String(P.cluesRemind ?? "") === k ? "on" : ""}" data-crh="${k}">${l}</button>`).join("")}</div>
+    <div class="lbl" style="margin-top:10px">${TABS5 ? "The morning edition" : "Five Clues reminder"}</div>${TABS5 ? `<p class="sub" style="margin:2px 0 6px">One notification a day: the headline from your rooms, and whether today's Five Clues is still to do.</p>` : ""}<div class="chips" id="cluRemind">${[["", "Off"], ["9", "9am"], ["12", "Noon"], ["18", "6pm"], ["20", "8pm"]].map(([k, l]) => `<button class="chip ${String(P.cluesRemind ?? "") === k ? "on" : ""}" data-crh="${k}">${l}</button>`).join("")}</div>
     <p class="sub" style="margin-top:4px">A nudge when today's puzzle is up, at the time you pick. Skipped on days you've already played. Needs notifications on.</p>
     <div class="lbl" style="margin-top:10px">New episodes</div><div class="chips" id="epAlerts">${[["on", "Tell me"], ["off", "Off"]].map(([k, l]) => `<button class="chip ${(P.epAlerts === false ? "off" : "on") === k ? "on" : ""}" data-epa="${k}">${l}</button>`).join("")}</div>
     <p class="sub" style="margin-top:4px">A nudge in the evening when a new episode comes out of a show you're watching or have in Up next. Needs notifications on.</p>
