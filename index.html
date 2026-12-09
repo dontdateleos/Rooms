@@ -1798,7 +1798,7 @@ html.v2 :is(.caughtup,.caught).sleepyup{display:grid;justify-items:center;gap:4p
 @keyframes zz{0%{opacity:0;translate:0 6px}40%{opacity:1}100%{opacity:0;translate:6px -8px}}
 @media (prefers-reduced-motion:reduce){.sleepy em{animation:none}}
 /* 64: the couch says how many are in here, so the chip beside the room's name goes */
-html.v2:has(#couchRow) #hereRow{display:none!important}
+html.v2 #hereRow.couched{display:none!important}
 .couchrow .czn{margin-left:auto;border:0;background:none;padding:0 0 6px;font:inherit;font-size:12.5px;color:var(--mute);cursor:pointer;white-space:nowrap}
 /* 73: a mascot on the couch wakes up and stretches when its person arrives */
 .couchrow .cz .eyes{transition:transform .25s}
@@ -4125,9 +4125,9 @@ html[data-theme="dark"]{--blkLit:rgba(255,255,255,.09);--blkSide:rgba(0,0,0,.24)
    The update bar, the offline note and toasts all live just above the tab bar. When
    more than one is up, the toast steps above the others rather than hiding behind
    them, and with a sheet open the update bar moves to the top like the toast does. */
-html:not(.sheetup) body:has(#updBar,.offline.on) .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+html.hasupd:not(.sheetup) .toast,html:not(.sheetup) .offline.on ~ .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 html.sheetup .updbar{bottom:auto;top:calc(14px + env(safe-area-inset-top))}
-html.sheetup body:has(#updBar) .toast{top:calc(70px + env(safe-area-inset-top))}
+html.hasupd.sheetup .toast{top:calc(70px + env(safe-area-inset-top))}
 /* ---------- reduced motion, everywhere ----------
    The lists above cover most things one by one, but later rules can win over them.
    This is the last word: if you've asked your phone for less motion, nothing moves,
@@ -4264,6 +4264,7 @@ html.tabs5 .pin.atile.hop .tb{animation:aStretch .62s cubic-bezier(.3,1.4,.5,1)}
 @keyframes aHop{0%{transform:none}35%{transform:translateY(-9%) scale(.98,1.03)}62%{transform:translateY(0) scale(1.04,.96)}100%{transform:none}}
 @keyframes aStretch{0%{transform:none}35%{transform:scaleY(1.07)}62%{transform:scaleY(.97)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){html.tabs5 .pin.atile :is(.ani,.tb,.lid){animation:none!important}}
+main .slip{content-visibility:auto;contain-intrinsic-size:auto 340px}
 /* no outlines round people: Feed's rings go, a person with something new keeps their count */
 html.tabs5 .sring::before{display:none!important}
 html.tabs5 .sbub .sring{width:76px;height:76px;margin:0}
@@ -5395,12 +5396,14 @@ const markFig = (shape, col, eyes, x = 0, y = 0, w = 100) => markSVG({ shape, co
    out to be measured). Small details, eyes and outlines are left alone. */
 const MARK3D = "svg.pgmark, .endguy svg, .season-ghost svg, svg.season-object, .season-object svg, svg.emptydoor, svg.mk3, .b1-peek svg, .sleepy svg";
 const SHADE_SKIP = /^(none|#151320|#fff|#ffffff|transparent)$/i;
-function mark3d(svg) { if (!V2 || svg.dataset.m3 || svg.closest(".av") || svg.querySelector(".avb")) return; av3dDefs();
-  const vb = svg.viewBox?.baseVal; if (!vb || !vb.width) return;
+function mark3dMeasure(svg) { if (!V2 || svg.dataset.m3 || svg.closest(".av") || svg.querySelector(".avb")) return null;
+  const vb = svg.viewBox?.baseVal; if (!vb || !vb.width) return null;
   const parts = [...svg.querySelectorAll("path,rect,circle,ellipse,polygon")].filter(el => !el.closest(".eyes, defs, clipPath, mask") && !el.classList.contains("m3sh")
     && !SHADE_SKIP.test((el.getAttribute("fill") || el.closest("[fill]")?.getAttribute("fill") || "").trim()));
   const area = el => { try { const b = el.getBBox(); return b.width * b.height; } catch { return 0; } };
-  const areas = parts.map(area), max = Math.max(0, ...areas); if (!max) return;      /* not laid out yet: try again when it is */
+  const areas = parts.map(area), max = Math.max(0, ...areas); if (!max) return null;      /* not laid out yet: try again when it is */
+  return { svg, vb, parts, areas, max }; }
+function mark3dApply(m) { if (!m) return; const { svg, vb, parts, areas, max } = m; if (svg.dataset.m3) return; av3dDefs();
   svg.dataset.m3 = "1";
   parts.forEach((el, i) => { if (areas[i] < max * .16) return;
     const c = el.cloneNode(false); c.removeAttribute("id"); c.removeAttribute("stroke"); c.removeAttribute("opacity");
@@ -5535,10 +5538,11 @@ if (TABS5) { const h = document.documentElement; h.classList.add("tabs5"); const
   if (main) { const head = document.createElement("div"); head.id = "wallHead"; head.setAttribute("aria-hidden", "true");
     const sec = document.createElement("section"); sec.id = "tab-home"; sec.innerHTML = `<div id="homeBody"></div>`; main.prepend(head); head.after(sec); } }
 document.documentElement.classList.toggle("v2", V2);
-if (V2) PINATAS.forEach(n => ["f", "l"].forEach(f => { const i = new Image(); i.src = pinSrc(n, f); }));
+if (V2 && !TABS5) PINATAS.forEach(n => ["f", "l"].forEach(f => { const i = new Image(); i.src = pinSrc(n, f); }));
 /* the marks in 3D (see mark3d): each is shaded the first time it's on screen */
-const markObs = V2 && "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return;
-  mark3d(en.target); if (en.target.dataset.m3) markObs.unobserve(en.target); })) : null;
+const markObs = V2 && "IntersectionObserver" in window ? new IntersectionObserver(es => {
+  const ms = es.filter(en => en.isIntersecting).map(en => mark3dMeasure(en.target));
+  ms.forEach(mark3dApply); es.forEach(en => { if (en.target.dataset.m3) markObs.unobserve(en.target); }); }) : null;
 const markWatch = root => { if (!markObs || !root.querySelectorAll) return;
   for (const el of [...(root.matches?.(MARK3D) ? [root] : []), ...root.querySelectorAll(MARK3D)]) if (!el.dataset.m3w) { el.dataset.m3w = "1"; markObs.observe(el); } };
 if (markObs) { const go = () => { markWatch(document.body); new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) markWatch(n); })
@@ -8933,6 +8937,19 @@ async function markExclusives(el, by) {
 
 /* ---------- STAMPED IN: the paper's blocks (tags, section labels, desks) stamp onto the page
    the first time they come into view, like the tabs at the bottom; each one once a session ---------- */
+/* WHAT'S ON SCREEN, kept by one observer rather than measured every few hundred ms (measuring
+   forces the page to lay itself out, which is what made scrolling stutter). Animals that
+   scroll off screen already stop breathing (see the sleep observer). */
+const inView = (() => { const seen = new Set(), known = new WeakSet();
+  const io = "IntersectionObserver" in window ? new IntersectionObserver(es => { for (const e of es) { const t = e.target;
+    if (e.isIntersecting) seen.add(t); else seen.delete(t); } }, { rootMargin:"-60px 0px -60px 0px" }) : null;
+  return { watch(list) { if (!io) return; for (const el of list) if (!known.has(el)) { known.add(el); io.observe(el); } },
+    has(el) { return io ? seen.has(el) && el.isConnected : true; },
+    list(sel) { const out = []; for (const el of seen) { if (!el.isConnected) { seen.delete(el); io.unobserve(el); continue; } if (!sel || el.matches(sel)) out.push(el); } return out; } }; })();
+/* restart a CSS animation class without forcing a layout: off now, on two frames later */
+const replay = (el, cls) => { el.classList.remove(cls); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add(cls))); };
+/* a DOM watcher that does its scan at most once a frame, and never for a typewriter's keys */
+const batched = fn => { let q = 0; return recs => { if (q || recs.every(r => r.target.closest?.("[data-typing]"))) return; q = requestAnimationFrame(() => { q = 0; fn(); }); }; };
 const stampSeen = new Set();
 const STAMP_SEL = "main .fp-tags > *, main .hm-sec, main .lbl, main .stk-kick, main .hm-lead > .tag, main .xw-h .tag, main .lg-h .tag, main .corr .tag, .yt .desk";
 const stampKey = el => (el.closest("[data-slip]")?.dataset.slip || currentTab()) + "|" + el.textContent.trim();
@@ -8940,7 +8957,7 @@ const stampIO = TABS5 && !REDUCED && "IntersectionObserver" in window ? new Inte
   now.forEach(el => { stampIO.unobserve(el); const k = stampKey(el); stampSeen.add(k); const i = [...el.parentElement.children].indexOf(el);
     el.style.animationDelay = (Math.max(0, i) * 70) + "ms"; el.classList.remove("pre-stamp"); el.classList.add("stamped");
     if (el.classList.contains("fp-excl")) setTimeout(() => buzz(10), Math.max(0, i) * 70 + 120); }); }, { threshold:.9 }) : null;
-if (stampIO) new MutationObserver(() => { for (const el of document.querySelectorAll(STAMP_SEL)) { if (el.dataset.st) continue; el.dataset.st = "1"; if (stampSeen.has(stampKey(el))) continue; el.classList.add("pre-stamp"); stampIO.observe(el); } })
+if (stampIO) new MutationObserver(batched(() => { for (const el of document.querySelectorAll(STAMP_SEL)) { if (el.dataset.st) continue; el.dataset.st = "1"; if (stampSeen.has(stampKey(el))) continue; el.classList.add("pre-stamp"); stampIO.observe(el); } }))
   .observe(document.body, { childList:true, subtree:true });
 /* HOUSE ADS: the bottom of Home carries a couple of boxed adverts for the paper itself, chosen
    from what would actually help: a room that could use another critic, today's puzzle not done
@@ -9016,13 +9033,16 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
    one does a small hop. Only what's on screen, never while the app is in the background,
    and nothing at all under reduced motion. */
 if (TABS5 && !REDUCED) setInterval(() => { if (document.hidden) return;
-  const vis = [...document.querySelectorAll("svg.atile")].filter(t => { const r = t.getBoundingClientRect(); return r.width > 18 && r.bottom > 0 && r.top < innerHeight; });
+  inView.watch(document.querySelectorAll("svg.atile")); const vis = inView.list("svg.atile").filter(t => !t.closest("main > section:not(.on)"));
   if (!vis.length) return; const pick = () => vis[Math.random() * vis.length | 0];
-  for (let i = 0; i < Math.min(2, vis.length); i++) { if (Math.random() < .55) { const l = pick().querySelector(".lid"); if (l) { l.classList.remove("blink"); void l.getBoundingClientRect(); l.classList.add("blink"); } } }
-  if (Math.random() < .16) { const t = pick(); t.classList.remove("hop"); void t.getBoundingClientRect(); t.classList.add("hop"); setTimeout(() => t.classList.remove("hop"), 700); } }, 900);
+  for (let i = 0; i < Math.min(2, vis.length); i++) { if (Math.random() < .55) { const l = pick().querySelector(".lid"); if (l) replay(l, "blink"); } }
+  if (Math.random() < .16) { const t = pick(); replay(t, "hop"); setTimeout(() => t.classList.remove("hop"), 760); } }, 900);
 /* switching tabs, the animals on the page you land on inflate in again, top to bottom */
 function reinflate(sec) { if (!sec || REDUCED) return; let k = 0;
-  for (const t of sec.querySelectorAll("svg.atile")) { const r = t.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue;
+  /* measure every tile first, then restart them: restarting one between measurements made the
+     page lay itself out again for each tile */
+  const H = innerHeight, on = [...sec.querySelectorAll("svg.atile")].filter(t => { const r = t.getBoundingClientRect(); return r.bottom >= 0 && r.top <= H; });
+  for (const t of on) {
     const a = t.querySelector(".ani"); if (!a?.getAnimations) continue; const d = Math.min(k++, 14) * 45;
     for (const an of a.getAnimations()) { if (an.animationName !== "aInflate" && an.animationName !== "aBreathe") continue; an.cancel(); if (an.effect?.updateTiming) an.effect.updateTiming({ delay:an.animationName === "aInflate" ? d : d + 800 + (an.effect.getTiming().delay % 4000) }); an.play(); } } }
 /* the colour blocks' drifting tiles, laid into whichever blocks are on screen */
@@ -9092,9 +9112,9 @@ function typeOut(el, text, o = {}) { if (!el) return; const tok = (el.__tw = (el
 const twSeen = new Set();
 const twIO = TABS5 && !REDUCED && "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; const q = en.target; twIO.unobserve(q);
   const id = q.closest("[data-slip]")?.dataset.slip; if (!id || twSeen.has(id) || q.children.length) return; twSeen.add(id);
-  const html = q.innerHTML, text = q.textContent, h = q.offsetHeight; q.style.minHeight = h + "px"; q.setAttribute("aria-label", text);
+  const html = q.innerHTML, text = q.textContent, h = Math.round(en.boundingClientRect.height); q.style.minHeight = h + "px"; q.setAttribute("aria-label", text);
   typeOut(q, text, { speed:Math.min(34, 950 / Math.max(1, text.length)), bounce:true, hold:250, after:() => { q.innerHTML = html; q.style.minHeight = ""; q.removeAttribute("aria-label"); } }); }), { threshold:.6 }) : null;
-if (twIO) new MutationObserver(() => { for (const q of document.querySelectorAll("main .slip.fp .fp-q:is(.big,.mid):not([data-tw])")) { q.dataset.tw = "1"; const id = q.closest("[data-slip]")?.dataset.slip; if (id && !twSeen.has(id)) twIO.observe(q); } })
+if (twIO) new MutationObserver(batched(() => { for (const q of document.querySelectorAll("main .slip.fp .fp-q:is(.big,.mid):not([data-tw])")) { q.dataset.tw = "1"; const id = q.closest("[data-slip]")?.dataset.slip; if (id && !twSeen.has(id)) twIO.observe(q); } }))
   .observe(document.querySelector("main") || document.body, { childList:true, subtree:true });
 /* the word fills the width, whatever its length */
 function fitWord() { const b = $("#wallHead .bigw"); if (!b) return; b.style.fontSize = "100px"; const w = b.scrollWidth, top = b.closest(".mh-top");
@@ -9128,6 +9148,9 @@ function wallLitT() { const out = [], add = p => { if (!p) return; const a = avF
 function buildWall() { const on = V2 && !P.noWall && !!me; document.documentElement.classList.toggle("wallon", on);
   if (!on) { $("#wall")?.remove(); wall.el = null; wall.key = ""; return; }
   let el = $("#wall"); if (!el) { el = document.createElement("div"); el.id = "wall"; el.setAttribute("aria-hidden", "true"); document.body.prepend(el); }
+  /* the newspaper masthead is plain bone: the tiles and the wave under it never show, so
+     load none of their pictures and run no frame loop for them */
+  if (TABS5) { if (wall.el !== el || el.firstChild) { el.textContent = ""; wall.tiles = []; } wall.el = el; wall.key = "t5"; return; }
   const lit = TABS5 ? wallLitT() : wallLit(), key = lit.map(x => x.n + (x.pl ?? x.c) + (x.cw || "")).join(); if (wall.el === el && wall.key === key) return; wall.el = el; wall.key = key;
   const spots = [[2, 4], [1, 7], [3, 2], [2, 9], [1, 1], [3, 6]], litAt = new Map(lit.map((x, i) => [spots[i].join(), x])); let k = 0, html = "";
   for (let r = 0; r < WALL.rows; r++) for (let c = 0; c < WALL.cols; c++) { const L = litAt.get(r + "," + c), n = L ? L.n : PINATAS[(k++ * 5 + r) % 16];
@@ -10263,7 +10286,7 @@ function couchHTML(R) { if (!R || R.members.length < 2) return "";
 function paintCouch() { const row = $("#couchRow"); if (!row) return; let n = 0; const again = row.dataset.painted === "1"; row.dataset.painted = "1";
   $$("[data-cz]", row).forEach(b => { const on = b.dataset.cz === me.id || hereNow.some(p => p.id === b.dataset.cz); if (on && b.dataset.cz !== me.id) n++;
     /* 73: somebody arriving wakes up and stretches */
-    if (on && again && b.classList.contains("zz") && !REDUCED) { b.classList.remove("wake"); void b.offsetWidth; b.classList.add("wake"); setTimeout(() => b.classList.remove("wake"), 700); }
+    if (on && again && b.classList.contains("zz") && !REDUCED) { replay(b, "wake"); setTimeout(() => b.classList.remove("wake"), 760); }
     b.classList.toggle("zz", !on); });
   const t = $("#couchN", row), R = activeRoom();
   if (t) { const all = R?.members.length || row.querySelectorAll("[data-cz]").length;
@@ -10283,7 +10306,7 @@ function paintCouch() { const row = $("#couchRow"); if (!row) return; let n = 0;
 const alive = (() => { const none = { leap() {} };
   if (!V2 || REDUCED || !Element.prototype.animate) return none;
   const pick = a => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), clamp = v => Math.max(-1, Math.min(1, v));
-  const onScreen = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 60 && r.top < innerHeight - 60 && r.right > 0 && r.left < innerWidth; };
+  const onScreen = el => inView.has(el);
   const sheetOn = () => $("#sheet")?.classList.contains("on");
   /* where a head points; each new plan for a mascot cancels the rest of its last one */
   const plan = new WeakMap();
@@ -10328,7 +10351,8 @@ const alive = (() => { const none = { leap() {} };
   const MAX_MOVING = (navigator.hardwareConcurrency || 6) <= 4 ? 3 : 5;
   const next = new WeakMap(); let pool = [], poolAt = 0;
   const gather = () => { const root = sheetOn() ? $("#sheetBody") : $("main > section.on");
-    pool = root ? [...root.querySelectorAll(".av")].filter(a => !a.closest(".zz, .tilting") && onScreen(a)).slice(0, 40) : []; poolAt = performance.now(); };
+    const all = root ? root.querySelectorAll(".av") : []; inView.watch(all);
+    pool = [...all].filter(a => !a.closest(".zz, .tilting") && onScreen(a)).slice(0, 40); poolAt = performance.now(); };
   let scrolledAt = 0; addEventListener("scroll", () => { scrolledAt = performance.now(); }, { passive:true });
   setInterval(() => { if (document.hidden) return; const now = performance.now(); if (now - scrolledAt < 700) return; if (now - poolAt > 900) gather();
     let moving = pool.filter(a => (movingTill.get(a) || 0) > now).length;
@@ -10354,7 +10378,7 @@ const alive = (() => { const none = { leap() {} };
   const LEAP = [{ translate:"0 0", scale:"1 1" }, { translate:"0 1px", scale:"1.14 .84", offset:.14 }, { translate:"0 -12px", scale:".9 1.12", offset:.4 },
     { translate:"0 0", scale:"1.1 .88", offset:.7 }, { translate:"0 -6px", scale:".96 1.05", offset:.85 }, { translate:"0 0", scale:"1 1" }];
   /* somebody's log just landed: their mascot leaps, and the others turn to look at it */
-  return { face, leap(uid) { if (!uid) return; setTimeout(() => { const them = $$(`.av[data-u="${CSS.escape(String(uid))}"]`).filter(onScreen).slice(0, 3);
+  return { face, leap(uid) { if (!uid) return; setTimeout(() => { const them = $$(`.av[data-u="${CSS.escape(String(uid))}"]`).filter(a => { const r = a.getBoundingClientRect(); return r.width > 0 && r.bottom > 60 && r.top < innerHeight - 60; }).slice(0, 3);
     if (them.length) feel(10); them.forEach(a => a.animate(LEAP, { duration:900, easing:"cubic-bezier(.3,1.3,.5,1)", composite:"add" })); if (!them.length) return;
     const t = them[0].getBoundingClientRect(); gather();
     pool.filter(a => !them.includes(a)).slice(0, 16).forEach(a => { const r = a.getBoundingClientRect();
@@ -10371,7 +10395,7 @@ if (V2) document.addEventListener("animationstart", e => { const n = e.animation
 /* 90: a number rolls up the first time it's on screen (once a session per thing) */
 const rolled = new Set();
 function rollOnce(el, n, key) { if (!el) return;
-  const seen = el.offsetParent && !el.closest("main > section:not(.on)");
+  const seen = el.isConnected && !el.closest("main > section:not(.on), [hidden]");
   if (!V2 || REDUCED || rolled.has(key) || !seen || !(n > 1)) { el.textContent = n; return; }
   rolled.add(key); el.textContent = "0"; countUp(el, n, "", 700); }
 /* 70: a page's posters deal in like cards, the first time you open it in a while (and
@@ -10733,7 +10757,7 @@ async function renderRoomFeed(fb, R) {
   const sec = P.roomSec === "charts" || P.roomSec === "play" || (P.roomSec === "year" && hasYear) ? P.roomSec : "talk";
   const secs = [["talk", "Talk"], ["play", "Play"], ["charts", "Charts"], ...(hasYear ? [["year", "Year"]] : [])];
   fb.innerHTML = `<div class="card game promptcard roomcard hero slim${fanIn("room:" + R.id)}" style="--room:var(--${roomColour(R)})"><div class="roomline"><div class="rl-l"><span class="rstreak">${roomStreak(es, R)}</span><small class="herenote" id="hereNote" aria-live="polite" hidden></small></div>
-      <span class="rl-r"><button class="herechip" id="hereRow"><b>${R.members.length} in here</b></button><button class="iconbtn sm" id="roomMenu" aria-label="Room options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></span></div>
+      <span class="rl-r"><button class="herechip${V2 && R.members.length >= 2 ? " couched" : ""}" id="hereRow"><b>${R.members.length} in here</b></button><button class="iconbtn sm" id="roomMenu" aria-label="Room options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></span></div>
       ${V2 ? wkFanHTML(es) + couchHTML(R) : ""}
       <div class="hero-body room-body"><p class="nowline" id="roomNow"></p>${(() => {
         const ws = [...new Set(es.filter(e => !isPart(e.work_id)).map(e => e.work_id))].map(id => works[id]).filter(w => w?.cover).slice(0, 4);
@@ -19167,7 +19191,7 @@ function offerUpdate() {
   const bar = document.createElement("button"); bar.className = "updbar"; bar.id = "updBar";
   bar.innerHTML = `<b>A new version is ready</b><span>Tap to refresh</span>`;
   bar.onclick = () => { bar.disabled = true; bar.querySelector("span").textContent = "Refreshing…"; location.reload(); };
-  document.body.appendChild(bar); }
+  document.body.appendChild(bar); document.documentElement.classList.add("hasupd"); }
 if (DEMO) { document.body.classList.add("demomode"); const bar = $("#demobar"); if (bar) bar.hidden = false; }
 renderAuth(); sb.auth.onAuthStateChange?.(async ev => {
   if (ev === "SIGNED_IN" && !me) { if (await loadMe()) enter(); else if (pendingUser) renderClaim(); } });
