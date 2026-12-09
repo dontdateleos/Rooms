@@ -4723,6 +4723,46 @@ html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.t
 @keyframes pressRoll{to{background-position:-300% 0}}
 @media (prefers-reduced-motion:reduce){.press-t{width:auto;animation:none;border-right:0}.press-l i{animation:none}}
 
+/* SHEET MASTHEADS: the wire and the small print open under their own little masthead */
+.smast{margin:-6px -4px 14px;background:#ECE7DC;color:#10231A;padding:44px 14px 0;border-radius:14px 14px 0 0;display:grid}
+.smast-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin-bottom:8px}
+.smast.print .smast-top b{font-size:40px}
+.smast-top b{font:400 58px/.84 Anton,Impact,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.005em;white-space:nowrap;overflow:hidden}
+.smast-top span{font:700 11px/1.4 'Courier Prime',ui-monospace,Menlo,monospace;letter-spacing:.02em;text-transform:uppercase;text-align:right;padding-bottom:2px}
+.smast-r8{display:block;height:7px;background:#10231A}.smast-r2{display:block;height:2px;background:#10231A}
+.smast-k{padding:6px 0 5px;font:700 11px 'Courier Prime',ui-monospace,Menlo,monospace;letter-spacing:.04em;text-transform:uppercase}
+/* the wire: each notification is a typed dispatch, its time above it */
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet:has(.smast.wire) .note{border-bottom:1px dashed var(--line)!important;background:none!important;border-radius:0!important;padding:10px 0!important;box-shadow:none!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet:has(.smast.wire) .note .t{display:flex;flex-direction:column}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet:has(.smast.wire) .note .t small{order:-1;font:700 10.5px 'Courier Prime',ui-monospace,Menlo,monospace!important;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)!important;margin-bottom:2px}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet:has(.smast.wire) .note .t p{font:700 13.5px/1.45 'Courier Prime',ui-monospace,Menlo,monospace!important;letter-spacing:.01em;text-transform:uppercase}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet:has(.smast.wire) .note .t p b{font:inherit!important}
+/* the small print: settings in the typewriter face, plainly ruled */
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet:has(.smast.print) :is(.lbl,label,.kv span,.sub,small,p){font-family:'Courier Prime',ui-monospace,Menlo,monospace!important;letter-spacing:.02em}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet:has(.smast.print) .lbl{font:700 12.5px 'Courier Prime',ui-monospace,Menlo,monospace!important;text-transform:uppercase!important;letter-spacing:.06em!important;color:var(--ink)!important;border-bottom:1px solid var(--line);padding-bottom:6px}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet:has(.smast.print) .lbl::after{display:none!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet:has(.smast.print) :is(.chip,.btn){border-radius:0!important;font-family:'Courier Prime',ui-monospace,Menlo,monospace!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.04em}
+/* profiles: the column, with its headshot */
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet:has(.colkick) .av.meet{width:88px!important;height:88px!important;flex:none}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet:has(.colkick) .av.meet svg{width:88px!important;height:88px!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet:has(.colkick) h3{font-size:46px!important;line-height:.88!important;margin-top:4px}
+.colkick{display:block;margin-top:6px;font:700 11.5px 'Courier Prime',ui-monospace,Menlo,monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+/* the title page as an article: kicker, headline, typed dateline, standfirst, the room's verdict in boxes */
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .whero{display:none!important}
+.wkick{display:block;font:700 12px 'Courier Prime',ui-monospace,Menlo,monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--wallc,#F59A5B);margin:2px 0 6px}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .whead{display:grid!important;grid-template-columns:minmax(0,1fr) 78px;gap:12px;align-items:start;background:none!important;padding:0!important;margin:0!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .whead > .co{grid-column:2;grid-row:1;width:78px!important;height:112px!important;border-radius:0!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .whead .hh{grid-column:1;grid-row:1}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .whead h3{font:400 50px/.88 Anton,Impact,'Arial Narrow',sans-serif!important;text-transform:uppercase;margin:0!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .whead .sub{margin-top:8px!important;font:700 12px/1.45 'Courier Prime',ui-monospace,Menlo,monospace!important;letter-spacing:.02em;text-transform:uppercase;color:var(--mute)!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .whead .sub .tag{display:none}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .wabout{font:500 15.5px/1.45 Inter,sans-serif!important;color:var(--ink)!important;border-bottom:3px solid var(--ink);padding-bottom:12px!important;margin:12px 0 14px!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .wnums{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:none!important;padding:0!important;box-shadow:none!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .wnums > div{border:2px solid var(--ink)!important;border-radius:0!important;padding:8px 4px!important;text-align:center;background:none!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .wnums b{display:block;font:400 26px/1 Anton,Impact,'Arial Narrow',sans-serif!important;color:var(--ink)!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .wnums span{font:700 9.5px 'Courier Prime',ui-monospace,Menlo,monospace!important;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)!important}
+html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .wsay{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-top:3px solid var(--ink)!important;border-radius:0!important;margin-top:16px;padding-top:10px!important}
+
 </style>
 </head>
 <body>
@@ -7742,10 +7782,15 @@ function noteRow(n) {
       <small>${noteAgo(n.at)}</small></div>
     ${acts ? `<div class="acts">${acts}</div>` : ""}</div>`;
 }
+/* a sheet's own small masthead, like the tabs': the word, a typed stack on the right, the
+   rules and the kicker */
+const sheetMast = (word, lines, kick, cls = "") => `<div class="smast ${cls}"><div class="smast-top"><b>${esc(word)}</b><span>${lines.map(esc).join("<br>")}</span></div><i class="smast-r8"></i><span class="smast-k">${esc(kick)}</span><i class="smast-r2"></i></div><h3 class="sr-only">${esc(word)}</h3>`;
+const shortDay = () => { const d = new Date(); return `${d.toLocaleDateString("en-GB", { weekday:"short" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month:"short" })}`; };
 function openNotes() {
   const ns = noteList();
-  openSheet(`<h3>What happened</h3>
-    <p class="sub">New follows, likes and replies, room games, and things friends sent you.</p>
+  const fresh = ns.filter(n => !n.stale).length;
+  openSheet(`${TABS5 ? sheetMast("Wire", [shortDay(), fresh ? `${fresh} new` : "All read"], "Dispatches from your rooms", "wire") : `<h3>What happened</h3>
+    <p class="sub">New follows, likes and replies, room games, and things friends sent you.</p>`}
     <div id="noteBody" style="margin-top:10px">${ns.length ? ns.map(noteRow).join("")
       : `<p class="msg">Nothing yet. When somebody follows you, agrees with something you wrote,
          or hands you a title, it lands here.</p>`}</div>
@@ -7754,6 +7799,8 @@ function openNotes() {
   pushAsk();
   dealIn($$("#noteBody .note"));
   wireNotes(ns);
+  /* the newest dispatch types itself in */
+  if (TABS5 && !REDUCED) { const p0 = $("#noteBody .note.fresh .t p"); if (p0) { const html = p0.innerHTML; typeOut(p0, p0.textContent, { speed:22, hold:200, after:() => { p0.innerHTML = html; } }); } }
   /* marked read on open, not on close — you have seen them, and a badge that survives
      you looking at it is the reason people stop looking */
   markNotesSeen();
@@ -15974,7 +16021,7 @@ async function openWork(id, back = null) { let w = works[id]; if (!w) { try { co
   const bd0 = backdropOf(w);
   openSheet(`<div class="whero${bd0 ? " bd" : ""}" aria-hidden="true" style="--wk:${cfg.colour}${bd0 ? `;background-image:url('${esc(bd0)}')` : w.cover ? `;background-image:url('${esc(blurSrc(w.cover))}')` : ""}"></div>
     ${back ? `<button class="wback" id="wBack" type="button">‹ Back to results</button>` : ""}
-    <div class="head whead" style="--wk:${cfg.colour}">${cover(w)}<div class="hh"><h3>${esc(w.title)}</h3><p class="sub">${tag(w.kind)} ${esc(w.year||"")}${w.creator?" · "+creatorLinks(w):""}${w.length?` · ${w.length}${cfg.unit.replace(" ", "\u00a0")}`:""}</p>${(w.meta?.genres || []).length ? `<div class="wgenres">${(w.meta.genres).slice(0, 4).map(g =>
+    ${TABS5 ? `<span class="wkick">${esc(cfg.label)}${isSoon(w) ? " · Coming soon" : " · Reviewed by your room"}</span>` : ""}<div class="head whead" style="--wk:${cfg.colour}">${cover(w)}<div class="hh"><h3>${esc(w.title)}</h3><p class="sub">${tag(w.kind)} ${esc(w.year||"")}${w.creator?" · "+creatorLinks(w):""}${w.length?` · ${w.length}${cfg.unit.replace(" ", "\u00a0")}`:""}</p>${(w.meta?.genres || []).length ? `<div class="wgenres">${(w.meta.genres).slice(0, 4).map(g =>
       `<button class="wgenre" data-wgenre="${esc(g)}" aria-label="Your favourite ${esc(g)} in your diary">${esc(g)}</button>`).join("")}</div>` : ""}</div></div>
     ${w.meta?.overview ? `<p class="wabout" id="wAbout" role="button" tabindex="0" aria-expanded="false">${esc(String(w.meta.overview).slice(0, 900))}</p>` : ""}
     <div class="wacts">
@@ -17162,7 +17209,7 @@ async function openProfile(userId) { const self = userId === me.id;
   const shared = mine.craft.slice(0,5).map(c=>c[0]).filter(k => t.craft.slice(0,5).some(c => c[0] === k));
   const marks = marksFor(p, es, t, match, { clubsFinished: await clubsFinishedBy(userId) });
   ringCache[userId] = ringFromMarks(marks);
-  openSheet(`<div style="display:flex;align-items:center;gap:12px">${avatar(p, "meet")}<div style="flex:1"><h3>${esc(p.handle)}${self?` <span class="tag dim">you</span>`:""}</h3>${TABS5 ? `<span class="desk">${self ? "Editor-in-chief" : deskOf(t.kinds)}</span>` : ""}${p.bio?`<p class="sub" style="margin-top:2px">${esc(p.bio)}</p>`:""}</div>${!self && match!==null?`<span class="ring"><b id="pMatch">${match}</b>% match</span>`:""}</div>
+  openSheet(`<div style="display:flex;align-items:center;gap:12px">${avatar(p, "meet")}<div style="flex:1"><h3>${esc(p.handle)}${self?` <span class="tag dim">you</span>`:""}</h3>${TABS5 ? `<span class="desk">${self ? "Editor-in-chief" : deskOf(t.kinds)}</span><span class="colkick">The column · ${es.length} ${es.length === 1 ? "review" : "reviews"}</span>` : ""}${p.bio?`<p class="sub" style="margin-top:2px">${esc(p.bio)}</p>`:""}</div>${!self && match!==null?`<span class="ring"><b id="pMatch">${match}</b>% match</span>`:""}</div>
     ${!self ? bondHTML(p, es) : ""}
     <div class="tally">${Object.keys(KINDS).filter(k=>t.kinds[k]).map(k => `<span><b>${t.kinds[k]}</b>${K(k).label.toLowerCase()}</span>`).join("")}
       <button class="chip" id="showFollowers" style="padding:5px 10px"><b style="margin-right:4px">${fc}</b>${fc === 1 ? "follower" : "followers"}</button><button class="chip" id="showFollowing" style="padding:5px 10px"><b style="margin-right:4px">${fg}</b>following</button></div>
@@ -17184,7 +17231,7 @@ async function openProfile(userId) { const self = userId === me.id;
         <div class="archlist mini">${ranks[k].slice(0, 3).filter(id => works[id]).map((id, i) => rankRowHTML({ w:works[id], score:0 }, i, false)).join("")}</div>`).join("")}</div>` : ""}
     <div id="pLists"></div>
     ${es.some(lineOf) ? `<div class="card"><div class="h"><span>Lines ${self ? "you've" : "they've"} kept</span></div>${linesHTML(es, { who:false, title:true })}</div>` : ""}
-    <div class="lbl">Entries</div>${es.length ? es.slice(0,20).map(e => slipHTML(e)).join("") : `<p class="empty">Nothing logged yet.</p>`}
+    <div class="lbl">${TABS5 ? "Latest columns" : "Entries"}</div>${es.length ? es.slice(0,20).map(e => slipHTML(e)).join("") : `<p class="empty">Nothing logged yet.</p>`}
     <div class="stack"><button class="btn soft" id="pCard">Save the card</button><button class="btn quiet" id="pClose">Close</button></div>
     ${self ? "" : `<p class="sub" style="text-align:center;margin-top:16px">
       <button class="linky" id="pReport">Report ${esc(p.handle)}</button> \u00b7
@@ -18629,7 +18676,7 @@ async function paintPublicPage(el) { if (!el || !me) return;
 
 /* ============ YOU (behind your name) ============ */
 async function openYou() { let top = { items:[] }; try { top = await ensureMyTop(); } catch {}
-  openSheet(`<div style="display:flex;align-items:center;gap:12px">${avatar(me)}<h3 style="flex:1">${esc(me.handle)}</h3></div>
+  openSheet(`${TABS5 ? sheetMast("Small print", ["Settings", `Ed. ${me.handle}`], "The back page", "print") : `<div style="display:flex;align-items:center;gap:12px">${avatar(me)}<h3 style="flex:1">${esc(me.handle)}</h3></div>`}
     <div class="lbl">Your mascot</div>
     <div style="display:flex;align-items:center;gap:14px;margin-top:6px">
       <span class="av big" id="avPreview"></span>
