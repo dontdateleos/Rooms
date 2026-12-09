@@ -9012,8 +9012,7 @@ function paintWallHead(n = currentTab()) { paintPeek(n); const el = $("#wallHead
     /* the banner's animals come up as the word lands: the people in your room bright, the rest
        faint, then they settle back into the faint pattern */
     if (!REDUCED) { const r = document.documentElement; r.classList.remove("wflash"); void r.offsetWidth; r.classList.add("wflash"); clearTimeout(paintWallHead.f); paintWallHead.f = setTimeout(() => r.classList.remove("wflash"), 2800); }
-    /* and the date line under it types itself out, like the top of a dispatch */
-    if (TABS5) typeOut($("small", el), strap, { delay:was ? 260 : 0 }); }
+    }
   else { const sm = $("small", el); if (sm) { if (!sm.dataset.typing) sm.innerHTML = strapParts.map(esc).join("<br>"); sm.setAttribute("aria-label", line); } }
   requestAnimationFrame(sizeMast); }
 /* the bone behind the masthead runs from the top of the screen to just under its thin rule */
