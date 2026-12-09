@@ -4763,6 +4763,20 @@ html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.t
 html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .wnums span{font:700 9.5px 'Courier Prime',ui-monospace,Menlo,monospace!important;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)!important}
 html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) #sheet .wsay{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-top:3px solid var(--ink)!important;border-radius:0!important;margin-top:16px;padding-top:10px!important}
 
+/* house ads */
+.hads{margin:30px 0 10px;display:grid;gap:8px}
+.hads-k{font:700 11px 'Courier Prime',ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.hads-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.had{all:unset;cursor:pointer;display:grid;align-content:start;gap:4px;border:4px double var(--ink);padding:10px;color:var(--ink);font:500 13px/1.35 Inter,sans-serif}
+.had:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.had b{font:400 19px/1 Anton,Impact,'Arial Narrow',sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.had i{justify-self:start;margin-top:6px;font:400 12px Anton,Impact,'Arial Narrow',sans-serif;font-style:normal;letter-spacing:.07em;text-transform:uppercase;background:var(--wallc,#F59A5B);color:#10231A;padding:5px 9px 4px}
+.had.big{grid-column:1/-1;text-align:center;justify-items:center;padding:14px}
+.had:first-child:not(.big) ~ .had:nth-child(3){grid-column:1/-1}
+.had.big b{font-size:30px}.had.big i{justify-self:center}
+/* the first issue's masthead sits at the top of the sign-up */
+.smast.first{padding-top:16px;margin:0 0 18px;border-radius:12px}
+
 </style>
 </head>
 <body>
@@ -8550,6 +8564,7 @@ function renderAuth() { hideSplash();
       ${prev ? `<div class="stack"><button class="btn blue" id="cont">Continue as ${esc(prev.handle)}</button></div>` : `
       <div class="lbl">Pick a handle</div><input id="handle" maxlength="24" autocapitalize="none" autocorrect="off" placeholder="handle">
       <div class="stack"><button class="btn blue" id="startLocal">Open my rooms</button></div>`}<p class="msg" id="authMsg"></p>`;
+    firstIssue(b);
     const go = h => { sb.auth._localStart(h); loadMe().then(m => m && enter()); };
     if (prev) $("#cont").onclick = () => go(prev.handle); else $("#startLocal").onclick = () => { const h = lc($("#handle").value.trim());
       if (!/^[a-z0-9_]{2,24}$/.test(h)) { $("#authMsg").textContent = "two to twenty-four, lowercase, no spaces"; return; }
@@ -8657,11 +8672,18 @@ async function peekRoom(code) {
 }
 
 let pendingUser = null;
+/* YOUR FIRST ISSUE: picking a handle, the paper's masthead is there already, Issue No. 1, and the
+   editor's line fills in with the name as you type it */
+function firstIssue(b) { if (!TABS5 || !b) return; const inp = $("#handle", b); if (!inp) return;
+  b.insertAdjacentHTML("afterbegin", sheetMast("Rooms", ["Issue No. 1", "Ed. ___"], "Your first issue", "first"));
+  const ed = $(".smast-top span", b), lbl = inp.previousElementSibling; if (lbl?.classList.contains("lbl")) lbl.textContent = "Pick a name for your byline";
+  inp.addEventListener("input", () => { const v = inp.value.trim().slice(0, 24); ed.innerHTML = `Issue No. 1<br>Ed. ${esc(v ? v.toUpperCase() : "___")}`; }); }
 function renderClaim() { const b = $("#authBody");
   b.innerHTML = `<h1>One more<br><span>thing.</span></h1>
     <p>Pick the handle your room will know you by. Lowercase, no spaces.</p>
     <div class="lbl">Handle</div><input id="handle" maxlength="24" autocapitalize="none" autocorrect="off" placeholder="handle">
     <div class="stack"><button class="btn blue" id="claim">Open my rooms</button></div><p class="msg" id="authMsg"></p>`;
+  firstIssue(b);
   const claim = async () => { const h = lc($("#handle").value.trim());
     if (!/^[a-z0-9_]{2,24}$/.test(h)) { $("#authMsg").textContent = "two to twenty-four, lowercase, no spaces"; return; }
     /* the same rule as changing it later, and for the same reason: this is the name
@@ -8836,6 +8858,21 @@ const stampIO = TABS5 && !REDUCED && "IntersectionObserver" in window ? new Inte
     if (el.classList.contains("fp-excl")) setTimeout(() => buzz(10), Math.max(0, i) * 70 + 120); }); }, { threshold:.9 }) : null;
 if (stampIO) new MutationObserver(() => { for (const el of document.querySelectorAll(STAMP_SEL)) { if (el.dataset.st) continue; el.dataset.st = "1"; if (stampSeen.has(stampKey(el))) continue; el.classList.add("pre-stamp"); stampIO.observe(el); } })
   .observe(document.body, { childList:true, subtree:true });
+/* HOUSE ADS: the bottom of Home carries a couple of boxed adverts for the paper itself, chosen
+   from what would actually help: a room that could use another critic, today's puzzle not done
+   yet, an Up next that's piling up, the front page card you haven't shared */
+function houseAds(el) { el.querySelector(".hads")?.remove(); const ads = [];
+  const small = rooms.slice().sort((a, b) => a.members.length - b.members.length)[0];
+  if (small && small.members.length < 5) ads.push({ big:true, h:"Wanted", t:`One more critic for ${small.name}. Must have opinions. Apply within.`, go:"Invite a friend", act:() => openInvite(small) });
+  else if (!rooms.length) ads.push({ big:true, h:"Wanted", t:"A room of your own. Three friends and a sofa. Start one tonight.", go:"Start a room", act:() => switchTab("doors") });
+  try { if (!cluesState("any").done) ads.push({ h:"Subscribe", t:"Five Clues, daily. Free. No catch.", go:"Play", act:() => openClues(() => {}, "any") }); } catch {}
+  const backlog = (activeList()?.items || []).filter(id => !logged(id)).length;
+  if (backlog >= 4) ads.push({ h:"For sale", t:`Your Up next. ${NUMWORD[backlog] || backlog} things, barely touched.`, go:"Pick one", act:() => openWheel() });
+  if (ads.length < 3) ads.push({ h:"Classifieds", t:"Lost: an opinion about the last thing you finished. Reward: one review.", go:"Log something", act:() => $("#add")?.click() });
+  const shown = ads.slice(0, 3); if (!shown.length) return;
+  const box = document.createElement("div"); box.className = "hads";
+  box.innerHTML = `<span class="hads-k">Advertisement</span><div class="hads-g">${shown.map((a, i) => `<button type="button" class="had${a.big ? " big" : ""}" data-had="${i}"><b>${esc(a.h)}</b><span>${esc(a.t)}</span><i>${esc(a.go)}</i></button>`).join("")}</div>`;
+  el.appendChild(box); $$("[data-had]", box).forEach(b => b.onclick = () => { buzz(6); shown[+b.dataset.had].act(); }); }
 /* friends just finished: the latest from everyone in your rooms */
 async function homeFriends(el) { const box = $("#hmFriends", el); if (!box) return;
   const ids = [...new Set(rooms.flatMap(r => r.members.map(m => m.id)))].filter(id => id !== me.id);
@@ -8983,7 +9020,7 @@ function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { e
 `;
   $$("[data-hw]", el).forEach(b => b.onclick = () => openWork(b.dataset.hw));
   $$("[data-hr]", el).forEach(b => b.onclick = () => { P.activeRoom = b.dataset.hr; P.feed = "room"; P.feedPicked = true; saveP(); drawnAt.doors = 0; switchTab("doors"); });
-  $$("[data-hgo]", el).forEach(b => b.onclick = () => switchTab(b.dataset.hgo)); homeTonight(el); homeFriends(el); if (TABS5 && SUNDAY()) homeSunday(el); }
+  $$("[data-hgo]", el).forEach(b => b.onclick = () => switchTab(b.dataset.hgo)); homeTonight(el); homeFriends(el); if (TABS5) houseAds(el); if (TABS5 && SUNDAY()) homeSunday(el); }
 /* THE WALL: see its styles. Built once you're known and rebuilt only when the lit animals
    change; drawn each frame only while it's on screen; still under reduced motion; gone in
    the classic look or when it's switched off in Your mascot (P.noWall). */
