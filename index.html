@@ -4836,11 +4836,12 @@ html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.t
 html.tabs5:is(#r1,.tabs5):is(#r2,.tabs5):is(#r3,.tabs5):is(#r4,.tabs5):is(#r5,.tabs5) main .slip.fp .fp-q.long.clip{-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
 /* the comic strip */
 .strip-h{display:flex;justify-content:space-between;margin:22px 2px 8px;font:700 11px 'Courier Prime',ui-monospace,Menlo,monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
-.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.panel{all:unset;cursor:pointer;position:relative;height:190px;border:2px solid var(--ink);background:var(--card);overflow:hidden;display:block}
-.panel:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.bub{position:absolute;top:8px;left:6px;right:6px;z-index:1;background:#FFF8EE;color:#10231A;font:700 10.5px/1.25 'Courier Prime',ui-monospace,Menlo,monospace;text-transform:uppercase;padding:6px;border-radius:8px}
-.bub::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#FFF8EE;border-bottom:0}
+.cstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+/* cpanel, not panel: the sheet's own box is .panel, and this rule flattened every sheet */
+.cstrip .cpanel{all:unset;cursor:pointer;position:relative;height:190px;border:2px solid var(--ink);background:var(--card);overflow:hidden;display:block}
+.cstrip .cpanel:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cstrip .bub{position:absolute;top:8px;left:6px;right:6px;z-index:1;background:#FFF8EE;color:#10231A;font:700 10.5px/1.25 'Courier Prime',ui-monospace,Menlo,monospace;text-transform:uppercase;padding:6px;border-radius:8px}
+.cstrip .bub::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#FFF8EE;border-bottom:0}
 .pnl-av{position:absolute;left:50%;bottom:14px;translate:-50% 0;width:70px;height:70px}.pnl-av svg{width:70px;height:70px;display:block}
 .pnl-n{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 10px 'Courier Prime',ui-monospace,Menlo,monospace;text-transform:uppercase;color:var(--mute)}
 
@@ -9037,7 +9038,7 @@ function comicStrip(es) { const seen = new Set(), panels = [];
     panels.push({ e, pr:e.user_id === me.id ? me : (e.profiles || {}), line }); }
   if (panels.length < 2) return "";
   const d0 = new Date(), wk = Math.ceil(((d0 - new Date(d0.getFullYear(), 0, 1)) / 864e5 + new Date(d0.getFullYear(), 0, 1).getDay() + 1) / 7);
-  return `<div class="strip-h"><span>The week in your rooms</span><span>Strip No. ${wk}</span></div><div class="strip">${panels.map(x => `<button class="panel" type="button" data-hw="${esc(x.e.work_id)}"><span class="bub">${esc(x.line)}</span><span class="pnl-av">${tileSVG(avFor(x.pr))}</span><span class="pnl-n">${esc(x.e.user_id === me.id ? "you" : x.pr.handle || "")}</span></button>`).join("")}</div>`; }
+  return `<div class="strip-h"><span>The week in your rooms</span><span>Strip No. ${wk}</span></div><div class="cstrip">${panels.map(x => `<button class="cpanel" type="button" data-hw="${esc(x.e.work_id)}"><span class="bub">${esc(x.line)}</span><span class="pnl-av">${tileSVG(avFor(x.pr))}</span><span class="pnl-n">${esc(x.e.user_id === me.id ? "you" : x.pr.handle || "")}</span></button>`).join("")}</div>`; }
 /* friends just finished: the latest from everyone in your rooms */
 async function homeFriends(el) { const box = $("#hmFriends", el); if (!box) return;
   const ids = [...new Set(rooms.flatMap(r => r.members.map(m => m.id)))].filter(id => id !== me.id);
