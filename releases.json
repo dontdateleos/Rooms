@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07",
+ "updated": "2026-12-14",
  "items": [
   {
    "id": "film:1567605",
@@ -9,6 +9,18 @@
    "cover": "https://image.tmdb.org/t/p/w342/aIa9MXUMp0kfyVjD9AokUfaOsgA.jpg",
    "date": "2026-11-12",
    "where": "In cinemas",
+   "why": null
+  },
+  {
+   "id": "book:OL47129478W",
+   "kind": "book",
+   "title": "Peculiar Stars",
+   "year": "2026",
+   "creator": "Rebecca Yarros",
+   "length": null,
+   "cover": null,
+   "date": "2026-11-17",
+   "where": null,
    "why": null
   },
   {
@@ -59,7 +71,7 @@
    "kind": "tv",
    "title": "Yellowjackets",
    "year": "2021",
-   "cover": "https://image.tmdb.org/t/p/w342/xRnGrn7Z7SC0KIBodocoU1QgDZF.jpg",
+   "cover": "https://image.tmdb.org/t/p/w342/fW8ZDhrle0t6gQ0FSrIMWqVhbMl.jpg",
    "date": "2026-11-20",
    "where": null,
    "why": "New season"
@@ -69,7 +81,7 @@
    "kind": "film",
    "title": "Dune: Part Three",
    "year": "2026",
-   "cover": "https://image.tmdb.org/t/p/w342/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg",
+   "cover": "https://image.tmdb.org/t/p/w342/4JUv2TCQ8nOE5joqLvmBc4KTv9.jpg",
    "date": "2026-12-16",
    "where": "In cinemas",
    "why": null
@@ -79,7 +91,7 @@
    "kind": "film",
    "title": "Avengers: Doomsday",
    "year": "2026",
-   "cover": "https://image.tmdb.org/t/p/w342/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
+   "cover": "https://image.tmdb.org/t/p/w342/bh2OuKvq19jBHsloUVCfPSZZw81.jpg",
    "date": "2026-12-16",
    "where": "In cinemas",
    "why": null
