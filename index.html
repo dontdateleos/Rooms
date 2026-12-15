@@ -5090,6 +5090,8 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .askcard{padding:16px!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .askcard .askans{margin:12px -16px 0!important;padding:0 16px 2px!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .askcard .aska{background:rgba(255,255,255,.05)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)!important;border-radius:14px!important}
+/* where to watch it reads as a fact, not a green badge */
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .onsvc{color:var(--ink)!important;font-weight:600!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #sheet .sheet,html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) .sheet{background:#111112!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 -10px 40px rgba(0,0,0,.6)!important}
 </style>
 </head>
@@ -9380,6 +9382,18 @@ function fitWord() { const b = $("#wallHead .bigw"); if (!b) return; b.style.fon
   const room = top ? top.clientWidth - 2 : b.parentElement.clientWidth - 2;
   if (w) b.style.fontSize = Math.min(TABS5 ? 58 : top ? 112 : 168, room / w * 100).toFixed(1) + "px"; requestAnimationFrame(sizeMast); }
 if (TABS5) { addEventListener("resize", () => fitWord()); document.fonts?.ready.then(() => fitWord()).catch(() => {}); document.fonts?.load?.("100px Anton").then(() => fitWord()).catch(() => {}); }
+/* Home's nudge: what your people loved that you haven't got to, with the stars the
+   room's taste says you'd likely give it. Across your rooms, three at most. */
+async function homePicks(root) { const box = $("#hmPicks", root); if (!box) return;
+  const lists = await Promise.all(rooms.filter(r => (r.members || []).length > 1).slice(0, 4).map(r => roomPicksAll(r).then(rs => rs.map(x => ({ ...x, R:r })))));
+  if (!box.isConnected) return; const best = {};
+  for (const x of lists.flat()) { if (x.mine == null || !x.fans.length || logged(x.w.id) || nowOf(x.w.id)) continue;
+    const had = best[x.w.id]; if (!had || x.mine > had.mine) best[x.w.id] = x; }
+  const top = Object.values(best).filter(x => x.mine >= 6).sort((a, b) => b.mine - a.mine).slice(0, 3);
+  if (!top.length) { box.innerHTML = ""; return; }
+  const why = x => { const ns = x.fans.map(p => p.handle || "someone"); return (ns.length === 1 ? ns[0] : ns.slice(0, -1).join(", ") + " and " + ns[ns.length - 1]) + " loved it \u00b7 you'd likely give it " + starTxt(x.mine); };
+  box.innerHTML = `<div class="hm-sec">Your people loved</div><div class="hm-list">${top.map(x => `<button class="hm-row" type="button" data-hpw="${esc(x.w.id)}"><span class="hm-po">${cover(x.w)}</span><span class="hm-t"><b>${esc(x.w.title)}</b><small>${esc(why(x))}</small></span></button>`).join("")}</div>`;
+  $$("[data-hpw]", box).forEach(b => b.onclick = () => openWork(b.dataset.hpw)); }
 function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { el.innerHTML = ""; return; } paintWallHead("home");
   const go = (myNow || []).filter(x => (x.works || works[x.work_id]) && !isPart(x.work_id))
     .sort((a, b) => String(b.updated_at || b.started_on || "").localeCompare(String(a.updated_at || a.started_on || ""))).slice(0, 6);
@@ -9390,12 +9404,12 @@ function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { e
     <div class="hm-sec">On the go</div>${go.length ? `<div class="hm-list">${go.map(row).join("")}</div>` : `<button class="hm-empty" type="button" data-hgo="library">${TABS5 ? "Nothing on the go, editor. Pick something from your Library." : "Nothing on the go. Pick something from your Library."}</button>`}
     ${TABS5 ? (() => { const L = activeList(), next = (L ? L.items.map(id => works[id]) : []).filter(w => w && !isPart(w.id) && !logged(w.id) && !isSoon(w) && !nowOf(w.id)).slice(0, 5);
       return next.length ? `<div class="hm-sec">Up next</div><div class="hm-list">${next.map(w => `<button class="hm-row" type="button" data-hw="${esc(w.id)}"><span class="hm-po">${cover(w)}</span><span class="hm-t"><b>${esc(w.title)}</b><small>${esc([K(w.kind).label, w.year].filter(Boolean).join(" \u00b7 "))}</small></span></button>`).join("")}</div><button class="hm-more" type="button" data-hgo="library">All of Up next</button>` : ""; })() : ""}
-    ${TABS5 && SUNDAY() && rooms.length ? `<div id="hmSunday"></div>` : ""}${TABS5 ? "" : `<div id="hmFriends"></div>`}
+    ${TABS5 && rooms.length ? `<div id="hmPicks"></div>` : ""}${TABS5 && SUNDAY() && rooms.length ? `<div id="hmSunday"></div>` : ""}${TABS5 ? "" : `<div id="hmFriends"></div>`}
     ${TABS5 ? "" : `<div class="hm-sec">Your rooms</div>${rooms.length ? rooms.map(room).join("") : `<button class="hm-empty" type="button" data-hgo="doors">${TABS5 ? "No rooms on your beat yet. Start one, or join with a code." : "You're not in a room yet. Start one, or join with a code."}</button>`}`}
 `;
   $$("[data-hw]", el).forEach(b => b.onclick = () => openWork(b.dataset.hw));
   $$("[data-hr]", el).forEach(b => b.onclick = () => { P.activeRoom = b.dataset.hr; P.feed = "room"; P.feedPicked = true; saveP(); drawnAt.doors = 0; switchTab("doors"); });
-  $$("[data-hgo]", el).forEach(b => b.onclick = () => switchTab(b.dataset.hgo)); homeTonight(el); homeFriends(el); if (TABS5) houseAds(el); if (TABS5 && SUNDAY()) homeSunday(el); }
+  $$("[data-hgo]", el).forEach(b => b.onclick = () => switchTab(b.dataset.hgo)); homeTonight(el); homeFriends(el); if (TABS5) { houseAds(el); homePicks(el); } if (TABS5 && SUNDAY()) homeSunday(el); }
 /* THE WALL: see its styles. Built once you're known and rebuilt only when the lit animals
    change; drawn each frame only while it's on screen; still under reduced motion; gone in
    the classic look or when it's switched off in Your mascot (P.noWall). */
@@ -11040,7 +11054,7 @@ async function renderRoomFeed(fb, R) {
          marked a moment seen before it was ever shown. */""}
     <div data-rsec="talk"${sec === "talk" ? "" : " hidden"}>
     <div id="recapSlot"></div>${V2 ? "" : tonightCard()}
-    <div id="roomAsks"></div>
+    <div id="roomAsks"></div>${TABS5 ? `<div id="roomPicks"></div>` : ""}
     ${V2 ? "" : roomMomentsHTML(moments, freshMoments)}
     <div class="tagrow" id="talkTop" style="margin:18px 0 8px"><span class="lbl" style="margin:0">What the room said</span><span class="tfilters" aria-label="Room activity filter"${V2 ? " hidden" : ""}>${[["all","All"],["reviews","Reviews"],["activity","Activity"]].map(([k,l]) => `<button data-rfilter="${k}" class="${roomFilter===k?"on":""}">${l}</button>`).join("")}</span></div>${(() => { if (!roomEntries.length && !(roomFilter === "activity" && moments.length)) return blank("var(--pink)","“",roomFilter === "reviews" ? "No reviews yet" : roomFilter === "activity" ? "No activity yet" : "Nothing said yet",roomFilter === "reviews" ? "Reviews with a note or reaction will appear here." : roomFilter === "activity" ? "Room activity without a written review will appear here." : "Log something and it lands here for the room to see.",[["talkAdd","Log something"]]);
       const since = feedSince || lastSeen(); let shown = false, caught = false;
@@ -11088,7 +11102,7 @@ async function renderRoomFeed(fb, R) {
   { const rr = $(".rl-r", fb), pg = $("#pager");
     if (rr && pg) { $$(".rl-r", pg).forEach(x => x.remove()); pg.appendChild(rr); pg.classList.add("withtools");
       pg.style.setProperty("--mk", `var(--${roomColour(R)})`); } }
-  $("#roomMenu").onclick = () => openRoomMenu(R); wireTonight(); if (R.members.length > 1) paintAsks(R);
+  $("#roomMenu").onclick = () => openRoomMenu(R); wireTonight(); if (R.members.length > 1) paintAsks(R); if (TABS5) paintRoomPicks(R, $("#roomPicks"), false);
   const segEl = $(".roomsecs", fb); glideSeg(segEl, true);
   { const wk = $("#weekCard"); if (wk) wk.hidden = (P.roomSec || "talk") !== "talk"; }
   if (window.ResizeObserver && segEl) new ResizeObserver(() => glideSeg(segEl, true)).observe(segEl);
@@ -15562,7 +15576,12 @@ async function openTasteDeck() {
 const corr = (A, B) => { const ma = A.mean, mb = B.mean; let dot = 0, na = 0, nb = 0, n = 0;
   for (const [id, a] of Object.entries(A.s)) { const b = B.s[id]; if (b == null) continue; dot += (a - ma) * (b - mb); na += (a - ma) ** 2; nb += (b - mb) ** 2; n++; }
   const r = na && nb ? dot / Math.sqrt(na * nb) : 0; return (n / (n + 6)) * r + (6 / (n + 6)) * .15; };
-async function roomPicks(R) {
+/* the same sum, kept for ten minutes per room: Home asks for it on every visit */
+const pickCache = {};
+function roomPicksAll(R) { const c = pickCache[R.id]; if (c && Date.now() - c.at < 6e5) return c.p;
+  const pr = roomPicks(R, true).catch(() => []); pickCache[R.id] = { at:Date.now(), p:pr }; return pr; }
+const triedWord = k => k === "book" ? "read" : k === "game" ? "played" : "seen";
+async function roomPicks(R, every) {
   const mem = R.members || [], ids = mem.map(m => m.id); if (ids.length < 2) return [];
   let es = []; try { es = notApart(await wholeEntries(f => { let x = sb.from("entries").select("user_id,work_id,score,rated_on,created_at,context,works(*)");
     if (f) x = x.eq("part", false); return x.in("user_id", ids).limit(5000); })); } catch { return []; }
@@ -15573,7 +15592,7 @@ async function roomPicks(R) {
   const sim = {}; for (const a of ids) for (const b of ids) if (a < b) sim[a + "|" + b] = sim[b + "|" + a] = corr(U[a], U[b]);
   const cands = new Set(Object.values(lat).filter(e => e.score >= 8 && !dnfOf(e)).map(e => e.work_id));
   const out = [];
-  for (const id of cands) { const w = works[id]; if (!w?.title || (w.kind !== "film" && w.kind !== "tv") || isPart(id) || isSoon(w) || unreleased(w)) continue;
+  for (const id of cands) { const w = works[id]; if (!w?.title || (!every && w.kind !== "film" && w.kind !== "tv") || isPart(id) || isSoon(w) || unreleased(w)) continue;
     const seen = ids.filter(u => U[u].s[id] != null), unseen = ids.filter(u => U[u].s[id] == null);
     if (unseen.length < Math.max(1, Math.ceil(ids.length / 2))) continue;
     const each = ids.map(u => { if (U[u].s[id] != null) return U[u].s[id];
@@ -15585,11 +15604,11 @@ async function roomPicks(R) {
   return out.sort((a, b) => b.group - a.group).slice(0, 5); }
 const roomPickWhy = (x, n) => { const names = x.fans.map(p => p.id === me.id ? "you" : esc(p.handle || "someone"));
   const loved = names.length === 1 ? `${names[0]} loved it` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} loved it`;
-  return `<span class="rf">${x.fans.slice(0, 3).map(p => avatar(p)).join("")}</span><span>${loved} · ${x.unseen === n - x.fans.length ? (x.unseen === n - 1 ? "nobody else has seen it" : `${x.unseen} of you haven't seen it`) : `${x.unseen} of you haven't seen it`}${x.mine != null ? ` · you'd likely give it ${starTxt(x.mine)}` : ""}</span>`; };
+  return `<span class="rf">${x.fans.slice(0, 3).map(p => avatar(p)).join("")}</span><span>${loved} · ${x.unseen === n - x.fans.length ? (x.unseen === n - 1 ? `nobody else has ${triedWord(x.w.kind)} it` : `${x.unseen} of you haven't ${triedWord(x.w.kind)} it`) : `${x.unseen} of you haven't ${triedWord(x.w.kind)} it`}${x.mine != null ? ` · you'd likely give it ${starTxt(x.mine)}` : ""}</span>`; };
 async function paintRoomPicks(R, el, canPlan, again) {
-  if (!el) return; const rs = await roomPicks(R).catch(() => []); if (!rs.length || !el.isConnected) { el.innerHTML = ""; return; }
+  if (!el) return; const rs = await (TABS5 ? roomPicksAll(R) : roomPicks(R).catch(() => [])); if (!rs.length || !el.isConnected) { el.innerHTML = ""; return; }
   const n = (R.members || []).length;
-  el.innerHTML = `<div class="card"><div class="h"><span>Something for all of you</span><span class="tag dim">what suits the room</span></div>
+  el.innerHTML = `${TABS5 ? `<div class="tagrow" style="margin:18px 0 8px"><span class="lbl" style="margin:0">Something for all of you</span></div><div class="card rpcard">` : `<div class="card"><div class="h"><span>Something for all of you</span><span class="tag dim">what suits the room</span></div>`}
     ${rs.map(x => `<div class="row rec" data-rpw="${esc(x.w.id)}">${cover(x.w)}<div class="t"><b>${esc(x.w.title)}</b><small>${tag(x.w.kind)} ${esc(x.w.year || "")}${(() => { const k = svcMine(x.w.id)[0]; return k ? ` <span class="onsvc">on ${esc(svcName(k))}</span>` : ""; })()}</small>
       <small class="recwhy">${roomPickWhy(x, n)}</small></div>${canPlan ? `<button class="chip" data-rpplan="${esc(x.w.id)}">Plan it</button>` : ""}</div>`).join("")}</div>`;
   $$("[data-rpw]", el).forEach(r => r.onclick = () => openWork(r.dataset.rpw));
