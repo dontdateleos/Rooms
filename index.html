@@ -5062,6 +5062,12 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #sheet .chip{border-radius:99px!important;background:rgba(255,255,255,.08)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.08)!important;border:0!important;color:#F4F4F5!important;font:600 14px 'Inter Tight',Inter,system-ui,sans-serif!important;transform:none!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #sheet .chip.on{background:#F4F4F5!important;color:#070707!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #sheet .tag{background:rgba(255,255,255,.1)!important;color:#F4F4F5!important;border:0!important;box-shadow:none!important;transform:none!important;border-radius:99px!important}
+/* You shows what you've had, not an analysis of it */
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main :is(#tasteMore,#yNum .ylbl,#yNum .spread,#yNum .spreadax){display:none!important}
+/* replies are plain comments */
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .thread .rep{display:block!important;margin:8px 0 0!important;padding:0!important;background:none!important;border:0!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .thread .rep p{font:400 14.5px/1.4 'Inter Tight',Inter,sans-serif!important;color:rgba(244,244,245,.85)!important;margin:0!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .thread .rep p b{color:#F4F4F5;font-weight:700;margin-right:4px}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #sheet .sheet,html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) .sheet{background:#111112!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 -10px 40px rgba(0,0,0,.6)!important}
 </style>
 </head>
@@ -8033,7 +8039,7 @@ const gameFresh = n => !(P.gameNoteSeen || []).includes(n.id);
 const noteCount = () => unseen.followers.length + unseen.likes.length + newHands().length + unseen.games.filter(gameFresh).length + unseen.upNext.length;
 function paintDot() {
   const btn = $("nav button[data-tab='doors']");
-  if (btn) { const n = unseen.entries.length;
+  if (btn) { const n = TABS5 ? 0 : unseen.entries.length;
     $(".dot", btn)?.remove();
     if (n > 0 && currentTab() !== "home") btn.insertAdjacentHTML("beforeend", `<span class="dot">${n > 9 ? "9+" : n}</span>`); }
   const pb = $("nav button[data-tab='people']");
@@ -8114,7 +8120,7 @@ const shortDay = () => { const d = new Date(); return `${d.toLocaleDateString("e
 function openNotes() {
   const ns = noteList();
   const fresh = ns.filter(n => !n.stale).length;
-  openSheet(`${TABS5 ? sheetMast("Wire", [shortDay(), fresh ? `${fresh} new` : "All read"], "Dispatches from your rooms", "wire") : `<h3>What happened</h3>
+  openSheet(`${TABS5 ? `<h3>What happened</h3>` : `<h3>What happened</h3>
     <p class="sub">New follows, likes and replies, room games, and things friends sent you.</p>`}
     <div id="noteBody" style="margin-top:10px">${ns.length ? ns.map(noteRow).join("")
       : `<p class="msg">Nothing yet. When somebody follows you, agrees with something you wrote,
@@ -9359,8 +9365,8 @@ function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { e
   const room = r => `<button class="hm-room" type="button" data-hr="${esc(r.id)}"><span class="hm-rn"><b>${esc(r.name)}</b><small>${r.members.length} in here</small></span><span class="hm-faces">${r.members.slice(0, 5).map(m => `<span>${avSVG(avFor(m))}</span>`).join("")}</span></button>`;
   el.innerHTML = `<h2 class="sr-only" data-pagetitle="Home">Home</h2>${activeRoom() && !TABS5 ? `<div id="hmTonight"></div>` : ""}
     <div class="hm-sec">On the go</div>${go.length ? `<div class="hm-list">${go.map(row).join("")}</div>` : `<button class="hm-empty" type="button" data-hgo="library">${TABS5 ? "Nothing on the go, editor. Pick something from your Library." : "Nothing on the go. Pick something from your Library."}</button>`}
-    ${TABS5 && SUNDAY() && rooms.length ? `<div id="hmSunday"></div>` : ""}<div id="hmFriends"></div>
-    <div class="hm-sec">Your rooms</div>${rooms.length ? rooms.map(room).join("") : `<button class="hm-empty" type="button" data-hgo="doors">${TABS5 ? "No rooms on your beat yet. Start one, or join with a code." : "You're not in a room yet. Start one, or join with a code."}</button>`}
+    ${TABS5 && SUNDAY() && rooms.length ? `<div id="hmSunday"></div>` : ""}${TABS5 ? "" : `<div id="hmFriends"></div>`}
+    ${TABS5 ? "" : `<div class="hm-sec">Your rooms</div>${rooms.length ? rooms.map(room).join("") : `<button class="hm-empty" type="button" data-hgo="doors">${TABS5 ? "No rooms on your beat yet. Start one, or join with a code." : "You're not in a room yet. Start one, or join with a code."}</button>`}`}
 `;
   $$("[data-hw]", el).forEach(b => b.onclick = () => openWork(b.dataset.hw));
   $$("[data-hr]", el).forEach(b => b.onclick = () => { P.activeRoom = b.dataset.hr; P.feed = "room"; P.feedPicked = true; saveP(); drawnAt.doors = 0; switchTab("doors"); });
@@ -10479,7 +10485,7 @@ function slipHTML(e, opts = {}) { const w = remember(e.works) || works[e.work_id
   if (TABS5) return `<div class="slip fp${opts.feature ? " feature" : ""}${popStars && popStars === e.id ? " popstars" : ""}" data-slip="${e.id}" style="--kc:var(--${w.kind || "film"})">
     ${head}${opts.here ? "" : (() => { const src = myCoverOf(w) || w.cover; return `<i class="fp-glow" aria-hidden="true">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</i>`; })()}
     ${lineOf(e) ? `<blockquote class="kept" style="--k:${K(w.kind || "film").colour}">${esc(lineOf(e))}</blockquote>` : ""}
-    <div class="fp-row"><div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div><div class="foot"><div class="acts"><button class="lk fpmore" type="button" data-fpmore aria-label="More: pin or share" aria-expanded="false">${FPMORE}</button><button class="lk fppin${P.edPick === e.id ? " on" : ""}" type="button" data-fppin="${e.id}" aria-label="Make this the editor's pick" aria-pressed="${P.edPick === e.id}">${FPPIN}</button><button class="lk fpshare" type="button" data-fpshare="${e.id}" aria-label="Share as a front page">${FPSHARE}</button>${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
+    <div class="fp-row"><div class="who fp-by" data-prof="${esc(e.user_id)}" style="cursor:pointer"><span class="fp-av">${avatar(e.profiles)}</span><span class="fp-bt"><b>${by}</b><span class="fp-st">${starsBit}<span class="when">${whenE(e)}</span></span></span></div><div class="foot"><div class="acts"><button class="lk fpmore" type="button" data-fpmore aria-label="More: pin or share" aria-expanded="false">${FPMORE}</button><button class="lk fpshare" type="button" data-fpshare="${e.id}" aria-label="Share as a front page">${FPSHARE}</button>${mine ? `<button class="minemenu" data-mine-menu="${e.id}" aria-label="Edit, re-star or delete">Edit</button>` : `<button data-like="${e.id}" class="lk ${same?"on":""}" aria-pressed="${same}" aria-label="${same ? "Liked — tap to take it back" : "Like this. Hold for faces"}">${myReactHTML(e)}</button><button data-reply="${e.id}" class="lk" aria-label="Reply">${BUBBLE}</button>`
       }${mine && (e.private ?? myEntries.find(x => x.id === e.id)?.private) ? `<span class="tag dim">just me</span>` : mine && e.room_only ? `<span class="tag dim">room only</span>` : ""}</div></div></div>
     ${e.context?.was && e.context.was !== e.score ? `<div class="corr"><span class="tag">Correction</span><p>${e.context.fixed && e.context.fixed !== today() ? `On ${esc(nightLabel(e.context.fixed))}` : "Earlier today"} ${esc(mine ? "you" : e.profiles?.handle || "they")} gave ${esc(w.title || "this")} ${halfStars(e.context.was)}. ${esc(mine ? "You" : e.profiles?.handle || "They")} now ${mine ? "say" : "says"} <b>${halfStars(e.score)}</b>. We regret the error.</p></div>` : ""}
     <div class="likes" data-likes="${e.id}">${(() => { const l = likeLine(e); return l ? `${rfHTML(e)}<span>${l}</span>` : ""; })()}</div>
@@ -10785,9 +10791,7 @@ async function restar(e) { const w = works[e.work_id] || e.works || {}; let v = 
 function threadHTML(e, all = false) { const rs = (e.replies || []).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
   const shown = all ? rs : rs.slice(-2);
   return (rs.length > shown.length ? `<button class="more" data-allreplies="${e.id}">See all ${rs.length} replies</button>` : "")
-    + (TABS5 && rs.length ? `<span class="lt-h">Letters</span>` : "")
-    + shown.map(r => TABS5 ? `<div class="rep letter ${r.user_id === me.id ? "mine" : ""}" ${r.user_id === me.id ? `data-unreply="${esc(r.id)}" data-of="${e.id}"` : ""}><p><span class="lt-sir">Sir, —</span> ${noteHTML(r.body)}</p><span class="lt-sig">${avatar(r.profiles || { id:r.user_id })}<b>${esc(r.user_id === me.id ? "you" : r.profiles?.handle || "someone")}</b></span></div>`
-      : `<div class="rep ${r.user_id === me.id ? "mine" : ""}" ${r.user_id === me.id ? `data-unreply="${esc(r.id)}" data-of="${e.id}"` : ""}>${avatar(r.profiles || { id:r.user_id })}<p><b>${esc(r.user_id === me.id ? "you" : r.profiles?.handle || "someone")}</b> ${noteHTML(r.body)}</p></div>`).join("")
+    + shown.map(r => `<div class="rep ${r.user_id === me.id ? "mine" : ""}" ${r.user_id === me.id ? `data-unreply="${esc(r.id)}" data-of="${e.id}"` : ""}>${avatar(r.profiles || { id:r.user_id })}<p><b>${esc(r.user_id === me.id ? "you" : r.profiles?.handle || "someone")}</b> ${noteHTML(r.body)}</p></div>`).join("")
     + (rs.length ? `<button class="replyin" data-reply="${e.id}">Reply</button>` : ""); }
 const BUBBLE = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 function logLineHTML(es) { const e = es[0], mine = e.user_id === me.id;
@@ -11012,7 +11016,7 @@ async function renderRoomFeed(fb, R) {
     <div id="recapSlot"></div>${V2 ? "" : tonightCard()}
     <div id="roomAsks"></div>
     ${V2 ? "" : roomMomentsHTML(moments, freshMoments)}
-    <div class="tagrow" id="talkTop" style="margin:18px 0 8px"><span class="lbl" style="margin:0">What the room said</span><span class="tfilters" aria-label="Room activity filter"${V2 ? " hidden" : ""}>${[["all","All"],["reviews","Reviews"],["activity","Activity"]].map(([k,l]) => `<button data-rfilter="${k}" class="${roomFilter===k?"on":""}">${l}</button>`).join("")}</span></div>${(() => { if (!roomEntries.length && !(roomFilter === "activity" && moments.length)) return blank("var(--pink)","“",roomFilter === "reviews" ? "No reviews yet" : roomFilter === "activity" ? "No activity yet" : "Nothing said yet",roomFilter === "reviews" ? "Reviews with a note or reaction will appear here." : roomFilter === "activity" ? "Room activity without a written review will appear here." : "Log something and it lands here for the room to see.",[["talkAdd","Log something"]]);
+    ${TABS5 ? "" : `<div class="tagrow" id="talkTop" style="margin:18px 0 8px"><span class="lbl" style="margin:0">What the room said</span><span class="tfilters" aria-label="Room activity filter"${V2 ? " hidden" : ""}>${[["all","All"],["reviews","Reviews"],["activity","Activity"]].map(([k,l]) => `<button data-rfilter="${k}" class="${roomFilter===k?"on":""}">${l}</button>`).join("")}</span></div>${(() => { if (!roomEntries.length && !(roomFilter === "activity" && moments.length)) return blank("var(--pink)","“",roomFilter === "reviews" ? "No reviews yet" : roomFilter === "activity" ? "No activity yet" : "Nothing said yet",roomFilter === "reviews" ? "Reviews with a note or reaction will appear here." : roomFilter === "activity" ? "Room activity without a written review will appear here." : "Log something and it lands here for the room to see.",[["talkAdd","Log something"]]);
       const since = feedSince || lastSeen(); let shown = false, caught = false;
       /* A log with nothing said about it is a fact, not a conversation, and a card each
          made the room scroll like a ledger. Back-to-back ones from the same person fold
@@ -11028,7 +11032,7 @@ async function renderRoomFeed(fb, R) {
         else if (String(e.created_at) <= since && shown && !caught) { caught = true; head = caughtUpHTML(); }
         const feature = V2 && !run.plain && !featured; if (feature) featured = true;
         const sticker = V2 && (ri === 1 || ri === 4) ? momentSticker(stickers.shift()) : "";
-        return head + (run.plain ? logLineHTML(run.es) : slipHTML(e, { talk:true, feature })) + sticker; }).join(""); })()}
+        return head + (run.plain ? logLineHTML(run.es) : slipHTML(e, { talk:true, feature })) + sticker; }).join(""); })()}`}
     ${pick ? `<div class="result"><small>Tonight's pick</small><b>${esc(pick.title)}</b><div class="stack" style="margin-top:10px"><button class="btn" id="pickLog">${K(pick.kind).verb} it</button></div></div>` : ""}
     </div>
     <div data-rsec="play"${sec === "play" ? "" : " hidden"}><div id="roomGames">${skeleton(2)}</div></div>
@@ -17707,13 +17711,13 @@ function openLog(w, edit = null, preset = 0) { setDoing("logging"); const cfg = 
   openSheet(`<div class="head">${cover(w)}<div class="hh"><h3>${esc(w.title)}</h3><p class="sub">${tag(w.kind)} ${esc(w.year||"")}${w.creator?" · "+esc(w.creator):""}</p></div></div>
     <div class="raterow lograte"><div id="rateWrap">${starRow()}</div><span class="buddy av" id="rateBuddy" aria-hidden="true">${avSVG(avFor(me))}</span></div>
     <div id="lovedWrap"></div>
-    ${isPart(w.id) ? "" : `<div class="moodwrap"><div class="lbl">How did it feel? <small>Up to three</small></div><div class="chips" id="moodRow"></div></div>`}
+    ${isPart(w.id) || TABS5 ? "" : `<div class="moodwrap"><div class="lbl">How did it feel? <small>Up to three</small></div><div class="chips" id="moodRow"></div></div>`}
     <textarea id="wNote" class="lognote" placeholder="Say something about it, if you want">${edit ? esc(edit.note || "") : esc((P.drafts || {})[w.id]?.note || "")}</textarea>
     <div class="noteacts"><button type="button" class="chip" id="wSpoil" title="Select the part that gives it away, or tap to hide the whole note">Hide a spoiler</button>${
-      isPart(w.id) || ctx.line ? "" : `<button type="button" class="chip" id="wLineOpen">+ A line you loved</button>`}</div>
+      isPart(w.id) || ctx.line || TABS5 ? "" : `<button type="button" class="chip" id="wLineOpen">+ A line you loved</button>`}</div>
     ${isPart(w.id) ? "" : `<div class="linewrap" id="lineWrap"><div class="linebox" ${ctx.line ? "" : "hidden"}><div class="lbl">A line you loved</div><textarea id="wLine" rows="2" maxlength="300" placeholder="${esc(LINE_HINT[w.kind] || "")}">${esc(ctx.line || "")}</textarea></div></div>`}
     ${isPart(w.id) ? `<p class="sub" style="margin-top:14px">Seasons and episodes live on the show's page. They never go in anybody's feed — only the show does.</p>` : ""}
-    <details class="fold logmore" id="logMore"><summary><span>When and how</span><span class="lmsum" id="lmSum"></span></summary>
+    <details class="fold logmore" id="logMore"${TABS5 && !edit ? ' style="display:none"' : ""}><summary><span>When and how</span><span class="lmsum" id="lmSum"></span></summary>
       <div class="lbl">Date ${cfg.verb}</div><input type="date" id="wDate" value="${edit?esc(edit.rated_on):today()}">
       ${(() => { const n = !edit && nowOf(w.id); if (!n) return "";
         const d = dayNo(today()) - dayNo(n.started_on); if (!(d > 0)) return "";
