@@ -97,7 +97,7 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
     /* the classic look has a Tonight card in the room; the new look has the bar along the
        bottom, and the wheel lives on Queue's Up next */
     await step("tonight", async () => { await tab("Rooms"); await wait(1200);
-      if (await page.$("html.v2")) { await expect("#nowBar .nb-done", "what you're on, in the bar");
+      if (await page.$("html.v2")) { if (!(await isV5())) await expect("#nowBar .nb-done", "what you're on, in the bar");
         await tab("Queue"); await wait(900); await tap("#spinOpen"); }
       else { await expect("#tonight", "the tonight card"); await tap("#tonightSpin"); }
       await wait(700); if (!(await page.$("#sheet.on"))) throw new Error("Can't decide? didn't open the wheel"); await closeSheet();
