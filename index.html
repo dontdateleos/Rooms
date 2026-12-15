@@ -4939,6 +4939,28 @@ html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#c
 html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) :is(#tab-taste,#tab-shelf) :is(.card,.favs,.tastemini,.goalcard,.stale,#seriesNext > *,#tvWeek){background:none!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;padding-left:0!important;padding-right:0!important}
 html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) :is(#tab-taste,#tab-shelf) .card .card{border-top:0!important}
 html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) main .wkfan em,html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) main .wkfan{outline:0!important;box-shadow:none!important}html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) main .wkfan em{background:none!important;color:var(--ink)!important}
+
+/* ROOMS, ONE LIST: Play, Charts and Year are rows under the room, the talk below them; open
+   one and the rows give way to a way back */
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) #feedBody .roomlinks{display:grid;border-top:1px solid var(--line);margin:8px 0 0}
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) #feedBody .rlink{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;row-gap:2px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;color:var(--ink);cursor:pointer;font:inherit}
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) #feedBody .rlink b{font:400 20px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em}
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) #feedBody .rlink small{grid-column:1;font:500 13px/1.3 Inter,system-ui,sans-serif;color:var(--mute,#8C978F)}
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) #feedBody .rlink i{grid-row:1/3;grid-column:2;font-style:normal;font-size:24px;line-height:1;color:var(--mute,#8C978F)}
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) #feedBody .rlink.dot b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent5);margin-left:7px;vertical-align:.5em}
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) #feedBody .rlback{display:none;background:none;border:0;padding:14px 0 6px;color:var(--ink);font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) #feedBody:not([data-sec="talk"]) .rlback{display:inline-block}
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) #feedBody:not([data-sec="talk"]) .roomlinks{display:none}
+/* the room's card: who's here and what they're on, nothing else */
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) #feedBody .roomcard :is(.roomline,.wkfan){display:none!important}
+
+/* ONE BUTTON. Every action is the same shape: the body face, sentence case, 12px corners.
+   The main one filled in the page's colour, the quieter ones outlined. */
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) :is(main,#nowBar,#sheet) :is(.btn:not(.ghost):not(.quiet):not(.soft):not(.linky),.chip.pickchip,.hero-go,.tn-log,.nb-done){font:700 15px/1.2 Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important;border-radius:12px!important;background:var(--accent5)!important;color:var(--cream)!important;border:0!important;box-shadow:none!important;min-height:44px;padding:0 18px!important;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) :is(main,#sheet) :is(.btn:is(.ghost,.quiet,.soft),.stale .chip,button.chip:is([data-rec],[data-snxadd]),.yt-change,.replyin){font:700 14px/1.2 Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important;border-radius:12px!important;background:none!important;color:var(--ink)!important;border:1.5px solid var(--line)!important;box-shadow:none!important;min-height:40px;padding:0 16px!important;display:inline-flex;align-items:center;justify-content:center}
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) :is(main,#sheet) button.chip:is([data-rec],[data-snxadd]).on{border-color:var(--accent5)!important;color:var(--accent5)!important}
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) #nowBar .nb-done{min-height:38px;padding:0 14px!important;font-size:14px!important}
+html.tabs5:is(#cl1,.tabs5):is(#cl2,.tabs5):is(#cl3,.tabs5):is(#cl4,.tabs5):is(#cl5,.tabs5):is(#cl6,.tabs5):is(#cl7,.tabs5):is(#cl8,.tabs5):is(#cl9,.tabs5) main .ph-row em{font:700 13px/1 Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important;border-radius:10px!important;padding:9px 13px!important;background:var(--accent5)!important;color:var(--cream)!important;box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -10873,7 +10895,8 @@ async function renderRoomFeed(fb, R) {
         Send one person the link and the whole thing switches on.</span>
         <button class="btn blue" id="aloneInvite">Send the invite link</button>
         ${showcase()}</div></div>` : ""}
-      <div class="secbar"><div class="seg roomsecs glide ul" aria-label="Room sections"><span class="segglide" aria-hidden="true"></span>${secs.map(([k,l]) => `<button data-rsecbtn="${k}" class="${sec===k?"on":""}">${l}</button>`).join("")}</div></div>
+      ${TABS5 ? `<div class="roomlinks">${secs.filter(([k]) => k !== "talk").map(([k, l]) => `<button class="rlink" type="button" data-rsecbtn="${k}"><b>${l}</b><small>${({ play:"Games and the daily puzzle", charts:"Who agrees with who", year:`The room's ${goalYear()}` })[k] || ""}</small><i aria-hidden="true">›</i></button>`).join("")}</div><button class="rlback" type="button" data-rsecbtn="talk">‹ Back to the room</button>`
+        : `<div class="secbar"><div class="seg roomsecs glide ul" aria-label="Room sections"><span class="segglide" aria-hidden="true"></span>${secs.map(([k,l]) => `<button data-rsecbtn="${k}" class="${sec===k?"on":""}">${l}</button>`).join("")}</div></div>`}
     ${/* Cross-paths and handover moments are their own thing, not one of the three ways
          of filtering "what the room said" — showing them only under the Activity filter
          meant the freshness bookkeeping above (which runs on every render, filter or no)
@@ -10915,6 +10938,7 @@ async function renderRoomFeed(fb, R) {
         <button class="linkrow" id="roomYearMore"><span>The rest · best by medium, the agreement, the fight</span><b>›</b></button>
       </div>` : ""}</div>`; })() : ""}
     `;
+  fb.dataset.sec = sec;
   endLine($('[data-rsec="talk"]', fb), es, 60);
   paintRoomGoals(R, es); paintAwards(R);
 
@@ -10933,7 +10957,7 @@ async function renderRoomFeed(fb, R) {
   if (window.ResizeObserver && segEl) new ResizeObserver(() => glideSeg(segEl, true)).observe(segEl);
   $$("[data-rsecbtn]", fb).forEach(b => b.onclick = () => { const k = b.dataset.rsecbtn;
     const order = secs.map(x => x[0]), dir = order.indexOf(k) - order.indexOf(P.roomSec || "talk");
-    P.roomSec = k; saveP();
+    P.roomSec = k; saveP(); fb.dataset.sec = k;
     const into = $(`[data-rsec="${k}"]`, fb);
     if (into && dir && !REDUCED) { into.style.setProperty("--fx", (dir > 0 ? -26 : 26) + "px");
       into.classList.remove("feedIn"); void into.offsetWidth; into.classList.add("feedIn");
@@ -10945,7 +10969,7 @@ async function renderRoomFeed(fb, R) {
     if (k === "play") paintGames(R, es);
     /* switching from far down the page lands you at the top of the new section, not
        somewhere in the middle of it */
-    const bar = $(".secbar", fb); if (bar && bar.getBoundingClientRect().top < 120) bar.scrollIntoView({ block:"start" }); });
+    const bar = $(".secbar", fb) || $(k === "talk" ? ".roomlinks" : ".rlback", fb); if (bar && bar.getBoundingClientRect().top < 120) bar.scrollIntoView({ block:"start" }); });
   compFlip(fb);
   paintRankMeet(R);
   paintGames(R, es);
