@@ -40,6 +40,8 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
       if (v5 && name === "Queue") return tap("nav button", "Library");
       if (v5 && name === "Journal") return tap("nav button", "Library");
       if (v5 && name === "You") return tap("#meBtn");
+      /* a room is a filter on Feed now */
+      if (v5 && name === "Rooms") { await tap("nav button", "Feed"); await wait(900); return tap('#tab-people .ffilt [data-ff^="room:"]'); }
       if (!v5 && name === "Journal") return tap("nav button", "Queue");
       return tap("nav button", name); };
     await step("load the demo", async () => {
@@ -47,14 +49,22 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
       await expect("nav button[data-tab]", "the tab bar"); });
 
     await step("rooms", async () => { await tab("Rooms"); await wait(1500);
-      await expect("#feedPick", "the room title"); await expect(".roomsecs", "the room sections");
+      await expect("#feedPick", "the room title");
+      /* the new look: the room's people and talk, and a row for Charts that has its own way back */
+      if (await isV5()) { await expect("#tab-doors .ffilt", "Feed's filter"); await tap('.rlink[data-rsecbtn="charts"]'); await wait(900);
+        await expect('#feedBody[data-sec="charts"]', "the charts"); await tap(".rlback"); await wait(700);
+        await expect('#feedBody[data-sec="talk"]', "back in the room"); return; }
+      await expect(".roomsecs", "the room sections");
       /* Year only shows while the awards are on (December and January) */
       for (const sec of ["Play", "Charts", "Year", "Talk"]) { if (sec === "Year" && !(await page.locator("[data-rsecbtn]", { hasText:/^\s*Year/ }).count())) continue;
         await tap("[data-rsecbtn]", sec); await wait(900); }
       await expect("#roomGames .card", "the games"); });
     await step("feed", async () => { await tab("Feed"); await wait(1500);
-      await expect("#storyRow .sbub.fresh", "a ring with something new"); await expect("#pplFol .slip", "the people you follow");
+      await expect("#pplFol .slip", "the people you follow");
       await expect("#pplAll .slip", "everyone else");
+      /* the new look has no faces, so no story rings */
+      if (await isV5()) return;
+      await expect("#storyRow .sbub.fresh", "a ring with something new");
       await tap("#storyRow .sbub.fresh"); await wait(600); await expect("#storyV .sv-body h2", "the story");
       const first = await page.locator("#storyV .sv-body h2").innerText();
       await page.mouse.click(330, 420); await wait(500);
@@ -69,7 +79,7 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
       await tap('#cabPager [data-place]'); await wait(700);
       await tap("#libBar [data-lib='ranked']"); await wait(900); await expect(".archcard", "your rankings");
       await tap("#libBar [data-lib='archive']"); await wait(700); await expect(".drow, .dtile", "back to the diary"); });
-    await step("play: five clues and party games", async () => { await tab("Rooms"); await wait(1200);
+    await step("play: five clues and party games", async () => { if (await isV5()) return; /* no games in the new look */ await tab("Rooms"); await wait(1200);
       await tap('[data-rsecbtn="play"]'); await wait(2500); await expect('#playHub [data-ph="clues"]', "the Play hub"); await expect(".pg", "a party game");
       await tap('#playHub [data-ph="clues"]'); await wait(1200); await expect(".clu-list li.on", "the first clue"); await closeSheet();
       /* a game's own card opens under the Play cards when you tap its row */
@@ -108,7 +118,7 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
         fire("touchstart", 200); for (let i = 1; i <= 6; i++) { fire("touchmove", 200 - i * 8); await new Promise(r => setTimeout(r, 120)); } fire("touchend", 152); });
       await wait(700); await expect("#tab-doors.on", "Rooms still, after a short drag");
       if (await page.$("section.incoming")) throw new Error("a peeking tab was left behind");
-      await swipe(-160); if (await isV5()) await expect("#tab-clubs.on", "Stacks after a swipe left"); else await expect("#tab-people.on", "Feed after a swipe left");
+      await swipe(-160); if (await isV5()) await expect("#tab-shelf.on, #tab-archive.on", "Library after a swipe left"); else await expect("#tab-people.on", "Feed after a swipe left");
       await swipe(160); await expect("#tab-doors.on", "Rooms after a swipe back"); });
     await step("hold library to spin", async () => { await tab("Stacks"); await wait(600);
       const b = page.locator('nav button[data-tab="library"]'); const box = await b.boundingBox();
@@ -121,7 +131,7 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
       await tab("Stacks"); await wait(1200); await tap('#stackPager [data-place="friends"]'); await wait(900); await expect(".stk", "a stack from your people");
       await tap(".stk"); await wait(900); await expect(".tlitems .tlitem", "a list's things"); await closeSheet();
       await tap('#stackPager [data-place="popular"]'); await wait(500); await tab("Rooms"); await wait(1200);
-      await tap('[data-rsecbtn]', "Talk"); await wait(700);
+      if (!(await isV5())) { await tap('[data-rsecbtn]', "Talk"); await wait(700); }
       await tap('#feedBody [data-work="film:1"]'); await wait(1200);
       await tap("#wMore"); await wait(500); await tap('[data-more="list"]'); await wait(800); await expect("[data-addl]", "your lists to add it to"); await closeSheet();
       await tap('#feedBody [data-work="film:1"]'); await wait(1200);

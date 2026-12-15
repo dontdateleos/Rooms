@@ -8258,7 +8258,7 @@ const tabScroll = {};
 const LIB = ["shelf", "archive"];
 /* a swipe goes between the pages on the bar, never between Queue's own two sides:
    into Queue lands on whichever side you last left it on */
-const SWIPE_ORDER = TABS5 ? ["home", "people", "library", "doors", "clubs"] : ["doors", "people", "library", "clubs"];
+const SWIPE_ORDER = TABS5 ? ["home", "people", "doors", "library", "clubs"] : ["doors", "people", "library", "clubs"];
 const besideTab = (n, dir) => { const t = SWIPE_ORDER[SWIPE_ORDER.indexOf(navOf(n)) + dir];
   return !t ? null : t === "library" ? (LIB.includes(P.libSide) ? P.libSide : "shelf") : t; };
 const navOf = n => LIB.includes(n) ? "library" : n;
