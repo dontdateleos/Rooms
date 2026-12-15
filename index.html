@@ -3738,7 +3738,7 @@ html.play .spm .syl{animation:spLook .35s cubic-bezier(.3,1.3,.5,1) .95s both}
    windows, then sliding apart as the app comes in */
 .sp5{display:none}
 html.t5s .spm,html.t5s .spw{display:none}
-html.t5s .spbg{background:#0F1613}
+html.t5s .spbg{background:#000}
 html.t5s .sp5{display:grid;grid-template-columns:repeat(2,min(21vw,92px));gap:min(1.2vw,6px);position:relative;justify-items:center}
 html.t5s .sp5 i{display:block;width:100%;aspect-ratio:7/5;border-radius:13%/18%;background:var(--c) 50% 100%/contain no-repeat;background-origin:content-box;padding:8% 10% 0;opacity:.22;filter:saturate(.2);
   transition:transform .55s cubic-bezier(.6,0,.2,1),opacity .3s ease .25s}
@@ -5226,6 +5226,23 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .tiles .tile :is(b,small){color:#fff!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .tiles .tile small{color:#8e8e93!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .press-t{font:500 15px -apple-system,BlinkMacSystemFont,'SF Pro Text','Inter Tight',Inter,system-ui,sans-serif!important;color:#8e8e93!important}
+/* signing in and picking a name: the same black and white, nothing in the top bar yet */
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5):has(#tab-auth.on) header :is(#add,#findBtn,#bellBtn,#meBtn){display:none!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #authBody h1{font:700 40px/1.05 -apple-system,BlinkMacSystemFont,'SF Pro Display','Inter Tight',Inter,system-ui,sans-serif!important;letter-spacing:-.03em!important;color:#fff!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #authBody h1 span{color:#3a3a3c!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #authBody :is(.say,.say b){font:400 17px/1.45 -apple-system,BlinkMacSystemFont,'SF Pro Text','Inter Tight',Inter,system-ui,sans-serif!important;color:#fff!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #authBody .say b{font-weight:600!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #authBody :is(p,.note,.sub,.msg){color:#8e8e93}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #authBody a{color:#fff!important;text-decoration-color:#3a3a3c!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #authBody .lbl{font:600 13px -apple-system,BlinkMacSystemFont,'SF Pro Text','Inter Tight',Inter,system-ui,sans-serif!important;color:#8e8e93!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #authBody .lbl::before,html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #authBody .lbl::after{display:none!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #authBody .btn.blue{background:#fff!important;color:#000!important;border:0!important;box-shadow:none!important;font:600 16px -apple-system,BlinkMacSystemFont,'SF Pro Text','Inter Tight',Inter,system-ui,sans-serif!important;border-radius:99px!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #authBody :is(input,.btn:not(.blue)){border-radius:14px}
+/* your favourites: four grey slots, not four colours */
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #sheet .favslot .slot{background:#1c1c1e!important;border:1px dashed #3a3a3c!important;box-shadow:none!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #sheet .favslot .slot.full{border:0!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #sheet .favslot .slot span{color:#fff!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #sheet .prog{background:#2c2c2e!important}html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #sheet .prog i{background:#fff!important}
 </style>
 </head>
 <body>
@@ -5248,12 +5265,12 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
     if(started)return;started=true;
     var W=innerWidth,H=innerHeight,S=Math.round(H*0.194);
     var o=document.createElement('div');o.setAttribute('aria-hidden','true');
-    o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#0F1613;overflow:hidden;pointer-events:auto';
-    var word='ROOMS'.split('').map(function(c){return '<i style="display:inline-block;font-style:normal;opacity:0">'+c+'</i>'}).join('');
+    o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#000;overflow:hidden;pointer-events:auto';
+    var word='<i style="display:inline-block;font-style:normal;opacity:0">Rooms</i>';
     o.innerHTML='<div class="dk-t" style="position:absolute;left:50%;top:50%;width:'+S+'px;height:'+S+'px;margin:'+(-S/2)+'px 0 0 '+(-S/2)+'px;transform-origin:50% 100%">'
       +'<svg viewBox="0 0 100 100" style="display:block;width:100%;height:100%"><defs><clipPath id="dkc"><rect width="100" height="100" rx="22.4"/></clipPath></defs><g clip-path="url(#dkc)"><rect width="100" height="100" fill="#FF5702"/><image href="'+DK+'" width="100" height="100"/>'
       +'<g class="dk-lid" style="transform-origin:54px 51.6px;transform:scaleY(0)"><circle cx="54" cy="51.6" r="8.8" fill="#fff"/><rect x="47.3" y="50.2" width="13.4" height="2.8" rx="1.4" fill="#141414"/></g></g></svg></div>'
-      +'<div class="dk-w" style="position:absolute;left:0;right:0;top:'+Math.round(H/2+S/2+H*0.024)+'px;text-align:center;font:400 '+Math.round(S*0.36)+'px/1 Anton,Impact,\'Arial Narrow\',sans-serif;letter-spacing:.05em;color:#FFF8EE">'+word+'</div>';
+      +'<div class="dk-w" style="position:absolute;left:0;right:0;top:'+Math.round(H/2+S/2+H*0.024)+'px;text-align:center;font:700 '+Math.round(S*0.3)+'px/1 -apple-system,BlinkMacSystemFont,\'SF Pro Display\',\'Inter Tight\',Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#fff">'+word+'</div>';
     (document.body||document.documentElement).appendChild(o);
     var t=o.querySelector('.dk-t'),lid=o.querySelector('.dk-lid'),w=o.querySelector('.dk-w'),ls=w.querySelectorAll('i'),done=false;
     function A(el,k,opt){try{return el.animate(k,Object.assign({fill:'forwards'},opt))}catch(e){}}
@@ -5270,8 +5287,8 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
     setTimeout(function(){if(!done)blink()},160);
     /* the hop: crouch, up, land with a squash, settle */
     setTimeout(function(){if(done)return;A(t,[{transform:'none'},{transform:'scale(1.06,.9)',offset:.18},{transform:'translateY(-'+Math.round(S*.2)+'px) scale(.96,1.05)',offset:.5},{transform:'scale(1.07,.92)',offset:.8},{transform:'none'}],{duration:520,easing:'ease-in-out'})},380);
-    /* ROOMS, stamped a letter at a time, like the tabs at the bottom */
-    for(var i=0;i<ls.length;i++)A(ls[i],[{opacity:0,transform:'scale(1.6) rotate(-8deg)'},{opacity:1,transform:'scale(.94) rotate(-2deg)',offset:.6},{opacity:1,transform:'none'}],{duration:340,delay:640+i*70,easing:'cubic-bezier(.2,1.6,.4,1)'});
+    /* the name fades up underneath, all at once */
+    for(var i=0;i<ls.length;i++)A(ls[i],[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:360,delay:600,easing:'cubic-bezier(.2,.8,.2,1)'});
     setTimeout(function(){if(!done)blink()},1150);
     setTimeout(finish,1500);
   }
@@ -9038,7 +9055,6 @@ function renderAuth() { hideSplash();
       ${prev ? `<div class="stack"><button class="btn blue" id="cont">Continue as ${esc(prev.handle)}</button></div>` : `
       <div class="lbl">Pick a handle</div><input id="handle" maxlength="24" autocapitalize="none" autocorrect="off" placeholder="handle">
       <div class="stack"><button class="btn blue" id="startLocal">Open my rooms</button></div>`}<p class="msg" id="authMsg"></p>`;
-    firstIssue(b);
     const go = h => { sb.auth._localStart(h); loadMe().then(m => m && enter()); };
     if (prev) $("#cont").onclick = () => go(prev.handle); else $("#startLocal").onclick = () => { const h = lc($("#handle").value.trim());
       if (!/^[a-z0-9_]{2,24}$/.test(h)) { $("#authMsg").textContent = "two to twenty-four, lowercase, no spaces"; return; }
@@ -9146,18 +9162,11 @@ async function peekRoom(code) {
 }
 
 let pendingUser = null;
-/* YOUR FIRST ISSUE: picking a handle, the paper's masthead is there already, Issue No. 1, and the
-   editor's line fills in with the name as you type it */
-function firstIssue(b) { if (!TABS5 || !b) return; const inp = $("#handle", b); if (!inp) return;
-  b.insertAdjacentHTML("afterbegin", sheetMast("Rooms", ["Issue No. 1", "Ed. ___"], "Your first issue", "first"));
-  const ed = $(".smast-top span", b), lbl = inp.previousElementSibling; if (lbl?.classList.contains("lbl")) lbl.textContent = "Pick a name for your byline";
-  inp.addEventListener("input", () => { const v = inp.value.trim().slice(0, 24); ed.innerHTML = `Issue No. 1<br>Ed. ${esc(v ? v.toUpperCase() : "___")}`; }); }
 function renderClaim() { const b = $("#authBody");
   b.innerHTML = `<h1>One more<br><span>thing.</span></h1>
     <p>Pick the handle your room will know you by. Lowercase, no spaces.</p>
     <div class="lbl">Handle</div><input id="handle" maxlength="24" autocapitalize="none" autocorrect="off" placeholder="handle">
     <div class="stack"><button class="btn blue" id="claim">Open my rooms</button></div><p class="msg" id="authMsg"></p>`;
-  firstIssue(b);
   const claim = async () => { const h = lc($("#handle").value.trim());
     if (!/^[a-z0-9_]{2,24}$/.test(h)) { $("#authMsg").textContent = "two to twenty-four, lowercase, no spaces"; return; }
     /* the same rule as changing it later, and for the same reason: this is the name
