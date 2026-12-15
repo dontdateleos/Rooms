@@ -6345,7 +6345,7 @@ function sayUndo(msg, undo, seconds = 5) {
 /* a one-off tip, pointing at the thing it's about rather than floating over the page:
    it sits just above the first poster on screen (or below, if that's too near the top),
    the poster gives a nudge, and any tap or scroll puts it away */
-function coach(text) {
+function coach(text) { if (TABS5) return;
   if (V2) { const seen = P.coached || []; if (seen.includes(text)) return; P.coached = [...seen, text].slice(-40); saveP(); }
   const sec = $("main > section.on") || document;
   const t = [...sec.querySelectorAll(".co")].find(el => { const r = el.getBoundingClientRect();
@@ -8014,7 +8014,7 @@ const newHands = () => handIn.filter(h => String(h.created_at || "") > noteSeen(
    cast, a result to see. Each is worked out from the room's state rather than stored,
    keyed so the same one only counts as new once. */
 async function gameNotes() {
-  const out = [];
+  const out = []; if (TABS5) return out;
   for (const r of rooms) { if (r.members.length < 2) continue;
     const g = await loadGames(r); if (!g.ok) continue;
     const wk = gameWeek(), s = promptState(r, g, wk), last = promptState(r, g, gameWeek(1));
@@ -9357,7 +9357,7 @@ function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { e
   const row = n => { const w = n.works || works[n.work_id]; let line = ""; try { line = nowLine(n); } catch {}
     return `<button class="hm-row" type="button" data-hw="${esc(w.id)}"><span class="hm-po">${cover(w)}</span><span class="hm-t"><b>${esc(w.title)}</b><small>${esc(line)}</small></span>${TABS5 ? "" : `<span class="hm-go">Open</span>`}</button>`; };
   const room = r => `<button class="hm-room" type="button" data-hr="${esc(r.id)}"><span class="hm-rn"><b>${esc(r.name)}</b><small>${r.members.length} in here</small></span><span class="hm-faces">${r.members.slice(0, 5).map(m => `<span>${avSVG(avFor(m))}</span>`).join("")}</span></button>`;
-  el.innerHTML = `<h2 class="sr-only" data-pagetitle="Home">Home</h2>${activeRoom() ? `<div id="hmTonight"></div>` : ""}
+  el.innerHTML = `<h2 class="sr-only" data-pagetitle="Home">Home</h2>${activeRoom() && !TABS5 ? `<div id="hmTonight"></div>` : ""}
     <div class="hm-sec">On the go</div>${go.length ? `<div class="hm-list">${go.map(row).join("")}</div>` : `<button class="hm-empty" type="button" data-hgo="library">${TABS5 ? "Nothing on the go, editor. Pick something from your Library." : "Nothing on the go. Pick something from your Library."}</button>`}
     ${TABS5 && SUNDAY() && rooms.length ? `<div id="hmSunday"></div>` : ""}<div id="hmFriends"></div>
     <div class="hm-sec">Your rooms</div>${rooms.length ? rooms.map(room).join("") : `<button class="hm-empty" type="button" data-hgo="doors">${TABS5 ? "No rooms on your beat yet. Start one, or join with a code." : "You're not in a room yet. Start one, or join with a code."}</button>`}
@@ -10987,8 +10987,9 @@ async function renderRoomFeed(fb, R) {
   const yearEs = es.filter(e => String(e.rated_on || "").startsWith(goalYear()));
   const pal = roomPalmares(es), hasYear = R.members.length > 1 && (!!pal || yearEs.length > 0 || !!awardsPhase())
     && (!V2 || ["vote", "won"].includes(awardsPhase()));
-  const sec = P.roomSec === "charts" || P.roomSec === "play" || (P.roomSec === "year" && hasYear) ? P.roomSec : "talk";
-  const secs = [["talk", "Talk"], ["play", "Play"], ["charts", "Charts"], ...(hasYear ? [["year", "Year"]] : [])];
+  /* no games and no year-end in the Screening room: a room is its people, what's on, the talk and the charts */
+  const sec = P.roomSec === "charts" || (!TABS5 && (P.roomSec === "play" || (P.roomSec === "year" && hasYear))) ? P.roomSec : "talk";
+  const secs = [["talk", "Talk"], ...(TABS5 ? [] : [["play", "Play"]]), ["charts", "Charts"], ...(hasYear && !TABS5 ? [["year", "Year"]] : [])];
   fb.innerHTML = `<div class="card game promptcard roomcard hero slim${fanIn("room:" + R.id)}" style="--room:var(--${roomColour(R)})"><div class="roomline"><div class="rl-l"><span class="rstreak">${roomStreak(es, R)}</span><small class="herenote" id="hereNote" aria-live="polite" hidden></small></div>
       <span class="rl-r"><button class="herechip${V2 && R.members.length >= 2 ? " couched" : ""}" id="hereRow"><b>${R.members.length} in here</b></button><button class="iconbtn sm" id="roomMenu" aria-label="Room options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></span></div>
       ${V2 ? wkFanHTML(es) + couchHTML(R) : ""}
@@ -15659,9 +15660,9 @@ async function renderTaste() { const body = $("#tasteBody"); const t = tasteOf(m
     ${myEntries.length ? `<div id="podium"></div>
     <button class="card tastemini" id="tasteMore" aria-label="See your whole taste">${tasteMiniHTML(t)}</button>
     ${yourNumbersHTML()}
-    <div class="chgoal">${goalHTML()}</div>
+    ${TABS5 ? "" : `<div class="chgoal">${goalHTML()}</div>`}
     <div id="myLists"></div>
-    <div id="hotTakes"></div>
+    ${TABS5 ? "" : `<div id="hotTakes"></div>`}
     <div class="card" id="recCard"><div class="h"><span>You might like</span><span class="tag dim">picked for you</span></div><div id="recBody">${skeleton(1)}</div></div>
     ${storyYear() || (isFounder() && yearOf(myEntries, String(new Date().getFullYear())).length) ? `<button class="linkrow yearrow" id="tasteStory"><span>${storyYear() ? `Your Rooms Wrapped ${storyYear()} is ready` : `Preview Rooms Wrapped ${new Date().getFullYear()} (only you see this before December)`}</span><b>›</b></button>` : ""}
     <button class="linkrow" id="tasteAll"><span>Your ten, the charts, your year and more</span><b>›</b></button>`
@@ -17360,7 +17361,7 @@ async function clubsFinishedBy(userId) {
   try { const rows = await q(sb.from("club_members").select("finished_at").eq("user_id", userId));
     return rows.filter(r => r.finished_at).length; } catch { return 0; }
 }
-const marksHTML = ms => !ms.length ? "" :
+const marksHTML = ms => !ms.length || TABS5 ? "" :
   `<div class="card"><div class="h"><span>Marks</span><span class="tag dim">earned, never bought</span></div>
     <div class="markrow">${ms.map(m => `<span class="mk mk-${m.key}"><b>${esc(m.name)}</b><small>${esc(m.rule)}</small></span>`).join("")}</div></div>`;
 
