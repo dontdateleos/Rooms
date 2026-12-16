@@ -33,7 +33,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./icons/splash-750x1334.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="modulepreload" href="./vendor/supabase.js">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20830%20830'%3E%3Crect%20width='830'%20height='830'%20rx='186'%20fill='%23050010'/%3E%3Cg%20transform='translate%28-29.5%20-21.5%29'%20fill='%23fff'%3E%3Cpath%20d='M136%20716V436A308.5%20308.5%200%200%201%20753%20436V716A30%2030%200%200%201%20723%20746H704A160%20160%200%200%201%20544%20586V517A156%20156%200%200%200%20232%20517V716A30%2030%200%200%201%20202%20746H166A30%2030%200%200%201%20136%20716Z'/%3E%3Ccircle%20cx='390'%20cy='547'%20r='53'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Crect%20width='100'%20height='100'%20rx='22'%20fill='%23050010'/%3E%3Cg%20transform='translate%2823%2023%29%20scale%28.54%29'%20fill='%23fff'%3E%3Cpath%20d='M0%2090V56A56%2056%200%200%201%2056%200H82A18%2018%200%200%201%20100%2018V26A4%204%200%200%201%2096%2030H48A18%2018%200%200%200%2030%2048V90A10%2010%200%200%201%2020%20100H10A10%2010%200%200%201%200%2090Z'/%3E%3Ccircle%20cx='76'%20cy='62'%20r='13'/%3E%3C/g%3E%3C/svg%3E">
 <!-- the type is served from here. Fetching it from Google handed fonts.gstatic.com an
      IP address every time somebody opened the app, which bought us nothing and cost a
      paragraph of the privacy policy. Same files, same subsets. -->
@@ -5337,7 +5337,7 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 (function () { var h = document.documentElement; if (location.protocol === "capacitor:" || /[?&]intro\b/.test(location.search)) h.classList.add("intro");
   try { var pr = JSON.parse(localStorage.getItem("rooms.prefs") || "{}"); if (/[?&]v2\b/.test(location.search) || !(/[?&]v1\b/.test(location.search) || pr.classicLook)) h.classList.add("t5s"); } catch (e) { h.classList.add("t5s"); } })();</script>
 <script>
-/* THE OPENING. The launch screen is the white mark in the middle of black; this picks up from
+/* THE OPENING. The launch screen is the white mark (the arch's corner and the dot) in the middle of black; this picks up from
    exactly that picture: the mark hops, the name fades up underneath, and it all lifts away into the app. About 1.6
    seconds; a tap skips it, reduced motion skips it. Self-contained, the donkey inline, so it can
    run before anything else has loaded. The tile is 19.4% of the screen's height, centred, as on the
@@ -5347,12 +5347,12 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
   var queue=[],started=false;
   function run(){
     if(started)return;started=true;
-    var W=innerWidth,H=innerHeight,S=Math.round(H*0.194),M=Math.round(H*0.15);
+    var W=innerWidth,H=innerHeight,S=Math.round(H*0.194),M=Math.round(H*0.13);
     var o=document.createElement('div');o.setAttribute('aria-hidden','true');
     o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#000;overflow:hidden;pointer-events:auto';
     var word='<i style="display:inline-block;font-style:normal;opacity:0">Rooms</i>';
     o.innerHTML='<div class="dk-t" style="position:absolute;left:50%;top:50%;width:'+M+'px;height:'+M+'px;margin:'+(-M/2)+'px 0 0 '+(-M/2)+'px;transform-origin:50% 100%">'
-      +'<svg viewBox="126 117 637 639" style="display:block;width:100%;height:100%" fill="#fff"><path d="M136 716V436A308.5 308.5 0 0 1 753 436V716A30 30 0 0 1 723 746H704A160 160 0 0 1 544 586V517A156 156 0 0 0 232 517V716A30 30 0 0 1 202 746H166A30 30 0 0 1 136 716Z"/><circle cx="390" cy="547" r="53"/></svg></div>'
+      +'<svg viewBox="-2 -2 104 104" style="display:block;width:100%;height:100%" fill="#fff"><path d="M0 90V56A56 56 0 0 1 56 0H82A18 18 0 0 1 100 18V26A4 4 0 0 1 96 30H48A18 18 0 0 0 30 48V90A10 10 0 0 1 20 100H10A10 10 0 0 1 0 90Z"/><circle cx="76" cy="62" r="13"/></svg></div>'
       +'<div class="dk-w" style="position:absolute;left:0;right:0;top:'+Math.round(H/2+M/2+H*0.03)+'px;text-align:center;font:700 '+Math.round(S*0.3)+'px/1 -apple-system,BlinkMacSystemFont,\'SF Pro Display\',\'Inter Tight\',Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#fff">'+word+'</div>';
     (document.body||document.documentElement).appendChild(o);
     var t=o.querySelector('.dk-t'),lid=o.querySelector('.dk-lid'),w=o.querySelector('.dk-w'),ls=w.querySelectorAll('i'),done=false;
