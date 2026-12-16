@@ -51,7 +51,10 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
     await step("rooms", async () => { await tab("Rooms"); await wait(1500);
       await expect("#feedPick", "the room title");
       /* the new look: the room's people and talk, and a row for Charts that has its own way back */
-      if (await isV5()) { await expect("#tab-doors .ffilt", "Feed's filter"); await tap('.rlink[data-rsecbtn="charts"]'); await wait(900);
+      if (await isV5()) { await expect("#tab-doors .ffilt", "Feed's filter");
+        /* pillars only: Charts is switched off, so there may be no rows to open */
+        if (!(await page.locator('.rlink[data-rsecbtn="charts"]').count())) return;
+        await tap('.rlink[data-rsecbtn="charts"]'); await wait(900);
         await expect('#feedBody[data-sec="charts"]', "the charts"); await tap(".rlback"); await wait(700);
         await expect('#feedBody[data-sec="talk"]', "back in the room"); return; }
       await expect(".roomsecs", "the room sections");
@@ -61,7 +64,8 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
       await expect("#roomGames .card", "the games"); });
     await step("feed", async () => { await tab("Feed"); await wait(1500);
       await expect("#pplFol .slip", "the people you follow");
-      await expect("#pplAll .slip", "everyone else");
+      /* pillars only: the Feed is just your people */
+      if (await page.locator("#pplAll").count()) await expect("#pplAll .slip", "everyone else");
       /* the new look has no faces, so no story rings */
       if (await isV5()) return;
       await expect("#storyRow .sbub.fresh", "a ring with something new");

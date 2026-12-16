@@ -6308,6 +6308,10 @@ const saveP = () => localStorage.setItem("rooms.prefs", JSON.stringify(P));
    differs), so the classic look switches off clean, and can be deleted once nobody uses it */
 const V2 = /[?&]v2\b/.test(location.search) || !(/[?&]v1\b/.test(location.search) || P.classicLook);
 
+/* THE PILLARS. Every part of the five tabs has to make one of three things easier: logging,
+   seeing what your people are logging, or finding the next thing. PILLARS_ONLY switches off
+   what doesn't (kept in the code, so any of it can come back). */
+const PILLARS_ONLY = true;
 const TABS5 = V2;
 if (TABS5) { const h = document.documentElement; h.classList.add("tabs5"); const nav = document.querySelector("#nav .in"), q = s => nav?.querySelector(s);
   if (nav) { const mk = (tab, label) => { const b = document.createElement("button"); b.dataset.tab = tab; b.innerHTML = `<span>${label}</span>`; return b; };
@@ -10145,7 +10149,7 @@ function renderHome() { const el = $("#homeBody"); if (!el) return; if (!me) { e
     ${hero}${st ? startHTML(st) : ""}${TABS5 && go.length ? heroNowHTML(go[0]) + (go.length > 1 ? `<div class="hm-sec">Also on the go</div><div class="hm-list">${go.slice(1).map(row).join("")}</div>` : "") : st && !go.length ? "" : `<div class="hm-sec">On the go</div>${go.length ? `<div class="hm-list">${go.map(row).join("")}</div>` : `<button class="hm-empty" type="button" data-hgo="library">Nothing on the go. Pick something from your Library.</button>`}`}${TABS5 ? `<div id="hmNow"></div>` : ""}
     ${TABS5 ? (() => { const L = activeList(), next = (L ? L.items.map(id => works[id]) : []).filter(w => w && !isPart(w.id) && !logged(w.id) && !isSoon(w) && !nowOf(w.id)).slice(0, 5);
       return next.length ? `<div class="hm-sec">Up next</div><div class="hm-list">${next.map(w => `<button class="hm-row" type="button" data-hw="${esc(w.id)}"><span class="hm-po">${cover(w)}</span><span class="hm-t"><b>${esc(w.title)}</b><small>${esc([K(w.kind).label, w.year].filter(Boolean).join(" \u00b7 "))}</small></span></button>`).join("")}</div><button class="hm-more" type="button" data-hgo="library">All of Up next</button>` : ""; })() : ""}
-    ${TABS5 && rooms.length ? `<div id="hmPicks"></div>` : ""}${TABS5 ? monthHTML() + `<div id="hmPop"></div>` : ""}${TABS5 && SUNDAY() && rooms.length ? `<div id="hmSunday"></div>` : ""}${TABS5 ? "" : `<div id="hmFriends"></div>`}
+    ${TABS5 && rooms.length ? `<div id="hmPicks"></div>` : ""}${TABS5 ? (PILLARS_ONLY ? "" : monthHTML()) + `<div id="hmPop"></div>` : ""}${TABS5 && SUNDAY() && rooms.length ? `<div id="hmSunday"></div>` : ""}${TABS5 ? "" : `<div id="hmFriends"></div>`}
     ${TABS5 ? "" : `<div class="hm-sec">Your rooms</div>${rooms.length ? rooms.map(room).join("") : `<button class="hm-empty" type="button" data-hgo="doors">${TABS5 ? "No rooms on your beat yet. Start one, or join with a code." : "You're not in a room yet. Start one, or join with a code."}</button>`}`}
 `;
   $$("[data-hw]", el).forEach(b => b.onclick = () => openWork(b.dataset.hw));
@@ -11777,8 +11781,8 @@ async function renderRoomFeed(fb, R) {
   const pal = roomPalmares(es), hasYear = R.members.length > 1 && (!!pal || yearEs.length > 0 || !!awardsPhase())
     && (!V2 || ["vote", "won"].includes(awardsPhase()));
   /* no games and no year-end in the Screening room: a room is its people, what's on, the talk and the charts */
-  const sec = P.roomSec === "charts" || (!TABS5 && (P.roomSec === "play" || (P.roomSec === "year" && hasYear))) ? P.roomSec : "talk";
-  const secs = [["talk", "Talk"], ...(TABS5 ? [] : [["play", "Play"]]), ["charts", "Charts"], ...(hasYear && !TABS5 ? [["year", "Year"]] : [])];
+  const sec = (P.roomSec === "charts" && !(TABS5 && PILLARS_ONLY)) || (!TABS5 && (P.roomSec === "play" || (P.roomSec === "year" && hasYear))) ? P.roomSec : "talk";
+  const secs = [["talk", "Talk"], ...(TABS5 ? [] : [["play", "Play"]]), ...(TABS5 && PILLARS_ONLY ? [] : [["charts", "Charts"]]), ...(hasYear && !TABS5 ? [["year", "Year"]] : [])];
   fb.innerHTML = `<div class="card game promptcard roomcard hero slim${fanIn("room:" + R.id)}" style="--room:var(--${roomColour(R)})"><div class="roomline"><div class="rl-l"><span class="rstreak">${roomStreak(es, R)}</span><small class="herenote" id="hereNote" aria-live="polite" hidden></small></div>
       <span class="rl-r"><button class="herechip${V2 && R.members.length >= 2 ? " couched" : ""}" id="hereRow"><b>${R.members.length} in here</b></button><button class="iconbtn sm" id="roomMenu" aria-label="Room options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></span></div>
       ${V2 ? wkFanHTML(es) + couchHTML(R) : ""}
@@ -11791,7 +11795,7 @@ async function renderRoomFeed(fb, R) {
         Send one person the link and the whole thing switches on.</span>
         <button class="btn blue" id="aloneInvite">Send the invite link</button>
         ${showcase()}</div></div>` : ""}
-      ${TABS5 ? `<div class="roomlinks">${secs.filter(([k]) => k !== "talk").map(([k, l]) => `<button class="rlink" type="button" data-rsecbtn="${k}"><b>${l}</b><small>${({ play:"Games and the daily puzzle", charts:"Who agrees with who", year:`The room's ${goalYear()}` })[k] || ""}</small><i aria-hidden="true">›</i></button>`).join("")}</div><button class="rlback" type="button" data-rsecbtn="talk">‹ Back to the room</button>`
+      ${TABS5 && !secs.some(([k]) => k !== "talk") ? "" : TABS5 ? `<div class="roomlinks">${secs.filter(([k]) => k !== "talk").map(([k, l]) => `<button class="rlink" type="button" data-rsecbtn="${k}"><b>${l}</b><small>${({ play:"Games and the daily puzzle", charts:"Who agrees with who", year:`The room's ${goalYear()}` })[k] || ""}</small><i aria-hidden="true">›</i></button>`).join("")}</div><button class="rlback" type="button" data-rsecbtn="talk">‹ Back to the room</button>`
         : `<div class="secbar"><div class="seg roomsecs glide ul" aria-label="Room sections"><span class="segglide" aria-hidden="true"></span>${secs.map(([k,l]) => `<button data-rsecbtn="${k}" class="${sec===k?"on":""}">${l}</button>`).join("")}</div></div>`}
     ${/* Cross-paths and handover moments are their own thing, not one of the three ways
          of filtering "what the room said" — showing them only under the Activity filter
@@ -12099,7 +12103,7 @@ async function renderPeople() {
   /* yours, minus anything you kept to yourself */
   const priv = new Set(myEntries.filter(e => e.private).map(e => e.id));
   storyGroups = storyGroupsOf([...fol, ...all], all.filter(e => e.user_id === me.id && !priv.has(e.id)));
-  const shown = fol.slice(0, 40), pick = TABS5 ? editorsPick(fol) : null, rest = pick ? shown.filter(e => e.id !== pick.id) : shown;
+  const shown = fol.slice(0, 40), pick = TABS5 && !PILLARS_ONLY ? editorsPick(fol) : null, rest = pick ? shown.filter(e => e.id !== pick.id) : shown;
   body.innerHTML = `<h2 class="pagetitle" data-pagetitle="Feed">${titleMark("Feed")}</h2>
     <div class="storyrow" id="storyRow" role="list" aria-label="Who's logged something lately"></div>
     <div id="pplDaily"></div>
@@ -12111,9 +12115,9 @@ async function renderPeople() {
           for (const e of rest) { const last = runs[runs.length - 1];
             if (plain(e) && last?.plain && last.es[0].user_id === e.user_id && last.es.length < 4) last.es.push(e); else runs.push({ plain:plain(e), es:[e] }); }
           return runs.map(r => r.plain ? logLineHTML(r.es) : slipHTML(r.es[0])).join(""); })()}
-        ${shown.length ? `<div class="caught${V2 ? " sleepyup" : ""}">${V2 ? SLEEPY : `<span class="ctick" aria-hidden="true">✓</span>`}<b>${TABS5 ? "Below the fold" : "You're all caught up"}</b><small>${TABS5 ? "That's your people. Everyone else, most liked first." : "That's your people. Here's what everyone else is finishing, most liked first."}</small></div>`
+        ${shown.length && !(TABS5 && PILLARS_ONLY) ? `<div class="caught${V2 ? " sleepyup" : ""}">${V2 ? SLEEPY : `<span class="ctick" aria-hidden="true">✓</span>`}<b>${TABS5 ? "Below the fold" : "You're all caught up"}</b><small>${TABS5 ? "That's your people. Everyone else, most liked first." : "That's your people. Here's what everyone else is finishing, most liked first."}</small></div>`
           : `<p class="sub" style="text-align:center;margin:18px 0">Nobody you follow has logged anything yet.</p>`}`}</div>
-    <div id="pplBest">${bestSaidHTML(all)}</div><div id="pplAll"></div>`;
+    ${TABS5 && PILLARS_ONLY ? "" : `<div id="pplBest">${bestSaidHTML(all)}</div><div id="pplAll"></div>`}`;
   paintStoryRow(); paintDaily(null, $("#pplDaily"), { everyone:true }); const ff = $("#feedFind"); if (ff) ff.onclick = () => openFind();
   const fb = $("#pplFol"); wireSlips(fb, pick && !shown.includes(pick) ? [pick, ...shown] : shown); revealIn(fb);
   if (feedSeenObs) $$(":scope > .slip[data-slip]", fb).forEach(x => { if (!P.feedSeen?.[x.dataset.slip]) feedSeenObs.observe(x); });
@@ -12122,8 +12126,8 @@ async function renderPeople() {
   const fresh = feedArrive && Date.now() - feedArrive.t < 5000 && Math.abs(scrollY - feedArrive.y) < 4;
   if (currentTab() === "people" && (!feedResumed && scrollY < 30 || fresh)) { feedResumed = true;
     requestAnimationFrame(() => { const y = feedTarget(); if (y != null) { scrollTo(0, y); feedArrive = { t:Date.now(), y }; } }); }
-  paintEveryone($("#pplAll"), all); feedFilter(body, "friends");
-  $$("[data-best]", $("#pplBest")).forEach(x => x.onclick = () => { const e = all.find(y => y.id === x.dataset.best); if (e) openEntry(e); });
+  if ($("#pplAll")) paintEveryone($("#pplAll"), all); feedFilter(body, "friends");
+  if ($("#pplBest")) $$("[data-best]", $("#pplBest")).forEach(x => x.onclick = () => { const e = all.find(y => y.id === x.dataset.best); if (e) openEntry(e); });
 }
 /* people with your taste: in Find, under the search, rather than at the end of the Feed */
 function paintTwins(box) { if (!box) return;
@@ -12623,7 +12627,7 @@ function paintTrays() {
      tighten it, and show it off */
   const trayActs = k => !ranked || (rankCache[k] || []).length < 2 ? "" : `<span class="trayacts">
       <button class="trayact" data-sharpen="${k}">Sharpen</button>
-      ${(rankCache[k] || []).filter(id => works[id]).length >= 3 ? `<button class="trayact" data-sharetop="${k}">Share top 5</button>` : ""}</span>`;
+      ${(rankCache[k] || []).filter(id => works[id]).length >= 3 && !(TABS5 && PILLARS_ONLY) ? `<button class="trayact" data-sharetop="${k}">Share top 5</button>` : ""}</span>`;
   const before = new Map($$(".archcard[data-work]", el).map(c => [c.dataset.work, c.getBoundingClientRect().top]));
   el.innerHTML = rows.length ? kinds.map(k => `<div class="tray"><div class="lbl">
         <span>${esc(K(k).plural)} <em>${by[k].length}</em></span>${trayActs(k)}</div>
@@ -16467,13 +16471,13 @@ async function renderTaste() { const body = $("#tasteBody"); const t = tasteOf(m
     <div class="hero-body yh-body"><p class="sub gline">${[logCount() ? `<b>${logCount()}</b> logged` : "", rooms.length ? `in <b>${rooms.length}</b> ${rooms.length === 1 ? "room" : "rooms"}` : ""].filter(Boolean).join(" · ") || "Log the last thing you finished to start."}<span id="youStreak"></span></p>${yfan.length ? fanHTML(yfan) : ""}</div></div>
     ${myEntries.length ? `<div id="podium"></div>
     <button class="card tastemini" id="tasteMore" aria-label="See your whole taste">${tasteMiniHTML(t)}</button>
-    ${yourNumbersHTML()}
+    ${TABS5 && PILLARS_ONLY ? "" : yourNumbersHTML()}
     ${TABS5 ? "" : `<div class="chgoal">${goalHTML()}</div>`}
     <div id="myLists"></div>
     ${TABS5 ? "" : `<div id="hotTakes"></div>`}
-    <div class="card" id="recCard"><div class="h"><span>You might like</span><span class="tag dim">picked for you</span></div><div id="recBody">${skeleton(1)}</div></div>
+    ${TABS5 && PILLARS_ONLY ? "" : `<div class="card" id="recCard"><div class="h"><span>You might like</span><span class="tag dim">picked for you</span></div><div id="recBody">${skeleton(1)}</div></div>`}
     ${storyYear() || (isFounder() && yearOf(myEntries, String(new Date().getFullYear())).length) ? `<button class="linkrow yearrow" id="tasteStory"><span>${storyYear() ? `Your Rooms Wrapped ${storyYear()} is ready` : `Preview Rooms Wrapped ${new Date().getFullYear()} (only you see this before December)`}</span><b>›</b></button>` : ""}
-    <button class="linkrow" id="tasteAll"><span>Your ten, the charts, your year and more</span><b>›</b></button>`
+    ${TABS5 && PILLARS_ONLY ? "" : `<button class="linkrow" id="tasteAll"><span>Your ten, the charts, your year and more</span><b>›</b></button>`}`
     : blank("var(--butter)","1","Nothing logged yet","Start with the last thing you finished. Thirty seconds, and your taste starts building.",[["tasteAdd","Log something"]])}`;
   const ta = $("#tasteAdd"); if (ta) ta.onclick = openAdd;
   /* your name in the header now opens this page, so the page's own name opens the profile
@@ -17411,7 +17415,7 @@ async function openWork(id, back = null) { let w = works[id]; if (!w) { try { co
     const best = {}; for (const e of others) if (mine2.has(e.user_id) && (!best[e.user_id] || e.rated_on > best[e.user_id].rated_on)) best[e.user_id] = e;
     const fr = Object.values(best).sort((a, b) => b.score - a.score), box = $("#wFriends");
     const rated = !!(mine.length || derived);
-    if (box && fr.length) { box.innerHTML = `${TABS5 && fr.length >= 2 ? knHist(fr) : ""}<div class="lbl">Your people</div><div class="card fr pre${rated ? "" : " veiled"}">${fr.length >= 2 && !TABS5 ? spreadHTML(fr) : ""}<div class="frrows">${fr.slice(0, 8).map(e => `<button class="frrow" data-fe="${esc(e.id)}">${avatar(e.profiles)}<span class="t"><b>${esc(e.profiles?.handle || "someone")}</b>${e.note ? `<small>“${esc(noteText(e.note).slice(0, 90))}${noteText(e.note).length > 90 ? "…" : ""}”</small>` : ""}</span>${TABS5 ? `<span class="kn-n">${Math.round(e.score) / 2}<small>\u2605</small></span>` : stars(e.score, "sm")}</button>`).join("")}</div>${rated ? "" : `<button class="unveil" id="frPeek" type="button"><b>Rate it first, then see how your people scored it</b><small>or tap to peek</small></button>`}</div>`;
+    if (box && fr.length) { box.innerHTML = `${TABS5 && !PILLARS_ONLY && fr.length >= 2 ? knHist(fr) : ""}<div class="lbl">Your people</div><div class="card fr pre${rated ? "" : " veiled"}">${fr.length >= 2 && !TABS5 ? spreadHTML(fr) : ""}<div class="frrows">${fr.slice(0, 8).map(e => `<button class="frrow" data-fe="${esc(e.id)}">${avatar(e.profiles)}<span class="t"><b>${esc(e.profiles?.handle || "someone")}</b>${e.note ? `<small>“${esc(noteText(e.note).slice(0, 90))}${noteText(e.note).length > 90 ? "…" : ""}”</small>` : ""}</span>${TABS5 ? `<span class="kn-n">${Math.round(e.score) / 2}<small>\u2605</small></span>` : stars(e.score, "sm")}</button>`).join("")}</div>${rated ? "" : `<button class="unveil" id="frPeek" type="button"><b>Rate it first, then see how your people scored it</b><small>or tap to peek</small></button>`}</div>`;
       $$("[data-fe]", box).forEach(b => b.onclick = () => { const e = fr.find(x => x.id === b.dataset.fe); if (e) openEntry(e); });
       /* the bars grow in once they're showing: straight away if you've rated it, on a peek if not */
       const card = $(".fr", box), show = () => requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove("pre")));
@@ -18489,7 +18493,7 @@ async function openProfile(userId) { const self = userId === me.id;
   openSheet(`${TABS5 ? profCover(p, { you:self, sub:self ? "" : deskOf(t.kinds), tag:!self && match !== null ? `${match}% match` : "", n:es.length }) : `<div style="display:flex;align-items:center;gap:12px">${avatar(p, "meet")}<div style="flex:1"><h3>${esc(p.handle)}${self?` <span class="tag dim">you</span>`:""}</h3>${TABS5 ? `<span class="desk">${self ? "Editor-in-chief" : deskOf(t.kinds)}</span><span class="colkick">The column · ${es.length} ${es.length === 1 ? "review" : "reviews"}</span>` : ""}${p.bio?`<p class="sub" style="margin-top:2px">${esc(p.bio)}</p>`:""}</div>${!self && match!==null?`<span class="ring"><b id="pMatch">${match}</b>% match</span>`:""}</div>`}
     ${!self ? bondHTML(p, es) : ""}
     <div class="tally">${Object.keys(KINDS).filter(k=>t.kinds[k]).map(k => `<span><b>${t.kinds[k]}</b>${K(k).label.toLowerCase()}</span>`).join("")}
-      <button class="chip" id="showFollowers" style="padding:5px 10px"><b style="margin-right:4px">${fc}</b>${fc === 1 ? "follower" : "followers"}</button><button class="chip" id="showFollowing" style="padding:5px 10px"><b style="margin-right:4px">${fg}</b>following</button></div>
+      ${TABS5 && PILLARS_ONLY ? "" : `<button class="chip" id="showFollowers" style="padding:5px 10px"><b style="margin-right:4px">${fc}</b>${fc === 1 ? "follower" : "followers"}</button><button class="chip" id="showFollowing" style="padding:5px 10px"><b style="margin-right:4px">${fg}</b>following</button>`}</div>
     <div class="stack">${self ? `<button class="btn ghost" id="editMe">Edit profile &amp; settings</button>` : `<button class="btn ${isFollowing(p.id)?"ghost":"blue"}" id="followBtn">${isFollowing(p.id)?"Following":"Follow"}</button>`}</div>
     ${!self && !TABS5 && shared.length && match !== null ? `<p class="sub" style="margin-top:12px">You share <b>${esc(shared.join(", "))}</b>.</p>` : ""}
     ${(() => { if (self || TABS5) return ""; const g = apart(myEntries, es); if (!g) return "";
@@ -18498,13 +18502,13 @@ async function openProfile(userId) { const self = userId === me.id;
         On average you're <b>${g.mean.toFixed(1)}</b> of a star apart${g.level ? `, and you land on exactly the same score for <b>${said(g.level)}</b>` : ""}.
         ${w2.title ? `Furthest apart: <b>${esc(w2.title)}</b> — you <b>${(g.far.mine/2).toFixed(1)}</b>, them <b>${(g.far.them/2).toFixed(1)}</b>.` : ""}</p>`; })()}
     ${TABS5 ? profTaste(p, es, t, self, match) : ""}
-    ${marksHTML(marks)}
+    ${TABS5 && PILLARS_ONLY ? "" : marksHTML(marks)}
     ${TABS5 ? "" : `<div class="card">${tasteHTML(t, { third:!self })}</div>`}
     ${top?.items.length ? `<div class="card"><div class="h"><span>${self?"Your":esc(p.handle)+"'s"} four</span></div>${fourHTML(top.items)}</div>` : ""}
-    ${Object.keys(theirTens).length ? `<div class="card"><div class="h"><span>${self?"Your":esc(p.handle)+"'s"} tens</span><span class="tag dim">by medium</span></div>
+    ${Object.keys(theirTens).length && !(TABS5 && PILLARS_ONLY) ? `<div class="card"><div class="h"><span>${self?"Your":esc(p.handle)+"'s"} tens</span><span class="tag dim">by medium</span></div>
       ${Object.entries(theirTens).map(([k,items]) => `<div class="lbl" style="margin-top:10px">${K(k).plural}</div>
         <div class="chips">${items.slice(0,5).map((id,i) => `<span class="chip" data-work="${esc(id)}">${i+1}. ${esc(works[id]?.title||"")}</span>`).join("")}</div>`).join("")}</div>` : ""}
-    ${rankKinds.length ? `<div class="card"><div class="h"><span>${self?"Your":esc(p.handle)+"'s"} rankings</span><span class="tag dim">top three by medium</span></div>
+    ${rankKinds.length && !(TABS5 && PILLARS_ONLY) ? `<div class="card"><div class="h"><span>${self?"Your":esc(p.handle)+"'s"} rankings</span><span class="tag dim">top three by medium</span></div>
       ${rankKinds.map(k => `<div class="lbl" style="margin-top:10px">${K(k).plural}</div>
         <div class="archlist mini">${ranks[k].slice(0, 3).filter(id => works[id]).map((id, i) => rankRowHTML({ w:works[id], score:0 }, i, false)).join("")}</div>`).join("")}</div>` : ""}
     <div id="pLists"></div>
@@ -18523,7 +18527,7 @@ async function openProfile(userId) { const self = userId === me.id;
   const fb = $("#followBtn"); if (fb) fb.onclick = async () => {
     if (await setFollow(p.id, !isFollowing(p.id))) openProfile(p.id); };
   const em = $("#editMe"); if (em) em.onclick = openYou;
-  $("#showFollowers").onclick = () => openPeople(p, "followers"); $("#showFollowing").onclick = () => openPeople(p, "following");
+  const sF = $("#showFollowers"), sG = $("#showFollowing"); if (sF) sF.onclick = () => openPeople(p, "followers"); if (sG) sG.onclick = () => openPeople(p, "following");
   if ($("#pMatch")) odometer($("#pMatch"), $("#pMatch").textContent); }
 
 /* ---------- what somebody's taste looks like ----------
@@ -18555,7 +18559,7 @@ function profTaste(p, es, t, self, match) {
     <div class="pt-h"><b>How ${who} rate${self ? "" : "s"}</b><small>${L.length} rated</small></div>
     <div class="pt-hist" aria-label="Their ratings, half a star to five stars">${bins.map((n, i) => `<i class="${i + 1 === mode ? "on" : ""}" style="height:${n ? Math.max(6, Math.round(n / most * 100)) : 3}%"></i>`).join("")}</div>
     <div class="pt-ax"><small>½★</small><small>mostly ${st(mode)}s</small><small>5★</small></div>
-    ${goes.length ? `<div class="pt-h"><b>Goes for</b></div><div class="pt-chips">${goes.map((x, i) => `<span class="${["c0", "c1", "c2"][i] || ""}">${esc(x)}</span>`).join("")}</div>` : ""}
+    ${goes.length && !PILLARS_ONLY ? `<div class="pt-h"><b>Goes for</b></div><div class="pt-chips">${goes.map((x, i) => `<span class="${["c0", "c1", "c2"][i] || ""}">${esc(x)}</span>`).join("")}</div>` : ""}
     ${duo}</div>`; }
 /* followers / following lists */
 async function openPeople(p, which) {
@@ -18830,7 +18834,7 @@ function openLog(w, edit = null, preset = 0) { setDoing("logging"); const cfg = 
         try { await q(sb.from("entries").delete().eq("id", saved.id)); await loadMine(); unrankIfGone(w.id); refresh();
           say("Taken back"); } catch (err) { oops(err, "Couldn't take that back"); } }, 6);
       if (myEntries.filter(x => !isBefore(x)).length === 1) setTimeout(() => firstOne(w), 700);
-      if (TABS5 && !edit?.id) { const n = myEntries.filter(x => !isBefore(x)).length; if (MILES.includes(n) && !(P.miles || []).includes(n)) setTimeout(() => milestone(n, w), 900); }
+      if (TABS5 && !PILLARS_ONLY && !edit?.id) { const n = myEntries.filter(x => !isBefore(x)).length; if (MILES.includes(n) && !(P.miles || []).includes(n)) setTimeout(() => milestone(n, w), 900); }
       /* your rooms hear about it — one line each, and the next one replaces it rather than
          stacking, so a busy evening of logging is one notification, not five */
       if (!edit?.id && who !== "me" && !isPart(w.id)) { const st = saved.score / 2, stars = "★".repeat(Math.floor(st)) + (st % 1 ? "½" : "");
