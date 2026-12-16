@@ -5377,6 +5377,39 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop :is(.yt-pick,.yt-cw) button{padding:0!important;border:0!important;background:none!important;border-radius:22%!important;aspect-ratio:1;width:100%!important;height:auto!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop :is(.yt-pick,.yt-cw) button svg{width:100%!important;height:100%!important;display:block}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop :is(.yt-pick,.yt-cw) button.on{box-shadow:0 0 0 3px #000,0 0 0 5px #FF5702!important}
+
+/* CHARACTERS, ALIVE: the box pops up, then the character rises out of it with a wobble and
+   keeps breathing, squash and stretch from its feet. Now and then one hops out and lands
+   with a squish that the box gives under, wiggles, squishes down or peeks; poke one and it boings. */
+html.tabs5 .pin.atile.blob{overflow:visible}
+html.tabs5 .pin.atile.blob :is(.bx,.bxr,.ani,.bj){transform-box:fill-box}
+html.tabs5 .pin.atile.blob .bx{transform-origin:50% 100%;animation:aInflate .7s cubic-bezier(.3,1.2,.5,1) both var(--td,0ms)}
+html.tabs5 .pin.atile.blob .bxr{transform-origin:50% 100%}
+html.tabs5 .pin.atile.blob .ani{transform-origin:50% 100%;animation:bRise .9s cubic-bezier(.3,1.2,.5,1) both calc(var(--td,0ms) + 110ms),bBreathe 2.8s ease-in-out calc(var(--td,0ms) + 1s + var(--bd,0s)) infinite}
+html.tabs5 .pin.atile.blob .bj{transform-origin:50% 100%}
+@keyframes bRise{0%{transform:translateY(34%) scale(.8,.5);opacity:0}12%{opacity:1}42%{transform:translateY(-7%) scale(.9,1.12)}62%{transform:translateY(0) scale(1.1,.9)}80%{transform:scale(.97,1.04)}100%{transform:none}}
+@keyframes bBreathe{0%,100%{transform:none}35%{transform:scale(1.035,.965)}70%{transform:scale(.975,1.035)}}
+html.tabs5 .pin.atile.blob.hop{animation:none}
+html.tabs5 .pin.atile.blob.hop .bj{animation:bHop .72s cubic-bezier(.3,1.1,.5,1)}
+html.tabs5 .pin.atile.blob.hop .bxr{animation:bGive .72s ease-out}
+@keyframes bHop{0%{transform:none}16%{transform:scale(1.1,.86)}42%{transform:translateY(-22%) scale(.92,1.1)}66%{transform:translateY(0) scale(1.14,.84)}82%{transform:scale(.96,1.05)}100%{transform:none}}
+@keyframes bGive{0%,58%,100%{transform:none}68%{transform:scale(1.04,.93)}84%{transform:scale(.99,1.02)}}
+html.tabs5 .pin.atile.blob.wig .bj{animation:bWig 1s ease-in-out}
+@keyframes bWig{0%,100%{transform:none}15%{transform:rotate(-7deg)}35%{transform:rotate(6deg)}55%{transform:rotate(-4deg)}75%{transform:rotate(2deg)}}
+html.tabs5 .pin.atile.blob.sq .bj{animation:bSq 1.1s cubic-bezier(.3,1.2,.5,1)}
+@keyframes bSq{0%,100%{transform:none}30%{transform:translateY(10%) scale(1.12,.78)}55%{transform:translateY(-3%) scale(.94,1.08)}75%{transform:scale(1.03,.97)}}
+html.tabs5 .pin.atile.blob.peek .bj{animation:bPeek 1.2s cubic-bezier(.4,0,.3,1)}
+@keyframes bPeek{0%,100%{transform:none}22%,48%{transform:translateX(-9%) rotate(-9deg)}62%,80%{transform:translateX(7%) rotate(7deg)}}
+html.tabs5 .pin.atile.blob.boing .bj{animation:bBoing .75s cubic-bezier(.3,1.4,.5,1)}
+html.tabs5 .pin.atile.blob.boing .bxr{animation:bGive .6s ease-out}
+@keyframes bBoing{0%{transform:none}14%{transform:scale(1.2,.72)}40%{transform:translateY(-12%) scale(.86,1.18)}62%{transform:scale(1.08,.92)}80%{transform:scale(.98,1.03)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){html.tabs5 .pin.atile.blob :is(.bx,.bxr,.ani,.bj){animation:none!important}}
+/* the picker: each choice on a dark card, the one you have ringed in orange */
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop :is(.yt-pick,.yt-cw,.yt-bx) button{padding:6px 4px 4px!important;border:0!important;background:#1c1c1e!important;border-radius:16px!important;aspect-ratio:auto;width:100%!important;height:auto!important;box-sizing:border-box}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop .yt-bx{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:8px!important;margin:10px 0 18px!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop .yt-bx button svg{width:100%!important;height:auto!important;display:block}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop :is(.yt-pick,.yt-cw,.yt-bx) button.on{box-shadow:inset 0 0 0 2px #FF5702!important;background:#2a1a10!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) header #meBtn.on{box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -5763,25 +5796,35 @@ function pinSVG(a) { const n = pinOf(a), pl = pinPal(a);
 /* the same animal, as a picture, for the share cards (an SVG that points at another image
    can't be drawn onto a canvas) */
 async function pinCanvas(a, size = 600) { if (TABS5) { const [bc, bk] = blobOf(a), bi = await imgLoad(blobSrc(bc, bk), false); if (!bi) return null;
-    const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d"); x.beginPath(); if (x.roundRect) x.roundRect(0, 0, size, size, size * .24); else x.rect(0, 0, size, size); x.clip(); x.drawImage(bi, 0, 0, size, size); return c; }
+    const c = document.createElement("canvas"); c.width = c.height = size; blobDraw(c.getContext("2d"), bi, a, 0, 0, size); return c; }
   const n = pinOf(a), im = await imgLoad(pinSrc(n, "f", pinPal(a)), false); if (!im) return null;
   const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d");
   x.fillStyle = "rgba(0,0,0,.22)"; x.beginPath(); x.ellipse(size / 2, size * .94, size * .27, size * .04, 0, 0, Math.PI * 2); x.fill();
   x.drawImage(im, 0, 0, size, size); return c; }
 /* THE CHARACTERS (the new look's avatars): one soft felt-and-clay blob in sixteen get-ups and
-   eight colourways, 128 in all, each a picture in icons/blob/b{colourway}-{get-up}.jpg on its own
-   coloured tile. Whoever hasn't picked gets one made from their id, so it never changes. */
+   eight colourways, 128 in all, each a cut-out in icons/blob/c{colourway}-{get-up}.webp. Each stands
+   in a box of one of five colours, sitting down into it with its top and sides out over the edge.
+   Whoever hasn't picked gets one made from their id, so it never changes. */
 const BLOB_CH = ["Astronaut", "Headphones", "Beanie", "Ghost", "Doorway", "3D glasses", "Cap", "Books", "Cat ears", "Flower", "Clapper", "Controller", "Popcorn", "Jelly", "Reader", "Devil"];
 const BLOB_CW = ["Bear", "Cloud", "Ink", "Plum", "Moss", "Sky", "Berry", "Cocoa"];
 const blobOf = a => { const m = /^(\d)-(\d{1,2})$/.exec(a?.blob || ""); if (m && +m[1] < BLOB_CW.length && +m[2] < BLOB_CH.length) return [+m[1], +m[2]];
   const h = a?.seed || 0; return [(h >>> 4) % BLOB_CW.length, h % BLOB_CH.length]; };
-const blobSrc = (c, k) => `icons/blob/b${c}-${k}.jpg`;
+const blobSrc = (c, k) => `icons/blob/c${c}-${k}.webp`;
+const BLOB_BG = [["Tangerine", "#FC7E31"], ["Butter", "#FDC853"], ["Blush", "#FDA3A8"], ["Sky", "#91C6F8"], ["Mint", "#B0DFC1"]];
+/* the box's colour: picked, or one from the id that isn't the same colour as the character */
+const blobBg = a => { if (Number.isInteger(a?.tbg) && a.tbg >= 0 && a.tbg < BLOB_BG.length) return a.tbg;
+  const c = blobOf(a)[0], t = ((a?.seed || 0) >>> 9) % BLOB_BG.length; return (c === 4 && t === 4) || (c === 5 && t === 3) ? (t + 1) % BLOB_BG.length : t; };
+/* the box, and the cut that keeps the character inside it below half way up */
+const BLOB_BOX = "M-20 -40H120V60H92V78A22 22 0 0 1 70 100H30A22 22 0 0 1 8 78V60H-20Z";
+function blobDraw(x, im, a, X, Y, S) { x.save(); x.translate(X, Y); x.scale(S / 100, S / 100);
+  x.fillStyle = BLOB_BG[blobBg(a)][1]; x.beginPath(); x.roundRect(8, 22, 84, 78, 22); x.fill();
+  if (im) { x.clip(new Path2D(BLOB_BOX)); x.drawImage(im, 0, 0, 100, 100); } x.restore(); }
 const blobName = a => BLOB_CH[blobOf(a)[1]];
 let blobUid = 0;
 function blobSVG(a) { const [c, k] = blobOf(a), id = "bc" + (++blobUid);
   if (!tileNT) tileNT = requestAnimationFrame(() => { tileN = 0; tileNT = 0; });
   const d = Math.min(tileN++, 14) * 45;
-  return `<svg viewBox="0 0 100 100" class="pin atile blob" data-blob="${c}-${k}" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (blobUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><rect width="100" height="100" rx="24"/></clipPath></defs><g class="ani"><image href="${blobSrc(c, k)}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/></g></svg>`; }
+  return `<svg viewBox="0 0 100 100" class="pin atile blob" data-blob="${c}-${k}" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (blobUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><path d="${BLOB_BOX}"/></clipPath></defs><g class="bx"><rect class="bxr" x="8" y="22" width="84" height="78" rx="22" fill="${BLOB_BG[blobBg(a)][1]}"/></g><g clip-path="url(#${id})"><g class="ani"><g class="bj"><image href="${blobSrc(c, k)}" x="0" y="0" width="100" height="100"/></g></g></g></svg>`; }
 /* how a mascot moves, picked alongside its shape, eyes and colour: Curious is the default */
 const AV_PERS = { calm:"Calm", "":"Curious", chatty:"Chatty" };
 function avFor(p) {
@@ -5791,7 +5834,7 @@ function avFor(p) {
   if (a && AV_SHAPES[a.shape] && AV_COLS[a.col] !== undefined)
     return { shape:a.shape, col:a.col, eyes:AV_EYES[a.eyes] ? a.eyes : "pair", tilt:a.tilt ?? 0, pers:AV_PERS[a.pers] ? a.pers : "", animal:pinName(a.animal), pal:PIN_PALS[a.pal] ? a.pal : undefined,
       tile:Number.isInteger(a.tile) ? a.tile : undefined, bg:Number.isInteger(a.bg) ? a.bg : undefined, cw:CW_KEYS.includes(a.cw) ? a.cw : undefined,
-      blob:typeof a.blob === "string" ? a.blob : undefined, seed:avHash(p?.id || p?.handle), founder, ring };
+      blob:typeof a.blob === "string" ? a.blob : undefined, tbg:Number.isInteger(a.tbg) ? a.tbg : undefined, seed:avHash(p?.id || p?.handle), founder, ring };
   const h = avHash(p?.handle);
   return { shape:AV_DEFAULT[h % AV_DEFAULT.length], col:(h >> 3) % AV_COLS.length,
     eyes:AV_EYE_DEFAULT[(h >> 11) % AV_EYE_DEFAULT.length], tilt:((h >> 7) % 9) - 4, blob:typeof a?.blob === "string" ? a.blob : undefined, seed:avHash(p?.id || p?.handle), founder, ring, auto:true }; }
@@ -9456,7 +9499,7 @@ const FPMORE = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><circle 
 const FPPIN = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><path d="M9 3.5h6l-1 5.5 3.5 3v1.5h-11V12L10 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13.5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 const FPSHARE = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 async function tileCanvas(x, a, X, Y, S) { if (TABS5) { const [bc, bk] = blobOf(a), bi = await imgLoad(blobSrc(bc, bk), false);
-    x.save(); x.beginPath(); x.roundRect(X, Y, S, S, S * .24); x.clip(); if (bi) x.drawImage(bi, X, Y, S, S); x.restore(); return; }
+    blobDraw(x, bi, a, X, Y, S); return; }
   const im = await imgLoad(animalSrc(pinOf(a), cwOf(a)), false);
   x.save(); x.beginPath(); x.roundRect(X, Y, S, S, S * .24); x.clip(); x.fillStyle = tileOf(a); x.fillRect(X, Y, S, S); if (im) x.drawImage(im, X, Y, S, S); x.restore(); }
 async function shareFrontPage(e) { const w = remember(e.works) || works[e.work_id] || {}, pr = e.user_id === me.id ? me : (e.profiles || {}), who = e.user_id === me.id ? me.handle : (pr.handle || "someone");
@@ -9591,11 +9634,13 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
   top.innerHTML = `<div class="yt"><button class="yt-cog" type="button" id="ytCog" aria-label="Settings">${COG}</button><span class="yt-av">${avSVG(Object.assign({}, a, { ring:"", founder:false }))}</span><b class="yt-h">${esc(me.handle)}</b>${me.bio ? `<small>${esc(me.bio)}</small>` : ""}</div>
     <div class="yt-st">${["film", "tv", "game", "book"].map(k => `<div><b>${cnt(k)}</b><small>${KINDS[k].plural === "TV" ? "TV" : KINDS[k].plural}</small></div>`).join("")}</div>
     <button class="yt-change" type="button" id="ytChange" aria-expanded="${!!paintYouTop.open}">${paintYouTop.open ? "Done" : "Change your character"}</button>
-    <div class="yt-edit"${paintYouTop.open ? "" : " hidden"}>${(() => { const [bc, bk] = blobOf(a), B = (c, k) => `${c}-${k}`;
+    <div class="yt-edit"${paintYouTop.open ? "" : " hidden"}>${(() => { const [bc, bk] = blobOf(a), tbg = blobBg(a), B = (c, k) => `${c}-${k}`;
       return `<div class="hm-sec">Your character <span>${BLOB_CH[bk]}</span></div>
-    <div class="yt-pick">${BLOB_CH.map((nm, k) => `<button type="button" class="${k === bk ? "on" : ""}" data-yblob="${B(bc, k)}" aria-label="${nm}" aria-pressed="${k === bk}">${blobSVG({ blob:B(bc, k) })}</button>`).join("")}</div>
+    <div class="yt-pick">${BLOB_CH.map((nm, k) => `<button type="button" class="${k === bk ? "on" : ""}" data-yblob="${B(bc, k)}" aria-label="${nm}" aria-pressed="${k === bk}">${blobSVG({ blob:B(bc, k), tbg })}</button>`).join("")}</div>
     <div class="hm-sec">Its colour <span>${BLOB_CW[bc]}</span></div>
-    <div class="yt-cw">${BLOB_CW.map((nm, c) => `<button type="button" class="${c === bc ? "on" : ""}" data-yblob="${B(c, bk)}" aria-label="${nm}" aria-pressed="${c === bc}">${blobSVG({ blob:B(c, bk) })}</button>`).join("")}</div></div>`; })()}<div hidden>
+    <div class="yt-cw">${BLOB_CW.map((nm, c) => `<button type="button" class="${c === bc ? "on" : ""}" data-yblob="${B(c, bk)}" aria-label="${nm}" aria-pressed="${c === bc}">${blobSVG({ blob:B(c, bk), tbg })}</button>`).join("")}</div>
+    <div class="hm-sec">Its box <span>${BLOB_BG[tbg][0]}</span></div>
+    <div class="yt-bx">${BLOB_BG.map(([nm], t) => `<button type="button" class="${t === tbg ? "on" : ""}" data-ytbg="${t}" aria-label="${nm}" aria-pressed="${t === tbg}">${blobSVG({ blob:B(bc, bk), tbg:t })}</button>`).join("")}</div></div>`; })()}<div hidden>
     <div class="hm-sec">Your animal <span>${PIN_NAMES[n]}</span></div>
     <div class="yt-pick">${PINATAS.map(x => `<button type="button" class="${x === n ? "on" : ""}" data-ypin="${x}" aria-label="${PIN_NAMES[x]}" aria-pressed="${x === n}">${tileSVG({ animal:x, bg, cw })}</button>`).join("")}</div>
     <div class="hm-sec">Its colours <span>${cwName(cw)}</span></div>
@@ -9607,7 +9652,9 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
   $("#ytCog", top).onclick = () => $("#tasteCog")?.click();
   /* start from the whole current avatar, even one made from the handle, so a pick always saves */
   const base = () => { const v = Object.assign({}, avFor(me), me.avatar || {}, { animal:pinOf(avFor(me)) }); for (const k of ["founder", "ring", "auto", "seed"]) delete v[k]; return v; };
-  $$("[data-yblob]", top).forEach(b => b.onclick = () => { const av = base(); av.blob = b.dataset.yblob; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
+  /* keep the box colour you're looking at when the character changes */
+  $$("[data-yblob]", top).forEach(b => b.onclick = () => { const av = base(); av.blob = b.dataset.yblob; av.tbg = blobBg(avFor(me)); av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
+  $$("[data-ytbg]", top).forEach(b => b.onclick = () => { const av = base(); av.blob = av.blob || blobOf(avFor(me)).join("-"); av.tbg = +b.dataset.ytbg; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
   $$("[data-ypin]", top).forEach(b => b.onclick = () => { const av = base(); av.animal = b.dataset.ypin; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
   $$("[data-ycw]", top).forEach(b => b.onclick = () => { const av = base(); if (b.dataset.ycw) av.cw = b.dataset.ycw; else delete av.cw; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
   $$("[data-ytile]", top).forEach(b => b.onclick = () => { const av = base(); av.bg = +b.dataset.ytile; delete av.tile; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); }); }
@@ -9618,7 +9665,13 @@ if (TABS5 && !REDUCED) setInterval(() => { if (document.hidden) return;
   inView.watch(document.querySelectorAll("svg.atile")); const vis = inView.list("svg.atile").filter(t => !t.closest("main > section:not(.on)"));
   if (!vis.length) return; const pick = () => vis[Math.random() * vis.length | 0];
   for (let i = 0; i < Math.min(2, vis.length); i++) { if (Math.random() < .55) { const l = pick().querySelector(".lid"); if (l) replay(l, "blink"); } }
-  if (Math.random() < .16) { const t = pick(); replay(t, "hop"); setTimeout(() => t.classList.remove("hop"), 760); } }, 900);
+  if (Math.random() < .16) { const t = pick(); replay(t, "hop"); setTimeout(() => t.classList.remove("hop"), 760); }
+  /* the characters: now and then one wiggles, squishes down into its box, or peeks round */
+  const bl = vis.filter(t => t.classList.contains("blob"));
+  if (bl.length && Math.random() < .3) { const t = bl[Math.random() * bl.length | 0], m = ["wig", "sq", "peek"][Math.random() * 3 | 0]; replay(t, m); setTimeout(() => t.classList.remove(m), 1300); } }, 900);
+/* poke a character and it boings */
+if (TABS5 && !REDUCED) document.addEventListener("pointerdown", e => { const h = e.target.closest?.("svg.blob") || (() => { const w = e.target.closest?.("button,a,.av,.yt-av"), l = w?.querySelectorAll("svg.blob"); return l?.length === 1 ? l[0] : null; })();
+  if (!h) return; h.classList.remove("hop", "wig", "sq", "peek"); replay(h, "boing"); clearTimeout(h._bo); h._bo = setTimeout(() => h.classList.remove("boing"), 800); }, { passive:true, capture:true });
 /* switching tabs, the animals on the page you land on inflate in again, top to bottom */
 function reinflate(sec) { if (!sec || REDUCED) return; let k = 0;
   /* measure every tile first, then restart them: restarting one between measurements made the
@@ -9626,7 +9679,8 @@ function reinflate(sec) { if (!sec || REDUCED) return; let k = 0;
   const H = innerHeight, on = [...sec.querySelectorAll("svg.atile")].filter(t => { const r = t.getBoundingClientRect(); return r.bottom >= 0 && r.top <= H; });
   for (const t of on) {
     const a = t.querySelector(".ani"); if (!a?.getAnimations) continue; const d = Math.min(k++, 14) * 45;
-    for (const an of a.getAnimations()) { if (an.animationName !== "aInflate" && an.animationName !== "aBreathe") continue; an.cancel(); if (an.effect?.updateTiming) an.effect.updateTiming({ delay:an.animationName === "aInflate" ? d : d + 800 + (an.effect.getTiming().delay % 4000) }); an.play(); } } }
+    for (const an of a.getAnimations()) { if (!/^(aInflate|aBreathe|bRise|bBreathe)$/.test(an.animationName)) continue; an.cancel(); if (an.effect?.updateTiming) an.effect.updateTiming({ delay:/Inflate|Rise/.test(an.animationName) ? d : d + 800 + (an.effect.getTiming().delay % 4000) }); an.play(); }
+    t.querySelector(".bx")?.getAnimations?.().forEach(an => { an.cancel(); an.effect?.updateTiming?.({ delay:d }); an.play(); }); } }
 /* the colour blocks' drifting tiles, laid into whichever blocks are on screen */
 if (TABS5 && false) { const row = k => { const t = Array.from({ length:12 }, (_, i) => `<i style="background-image:url(${animalSrc(PINATAS[(i * 5 + k * 3) % 16])})"></i>`).join(""); return `<b>${t}${t}</b>`; };
   setInterval(() => { if (document.hidden) return; document.querySelectorAll("#hmTonight .hm-tn, main section.on .promptcard:not(.roomcard)").forEach(el => {
