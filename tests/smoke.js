@@ -42,6 +42,8 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
       if (v5 && name === "You") return tap("#meBtn");
       /* a room is a filter on Feed now */
       if (v5 && name === "Rooms") { await tap("nav button", "Feed"); await wait(900); return tap('#tab-people .ffilt [data-ff^="room:"]'); }
+      /* pillars only: Stacks is a Lists row on Home, not a tab */
+      if (v5 && name === "Stacks" && !(await page.locator('nav button[data-tab="clubs"]').isVisible())) { await tap("nav button", "Home"); await wait(700); return tap("#hmLists"); }
       if (!v5 && name === "Journal") return tap("nav button", "Queue");
       return tap("nav button", name); };
     await step("load the demo", async () => {
