@@ -100,7 +100,7 @@ struct RoomWidgetView: View {
 
     var emptyView: some View {
         VStack(alignment: .leading, spacing: 8) {
-            YouFace().frame(width: 30, height: 30)
+            LogoTile().frame(width: 30, height: 30)
             Spacer(minLength: 0)
             Text("Open Rooms to see your room here").font(.system(size: 13, weight: .bold)).foregroundColor(Look.ink)
         }
@@ -109,7 +109,7 @@ struct RoomWidgetView: View {
 
     func header(_ s: RoomSnapshot) -> some View {
         HStack(spacing: 6) {
-            Circle().fill(Color(hex: s.colour)).frame(width: 7, height: 7)
+            LogoTile().frame(width: 16, height: 16)
             Text(s.room).font(.system(size: 12, weight: .heavy)).foregroundColor(Look.ink).lineLimit(1)
         }
     }

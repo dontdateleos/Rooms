@@ -12,7 +12,7 @@ struct NowLockView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            YouFace().frame(width: 46, height: 46)
+            LogoTile().frame(width: 46, height: 46)
             VStack(alignment: .leading, spacing: 4) {
                 Text(attrs.verb.uppercased()).font(.system(size: 11, weight: .bold)).foregroundColor(Look.mute)
                 Text(attrs.title).font(.system(size: 17, weight: .heavy)).foregroundColor(Look.ink).lineLimit(1)
@@ -41,7 +41,7 @@ struct NowLiveActivity: Widget {
         } dynamicIsland: { ctx in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    YouFace().frame(width: 36, height: 36).padding(.leading, 4)
+                    LogoTile().frame(width: 36, height: 36).padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -61,7 +61,7 @@ struct NowLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                YouFace().frame(width: 20, height: 20)
+                LogoTile().frame(width: 20, height: 20)
             } compactTrailing: {
                 if ctx.state.progress >= 0 {
                     Text("\(Int((ctx.state.progress * 100).rounded()))%").font(.system(size: 12, weight: .bold)).monospacedDigit()
@@ -70,7 +70,7 @@ struct NowLiveActivity: Widget {
                         .monospacedDigit().font(.system(size: 12, weight: .bold)).frame(maxWidth: 46)
                 }
             } minimal: {
-                YouFace().frame(width: 18, height: 18)
+                LogoTile().frame(width: 18, height: 18)
             }
             .keylineTint(Color(hex: ctx.attributes.colour))
         }
