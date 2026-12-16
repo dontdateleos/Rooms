@@ -5810,8 +5810,10 @@ async function pinCanvas(a, size = 600) { if (TABS5) { const [bc, bk] = blobOf(a
    Whoever hasn't picked gets one made from their id, so it never changes. */
 const BLOB_CH = ["Astronaut", "Headphones", "Beanie", "Ghost", "Doorway", "3D glasses", "Cap", "Books", "Cat ears", "Flower", "Clapper", "Controller", "Popcorn", "Jelly", "Reader", "Devil"];
 const BLOB_CW = ["Bear", "Cloud", "Ink", "Plum", "Moss", "Sky", "Berry", "Cocoa"];
-const blobOf = a => { const m = /^(\d)-(\d{1,2})$/.exec(a?.blob || ""); if (m && +m[1] < BLOB_CW.length && +m[2] < BLOB_CH.length) return [+m[1], +m[2]];
-  const h = a?.seed || 0; return [(h >>> 4) % BLOB_CW.length, h % BLOB_CH.length]; };
+/* only the simple outfits are offered: one that's since been taken away swaps for one of these */
+const BLOB_KEEP = [0, 1, 2, 3, 5, 6, 8, 9];
+const blobOf = a => { const m = /^(\d)-(\d{1,2})$/.exec(a?.blob || ""); if (m && +m[1] < BLOB_CW.length && +m[2] < BLOB_CH.length) return [+m[1], BLOB_KEEP.includes(+m[2]) ? +m[2] : BLOB_KEEP[+m[2] % BLOB_KEEP.length]];
+  const h = a?.seed || 0; return [(h >>> 4) % BLOB_CW.length, BLOB_KEEP[h % BLOB_KEEP.length]]; };
 const blobSrc = (c, k) => `icons/blob/c${c}-${k}.webp`;
 const BLOB_BG = [["Tangerine", "#FC7E31"], ["Butter", "#FDC853"], ["Blush", "#FDA3A8"], ["Powder", "#91C6F8"], ["Mint", "#B0DFC1"]];
 /* the box's colour: picked, or one from the id that isn't the same colour as the character */
@@ -9648,7 +9650,7 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
     <div class="hm-sec">Background <span>${BLOB_BG[tbg][0]}</span></div>
     <div class="yt-bx">${BLOB_BG.map(([nm], t) => `<button type="button" class="${t === tbg ? "on" : ""}" data-ytbg="${t}" aria-label="${nm}" aria-pressed="${t === tbg}">${blobSVG({ blob:B(bc, bk), tbg:t })}</button>`).join("")}</div>
     <div class="hm-sec">Outfit <span>${BLOB_CH[bk]}</span></div>
-    <div class="yt-pick">${BLOB_CH.map((nm, k) => `<button type="button" class="${k === bk ? "on" : ""}" data-yblob="${B(bc, k)}" aria-label="${nm}" aria-pressed="${k === bk}">${blobSVG({ blob:B(bc, k), tbg })}</button>`).join("")}</div></div>`; })()}<div hidden>
+    <div class="yt-pick">${BLOB_KEEP.map(k => [BLOB_CH[k], k]).map(([nm, k]) => `<button type="button" class="${k === bk ? "on" : ""}" data-yblob="${B(bc, k)}" aria-label="${nm}" aria-pressed="${k === bk}">${blobSVG({ blob:B(bc, k), tbg })}</button>`).join("")}</div></div>`; })()}<div hidden>
     <div class="hm-sec">Your animal <span>${PIN_NAMES[n]}</span></div>
     <div class="yt-pick">${PINATAS.map(x => `<button type="button" class="${x === n ? "on" : ""}" data-ypin="${x}" aria-label="${PIN_NAMES[x]}" aria-pressed="${x === n}">${tileSVG({ animal:x, bg, cw })}</button>`).join("")}</div>
     <div class="hm-sec">Its colours <span>${cwName(cw)}</span></div>
