@@ -5273,6 +5273,16 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .slip.fp:has(> .fp-mast .fp-wide) > .fp-n{grid-row:2!important;grid-column:2!important;align-self:end;z-index:1;padding:0 14px 16px 0!important;font-size:40px!important;text-shadow:0 1px 12px rgba(0,0,0,.4)}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .slip.fp:has(> .fp-mast .fp-wide) .fp-q{grid-row:3!important;font-size:16px!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .slip.fp:has(> .fp-mast .fp-wide) .foot{margin-left:-3px!important}
+
+/* no still: the cover stands on the left of the band, over a wash of its own colours, with the
+   title and who made it beside it (the band keeps the still's shape so the feed keeps its rhythm) */
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) .fp-au{display:none}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .slip.fp:has(> .fp-mast .fp-wide.cv) .fp-wide > i{inset:-120px;filter:blur(44px) saturate(1.35) brightness(.5)}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .slip.fp:has(> .fp-mast .fp-wide.cv) .fp-wide::after{inset:50% 0 0;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.4))}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .slip.fp:has(> .fp-mast .fp-wide.cv) .fp-wc{left:14px;top:14px;height:calc(100% - 28px);transform:none}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .slip.fp:has(> .fp-mast .fp-wide.cv) .fp-mt{grid-column:1 / -1!important;align-self:start!important;padding:16px 14px 0 calc(37.5% + 9px)!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .slip.fp:has(> .fp-mast .fp-wide.cv) .fp-mt b{-webkit-line-clamp:3!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .slip.fp:has(> .fp-mast .fp-wide.cv) .fp-au{display:block;margin-top:6px;font-size:15px;font-weight:500;font-style:normal;line-height:1.25;color:rgba(255,255,255,.72)}
 </style>
 </head>
 <body>
@@ -6004,8 +6014,8 @@ const backdropOf = w => { const b = w?.meta?.backdrop; if (!b) return "";
   return BACKDROP_OK.test(b) ? b : ""; };
 const backdropAsked = {};
 async function findBackdrop(w) {
-  if (!w || !["film", "tv", "game"].includes(w.kind) || isPart(w.id) || w.meta?.backdrop !== undefined || backdropAsked[w.id] || DEMO) return backdropOf(w);
-  backdropAsked[w.id] = 1;
+  if (!w || !["film", "tv", "game"].includes(w.kind) || w.meta?.backdrop !== undefined || backdropAsked[w.id] || DEMO) return backdropOf(w);
+  backdropAsked[w.id] = 1; const hadMeta = !!w.meta;
   try { if (w.kind === "game") {
       /* a game's own artwork if it has some, else its first screenshot */
       const raw = w.id.split(":")[1]; if (!/^\d+$/.test(raw)) return "";
@@ -6013,7 +6023,9 @@ async function findBackdrop(w) {
       const pick = (g?.artworks || [])[0]?.image_id || (g?.screenshots || [])[0]?.image_id;
       w.meta = { ...(w.meta || {}), backdrop:pick ? `https://images.igdb.com/igdb/image/upload/t_screenshot_big/${pick}.jpg` : "" }; }
     else { const d = await tmdb((w.kind === "film" ? "movie/" : "tv/") + w.id.split(":")[1]);
-      w.meta = { ...(w.meta || {}), backdrop:d.backdrop_path || "" }; } } catch {}
+      w.meta = { ...(w.meta || {}), backdrop:d.backdrop_path || "" }; }
+    /* keep it, so nobody asks again (only when we had the rest of meta to keep it beside) */
+    if (hadMeta && w.meta.backdrop) q(sb.from("works").update({ meta:w.meta }).eq("id", w.id)).catch(() => {}); } catch {}
   return backdropOf(w); }
 
 /* ---------- where you can actually watch it ----------
@@ -9544,9 +9556,10 @@ function typeOut(el, text, o = {}) { if (!el) return; const tok = (el.__tw = (el
 const twSeen = new Set();
 const WIDE_FP = true; /* a review leads with a wide still from the title (a book: its cover on its own colour); false goes back to the small poster */
 function wideHTML(w) { if (!WIDE_FP || !w?.id) return "";
-  const bd = backdropOf(w), c = (myCoverOf(w) || w.cover) ? blurSrc(myCoverOf(w) || w.cover) : "";
+  const ep = isEpisode(w.id) && /^https:\/\/image\.tmdb\.org\/t\/p\/w342\//.test(w.cover || "") ? w.cover.replace("/w342/", "/w780/") : "";
+  const bd = backdropOf(w) || ep, c = (myCoverOf(w) || w.cover) ? blurSrc(myCoverOf(w) || w.cover) : "";
   if (bd) return `<span class="fp-wide" style="background-image:url('${esc(bd)}')"></span>`;
-  const want = ["film", "tv", "game"].includes(w.kind) && !isPart(w.id) && w.meta?.backdrop === undefined && !DEMO;
+  const want = ["film", "tv", "game"].includes(w.kind) && w.meta?.backdrop === undefined && !DEMO;
   if (want) queueWide();
   return `<span class="fp-wide cv"${want ? ` data-bdw="${esc(w.id)}"` : ""}>${c ? `<i style="background-image:url('${esc(c)}')"></i>` : ""}<span class="fp-wc">${cover(w)}</span></span>`; }
 /* titles logged before we kept their still go and get it once, a few at a time, and the card swaps it in */
@@ -10739,7 +10752,7 @@ function slipHTML(e, opts = {}) { const w = remember(e.works) || works[e.work_id
   const same = (e.reactions||[]).some(r => r.user_id === me.id), n = (e.reactions||[]).length;
   const starsBit = mine ? `<button class="restar" type="button" data-restar="${e.id}" aria-label="Change your stars">${stars(e.score, "sm")}</button>` : stars(e.score, "sm");
   const nl = String(e.note || "").length, by = esc(mine ? "you" : e.profiles?.handle || "someone");
-  const head = TABS5 ? `${opts.here ? (dnfOf(e) ? `<div class="here-dnf">${dnfLine(e)}</div>` : "") : `<div class="ttl fp-mast" data-work="${esc(e.work_id)}"><span class="fp-mt"><b>${esc(w.title)}</b>${dnfOf(e) ? `<small>${dnfLine(e)}</small>` : ""}</span><span class="season-cover fp-po">${cover(w)}</span>${wideHTML(w)}</div>`}
+  const head = TABS5 ? `${opts.here ? (dnfOf(e) ? `<div class="here-dnf">${dnfLine(e)}</div>` : "") : `<div class="ttl fp-mast" data-work="${esc(e.work_id)}"><span class="fp-mt"><b>${esc(w.title)}</b>${WIDE_FP && w.creator ? `<em class="fp-au">${esc(String(w.creator).split(",")[0])}${w.year && !isPart(w.id) ? ` \u00b7 ${esc(w.year)}` : ""}</em>` : ""}${dnfOf(e) ? `<small>${dnfLine(e)}</small>` : ""}</span><span class="season-cover fp-po">${cover(w)}</span>${wideHTML(w)}</div>`}
     <span class="fp-tags">${(e.loved || []).slice(0, 2).map(k => `<span class="fp-love">${esc(k.startsWith("person:") ? k.slice(7) : k.replace(/^the /, ""))}</span>`).join("")}</span>
     ${e.note ? `<div class="q fp-q ${nl < 70 ? "big" : nl < 140 ? "mid" : "long"}${nl > 210 ? " clip" : ""}">\u201c${noteHTML(e.note)}\u201d</div>${nl > 210 ? (() => { const c = TABS5 ? "Read more" : `Continued on ${SECTION_OF[currentTab()] || "B"}${2 + avHash(e.id) % 7} ›`; return `<button class="more fp-cont" data-more="${e.id}" data-cont="${c}">${c}</button>`; })() : ""}` : ""}` : "";
   const fig = e.score != null && !dnfOf(e) ? `${Math.round(e.score) / 2}<small>\u2605</small>` : "";
