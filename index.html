@@ -5441,7 +5441,11 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 #chSheet .cs-c.on .cs-i{box-shadow:inset 0 0 0 2.5px #FF5702;background-color:#2a1a10}#chSheet .cs-g5 .cs-c.on .cs-i{background-color:var(--sw);box-shadow:0 0 0 2.5px #000,0 0 0 4.5px #FF5702}
 #chSheet .cs-c.on small{color:#fff;font-weight:700}
 #chSheet .cs-c:active .cs-i{transform:scale(.94)}
-@media (prefers-reduced-motion:reduce){#chSheet,#chSheet .cs-fl{transition:none}}
+#chSheet .cs-fl{position:relative;overflow:hidden}
+#chSheet .cs-un{position:absolute;left:50%;width:max-content;translate:-50% 0;white-space:nowrap;font-weight:900;letter-spacing:-.05em;line-height:.82;color:rgba(255,255,255,.62);pointer-events:none;user-select:none;-webkit-user-select:none;animation:csUn .7s cubic-bezier(.2,.9,.3,1) .15s both}
+@keyframes csUn{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
+#chSheet .cs-hd,#chSheet .cs-stage,#chSheet .cs-nmrow{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){#chSheet,#chSheet .cs-fl{transition:none}#chSheet .cs-un{animation:none}}
 </style>
 </head>
 <body>
@@ -9710,13 +9714,18 @@ function openCharSheet() { if (!me || $("#chSheet")) return;
     : `<div class="cs-g cs-g5">${BLOB_BG.map(([nm, col], t) => card(t === d.t, `data-t="${t}"`, nm, blobSVG(cur({ t })), ` style="--sw:${col}"`)).join("")}</div>`;
   const big = () => { $(".cs-big", el).innerHTML = blobSVG(cur()); $(".cs-nm", el).textContent = name(); el.style.setProperty("--fl", BLOB_BG[d.t][1]); };
   const body = () => { $(".cs-body", el).innerHTML = grid(); $$(".cs-tabs button", el).forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); }); };
-  el.innerHTML = `<div class="cs-fl"><div class="cs-hd"><button type="button" class="cs-x">Cancel</button><b>Your character</b><button type="button" class="cs-ok">Done</button></div>
+  el.innerHTML = `<div class="cs-fl"><b class="cs-un" aria-hidden="true">${esc(me.handle || "")}</b><div class="cs-hd"><button type="button" class="cs-x">Cancel</button><b>Your character</b><button type="button" class="cs-ok">Done</button></div>
     <div class="cs-stage"><i class="cs-sh"></i><div class="cs-big"></div></div><div class="cs-nmrow"><b class="cs-nm"></b><button type="button" class="cs-dice" aria-label="Shuffle">${DICE}</button></div></div>
     <div class="cs-tabs" role="tablist">${[["ch", "Character"], ["of", "Outfit"], ["bg", "Background"]].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}">${l}</button>`).join("")}</div>
     <div class="cs-body"></div>`;
-  document.body.appendChild(el); big(); body(); requestAnimationFrame(() => el.classList.add("in"));
+  /* your name, huge, behind the character like a magazine cover: as wide as the colour allows, the character standing in front of its lower half */
+  const fit = () => { const u = $(".cs-un", el), fl = $(".cs-fl", el), st = $(".cs-stage", el); if (!u || !fl || !st) return;
+    u.style.fontSize = "100px"; const w = u.scrollWidth || 1, fs = Math.max(44, Math.min(150, 100 * (fl.clientWidth - 32) / w));
+    u.style.fontSize = fs + "px"; const hd = $(".cs-hd", el); u.style.top = Math.max(hd.offsetTop + hd.offsetHeight + 4, st.offsetTop + st.offsetHeight * .5 - u.offsetHeight) + "px"; };
+  document.body.appendChild(el); big(); body(); fit(); document.fonts?.ready?.then(fit); addEventListener("resize", fit);
+  requestAnimationFrame(() => el.classList.add("in"));
   const boing = () => { const t = $(".cs-big svg", el); if (t) { replay(t, "boing"); setTimeout(() => t.classList.remove("boing"), 800); } };
-  const close = () => { el.classList.remove("in"); el.classList.add("out"); document.removeEventListener("keydown", key); setTimeout(() => el.remove(), 320); };
+  const close = () => { el.classList.remove("in"); el.classList.add("out"); document.removeEventListener("keydown", key); removeEventListener("resize", fit); setTimeout(() => el.remove(), 320); };
   const key = e => { if (e.key === "Escape") close(); }; document.addEventListener("keydown", key);
   el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
     if (b.classList.contains("cs-x")) return close();
