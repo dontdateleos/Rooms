@@ -5495,6 +5495,27 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 
 /* the welcome, after you've picked: your character, in its box, says hello */
 #sheet .wel-me{width:112px;margin:0 0 6px}#sheet .wel-me svg{width:100%;height:auto;display:block}
+
+/* milestones */
+#mileSheet{position:fixed;inset:0;z-index:9000;background:var(--fl);color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;overflow:hidden;padding:env(safe-area-inset-top,0px) 24px calc(20px + env(safe-area-inset-bottom,0px));box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;animation:msIn .42s cubic-bezier(.2,.9,.3,1) both}
+#mileSheet.out{animation:msOut .3s cubic-bezier(.5,0,.8,.4) both}
+@keyframes msIn{from{transform:translateY(100%)}}@keyframes msOut{to{transform:translateY(100%)}}
+#mileSheet .ms-hero{position:relative;display:grid;place-items:center;width:100%;margin-top:auto}
+#mileSheet .ms-n{position:absolute;top:-4%;left:50%;translate:-50% 0;white-space:nowrap;font-size:min(calc(170vw / (var(--d) + .6)),36vh);font-weight:900;letter-spacing:-.06em;line-height:.8;color:rgba(255,255,255,.62);pointer-events:none;animation:msN .8s cubic-bezier(.2,1.3,.4,1) .2s both}
+@keyframes msN{from{opacity:0;transform:scale(.6)}}
+#mileSheet .ms-st{position:relative;width:min(60vw,34vh,260px);aspect-ratio:1;margin-top:9vh}
+#mileSheet .ms-st svg{width:100%;height:100%;display:block;position:relative}
+#mileSheet .ms-sh{position:absolute;left:18%;right:18%;bottom:-1%;height:8%;border-radius:50%;background:rgba(0,0,0,.15);filter:blur(4px)}
+#mileSheet .ms-t{text-align:center;max-width:340px;display:flex;flex-direction:column;gap:6px}
+#mileSheet .ms-t small{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(0,0,0,.5)}
+#mileSheet .ms-t h2{margin:0;font-size:34px;font-weight:800;letter-spacing:-.025em;text-wrap:balance;color:#111}
+#mileSheet .ms-t p{margin:0;font-size:16px;line-height:1.4;color:rgba(0,0,0,.66)}#mileSheet .ms-t p b{color:#111}
+#mileSheet .ms-go{width:100%;max-width:360px;display:flex;flex-direction:column;gap:6px;margin-top:auto}
+#mileSheet .ms-go button{font:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:16px 0;border-radius:16px;font-size:17px;font-weight:700;background:none;color:rgba(0,0,0,.6)}
+#mileSheet .ms-go .ms-share{background:#111;color:#fff}
+#mileSheet .ms-go button:active{transform:scale(.98)}
+body:has(#mileSheet) #fx{z-index:9001}
+@media (prefers-reduced-motion:reduce){#mileSheet,#mileSheet .ms-n{animation:none}}
 </style>
 </head>
 <body>
@@ -18644,6 +18665,7 @@ function openLog(w, edit = null, preset = 0) { setDoing("logging"); const cfg = 
         try { await q(sb.from("entries").delete().eq("id", saved.id)); await loadMine(); unrankIfGone(w.id); refresh();
           say("Taken back"); } catch (err) { oops(err, "Couldn't take that back"); } }, 6);
       if (myEntries.filter(x => !isBefore(x)).length === 1) setTimeout(() => firstOne(w), 700);
+      if (TABS5 && !edit?.id) { const n = myEntries.filter(x => !isBefore(x)).length; if (MILES.includes(n) && !(P.miles || []).includes(n)) setTimeout(() => milestone(n, w), 900); }
       /* your rooms hear about it — one line each, and the next one replaces it rather than
          stacking, so a busy evening of logging is one notification, not five */
       if (!edit?.id && who !== "me" && !isPart(w.id)) { const st = saved.score / 2, stars = "★".repeat(Math.floor(st)) + (st % 1 ? "½" : "");
@@ -18653,6 +18675,43 @@ function openLog(w, edit = null, preset = 0) { setDoing("logging"); const cfg = 
           body:`${stars}${nt ? ` · “${nt}”` : ""}` }); }
     } catch (err) { $("#wMsg").textContent = /private/.test(err.message) ? "“Just me” isn't switched on yet. Save it for everyone or the room for now." : err.message; $("#wSave").disabled = false; $("#rateBuddy")?.classList.remove("working"); } }; }
 
+/* ---------- milestones: the 10th, 25th, 50th, 100th thing you log gets a moment ----------
+   The whole screen in your colour, the number huge behind your character, who hops about,
+   what the count is made of, and what tipped it over. Once each, and it can be shared. */
+const MILES = [10, 25, 50, 100, 250, 500, 1000];
+const nth = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+function mileStats() { const by = {}; for (const e of myEntries) if (!isBefore(e)) { const k = kindOf(e.work_id); by[k] = (by[k] || 0) + 1; }
+  const parts = ["film", "tv", "book", "game"].filter(k => by[k]).map(k => `${by[k]} ${inWords(k, by[k])}`);
+  return parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts.at(-1) : parts[0] || ""; }
+function milestone(n, w) { if (!me || $("#mileSheet")) return; P.miles = [...new Set([...(P.miles || []), n])]; saveP();
+  const a = avFor(me), col = BLOB_BG[blobBg(a)][1], stats = mileStats();
+  const el = document.createElement("div"); el.id = "mileSheet"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", `Your ${nth(n)} log`);
+  el.style.setProperty("--fl", col); el.style.setProperty("--d", String(n).length);
+  el.innerHTML = `<div class="ms-hero"><b class="ms-n" aria-hidden="true">${n}</b><div class="ms-st"><i class="ms-sh"></i>${blobSVG(Object.assign({}, a, { nobox:true }))}</div></div>
+    <div class="ms-t"><small>Milestone</small><h2>Your ${nth(n)} log</h2>${stats ? `<p>${esc(stats)}.</p>` : ""}${w?.title ? `<p><b>${esc(w.title)}</b> was number ${n}.</p>` : ""}</div>
+    <div class="ms-go"><button type="button" class="ms-share">Share it</button><button type="button" class="ms-x">Keep going</button></div>`;
+  document.body.appendChild(el); buzz(12);
+  const hop = () => { const t = $(".ms-st svg", el); if (t) { replay(t, "hop"); setTimeout(() => t.classList.remove("hop"), 760); } };
+  setTimeout(() => { fireworks(el, ["#111111", "#FF5702", "#FFFFFF"]); hop(); }, 380); setTimeout(() => fireworks(el, ["#FF5702", "#FFFFFF", "#111111"]), 1300); const iv = setInterval(hop, 2200);
+  const close = () => { clearInterval(iv); el.classList.add("out"); document.removeEventListener("keydown", key); setTimeout(() => el.remove(), 320); };
+  const key = e => { if (e.key === "Escape") close(); }; document.addEventListener("keydown", key);
+  $(".ms-x", el).onclick = close;
+  const sh = $(".ms-share", el); if (sh) sh.onclick = async () => { sh.disabled = true; try { await cardOut(await mileCard(n, a, col, stats, w), `rooms-${n}.png`); } catch (e) { oops(e, "Couldn't make the picture"); } sh.disabled = false; }; }
+/* the same moment as a picture, 1080 by 1350 */
+async function mileCard(n, a, col, stats, w) { await ready();
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const x = c.getContext("2d"), F = "-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,system-ui,sans-serif";
+  x.fillStyle = col; x.fillRect(0, 0, 1080, 1350);
+  let fs = 900; x.font = `900 ${fs}px ${F}`; const tw = x.measureText(String(n)).width; fs = Math.min(fs, fs * 980 / tw); x.font = `900 ${fs}px ${F}`;
+  x.textAlign = "center"; x.textBaseline = "alphabetic"; x.fillStyle = "rgba(255,255,255,.62)"; if ("letterSpacing" in x) x.letterSpacing = `${-fs * .05}px`; x.fillText(String(n), 540, 140 + fs * .74);
+  if ("letterSpacing" in x) x.letterSpacing = "0px";
+  const [bc, bk] = blobOf(a), bi = await imgLoad(blobSrc(bc, bk), false);
+  x.fillStyle = "rgba(0,0,0,.14)"; x.beginPath(); x.ellipse(540, 890, 210, 26, 0, 0, 7); x.fill();
+  if (bi) x.drawImage(bi, 230, 300, 620, 620);
+  x.fillStyle = "#111"; x.font = `800 76px ${F}`; x.fillText(`My ${nth(n)} log`, 540, 1040);
+  x.fillStyle = "rgba(0,0,0,.62)"; x.font = `500 40px ${F}`; if (stats) x.fillText(stats, 540, 1110, 980);
+  if (w?.title) x.fillText(`${w.title} was number ${n}`, 540, 1165, 980);
+  x.fillStyle = "rgba(0,0,0,.45)"; x.font = `700 34px ${F}`; x.fillText(`@${me.handle} on Rooms`, 540, 1290);
+  return c; }
 /* the very first thing anybody logs gets a moment of its own: where it went, and the
    one next step that makes the app worth having — your people, or two more for a taste */
 function firstOne(w) { if ($("#sheet").classList.contains("on")) return;
