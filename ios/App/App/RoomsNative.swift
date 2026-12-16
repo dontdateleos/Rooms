@@ -21,8 +21,14 @@ public class RoomsNativePlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "setWidget", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startActivity", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "endActivity", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "endActivity", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeTicks", returnType: CAPPluginReturnPromise)
     ]
+
+    /// the lock screen's Watched taps since the page last asked, oldest first; asking clears them
+    @objc func takeTicks(_ call: CAPPluginCall) {
+        call.resolve(["ticks": TickQueue.take().map { ["key": $0.key, "at": $0.at] }])
+    }
 
     /// the room's snapshot, as JSON, for the widget; the widget redraws straight away
     @objc func setWidget(_ call: CAPPluginCall) {
@@ -41,7 +47,8 @@ public class RoomsNativePlugin: CAPPlugin, CAPBridgedPlugin {
             guard ActivityAuthorizationInfo().areActivitiesEnabled else { call.resolve(["started": false]); return }
             let key = call.getString("key") ?? ""
             let state = NowAttributes.ContentState(detail: call.getString("detail") ?? "",
-                                                   progress: call.getDouble("progress") ?? -1)
+                                                   progress: call.getDouble("progress") ?? -1,
+                                                   next: call.getString("next"))
             let attrs = NowAttributes(key: key,
                                       title: call.getString("title") ?? "",
                                       verb: call.getString("verb") ?? "Watching",

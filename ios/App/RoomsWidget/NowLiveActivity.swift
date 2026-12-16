@@ -1,6 +1,30 @@
 import ActivityKit
 import WidgetKit
 import SwiftUI
+import AppIntents
+
+/// "Watched E7": one tap on the lock screen, no unlocking (iOS 17 and later)
+struct WatchedButton: View {
+    let key: String
+    let next: String?
+    /// "S1 E7" reads as "E7" on the button
+    var label: String {
+        "Watched " + (next ?? "").replacingOccurrences(of: #"^S\d+\s*"#, with: "", options: .regularExpression)
+    }
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            if let next = next, !next.isEmpty {
+                Button(intent: WatchedIntent(key: key, at: next)) {
+                    Text(label)
+                    .font(.system(size: 14, weight: .bold)).foregroundColor(.black)
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(Capsule().fill(Color.white))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
 
 // "Watching now" on the lock screen and in the Dynamic Island: what you're in the middle of,
 // how far through, and how long since you picked it up.
@@ -27,6 +51,7 @@ struct NowLockView: View {
                 }
                 .font(.system(size: 12, weight: .semibold)).foregroundColor(Look.mute)
             }
+            WatchedButton(key: attrs.key, next: state.next)
         }
         .padding(16)
     }
@@ -56,8 +81,12 @@ struct NowLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    if ctx.state.progress >= 0 {
-                        ProgressView(value: min(1, max(0, ctx.state.progress))).tint(Color(hex: ctx.attributes.colour))
+                    HStack(spacing: 12) {
+                        if ctx.state.progress >= 0 {
+                            ProgressView(value: min(1, max(0, ctx.state.progress))).tint(Color(hex: ctx.attributes.colour))
+                        }
+                        Spacer(minLength: 0)
+                        WatchedButton(key: ctx.attributes.key, next: ctx.state.next)
                     }
                 }
             } compactLeading: {

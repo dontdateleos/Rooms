@@ -25,7 +25,7 @@ group.new_reference('RoomsWidget.entitlements')
 # the snapshot and the Live Activity's shape are shared with the app
 shared = project.files.find { |f| f.path == 'RoomsShared.swift' } or abort('RoomsShared.swift is not in the project')
 widget.add_file_references(swift + [shared])
-%w[WidgetKit SwiftUI ActivityKit].each { |fw| widget.add_system_framework(fw) }
+%w[WidgetKit SwiftUI ActivityKit AppIntents].each { |fw| widget.add_system_framework(fw) }
 
 profile = ENV['ASC_WIDGET_PROFILE_NAME']
 widget.build_configurations.each do |c|

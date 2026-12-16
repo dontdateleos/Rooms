@@ -3,6 +3,9 @@ import Security
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
+#if canImport(AppIntents)
+import AppIntents
+#endif
 
 // Shared by the app and its widget extension (the widget build adds this file to both).
 
@@ -14,26 +17,27 @@ enum SharedStore {
     static let service = "com.touringgroup.rooms.widget"
     static let account = "room-snapshot"
 
-    private static var base: [String: Any] {
+    private static func base(_ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: service,
          kSecAttrAccount as String: account,
          kSecAttrAccessGroup as String: group]
     }
 
-    static func write(_ data: Data) {
+    static func write(_ data: Data, account: String = SharedStore.account) {
+        let key = base(account)
         let attrs: [String: Any] = [kSecValueData as String: data,
                                     kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]
-        let status = SecItemUpdate(base as CFDictionary, attrs as CFDictionary)
+        let status = SecItemUpdate(key as CFDictionary, attrs as CFDictionary)
         if status == errSecItemNotFound {
-            var add = base
+            var add = key
             for (k, v) in attrs { add[k] = v }
             SecItemAdd(add as CFDictionary, nil)
         }
     }
 
-    static func read() -> Data? {
-        var q = base
+    static func read(account: String = SharedStore.account) -> Data? {
+        var q = base(account)
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: AnyObject?
@@ -70,11 +74,57 @@ struct NowAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         var detail: String      // "p. 310 of 496", "S2 E4", "40%", or ""
         var progress: Double    // 0...1, or -1 when there's nothing to measure
+        var next: String? = nil // the next episode, "S1 E7", when there's a Watched button for it
     }
     var key: String             // the work's id
     var title: String
     var verb: String            // Watching, Reading, Playing
     var colour: String          // the medium's colour, as hex
     var started: Double         // ms since 1970
+}
+#endif
+
+/// Taps on the lock screen's Watched button, kept until the app next opens and sends them on.
+enum TickQueue {
+    static let account = "lock-ticks"
+    struct Tick: Codable { var key: String; var at: String }
+
+    static func all() -> [Tick] {
+        guard let d = SharedStore.read(account: account) else { return [] }
+        return (try? JSONDecoder().decode([Tick].self, from: d)) ?? []
+    }
+    static func add(_ t: Tick) {
+        var a = all().filter { $0.key != t.key }   // only the furthest one matters
+        a.append(t)
+        if let d = try? JSONEncoder().encode(a) { SharedStore.write(d, account: account) }
+    }
+    static func take() -> [Tick] {
+        let a = all()
+        if !a.isEmpty, let d = try? JSONEncoder().encode([Tick]()) { SharedStore.write(d, account: account) }
+        return a
+    }
+}
+
+#if canImport(ActivityKit) && canImport(AppIntents)
+/// "Watched E7" on the lock screen: says so straight away, and the app saves it when it opens.
+@available(iOS 17.0, *)
+struct WatchedIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Watched the next episode"
+    @Parameter(title: "Show") var key: String
+    @Parameter(title: "Up to") var at: String
+
+    init() {}
+    init(key: String, at: String) { self.key = key; self.at = at }
+
+    func perform() async throws -> some IntentResult {
+        TickQueue.add(.init(key: key, at: at))
+        for a in Activity<NowAttributes>.activities where a.attributes.key == key {
+            var s = a.content.state
+            s.detail = at
+            s.next = nil
+            await a.update(ActivityContent(state: s, staleDate: nil))
+        }
+        return .result()
+    }
 }
 #endif

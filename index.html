@@ -5776,7 +5776,14 @@ function liveNow(id) { if (!NATIVE) return; const n = nowOf(id), w = works[id] |
   const detail = pr?.ep ? `S${pr.ep[0]} E${pr.ep[1]}` : pr?.page ? `p. ${pr.page} of ${pr.of}` : pr?.pct != null ? `${pr.pct}%` : "";
   const started = n?.started_on ? new Date(n.started_on + "T12:00:00").getTime() : Date.now();
   native("startActivity", { key:id, title:w.title || "", verb:nowVerb(w.kind), colour:CARD.cols[w.kind] || "#F7B3CF",
-    detail, progress:pr?.pct != null ? pr.pct / 100 : -1, started:Math.min(started, Date.now()) }); }
+    detail, progress:pr?.pct != null ? pr.pct / 100 : -1, started:Math.min(started, Date.now()), next:w.kind === "tv" && pr?.next ? pr.next : null }); }
+/* the lock screen's Watched button only says so there; the save happens here, the next time
+   the app is open, through the same startNow the Home button uses */
+let lockReady = false;
+async function takeLockTicks() { if (!NATIVE || !me || !lockReady) return; const r = await native("takeTicks"); const ts = r?.ticks || []; if (!ts.length) return;
+  let n = 0; for (const t of ts) if (t?.key && t?.at && await startNow(t.key, t.at)) n++;
+  if (n) { say(n === 1 ? `Up to ${ts[ts.length - 1].at}` : `${n} shows moved on`, "good"); if (currentTab() === "home") renderHome(); } }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) takeLockTicks().catch(() => {}); });
 const liveEnd = id => NATIVE && native("endActivity", { key:id });
 const liveTidy = () => NATIVE && native("endActivity", { keep:myNow.map(n => n.work_id) });
 const canShareText = () => NATIVE || !!navigator.share;
@@ -9672,7 +9679,7 @@ async function enter() { hideSplash();
   await despite("your clubs", loadClubs()); await despite("handovers", loadHand());
   loadSettings().catch(() => {});
   await despite("your invite", useInvite());
-  takeRoomLink(); pushKeepUp(); takeShare(); paintMeAv(); flushQueue().catch(() => {});
+  takeRoomLink(); pushKeepUp(); takeShare(); paintMeAv(); flushQueue().catch(() => {}); lockReady = true; takeLockTicks().catch(() => {});
   booting = true;
   /* a "season ends in three nights" notification opens on the season */
   const toSeasons = /^#(seasons|stacks)\b/.test(location.hash); if (toSeasons) history.replaceState(null, "", location.pathname + location.search);
