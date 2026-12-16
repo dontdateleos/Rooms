@@ -12226,7 +12226,7 @@ async function renderPeople() {
             if (grouped) { const g = grouped.get(groupKey(e.work_id)); if (g) { if (!drawn.has(g)) { drawn.add(g); runs.push({ group:g }); } continue; } }
             if (plain(e) && last?.plain && last.es[0].user_id === e.user_id && last.es.length < 4) last.es.push(e); else runs.push({ plain:plain(e), es:[e] }); }
           return runs.map(r => r.group ? groupHTML(r.group) : r.plain ? logLineHTML(r.es) : slipHTML(r.es[0])).join(""); })()}
-        ${shown.length && !(TABS5 && PILLARS_ONLY) ? `<div class="caught${V2 ? " sleepyup" : ""}">${V2 ? SLEEPY : `<span class="ctick" aria-hidden="true">✓</span>`}<b>${TABS5 ? "Below the fold" : "You're all caught up"}</b><small>${TABS5 ? "That's your people. Everyone else, most liked first." : "That's your people. Here's what everyone else is finishing, most liked first."}</small></div>`
+        ${shown.length && TABS5 && PILLARS_ONLY ? "" : shown.length ? `<div class="caught${V2 ? " sleepyup" : ""}">${V2 ? SLEEPY : `<span class="ctick" aria-hidden="true">✓</span>`}<b>${TABS5 ? "Below the fold" : "You're all caught up"}</b><small>${TABS5 ? "That's your people. Everyone else, most liked first." : "That's your people. Here's what everyone else is finishing, most liked first."}</small></div>`
           : `<p class="sub" style="text-align:center;margin:18px 0">Nobody you follow has logged anything yet.</p>`}`}</div>
     ${TABS5 && PILLARS_ONLY ? "" : `<div id="pplBest">${bestSaidHTML(all)}</div><div id="pplAll"></div>`}`;
   paintStoryRow(); paintDaily(null, $("#pplDaily"), { everyone:true }); const ff = $("#feedFind"); if (ff) ff.onclick = () => openFind();
