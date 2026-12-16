@@ -5446,6 +5446,15 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 @keyframes csUn{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
 #chSheet .cs-hd,#chSheet .cs-stage,#chSheet .cs-nmrow{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){#chSheet,#chSheet .cs-fl{transition:none}#chSheet .cs-un{animation:none}}
+
+/* YOUR LOG ON A TITLE'S PAGE: your stars, when, and what you said, one tap from editing */
+#sheet .wmine{display:flex!important;align-items:center;gap:12px;width:100%;margin:14px 0 4px!important;padding:12px 14px!important;background:#1c1c1e!important;border:0!important;border-radius:16px!important;text-align:left;color:#fff!important;font:inherit;cursor:pointer}
+#sheet .wmine:active{transform:scale(.985)}
+#sheet .wmine .wm-av{flex:none;width:44px;height:44px}#sheet .wmine .wm-av svg{width:100%;height:100%;display:block}
+#sheet .wmine .wm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#sheet .wmine .wm-t b{color:#FF5702;font-size:16px;letter-spacing:.04em}#sheet .wmine .wm-t small{color:#8e8e93;font-size:12.5px}
+#sheet .wmine .wm-t i{font-style:normal;color:#d1d1d6;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+#sheet .wmine .wm-e{flex:none;font-weight:700;font-size:13px;background:#2c2c2e;padding:7px 12px;border-radius:999px}
 </style>
 </head>
 <body>
@@ -11460,7 +11469,7 @@ function wireSlips(el, es) { const by = Object.fromEntries(es.map(e => [e.id, e]
     if (e?.user_id === me.id) openLog(works[e.work_id] || e.works, e); });
   $$("[data-delete-review]", el).forEach(b => b.onclick = () => deleteReview(by[b.dataset.deleteReview]));
   $$("[data-restar]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = by[b.dataset.restar]; if (e && e.user_id === me.id) restar(e); });
-  $$("[data-mine-menu]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = by[b.dataset.mineMenu]; if (e && e.user_id === me.id) mineMenu(e); });
+  $$("[data-mine-menu]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = by[b.dataset.mineMenu]; if (e && e.user_id === me.id) openLog(works[e.work_id] || e.works, e); });
   $$("[data-fpmore]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const a = b.closest(".acts"), open = !a.classList.contains("more-open");
     a.classList.toggle("more-open", open); b.setAttribute("aria-expanded", open); buzz(4); });
   $$("[data-fppin]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const id = b.dataset.fppin, off = P.edPick === id;
@@ -17059,6 +17068,10 @@ const ICON_DICE = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4"
 const ICON_MARK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></svg>`;
 const ICON_PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>`;
 const ICON_MORE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>`;
+/* your newest log of a title, the one "Edit your log" opens */
+const whenSaid = d => { if (!d) return ""; const n = dayNo(today()) - dayNo(d); if (n === 0) return "today"; if (n === 1) return "yesterday";
+  const dt = new Date(d + "T12:00:00"); return "on " + dt.toLocaleDateString("en-GB", { day:"numeric", month:"short", ...(dt.getFullYear() !== new Date().getFullYear() ? { year:"numeric" } : {}) }); };
+const myLast = id => myEntries.filter(e => e.work_id === id).sort(newestFirst)[0] || null;
 async function openWork(id, back = null) { let w = works[id]; if (!w) { try { const rows = await q(sb.from("works").select("*").eq("id", id).limit(1)); w = remember(rows[0]); } catch {} } if (!w) return;
   if (V2 && w.cover) posterColour(myCoverOf(w) || w.cover).then(c => { const sb2 = $("#sheetBody"); if (c && sb2 && $(".whead", sb2)) sb2.style.setProperty("--pc", c); }).catch(() => {});
   const cfg = K(w.kind);
@@ -17071,10 +17084,12 @@ async function openWork(id, back = null) { let w = works[id]; if (!w) { try { co
       `<button class="wgenre" data-wgenre="${esc(g)}" aria-label="Your favourite ${esc(g)} in your diary">${esc(g)}</button>`).join("")}</div>` : ""}</div></div>
     ${w.meta?.overview ? `<p class="wabout" id="wAbout" role="button" tabindex="0" aria-expanded="false">${esc(String(w.meta.overview).slice(0, 900))}</p>` : ""}
     <div class="wacts">
-      <button class="btn wlog ${isSoon(w)?"ghost":""}" id="wLog">${logged(w.id)?"Log it again":isSoon(w)?"Log it anyway":cfg.verb.replace(/^./,c=>c.toUpperCase())+" it"}</button>
+      <button class="btn wlog ${isSoon(w)?"ghost":""}" id="wLog">${myLast(w.id) ? "Edit your log" : logged(w.id)?"Log it again":isSoon(w)?"Log it anyway":cfg.verb.replace(/^./,c=>c.toUpperCase())+" it"}</button>
       <button class="wact ${activeList()?.items.includes(w.id) ? "on" : ""}" id="wShelf" aria-pressed="${!!activeList()?.items.includes(w.id)}">${ICON_MARK}<span>Up next</span></button>
       ${isPart(w.id) || isSoon(w) ? "" : `<button class="wact ${nowOf(w.id) ? "on" : ""}" id="wOnIt" aria-pressed="${!!nowOf(w.id)}">${ICON_PLAY}<span>${nowVerb(w.kind)}</span></button>`}
       <button class="wact" id="wMore" aria-label="More">${ICON_MORE}<span>More</span></button></div>
+    ${(() => { const m = myLast(w.id); if (!m) return ""; const n = myEntries.filter(x => x.work_id === w.id).length;
+      return `<button type="button" class="wmine" id="wMine"><span class="wm-av">${avSVG(avFor(me))}</span><span class="wm-t"><b>${halfStars(m.score)}</b><small>${esc(cfg.verb.replace(/^./, c => c.toUpperCase()))} ${esc(whenSaid(m.rated_on))}${n > 1 ? ` · ${n} times` : ""}</small>${m.note ? `<i>“${esc(String(m.note).slice(0, 140))}${String(m.note).length > 140 ? "…" : ""}”</i>` : ""}</span><span class="wm-e">Edit</span></button>`; })()}
     <div class="numbers wnums" id="wNumbers" style="--wk:${cfg.colour}"><div><b>—</b><span>You</span></div><div><b>—</b><span>Your room</span></div><div><b>—</b><span>Following</span></div><div><b>—</b><span>Everyone</span></div></div>
     <div id="wFriends"></div>
     <p class="sumup mine" id="wAgain" hidden></p>
@@ -17097,7 +17112,9 @@ async function openWork(id, back = null) { let w = works[id]; if (!w) { try { co
     P.cabKind = logCount() && CAB_ORDER.includes(w.kind) ? w.kind : ""; saveP(); closeSheet(); switchTab("archive"); });
   $$("[data-creator]", $("#sheetBody")).forEach(b => b.onclick = () => openCreator(b.dataset.creator, w.kind, w.id));
   const wl = $("#wList"); if (wl) wl.onclick = () => openAddToList(w);
-  $("#wClose").onclick = closeSheet; $("#wLog").onclick = () => openLog(w);
+  const editMine = () => { const m = myLast(w.id); if (m) openLog(w, m); };
+  $("#wClose").onclick = closeSheet; $("#wLog").onclick = () => myLast(w.id) ? editMine() : openLog(w);
+  const wm = $("#wMine"); if (wm) wm.onclick = editMine;
   if (!bd0) findBackdrop(w).then(u => { const h = $("#sheetBody > .whero"); if (!u || !h || !h.isConnected) return;
     const im = new Image(); im.onload = () => { if (!h.isConnected) return; h.classList.add("bd", "late"); h.style.backgroundImage = `url('${u}')`; }; im.src = u; });
   const wb = $("#wBack"); if (wb) wb.onclick = back; $("#wShelf").onclick = async () => { const b = $("#wShelf"); b.disabled = true;
@@ -17115,10 +17132,11 @@ async function openWork(id, back = null) { let w = works[id]; if (!w) { try { co
   let shareIt = null;
   $("#wMore").onclick = async () => { const verbTo = cfg.verb === "read" ? "read" : cfg.verb === "played" ? "play" : "watch";
     const opts = [[isPart(w.id) ? null : "list", "Put it on a stack"], [reachable().length ? "hand" : null, `Tell someone to ${verbTo} it`],
+      [myLast(w.id) ? "again" : null, `${cfg.verb === "read" ? "Read" : cfg.verb === "played" ? "Played" : "Watched"} it again? Log it again`],
       ["share", "Share it"], [["film", "tv"].includes(w.kind) && !isPart(w.id) ? "poster" : null, "Choose your poster"]].filter(([k]) => k);
     const v = await openAsk(`<h3>${esc(w.title)}</h3><div class="stack menu">${opts.map(([k, l]) => `<button class="btn quiet" data-more="${k}">${l}</button>`).join("")}<button class="btn quiet" id="moreNo">Not now</button></div>`,
       done => { $$("[data-more]", $("#askBox")).forEach(b => b.onclick = () => done(b.dataset.more)); $("#moreNo").onclick = () => done(null); });
-    if (v === "list") openAddToList(w); else if (v === "hand") openHand(w); else if (v === "poster") openPosterPick(w);
+    if (v === "again") openLog(w); else if (v === "list") openAddToList(w); else if (v === "hand") openHand(w); else if (v === "poster") openPosterPick(w);
     else if (v === "share") { if (shareIt) shareIt(); else say("One moment, still adding it up"); } };
   /* the fold costs nothing until it is opened, which is the whole point of it */
   paintWarnings(w);
@@ -18367,7 +18385,7 @@ function openLog(w, edit = null, preset = 0) { setDoing("logging"); const cfg = 
         [["all","Everyone"], ["room", rooms.length > 1 ? "My rooms" : "Just the room"], ["me","Just me"]].map(([k,l]) =>
           `<button data-who="${k}">${l}</button>`).join("")}</div>
         <p class="sub" id="whoNote"></p>` : ""}</details>
-    <div class="stack"><button class="btn" id="wSave" ${edit||preset?"":"disabled"}>${edit?"Save changes":preset?"Save the entry":"Rate it to save"}</button>${!edit && !preset && !isPart(w.id) && !nowOf(w.id) ? `<button class="btn ghost" id="wNow">Not finished? I'm ${lc(nowVerb(w.kind))} it</button>` : ""}<button class="btn quiet" id="wCancel">Not now</button></div><p class="msg" id="wMsg"></p>`);
+    <div class="stack"><button class="btn" id="wSave" ${edit||preset?"":"disabled"}>${edit?"Save changes":preset?"Save the entry":"Rate it to save"}</button>${!edit && !preset && !isPart(w.id) && !nowOf(w.id) ? `<button class="btn ghost" id="wNow">Not finished? I'm ${lc(nowVerb(w.kind))} it</button>` : ""}<button class="btn quiet" id="wCancel">Not now</button>${edit?.id ? `<button class="btn quiet" id="wDelLog" style="color:var(--bad)">Delete this log</button>` : ""}</div><p class="msg" id="wMsg"></p>`);
   /* you opened the log on something you haven't finished: it goes on the room's now row instead */
   const wn = $("#wNow"); if (wn) wn.onclick = async () => { wn.disabled = true;
     if (await startNow(w.id)) { buzz(8); closeSheet(); say(`${nowVerb(w.kind)} ${w.title}`, "good"); refresh(); } else wn.disabled = false; };
@@ -18525,6 +18543,7 @@ function openLog(w, edit = null, preset = 0) { setDoing("logging"); const cfg = 
     ta.focus(); say(whole && a === b ? "Not a spoiler any more" : "Hidden until someone taps it"); };
   const lo = $("#wLineOpen"); if (lo) lo.onclick = () => { lo.remove(); const bx = $("#lineWrap .linebox"); bx.hidden = false; $("#wLine").focus(); };
   paintSum();
+  const dl = $("#wDelLog"); if (dl) dl.onclick = () => deleteReview(edit);
   $("#wSave").onclick = async () => { if (!score) return;
     const line = ($("#wLine")?.value || "").trim().replace(/\s+/g, " ");
     if (line && willNotPost(line)) { $("#wMsg").textContent = "That word doesn't go up here. Say it another way."; return; }
