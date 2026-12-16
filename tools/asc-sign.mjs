@@ -88,7 +88,18 @@ async function make() {
   const wuuid = wprof.data.attributes.uuid, wcontent = Buffer.from(wprof.data.attributes.profileContent, "base64");
   for (const d of [join(homedir(), "Library/MobileDevice/Provisioning Profiles"), join(homedir(), "Library/Developer/Xcode/UserData/Provisioning Profiles")]) {
     mkdirSync(d, { recursive:true }); writeFileSync(join(d, `${wuuid}.mobileprovision`), wcontent); }
-  env("ASC_WIDGET_PROFILE_NAME", wname); }
+  env("ASC_WIDGET_PROFILE_NAME", wname);
+  /* and so does the share extension ("Rooms" in the share sheet) */
+  const SHARE_ID = BUNDLE_ID + ".share";
+  let sb = ((await api("GET", `/v1/bundleIds?filter[identifier]=${encodeURIComponent(SHARE_ID)}&limit=5`)).data || []).find(b => b.attributes.identifier === SHARE_ID);
+  if (!sb) { sb = (await api("POST", "/v1/bundleIds", { data:{ type:"bundleIds", attributes:{ identifier:SHARE_ID, name:"Rooms Share", platform:"IOS" } } })).data; console.log("registered the share extension's app id"); }
+  const sname = `Rooms Share ${GITHUB_RUN_NUMBER}`;
+  const sprof = await api("POST", "/v1/profiles", { data:{ type:"profiles", attributes:{ name:sname, profileType:"IOS_APP_STORE" },
+    relationships:{ bundleId:{ data:{ type:"bundleIds", id:sb.id } }, certificates:{ data:[{ type:"certificates", id:cert.data.id }] } } } });
+  const suuid = sprof.data.attributes.uuid, scontent = Buffer.from(sprof.data.attributes.profileContent, "base64");
+  for (const d of [join(homedir(), "Library/MobileDevice/Provisioning Profiles"), join(homedir(), "Library/Developer/Xcode/UserData/Provisioning Profiles")]) {
+    mkdirSync(d, { recursive:true }); writeFileSync(join(d, `${suuid}.mobileprovision`), scontent); }
+  env("ASC_SHARE_PROFILE_NAME", sname); }
 
 /* room for this run's certificate. A build's signer is the certificate made last before it was
    uploaded (a certificate lives a year, so it was made a year before it expires) */

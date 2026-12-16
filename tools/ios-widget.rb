@@ -10,6 +10,7 @@ if project.targets.any? { |t| t.name == 'RoomsWidget' }
   puts 'widget already in the project'
   exit 0
 end
+# "Rooms" in the share sheet comes along with it (tools below, after the widget)
 app = project.targets.find { |t| t.name == 'App' } or abort('no App target')
 release = app.build_configurations.find { |c| c.name == 'Release' }
 marketing = release.build_settings['MARKETING_VERSION'] || '1.0'
@@ -60,5 +61,45 @@ build_file = embed.add_file_reference(widget.product_reference, true)
 build_file.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
 app.add_dependency(widget)
 
+# the share extension: its own folder and app id, nothing shared but the keychain group
+share = project.new_target(:app_extension, 'RoomsShare', :ios, '15.0', nil, :swift)
+sgroup = project.main_group.find_subpath('RoomsShare', true)
+sgroup.set_source_tree('<group>')
+sgroup.set_path('RoomsShare')
+sswift = Dir[File.expand_path('../ios/App/RoomsShare/*.swift', __dir__)].sort.map { |f| sgroup.new_reference(File.basename(f)) }
+sgroup.new_reference('Info.plist')
+sgroup.new_reference('RoomsShare.entitlements')
+share.add_file_references(sswift)
+%w[UIKit UniformTypeIdentifiers UserNotifications].each { |fw| share.add_system_framework(fw) }
+sprofile = ENV['ASC_SHARE_PROFILE_NAME']
+share.build_configurations.each do |c|
+  s = c.build_settings
+  s['PRODUCT_NAME'] = 'RoomsShare'
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.touringgroup.rooms.share'
+  s['INFOPLIST_FILE'] = 'RoomsShare/Info.plist'
+  s['GENERATE_INFOPLIST_FILE'] = 'NO'
+  s['CODE_SIGN_ENTITLEMENTS'] = 'RoomsShare/RoomsShare.entitlements'
+  s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+  s['SWIFT_VERSION'] = '5.0'
+  s['TARGETED_DEVICE_FAMILY'] = '1,2'
+  s['MARKETING_VERSION'] = marketing
+  s['CURRENT_PROJECT_VERSION'] = release.build_settings['CURRENT_PROJECT_VERSION'] || '1'
+  s['SKIP_INSTALL'] = 'YES'
+  s['APPLICATION_EXTENSION_API_ONLY'] = 'YES'
+  s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks', '@executable_path/../../Frameworks']
+  s['DEVELOPMENT_TEAM'] = team
+  if sprofile && !sprofile.empty?
+    s['CODE_SIGN_STYLE'] = 'Manual'
+    s['CODE_SIGN_IDENTITY'] = 'Apple Distribution'
+    s['PROVISIONING_PROFILE_SPECIFIER'] = sprofile
+  else
+    s['CODE_SIGN_STYLE'] = 'Automatic'
+  end
+end
+sbuild = embed.add_file_reference(share.product_reference, true)
+sbuild.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
+app.add_dependency(share)
+
 project.save
+puts "added the share extension#{sprofile ? " (profile #{sprofile})" : ''}"
 puts "added the widget extension (#{marketing}, team #{team}#{profile ? ", profile #{profile}" : ''})"

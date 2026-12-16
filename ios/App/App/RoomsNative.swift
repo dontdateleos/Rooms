@@ -22,8 +22,20 @@ public class RoomsNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setWidget", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startActivity", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "endActivity", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "takeTicks", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "takeTicks", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeShared", returnType: CAPPluginReturnPromise)
     ]
+
+    /// what was shared to Rooms from another app since the page last asked; asking clears it
+    @objc func takeShared(_ call: CAPPluginCall) {
+        let account = "shared-links"
+        guard let d = SharedStore.read(account: account),
+              let items = (try? JSONSerialization.jsonObject(with: d)) as? [[String: Any]], !items.isEmpty else {
+            call.resolve(["items": []]); return
+        }
+        SharedStore.write(Data("[]".utf8), account: account)
+        call.resolve(["items": items])
+    }
 
     /// the lock screen's Watched taps since the page last asked, oldest first; asking clears them
     @objc func takeTicks(_ call: CAPPluginCall) {
