@@ -5413,6 +5413,35 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop .yt-c3 button{padding:10px 18px 6px!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop :is(.yt-pick,.yt-cw,.yt-bx,.yt-c3) button.on{box-shadow:inset 0 0 0 2px #FF5702!important;background:#2a1a10!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) header #meBtn.on{box-shadow:none!important}
+
+/* THE CHARACTER SHEET */
+#chSheet{position:fixed;inset:0;z-index:9000;background:#000;color:#fff;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;transform:translateY(100%);transition:transform .38s cubic-bezier(.2,.9,.3,1);--fl:#FDC853}
+#chSheet.in{transform:none}#chSheet.out{transform:translateY(100%);transition-duration:.3s;transition-timing-function:cubic-bezier(.5,0,.8,.4)}
+#chSheet button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#chSheet .cs-fl{background:var(--fl);transition:background-color .35s ease;border-radius:0 0 30px 30px;padding:env(safe-area-inset-top,0px) 0 22px;color:#111;flex:1;min-height:0;display:flex;flex-direction:column}
+#chSheet .cs-hd{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 0;font-size:17px}
+#chSheet .cs-hd b{font-weight:700}#chSheet .cs-x{color:rgba(0,0,0,.55)!important}#chSheet .cs-ok{font-weight:700!important;background:#111!important;color:#fff!important;padding:7px 15px!important;border-radius:999px!important;font-size:15px!important}
+#chSheet .cs-stage{position:relative;width:min(64vw,36vh,280px);margin:auto auto 0;aspect-ratio:1;flex:none}
+#chSheet .cs-big svg{width:100%;height:100%;display:block}
+#chSheet .cs-sh{position:absolute;left:16%;right:16%;bottom:-2%;height:9%;border-radius:50%;background:rgba(0,0,0,.16);filter:blur(4px)}
+#chSheet .cs-nmrow{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 auto;padding:0 18px}
+#chSheet .cs-nm{font-size:22px;font-weight:800;letter-spacing:-.02em}
+#chSheet .cs-dice{width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.1)!important;display:grid;place-items:center}#chSheet .cs-dice svg{width:19px;height:19px}
+#chSheet .cs-dice.spin svg{animation:csSpin .5s cubic-bezier(.3,1.3,.5,1)}@keyframes csSpin{from{transform:rotate(-200deg) scale(.6)}to{transform:none}}
+#chSheet .cs-tabs{display:flex;gap:4px;margin:16px 18px 0;background:#1c1c1e;border-radius:13px;padding:4px;flex:none}
+#chSheet .cs-tabs button{flex:1;padding:9px 0!important;border-radius:10px!important;font-size:14px!important;font-weight:600!important;color:#8e8e93!important;transition:background-color .2s,color .2s}
+#chSheet .cs-tabs button.on{background:#3a3a3c!important;color:#fff!important}
+#chSheet .cs-body{flex:none;height:calc(296px + env(safe-area-inset-bottom,0px));overflow-y:auto;padding:14px 18px calc(24px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+#chSheet .cs-g{display:grid;gap:10px}#chSheet .cs-g4{grid-template-columns:repeat(4,1fr)}#chSheet .cs-g3{grid-template-columns:repeat(3,1fr)}#chSheet .cs-g5{grid-template-columns:repeat(5,1fr);gap:8px}
+#chSheet .cs-c{display:flex!important;flex-direction:column;align-items:center;gap:6px;min-width:0}
+#chSheet .cs-i{display:block;width:100%;aspect-ratio:1;background:#1c1c1e;border-radius:18px;padding:12% 10% 6%;box-sizing:border-box;transition:box-shadow .15s,transform .15s}
+#chSheet .cs-g5 .cs-i{background:var(--sw);border-radius:16px;padding:14% 8% 4%}
+#chSheet .cs-i svg{width:100%;height:100%;display:block}
+#chSheet .cs-c small{font-size:11.5px;color:#8e8e93;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#chSheet .cs-c.on .cs-i{box-shadow:inset 0 0 0 2.5px #FF5702;background-color:#2a1a10}#chSheet .cs-g5 .cs-c.on .cs-i{background-color:var(--sw);box-shadow:0 0 0 2.5px #000,0 0 0 4.5px #FF5702}
+#chSheet .cs-c.on small{color:#fff;font-weight:700}
+#chSheet .cs-c:active .cs-i{transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){#chSheet,#chSheet .cs-fl{transition:none}}
 </style>
 </head>
 <body>
@@ -5829,7 +5858,7 @@ let blobUid = 0;
 function blobSVG(a) { const [c, k] = blobOf(a), id = "bc" + (++blobUid);
   if (!tileNT) tileNT = requestAnimationFrame(() => { tileN = 0; tileNT = 0; });
   const d = Math.min(tileN++, 14) * 45;
-  return `<svg viewBox="0 0 100 100" class="pin atile blob" data-blob="${c}-${k}" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (blobUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><path d="${BLOB_BOX}"/></clipPath></defs><g class="bx"><rect class="bxr" x="8" y="22" width="84" height="78" rx="22" fill="${BLOB_BG[blobBg(a)][1]}"/></g><g clip-path="url(#${id})"><g class="ani"><g class="bj"><image href="${blobSrc(c, k)}" x="5" y="10" width="90" height="90"/></g></g></g></svg>`; }
+  return `<svg viewBox="0 0 100 100" class="pin atile blob" data-blob="${c}-${k}" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (blobUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><path d="${BLOB_BOX}"/></clipPath></defs><g class="bx">${a.nobox ? "" : `<rect class="bxr" x="8" y="22" width="84" height="78" rx="22" fill="${BLOB_BG[blobBg(a)][1]}"/>`}</g><g clip-path="url(#${id})"><g class="ani"><g class="bj"><image href="${blobSrc(c, k)}" x="5" y="10" width="90" height="90"/></g></g></g></svg>`; }
 /* how a mascot moves, picked alongside its shape, eyes and colour: Curious is the default */
 const AV_PERS = { calm:"Calm", "":"Curious", chatty:"Chatty" };
 function avFor(p) {
@@ -9638,7 +9667,7 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
   const cnt = k => myEntries.filter(e => !isPart(e.work_id) && (works[e.work_id]?.kind || kindOf(e.work_id)) === k).length;
   top.innerHTML = `<div class="yt"><button class="yt-cog" type="button" id="ytCog" aria-label="Settings">${COG}</button><span class="yt-av">${avSVG(Object.assign({}, a, { ring:"", founder:false }))}</span><b class="yt-h">${esc(me.handle)}</b>${me.bio ? `<small>${esc(me.bio)}</small>` : ""}</div>
     <div class="yt-st">${["film", "tv", "game", "book"].map(k => `<div><b>${cnt(k)}</b><small>${KINDS[k].plural === "TV" ? "TV" : KINDS[k].plural}</small></div>`).join("")}</div>
-    <button class="yt-change" type="button" id="ytChange" aria-expanded="${!!paintYouTop.open}">${paintYouTop.open ? "Done" : "Change your character"}</button>
+    <button class="yt-change" type="button" id="ytChange">Change your character</button>
     <div class="yt-edit"${paintYouTop.open ? "" : " hidden"}>${(() => { const [bc, bk] = blobOf(a), tbg = blobBg(a), B = (c, k) => `${c}-${k}`;
       /* three characters, five colours of the felt one, then five backgrounds, then what it wears.
          The character and colour rows are one choice between them: only one of the eight is ringed */
@@ -9657,8 +9686,8 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
     <div class="yt-cw">${["", ...CW_KEYS].map(k => `<button type="button" class="${k === cw ? "on" : ""}" data-ycw="${k}" aria-label="${cwName(k)}" aria-pressed="${k === cw}">${tileSVG({ animal:n, bg, cw:k })}</button>`).join("")}</div>
     <div class="hm-sec">Its tile <span>${TILE9[bg][0]}</span></div>
     <div class="yt-cols">${TILE9.map(([nm, c], i) => `<button type="button" class="${bg === i ? "on" : ""}" data-ytile="${i}" aria-label="${nm}" aria-pressed="${bg === i}" style="background:${c}"></button>`).join("")}</div></div></div>`;
-  $("#ytChange", top).onclick = () => { paintYouTop.open = !paintYouTop.open; buzz(4); paintYouTop(); };
-  $(".yt-av", top).onclick = () => { if (!paintYouTop.open) { paintYouTop.open = true; paintYouTop(); } };
+  $("#ytChange", top).onclick = () => { buzz(4); openCharSheet(); };
+  $(".yt-av", top).onclick = () => openCharSheet();
   $("#ytCog", top).onclick = () => $("#tasteCog")?.click();
   /* start from the whole current avatar, even one made from the handle, so a pick always saves */
   const base = () => { const v = Object.assign({}, avFor(me), me.avatar || {}, { animal:pinOf(avFor(me)) }); for (const k of ["founder", "ring", "auto", "seed"]) delete v[k]; return v; };
@@ -9668,6 +9697,36 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
   $$("[data-ypin]", top).forEach(b => b.onclick = () => { const av = base(); av.animal = b.dataset.ypin; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
   $$("[data-ycw]", top).forEach(b => b.onclick = () => { const av = base(); if (b.dataset.ycw) av.cw = b.dataset.ycw; else delete av.cw; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
   $$("[data-ytile]", top).forEach(b => b.onclick = () => { const av = base(); av.bg = +b.dataset.ytile; delete av.tile; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); }); }
+/* THE CHARACTER SHEET: slides up over everything. Your character stands big on its background
+   colour, which fills the top; under it, tabs for character, outfit and background, one set at a
+   time. Picks show straight away in the big one; nothing saves until Done. */
+function openCharSheet() { if (!me || $("#chSheet")) return;
+  const [c0, k0] = blobOf(avFor(me)); const d = { c:c0, k:k0, t:blobBg(avFor(me)) }; let tab = "ch";
+  const el = document.createElement("div"); el.id = "chSheet"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Your character");
+  const name = () => `${BLOB_CW[d.c]} · ${BLOB_CH[d.k]}`, cur = (x = {}) => Object.assign({ blob:`${x.c ?? d.c}-${x.k ?? d.k}`, tbg:x.t ?? d.t, nobox:x.nobox ?? true });
+  const card = (on, data, label, inner, style = "") => `<button type="button" class="cs-c${on ? " on" : ""}" ${data} aria-pressed="${on}"${style}><span class="cs-i">${inner}</span><small>${label}</small></button>`;
+  const grid = () => tab === "ch" ? `<div class="cs-g cs-g4">${BLOB_CW.map((nm, c) => card(c === d.c, `data-c="${c}"`, nm, blobSVG(cur({ c })))).join("")}</div>`
+    : tab === "of" ? `<div class="cs-g cs-g3">${BLOB_KEEP.map(k => card(k === d.k, `data-k="${k}"`, BLOB_CH[k], blobSVG(cur({ k })))).join("")}</div>`
+    : `<div class="cs-g cs-g5">${BLOB_BG.map(([nm, col], t) => card(t === d.t, `data-t="${t}"`, nm, blobSVG(cur({ t })), ` style="--sw:${col}"`)).join("")}</div>`;
+  const big = () => { $(".cs-big", el).innerHTML = blobSVG(cur()); $(".cs-nm", el).textContent = name(); el.style.setProperty("--fl", BLOB_BG[d.t][1]); };
+  const body = () => { $(".cs-body", el).innerHTML = grid(); $$(".cs-tabs button", el).forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); }); };
+  el.innerHTML = `<div class="cs-fl"><div class="cs-hd"><button type="button" class="cs-x">Cancel</button><b>Your character</b><button type="button" class="cs-ok">Done</button></div>
+    <div class="cs-stage"><i class="cs-sh"></i><div class="cs-big"></div></div><div class="cs-nmrow"><b class="cs-nm"></b><button type="button" class="cs-dice" aria-label="Shuffle">${DICE}</button></div></div>
+    <div class="cs-tabs" role="tablist">${[["ch", "Character"], ["of", "Outfit"], ["bg", "Background"]].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}">${l}</button>`).join("")}</div>
+    <div class="cs-body"></div>`;
+  document.body.appendChild(el); big(); body(); requestAnimationFrame(() => el.classList.add("in"));
+  const boing = () => { const t = $(".cs-big svg", el); if (t) { replay(t, "boing"); setTimeout(() => t.classList.remove("boing"), 800); } };
+  const close = () => { el.classList.remove("in"); el.classList.add("out"); document.removeEventListener("keydown", key); setTimeout(() => el.remove(), 320); };
+  const key = e => { if (e.key === "Escape") close(); }; document.addEventListener("keydown", key);
+  el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.classList.contains("cs-x")) return close();
+    if (b.classList.contains("cs-ok")) { const av = Object.assign({}, avFor(me), me.avatar || {}, { animal:pinOf(avFor(me)) }); for (const x of ["founder", "ring", "auto", "seed"]) delete av[x];
+      av.blob = `${d.c}-${d.k}`; av.tbg = d.t; av.auto = false; buzz(6); saveAvatar(av); paintYouTop(); close(); return; }
+    if (b.dataset.tab) { if (tab !== b.dataset.tab) { tab = b.dataset.tab; buzz(3); body(); } return; }
+    if (b.classList.contains("cs-dice")) { const r = n => Math.random() * n | 0; d.c = r(BLOB_CW.length); d.k = BLOB_KEEP[r(BLOB_KEEP.length)]; d.t = r(BLOB_BG.length); replay(b, "spin"); }
+    else if (b.dataset.c) d.c = +b.dataset.c; else if (b.dataset.k) d.k = +b.dataset.k; else if (b.dataset.t) d.t = +b.dataset.t; else return;
+    buzz(4); big(); boing(); body(); }); }
+const DICE = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.6" cy="8.6" r="1.5" fill="currentColor"/><circle cx="15.4" cy="15.4" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>`;
 /* the animals, alive: every so often a couple of the ones on screen blink, and now and then
    one does a small hop. Only what's on screen, never while the app is in the background,
    and nothing at all under reduced motion. */
