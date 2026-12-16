@@ -5468,6 +5468,22 @@ html.tabs5 .pin.atile.blob.boing .lash{animation:aLash .3s linear .05s}
 @keyframes aLash2{0%,10%,28%,56%,78%,100%{opacity:0}15%,22%,62%,72%{opacity:1}}
 @keyframes aBlink2{0%,40%,100%{transform:scaleY(0)}15%,22%,62%,72%{transform:scaleY(1)}}
 html.tabs5 .pin.atile.blob.boing .lid{animation:aBlink .3s cubic-bezier(.45,0,.55,1) .05s}
+
+/* A PERSON'S COVER */
+.pcover{position:relative;overflow:hidden;background:var(--fl);border-radius:28px;color:#111;display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 18px 20px;margin:0 0 16px;isolation:isolate}
+.pcover .pc-un{position:absolute;left:50%;width:max-content;translate:-50% 0;white-space:nowrap;font-weight:900;letter-spacing:-.05em;line-height:.82;color:rgba(255,255,255,.62);pointer-events:none;user-select:none;-webkit-user-select:none;z-index:0;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,system-ui,sans-serif}
+.pcover .pc-st{position:relative;z-index:1;display:block;width:min(56vw,220px);aspect-ratio:1;margin-top:18px;cursor:pointer}
+.pcover .pc-st svg{width:100%!important;height:100%!important;display:block}
+.pcover .pc-sh{position:absolute;left:16%;right:16%;bottom:-2%;height:9%;border-radius:50%;background:rgba(0,0,0,.16);filter:blur(4px)}
+.pcover .pc-h{position:relative;z-index:1;font:800 24px/1.15 -apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,system-ui,sans-serif;letter-spacing:-.02em;margin-top:12px;color:#111}
+.pcover .pc-you{font:700 12px -apple-system,Inter,sans-serif;background:rgba(0,0,0,.1);padding:3px 8px;border-radius:999px;vertical-align:4px}
+.pcover .pc-sub{position:relative;z-index:1;font:600 13px -apple-system,Inter,sans-serif;color:rgba(0,0,0,.55);margin-top:4px}
+.pcover .pc-bio{position:relative;z-index:1;font:400 15px/1.35 -apple-system,Inter,sans-serif;color:rgba(0,0,0,.7);margin-top:6px;max-width:30ch}
+.pcover .pc-tag{position:absolute;left:14px;top:14px;z-index:2;font:700 13px -apple-system,Inter,sans-serif;background:#111;color:#fff;padding:6px 11px;border-radius:999px}
+.pcover .yt-cog{position:absolute!important;right:12px;top:12px;z-index:2;background:rgba(0,0,0,.1)!important;color:#111!important;border:0!important;width:38px!important;height:38px!important;border-radius:50%!important;display:grid!important;place-items:center;padding:0!important}
+.pcover .yt-cog svg{width:20px;height:20px}
+html.tabs5 main #youTop .yt{display:block!important;padding:0!important;margin:0!important;text-align:center}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop .pcover .pc-st{width:min(56vw,220px)!important;height:auto!important;margin:18px 0 0!important}
 </style>
 </head>
 <body>
@@ -9699,7 +9715,7 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
   if (!top) { top = document.createElement("div"); top.id = "youTop"; body.before(top); }
   const a = avFor(me), n = pinOf(a), cw = cwOf(a), bg = tileIdx(a);
   const cnt = k => myEntries.filter(e => !isPart(e.work_id) && (works[e.work_id]?.kind || kindOf(e.work_id)) === k).length;
-  top.innerHTML = `<div class="yt"><button class="yt-cog" type="button" id="ytCog" aria-label="Settings">${COG}</button><span class="yt-av">${avSVG(Object.assign({}, a, { ring:"", founder:false }))}</span><b class="yt-h">${esc(me.handle)}</b>${me.bio ? `<small>${esc(me.bio)}</small>` : ""}</div>
+  top.innerHTML = `<div class="yt">${profCover(me, { cog:true })}</div>
     <div class="yt-st">${["film", "tv", "game", "book"].map(k => `<div><b>${cnt(k)}</b><small>${KINDS[k].plural === "TV" ? "TV" : KINDS[k].plural}</small></div>`).join("")}</div>
     <button class="yt-change" type="button" id="ytChange">Change your character</button>
     <div class="yt-edit"${paintYouTop.open ? "" : " hidden"}>${(() => { const [bc, bk] = blobOf(a), tbg = blobBg(a), B = (c, k) => `${c}-${k}`;
@@ -9720,6 +9736,7 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
     <div class="yt-cw">${["", ...CW_KEYS].map(k => `<button type="button" class="${k === cw ? "on" : ""}" data-ycw="${k}" aria-label="${cwName(k)}" aria-pressed="${k === cw}">${tileSVG({ animal:n, bg, cw:k })}</button>`).join("")}</div>
     <div class="hm-sec">Its tile <span>${TILE9[bg][0]}</span></div>
     <div class="yt-cols">${TILE9.map(([nm, c], i) => `<button type="button" class="${bg === i ? "on" : ""}" data-ytile="${i}" aria-label="${nm}" aria-pressed="${bg === i}" style="background:${c}"></button>`).join("")}</div></div></div>`;
+  fitCovers(top);
   $("#ytChange", top).onclick = () => { buzz(4); openCharSheet(); };
   $(".yt-av", top).onclick = () => openCharSheet();
   $("#ytCog", top).onclick = () => $("#tasteCog")?.click();
@@ -9731,6 +9748,17 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
   $$("[data-ypin]", top).forEach(b => b.onclick = () => { const av = base(); av.animal = b.dataset.ypin; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
   $$("[data-ycw]", top).forEach(b => b.onclick = () => { const av = base(); if (b.dataset.ycw) av.cw = b.dataset.ycw; else delete av.cw; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
   $$("[data-ytile]", top).forEach(b => b.onclick = () => { const av = base(); av.bg = +b.dataset.ytile; delete av.tile; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); }); }
+/* A PERSON'S COVER: the top of a profile (and of You) like a magazine cover. Their character
+   big on their background colour, their name huge behind it, then who they are underneath. */
+function profCover(p, o = {}) { const a = avFor(p), col = BLOB_BG[blobBg(a)][1];
+  return `<div class="pcover" style="--fl:${col}"><b class="pc-un" aria-hidden="true">${esc(p.handle || "")}</b>
+    ${o.cog ? `<button class="yt-cog" type="button" id="ytCog" aria-label="Settings">${COG}</button>` : ""}${o.tag ? `<span class="pc-tag">${esc(o.tag)}</span>` : ""}
+    <span class="pc-st${o.cog ? " yt-av" : ""}"><i class="pc-sh"></i>${blobSVG(Object.assign({}, a, { nobox:true }))}</span>
+    <b class="pc-h">${esc(p.handle || "")}${o.you ? ` <small class="pc-you">you</small>` : ""}</b>${o.sub ? `<span class="pc-sub">${esc(o.sub)}${o.n ? ` · ${o.n} ${o.n === 1 ? "review" : "reviews"}` : ""}</span>` : ""}${p.bio ? `<span class="pc-bio">${esc(p.bio)}</span>` : ""}</div>`; }
+/* the name as wide as the cover allows, the character standing in front of its lower half */
+function fitCovers(root) { if (!root) return; for (const c of root.querySelectorAll(".pcover")) { const u = c.querySelector(".pc-un"), st = c.querySelector(".pc-st"); if (!u || !st) continue;
+  u.style.fontSize = "100px"; const w = u.scrollWidth || 1; u.style.fontSize = Math.max(44, Math.min(150, 100 * (c.clientWidth - 32) / w)) + "px";
+  u.style.top = Math.max(6, st.offsetTop + st.offsetHeight * .5 - u.offsetHeight) + "px"; } }
 /* THE CHARACTER SHEET: slides up over everything. Your character stands big on its background
    colour, which fills the top; under it, tabs for character, outfit and background, one set at a
    time. Picks show straight away in the big one; nothing saves until Done. */
@@ -18295,7 +18323,7 @@ async function openProfile(userId) { const self = userId === me.id;
   const shared = mine.craft.slice(0,5).map(c=>c[0]).filter(k => t.craft.slice(0,5).some(c => c[0] === k));
   const marks = marksFor(p, es, t, match, { clubsFinished: await clubsFinishedBy(userId) });
   ringCache[userId] = ringFromMarks(marks);
-  openSheet(`<div style="display:flex;align-items:center;gap:12px">${avatar(p, "meet")}<div style="flex:1"><h3>${esc(p.handle)}${self?` <span class="tag dim">you</span>`:""}</h3>${TABS5 ? `<span class="desk">${self ? "Editor-in-chief" : deskOf(t.kinds)}</span><span class="colkick">The column · ${es.length} ${es.length === 1 ? "review" : "reviews"}</span>` : ""}${p.bio?`<p class="sub" style="margin-top:2px">${esc(p.bio)}</p>`:""}</div>${!self && match!==null?`<span class="ring"><b id="pMatch">${match}</b>% match</span>`:""}</div>
+  openSheet(`${TABS5 ? profCover(p, { you:self, sub:self ? "" : deskOf(t.kinds), tag:!self && match !== null ? `${match}% match` : "", n:es.length }) : `<div style="display:flex;align-items:center;gap:12px">${avatar(p, "meet")}<div style="flex:1"><h3>${esc(p.handle)}${self?` <span class="tag dim">you</span>`:""}</h3>${TABS5 ? `<span class="desk">${self ? "Editor-in-chief" : deskOf(t.kinds)}</span><span class="colkick">The column · ${es.length} ${es.length === 1 ? "review" : "reviews"}</span>` : ""}${p.bio?`<p class="sub" style="margin-top:2px">${esc(p.bio)}</p>`:""}</div>${!self && match!==null?`<span class="ring"><b id="pMatch">${match}</b>% match</span>`:""}</div>`}
     ${!self ? bondHTML(p, es) : ""}
     <div class="tally">${Object.keys(KINDS).filter(k=>t.kinds[k]).map(k => `<span><b>${t.kinds[k]}</b>${K(k).label.toLowerCase()}</span>`).join("")}
       <button class="chip" id="showFollowers" style="padding:5px 10px"><b style="margin-right:4px">${fc}</b>${fc === 1 ? "follower" : "followers"}</button><button class="chip" id="showFollowing" style="padding:5px 10px"><b style="margin-right:4px">${fg}</b>following</button></div>
@@ -18322,6 +18350,7 @@ async function openProfile(userId) { const self = userId === me.id;
     ${self ? "" : `<p class="sub" style="text-align:center;margin-top:16px">
       <button class="linky" id="pReport">Report ${esc(p.handle)}</button> \u00b7
       <button class="linky" id="pBlock">Block ${esc(p.handle)}</button></p>`}`);
+  fitCovers($("#sheetBody"));
   const pr = $("#pReport"); if (pr) pr.onclick = () => openReport({ about_user:userId, who:p.handle });
   const pb = $("#pBlock"); if (pb) pb.onclick = () => openBlock(userId, p.handle);
   $("#pCard").onclick = () => openCuts("taste", { p, t }, "Share this taste");
