@@ -5694,6 +5694,19 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 /* with a sheet up, a toast rises from the bottom edge, clear of the close button and the cover */
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5).sheetup .toast{top:auto!important;bottom:calc(18px + env(safe-area-inset-bottom))!important;transform:translateX(-50%) translateY(18px) scale(.94)!important;z-index:40}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5).sheetup .toast:is(.on,.undo){transform:translateX(-50%) translateY(0) scale(1)!important}
+
+/* ANIMATIONS A–F. The flying poster, the Library tab's +1, Watched E7 ticking and rolling,
+   and room for a tab to slide in from the side without the page scrolling sideways. */
+.posterfly{position:fixed;z-index:70;margin:0;object-fit:cover;border-radius:6px;pointer-events:none;will-change:left,top,width,height}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) .tabplus{background:#FF5702;color:#fff;font:700 11px/1 -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main{overflow-x:clip}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #homeBody :is(.hn-go,.ha-b.hw).hn-tick{background:#FF5702!important;color:#fff!important;transition:background .2s,color .2s}
+@keyframes hnRoll{from{transform:translateY(80%);opacity:0}to{transform:none;opacity:1}}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #homeBody .hn-roll :is(.hn-t small,.ha-t small,.hn-sub,.hn-go,.ha-b.hw){animation:hnRoll .42s cubic-bezier(.5,0,.2,1) both}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #homeBody .hn-roll :is(.hn-sub){animation-delay:.06s}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #homeBody .hn-roll :is(.hn-go,.ha-b.hw){animation-delay:.12s}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .fgroup .fg-f b{min-width:2.2em;text-align:center}
+@media (prefers-reduced-motion:reduce){html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #homeBody .hn-roll *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -9009,7 +9022,10 @@ function switchTab(n, how = {}) { document.documentElement.dataset.tab = n === "
     });
   paintLib(n, !(LIB.includes(cur) && LIB.includes(n)));
   const swiped = how.swiped && !!$("#tab-" + n)?.textContent.trim();
-  requestAnimationFrame(() => { movePill(); watchTitle(); if (TABS5 && cur !== n && !swiped) reinflate($("#tab-" + n)); if (was !== now && !swiped) riseIn($("#tab-" + n));
+  const NAV3 = ["home", "people", "library"], nw = NAV3.indexOf(navOf(cur)), nn = NAV3.indexOf(navOf(n)), slide3 = TABS5 && PILLARS_ONLY && !REDUCED && !swiped && nw >= 0 && nn >= 0 && nw !== nn;
+  requestAnimationFrame(() => { movePill(); watchTitle();
+    if (slide3) $("#tab-" + n)?.animate([{ transform:`translateX(${nn > nw ? 34 : -34}%)`, opacity:.3 }, { transform:"none", opacity:1 }], { duration:400, easing:"cubic-bezier(.3,.85,.3,1)" });
+    else { if (TABS5 && cur !== n && !swiped) reinflate($("#tab-" + n)); if (was !== now && !swiped) riseIn($("#tab-" + n)); }
     /* a row of tabs drawn while its page was hidden had no width to measure its underline by */
     if (swiped) $$(".seg.glide", $("#tab-" + n)).forEach(g => glideSeg(g, true));
     liteWatch($("#tab-" + n)); feelTick(); });
@@ -9289,7 +9305,7 @@ let sheetGoing = null;
    with a +1 */
 function shelveTo(fromEl, toEl, src) {
   if (!toEl) return;
-  const pop = () => { toEl.animate([{ transform:"none" }, { transform:"translateY(-5px) scale(1.22)", color:"var(--mint)" }, { transform:"none" }],
+  const pop = () => { toEl.animate([{ transform:"none" }, { transform:"translateY(-5px) scale(1.22)", color:TABS5 ? "#FF5702" : "var(--mint)" }, { transform:"none" }],
       { duration:420, easing:"cubic-bezier(.3,1.6,.5,1)" });
     const b = document.createElement("span"); b.className = "tabplus"; b.textContent = "+1"; b.setAttribute("aria-hidden", "true");
     toEl.appendChild(b); setTimeout(() => b.remove(), 1400); buzz(10); };
@@ -10172,8 +10188,13 @@ function paintForYou(box, top) {
       <button class="fy-add${inUp ? " done" : ""}" type="button" data-fyadd="${esc(x.w.id)}"${inUp ? " disabled" : ""}>${inUp ? "In Up next" : "+ Up next"}</button></div>`; }).join("")}</div>`;
   $$("[data-hpw]", box).forEach(b => b.onclick = () => openWork(b.dataset.hpw));
   $$("[data-fyadd]", box).forEach(b => b.onclick = async () => { b.disabled = true; buzz(8); await addToShelf(b.dataset.fyadd);
-    const ok = !!activeList()?.items.includes(b.dataset.fyadd); b.classList.toggle("done", ok); b.textContent = ok ? "In Up next" : "+ Up next"; b.disabled = ok;
-    if (ok) say(`Added to Up next`, "good"); }); }
+    const ok = !!activeList()?.items.includes(b.dataset.fyadd); b.disabled = ok;
+    if (!ok) { b.textContent = "+ Up next"; return; }
+    shelveTo(b.closest(".fy-row")?.querySelector("img.co"), $('nav button[data-tab="library"]'), works[b.dataset.fyadd]?.cover);
+    if (REDUCED) { b.classList.add("done"); b.textContent = "In Up next"; return; }
+    await b.animate([{ transform:"none", opacity:1 }, { transform:"translateY(-60%)", opacity:0 }], { duration:160, easing:"ease-in" }).finished.catch(() => {});
+    b.classList.add("done"); b.textContent = "In Up next ✓";
+    b.animate([{ transform:"translateY(60%)", opacity:0 }, { transform:"none", opacity:1 }], { duration:260, easing:"cubic-bezier(.3,1.3,.5,1)" }); }); }
 /* what your people gave it, half a star to five: grey bars, the most common one white */
 function knHist(es) { const c = Array(10).fill(0); for (const e of es) if (e.score != null) c[Math.max(1, Math.min(10, Math.round(e.score))) - 1]++;
   const top = Math.max(...c); if (!top) return "";
@@ -10213,10 +10234,14 @@ function heroNowHTML(n) { const w = n.works || works[n.work_id]; if (!w) return 
   const btn = w.kind === "tv" && pr?.next ? `<button class="hn-go" type="button" data-hnext="${esc(w.id)}" data-at="${esc(pr.next)}">Watched ${esc(pr.next.replace(/^S\d+\s*/, ""))}</button>`
     : w.kind === "book" ? `<button class="hn-go" type="button" data-hopen="${esc(w.id)}">Update</button>`
     : `<button class="hn-go" type="button" data-hlog="${esc(w.id)}">Finished</button>`;
-  return `<div class="hn" data-hw="${esc(w.id)}" role="button" tabindex="0">${stillHTML(w)}<span class="hn-in"><span class="hn-t"><small>${kick}</small><b>${esc(w.title)}</b>${sub ? `<span class="hn-sub">${sub}</span>` : ""}</span>${btn}${pr?.pct != null ? `<span class="hn-bar"><i style="width:${Math.max(3, pr.pct)}%"></i></span>` : ""}</span></div>`; }
+  return `<div class="hn${rollHero === w.id ? " hn-roll" : ""}" data-hw="${esc(w.id)}" role="button" tabindex="0">${stillHTML(w)}<span class="hn-in"><span class="hn-t"><small>${kick}</small><b>${esc(w.title)}</b>${sub ? `<span class="hn-sub">${sub}</span>` : ""}</span>${btn}${pr?.pct != null ? `<span class="hn-bar"><i style="width:${Math.max(3, pr.pct)}%"></i></span>` : ""}</span></div>`; }
+let rollHero = null;
 function wireHeroNow(el) {
   $$("[data-hnext]", el).forEach(b => b.onclick = async ev => { ev.stopPropagation(); b.disabled = true; buzz(6);
-    if (await startNow(b.dataset.hnext, b.dataset.at)) { say(`Up to ${b.dataset.at}`); renderHome(); } else b.disabled = false; });
+    const roll = TABS5 && PILLARS_ONLY && !REDUCED, was = b.textContent;
+    if (roll) { b.classList.add("hn-tick"); b.textContent = "✓ " + was.replace(/^Watched /, "Watched "); b.animate([{ transform:"scale(1)" }, { transform:"scale(.93)", offset:.4 }, { transform:"translateX(-3px)", offset:.6 }, { transform:"translateX(3px)", offset:.8 }, { transform:"none" }], { duration:420, easing:"ease-out" }); }
+    if (await startNow(b.dataset.hnext, b.dataset.at)) { if (roll) { rollHero = b.dataset.hnext; await new Promise(r => setTimeout(r, 420)); renderHome(); rollHero = null; } else { say(`Up to ${b.dataset.at}`); renderHome(); } }
+    else { b.disabled = false; b.classList.remove("hn-tick"); b.textContent = was; } });
   $$("[data-hlog]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); const w = works[b.dataset.hlog]; if (w) openLog(w); });
   $$("[data-hopen]", el).forEach(b => b.onclick = ev => { ev.stopPropagation(); openWork(b.dataset.hopen); }); }
 /* your people right now: everyone you share a room with, whatever they're partway through */
@@ -11733,6 +11758,17 @@ function feedGroups(es) { const by = new Map();
   for (const [k, g] of by) if (g.es.length < 2) by.delete(k);
   return by; }
 const starNum = sc => `${Math.floor((sc || 0) / 2) || (sc % 2 ? "" : "0")}${sc % 2 ? "½" : ""}`;
+const dealt = new Set();
+function dealFaces(root) { if (!TABS5 || !PILLARS_ONLY || REDUCED || !root || !window.IntersectionObserver) return;
+  const key = g => g.dataset.gkey + ":" + g.querySelectorAll(".fg-f").length;
+  const io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; const g = en.target; io.unobserve(g);
+    if (dealt.has(key(g))) return; dealt.add(key(g));
+    $$(".fg-f", g).forEach((f, i) => { const d = 140 + i * 120;
+      f.animate([{ opacity:0, transform:"scale(.3) translateY(10px)" }, { opacity:1, transform:"none" }], { duration:480, delay:d, easing:"cubic-bezier(.34,1.56,.64,1)", fill:"backwards" });
+      const b = $("b", f), lab = b?.textContent || "", m = /^(\d*)(½?)★$/.exec(lab); if (!m) return;
+      const to = (+m[1] || 0) * 2 + (m[2] ? 1 : 0); if (to < 2) return; let n = 1; b.textContent = "\u00a0";
+      setTimeout(() => { const tick = () => { if (!b.isConnected) return; b.textContent = n >= to ? lab : starNum(n) + "★"; if (n++ < to) setTimeout(tick, 420 / to); }; tick(); }, d); }); }), { threshold:.35 });
+  $$(".fgroup[data-gkey]", root).forEach(g => { if (!dealt.has(key(g))) io.observe(g); }); }
 function groupHTML(g) { const { k, es } = g, w0 = remember(es[0].works) || works[es[0].work_id] || {};
   const show = works[showOf(k)] || w0, title = isPart(k) ? `${show.title || w0.title || "Untitled"} · ${partName(k)}` : (w0.title || "Untitled");
   const who = es.map(x => x.user_id === me.id ? "you" : x.profiles?.handle || "someone");
@@ -12049,7 +12085,7 @@ async function renderRoomFeed(fb, R) {
   { const db = $("#doorsBody"); if (db) { db.classList.add("washed"); db.style.setProperty("--rc", `var(--${roomColour(R)})`);
       if (!$(".roomwash", db)) db.insertAdjacentHTML("afterbegin", `<div class="roomwash" aria-hidden="true"></div>`); } }
   paintHere();
-  wireSlips(fb, es); revealIn(fb); wireCaughtUp(fb); rollAll(fb); roomWeeks(R); if (currentTab() === "doors") joinRoomChannel(R); roomMood(es);
+  wireSlips(fb, es); revealIn(fb); dealFaces(fb); wireCaughtUp(fb); rollAll(fb); roomWeeks(R); if (currentTab() === "doors") joinRoomChannel(R); roomMood(es);
   /* presence says who is here; this says what they are actually in the middle of */
   paintRoomNow(R);
   ["talkAdd","compAdd"].forEach(id => { const el = $("#"+id); if (el) el.onclick = openAdd; });
@@ -12284,7 +12320,7 @@ async function renderPeople() {
           : `<p class="sub" style="text-align:center;margin:18px 0">Nobody you follow has logged anything yet.</p>`}`}</div>
     ${TABS5 && PILLARS_ONLY ? "" : `<div id="pplBest">${bestSaidHTML(all)}</div><div id="pplAll"></div>`}`;
   paintStoryRow(); paintDaily(null, $("#pplDaily"), { everyone:true }); const ff = $("#feedFind"); if (ff) ff.onclick = () => openFind();
-  const fb = $("#pplFol"); wireSlips(fb, pick && !shown.includes(pick) ? [pick, ...shown] : shown); revealIn(fb);
+  const fb = $("#pplFol"); wireSlips(fb, pick && !shown.includes(pick) ? [pick, ...shown] : shown); revealIn(fb); dealFaces(fb);
   if (feedSeenObs) $$(":scope > .slip[data-slip]", fb).forEach(x => { if (!P.feedSeen?.[x.dataset.slip]) feedSeenObs.observe(x); });
   /* the first time it's drawn this session, open where you left off; and if it's drawn
      again just after you arrived (with something new in it) before you've moved, again */
@@ -13914,7 +13950,7 @@ function askHTML(hero) { const n = staleNow(); if (!n) return ""; const w = work
   const big = hero && hero.work_id === n.work_id, pr = big ? progressOf(n, w) : null;
   const kick = big && w.kind === "tv" && pr?.ep ? `Season ${pr.ep[0]} · episode ${pr.ep[1]} · since ${esc(when(n.started_on))}` : `You've been ${esc(nowVerb(w.kind).toLowerCase())} this since ${esc(when(n.started_on))}`;
   const next = big && w.kind === "tv" && pr?.next ? pr.next : "";
-  return `<div class="hm-ask${big ? " hero" : ""}" id="hmAsk" data-aw="${esc(w.id)}">${big ? `<div class="ha-still">${stillHTML(w)}<div class="ha-t"><small>${kick}</small><b>Finished ${esc(w.title)}?</b></div></div><div class="ha-body">`
+  return `<div class="hm-ask${big ? " hero" : ""}${big && rollHero === w.id ? " hn-roll" : ""}" id="hmAsk" data-aw="${esc(w.id)}">${big ? `<div class="ha-still">${stillHTML(w)}<div class="ha-t"><small>${kick}</small><b>Finished ${esc(w.title)}?</b></div></div><div class="ha-body">`
       : `<div class="ha-top">${cover(w)}<div class="ha-t"><small>${kick}</small><b>Finished ${esc(w.title)}?</b></div></div>`}
     <div class="ha-stars" id="haRow" role="slider" tabindex="0" aria-label="Your stars for ${esc(w.title)}" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">${[0, 1, 2, 3, 4].map(() => `<svg viewBox="0 0 24 24" aria-hidden="true">${starPath(0)}</svg>`).join("")}</div>
     <p class="ha-hint" id="haHint">Drag across to rate it, that's it logged</p>
@@ -13927,7 +13963,9 @@ function wireAsk(el) { const card = $("#hmAsk", el); if (!card) return; const id
   const gone = msg => { card.classList.add("gone"); if (msg) say(msg, "good"); setTimeout(() => { drawnAt.home = 0; renderHome(); }, 280); };
   const log = async () => { if (!v || busy) return; busy = true; row.classList.add("saving"); hint.textContent = "Logging it…";
     try { await saveEntry({ user_id:me.id, work_id:id, rated_on:today(), score:v, note:null, loved:null, context:{ quick:true }, breakdown:null, room_only:false });
-      if (nowOf(id)) await stopNow(id); await loadMine(); buzz(12); gone(`Logged ${w.title} · ${fmt(v)}`); }
+      if (nowOf(id)) await stopNow(id); await loadMine(); buzz(12);
+      if (TABS5 && PILLARS_ONLY) shelveTo($("img.co", card) || $(".fp-wide", card), $('nav button[data-tab="library"]'), w.cover);
+      gone(`Logged ${w.title} · ${fmt(v)}`); }
     catch (err) { busy = false; row.classList.remove("saving"); oops(err, "Couldn't log that"); paint(); } };
   const at = ev => { const r = row.getBoundingClientRect(); return Math.max(1, Math.min(10, Math.ceil((ev.clientX - r.left) / r.width * 10))); };
   row.onpointerdown = ev => { if (busy) return; ev.preventDefault(); row.setPointerCapture(ev.pointerId); row.classList.add("holding"); v = at(ev); paint(); buzz(3); };
@@ -17470,6 +17508,22 @@ const ICON_MORE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" 
 const whenSaid = d => { if (!d) return ""; const n = dayNo(today()) - dayNo(d); if (n === 0) return "today"; if (n === 1) return "yesterday";
   const dt = new Date(d + "T12:00:00"); return "on " + dt.toLocaleDateString("en-GB", { day:"numeric", month:"short", ...(dt.getFullYear() !== new Date().getFullYear() ? { year:"numeric" } : {}) }); };
 const myLast = id => myEntries.filter(e => e.work_id === id).sort(newestFirst)[0] || null;
+let lastPress = null;
+document.addEventListener("pointerdown", e => { const c = e.target.closest?.("img.co");
+  lastPress = c && !c.closest("#sheet") ? { el:c, t:Date.now() } : null; }, { capture:true, passive:true });
+function posterOpen() { const lp = lastPress; lastPress = null;
+  if (!TABS5 || !PILLARS_ONLY || REDUCED || !lp || Date.now() - lp.t > 1200 || !lp.el.isConnected || !lp.el.naturalWidth) return;
+  const a = lp.el.getBoundingClientRect(), tg = $("#sheet .whead .co"); if (!a.width || !tg || tg.tagName !== "IMG") return;
+  const f = document.createElement("img"); f.src = lp.el.currentSrc || lp.el.src; f.alt = ""; f.className = "posterfly";
+  f.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; document.body.appendChild(f);
+  tg.style.opacity = "0"; const t0 = performance.now(), D = 480, ease = x => 1 - Math.pow(1 - x, 3);
+  const step = now => { const k = Math.min(1, (now - t0) / D), e = ease(k), b = tg.getBoundingClientRect();
+    if (!tg.isConnected || !b.width) { f.remove(); return; }
+    f.style.left = a.left + (b.left - a.left) * e + "px"; f.style.top = a.top + (b.top - a.top) * e + "px";
+    f.style.width = a.width + (b.width - a.width) * e + "px"; f.style.height = a.height + (b.height - a.height) * e + "px";
+    f.style.boxShadow = `0 ${18 * Math.sin(Math.PI * k)}px ${40 * Math.sin(Math.PI * k)}px rgba(0,0,0,.6)`;
+    if (k < 1) requestAnimationFrame(step); else { tg.style.opacity = ""; f.animate([{ opacity:1 }, { opacity:0 }], { duration:140 }).finished.then(() => f.remove(), () => f.remove()); } };
+  requestAnimationFrame(step); }
 async function openWork(id, back = null) { let w = works[id]; if (!w) { try { const rows = await q(sb.from("works").select("*").eq("id", id).limit(1)); w = remember(rows[0]); } catch {} } if (!w) return;
   if (V2 && w.cover) posterColour(myCoverOf(w) || w.cover).then(c => { const sb2 = $("#sheetBody"); if (c && sb2 && $(".whead", sb2)) sb2.style.setProperty("--pc", c); }).catch(() => {});
   const cfg = K(w.kind);
@@ -17507,6 +17561,7 @@ async function openWork(id, back = null) { let w = works[id]; if (!w) { try { co
     ${w.kind === "tv" && !isPart(w.id) && !TABS5 ? `<details class="fold" id="wParts"><summary>Seasons and episodes</summary>
       <div id="wSeasons"><p class="empty" style="padding:12px 0">Looking</p></div></details>` : ""}
     <div id="wEntries"></div><div class="stack"><button class="btn quiet" id="wClose">Close</button></div>`);
+  posterOpen();
   $$("[data-wgenre]").forEach(b => b.onclick = () => { cabFacet = "g:" + b.dataset.wgenre;
     P.cabKind = logCount() && CAB_ORDER.includes(w.kind) ? w.kind : ""; saveP(); closeSheet(); switchTab("archive"); });
   $$("[data-creator]", $("#sheetBody")).forEach(b => b.onclick = () => openCreator(b.dataset.creator, w.kind, w.id));
