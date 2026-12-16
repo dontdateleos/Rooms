@@ -5013,8 +5013,8 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .slip.fp .fp-by b{font:700 15px -apple-system,BlinkMacSystemFont,'SF Pro Text','Inter Tight',Inter,system-ui,sans-serif!important;color:#F4F4F5!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .slip.fp :is(.when,.likes,.fp-cont){color:var(--mute)!important;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter Tight',Inter,system-ui,sans-serif!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) .slip.fp .thread{grid-column:1 / -1}
-/* nobody has a face for now */
-html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) :is(.av,.fp-av,.hm-fa,.hm-faces,.couchrow .cz,.couchrow .czadd,.yt-av,.yt-change,.yt-edit),html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #storyRow{display:none!important}
+/* faces: the characters, on profiles, by names in the feed and on your button; the crowded rows stay without */
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(main,#sheet) :is(.hm-fa,.hm-faces,.couchrow .cz,.couchrow .czadd),html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #storyRow{display:none!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .hm-row{grid-template-columns:minmax(0,1fr) auto!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .couchrow{display:flex!important;align-items:baseline;gap:12px;margin:0 0 10px!important;padding:0!important}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .couchrow .czwho{flex:1;min-width:0;font:400 15px/1.35 -apple-system,BlinkMacSystemFont,'SF Pro Text','Inter Tight',Inter,system-ui,sans-serif;color:rgba(244,244,245,.75)}
@@ -5363,6 +5363,20 @@ html.tabs5 .pull,html.tabs5 .pull.ready{background:#1c1c1e!important;color:#fff!
 .pull.going .ptile .pdot{animation:pdHop .62s cubic-bezier(.45,0,.4,1) infinite}
 @keyframes pdHop{0%{transform:none}16%{transform:scale(1.2,.78)}45%{transform:translateY(-15px) scale(.9,1.12)}52%{transform:translateY(-16px)}74%{transform:scale(1.2,.8)}88%{transform:scale(.96,1.04)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.pull .ptile{scale:1 1}.pull .ptile .pdot{animation:none!important}}
+/* CHARACTERS: your own on the button top right, big on You with the picker under it */
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) header #meBtn::before{display:none!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) header #meBtn{background:none!important;box-shadow:none!important;border-radius:9px!important;overflow:visible!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) header #meBtn > #meAv{display:block!important;width:34px!important;height:34px!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) header #meBtn > #meAv svg{width:100%!important;height:100%!important;display:block}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) header #meBtn.on{box-shadow:0 0 0 2px #FF5702!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop .yt-av{display:block!important;width:112px;height:112px;margin:4px auto 10px}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop .yt-av svg{width:100%;height:100%;display:block}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop .yt-change{display:block!important;margin:14px auto 0!important;padding:9px 18px!important;border-radius:999px!important;color:#fff!important;font:600 14px -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif!important;border:0!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop .yt-edit:not([hidden]){display:block!important;margin-top:16px}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop .yt-pick,html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop .yt-cw{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:10px!important;margin:10px 0 18px!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop :is(.yt-pick,.yt-cw) button{padding:0!important;border:0!important;background:none!important;border-radius:22%!important;aspect-ratio:1;width:100%!important;height:auto!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop :is(.yt-pick,.yt-cw) button svg{width:100%!important;height:100%!important;display:block}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main #youTop :is(.yt-pick,.yt-cw) button.on{box-shadow:0 0 0 3px #000,0 0 0 5px #FF5702!important}
 </style>
 </head>
 <body>
@@ -5748,10 +5762,26 @@ function pinSVG(a) { const n = pinOf(a), pl = pinPal(a);
     ["f", "l", "r"].map(f => `<image class="pf pf-${f}" href="${pinSrc(n, f === "r" ? "l" : f, pl)}"${f === "r" ? ` transform="matrix(-1 0 0 1 100 0)"` : ""} x="0" y="0" width="100" height="100"/>`).join("")}</g>${a.founder ? COMET : (a.ring || "")}</svg>`; }
 /* the same animal, as a picture, for the share cards (an SVG that points at another image
    can't be drawn onto a canvas) */
-async function pinCanvas(a, size = 600) { const n = pinOf(a), im = await imgLoad(pinSrc(n, "f", pinPal(a)), false); if (!im) return null;
+async function pinCanvas(a, size = 600) { if (TABS5) { const [bc, bk] = blobOf(a), bi = await imgLoad(blobSrc(bc, bk), false); if (!bi) return null;
+    const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d"); x.beginPath(); if (x.roundRect) x.roundRect(0, 0, size, size, size * .24); else x.rect(0, 0, size, size); x.clip(); x.drawImage(bi, 0, 0, size, size); return c; }
+  const n = pinOf(a), im = await imgLoad(pinSrc(n, "f", pinPal(a)), false); if (!im) return null;
   const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d");
   x.fillStyle = "rgba(0,0,0,.22)"; x.beginPath(); x.ellipse(size / 2, size * .94, size * .27, size * .04, 0, 0, Math.PI * 2); x.fill();
   x.drawImage(im, 0, 0, size, size); return c; }
+/* THE CHARACTERS (the new look's avatars): one soft felt-and-clay blob in sixteen get-ups and
+   eight colourways, 128 in all, each a picture in icons/blob/b{colourway}-{get-up}.jpg on its own
+   coloured tile. Whoever hasn't picked gets one made from their id, so it never changes. */
+const BLOB_CH = ["Astronaut", "Headphones", "Beanie", "Ghost", "Doorway", "3D glasses", "Cap", "Books", "Cat ears", "Flower", "Clapper", "Controller", "Popcorn", "Jelly", "Reader", "Devil"];
+const BLOB_CW = ["Bear", "Cloud", "Ink", "Plum", "Moss", "Sky", "Berry", "Cocoa"];
+const blobOf = a => { const m = /^(\d)-(\d{1,2})$/.exec(a?.blob || ""); if (m && +m[1] < BLOB_CW.length && +m[2] < BLOB_CH.length) return [+m[1], +m[2]];
+  const h = a?.seed || 0; return [(h >>> 4) % BLOB_CW.length, h % BLOB_CH.length]; };
+const blobSrc = (c, k) => `icons/blob/b${c}-${k}.jpg`;
+const blobName = a => BLOB_CH[blobOf(a)[1]];
+let blobUid = 0;
+function blobSVG(a) { const [c, k] = blobOf(a), id = "bc" + (++blobUid);
+  if (!tileNT) tileNT = requestAnimationFrame(() => { tileN = 0; tileNT = 0; });
+  const d = Math.min(tileN++, 14) * 45;
+  return `<svg viewBox="0 0 100 100" class="pin atile blob" data-blob="${c}-${k}" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (blobUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><rect width="100" height="100" rx="24"/></clipPath></defs><g class="ani"><image href="${blobSrc(c, k)}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/></g></svg>`; }
 /* how a mascot moves, picked alongside its shape, eyes and colour: Curious is the default */
 const AV_PERS = { calm:"Calm", "":"Curious", chatty:"Chatty" };
 function avFor(p) {
@@ -5760,10 +5790,11 @@ function avFor(p) {
   const ring = ringCache[p?.id] || null;
   if (a && AV_SHAPES[a.shape] && AV_COLS[a.col] !== undefined)
     return { shape:a.shape, col:a.col, eyes:AV_EYES[a.eyes] ? a.eyes : "pair", tilt:a.tilt ?? 0, pers:AV_PERS[a.pers] ? a.pers : "", animal:pinName(a.animal), pal:PIN_PALS[a.pal] ? a.pal : undefined,
-      tile:Number.isInteger(a.tile) ? a.tile : undefined, bg:Number.isInteger(a.bg) ? a.bg : undefined, cw:CW_KEYS.includes(a.cw) ? a.cw : undefined, founder, ring };
+      tile:Number.isInteger(a.tile) ? a.tile : undefined, bg:Number.isInteger(a.bg) ? a.bg : undefined, cw:CW_KEYS.includes(a.cw) ? a.cw : undefined,
+      blob:typeof a.blob === "string" ? a.blob : undefined, seed:avHash(p?.id || p?.handle), founder, ring };
   const h = avHash(p?.handle);
   return { shape:AV_DEFAULT[h % AV_DEFAULT.length], col:(h >> 3) % AV_COLS.length,
-    eyes:AV_EYE_DEFAULT[(h >> 11) % AV_EYE_DEFAULT.length], tilt:((h >> 7) % 9) - 4, founder, ring, auto:true }; }
+    eyes:AV_EYE_DEFAULT[(h >> 11) % AV_EYE_DEFAULT.length], tilt:((h >> 7) % 9) - 4, blob:typeof a?.blob === "string" ? a.blob : undefined, seed:avHash(p?.id || p?.handle), founder, ring, auto:true }; }
 /* the same capsule, arranged four ways — nothing changes but the spacing and the height */
 const AV_EYES = {
   pair:  `<rect x="40" y="46" width="7" height="20" rx="3.5"/><rect x="55" y="44" width="7" height="22" rx="3.5"/>`,
@@ -5875,7 +5906,7 @@ function av3dDefs() { if (av3d || !V2 || !document.body) return; av3d = true;
     <radialGradient id="avSheen" gradientUnits="userSpaceOnUse" cx="36" cy="30" r="66"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".12" stop-color="#fff" stop-opacity=".28"/>
       <stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>
     ${Object.keys(AV_SHAPES).map(k => `<clipPath id="avc-${k}" clipPathUnits="userSpaceOnUse">${flat(k)}</clipPath>`).join("")}</defs></svg>`); }
-function avSVG(a) { if (V2) return TABS5 ? tileSVG(a) : pinSVG(a); av3dDefs();
+function avSVG(a) { if (V2) return TABS5 ? blobSVG(a) : pinSVG(a); av3dDefs();
   const base = AV_COLS[a.col] || AV_COLS[0], dark = base === "#151320";
   const c = { base, light: dark ? "#3A3650" : avShade(base, .30), dark: dark ? "#0B0A12" : avShade(base, -.18) };
   const ink = dark ? "#FFF7EC" : "#151320";
@@ -9424,7 +9455,9 @@ async function homeSunday(el) { const box = $("#hmSunday", el); if (!box) return
 const FPMORE = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><circle cx="5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="19" cy="12" r="1.9" fill="currentColor"/></svg>`;
 const FPPIN = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><path d="M9 3.5h6l-1 5.5 3.5 3v1.5h-11V12L10 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13.5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 const FPSHARE = `<svg viewBox="0 0 24 24" aria-hidden="true" class="hrt"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-async function tileCanvas(x, a, X, Y, S) { const im = await imgLoad(animalSrc(pinOf(a), cwOf(a)), false);
+async function tileCanvas(x, a, X, Y, S) { if (TABS5) { const [bc, bk] = blobOf(a), bi = await imgLoad(blobSrc(bc, bk), false);
+    x.save(); x.beginPath(); x.roundRect(X, Y, S, S, S * .24); x.clip(); if (bi) x.drawImage(bi, X, Y, S, S); x.restore(); return; }
+  const im = await imgLoad(animalSrc(pinOf(a), cwOf(a)), false);
   x.save(); x.beginPath(); x.roundRect(X, Y, S, S, S * .24); x.clip(); x.fillStyle = tileOf(a); x.fillRect(X, Y, S, S); if (im) x.drawImage(im, X, Y, S, S); x.restore(); }
 async function shareFrontPage(e) { const w = remember(e.works) || works[e.work_id] || {}, pr = e.user_id === me.id ? me : (e.profiles || {}), who = e.user_id === me.id ? me.handle : (pr.handle || "someone");
   try { await Promise.all([document.fonts.load("400 100px Anton"), document.fonts.load("700 30px 'Courier Prime'"), document.fonts.load("800 40px Inter")]); } catch {}
@@ -9547,7 +9580,7 @@ function watchoscopeHTML() { const R = activeRoom(), wk = Math.floor((Date.now()
   return `<div class="hm-sec">Your stars this week</div><div class="scope">${people.map((m, i) => { const h = avHash(m.handle + wk), k = i ? ["film", "tv", "book", "game"][h % 4] : mineK, other = people[(i + 1) % people.length];
     let j = h % SCOPE.length; while (used.has(j)) j = (j + 1) % SCOPE.length; used.add(j);
     const line = SCOPE[j].replace("{ks}", K(k).plural === "TV" ? "TV" : K(k).plural.toLowerCase()).replace("{k}", K(k).label.toLowerCase()).replace("{room}", R?.name || "your room").replace("{friend}", other && other.id !== m.id ? other.handle : "a friend");
-    return `<div class="sign"><span class="sg-av">${avSVG(Object.assign({}, avFor(m), { ring:"", founder:false }))}</span><div><b>${esc(PIN_NAMES[pinOf(avFor(m))])} (${esc(m.id === me.id ? "you" : m.handle)})</b><p>${esc(line)} Lucky genre: ${LUCKY[k]}.</p></div></div>`; }).join("")}</div>`; }
+    return `<div class="sign"><span class="sg-av">${avSVG(Object.assign({}, avFor(m), { ring:"", founder:false }))}</span><div><b>${esc(TABS5 ? blobName(avFor(m)) : PIN_NAMES[pinOf(avFor(m))])} (${esc(m.id === me.id ? "you" : m.handle)})</b><p>${esc(line)} Lucky genre: ${LUCKY[k]}.</p></div></div>`; }).join("")}</div>`; }
 /* You, as in the demo: your animal big, your counts, and your animal and its tile to pick right here */
 async function saveAvatar(av) { me.avatar = av; paintMeAv(); if (typeof paintPeek === "function") paintPeek();
   try { if (sb.__local) { sb.__db.profile.avatar = av; sb.__save(); } else await q(sb.from("profiles").update({ avatar:av }).eq("id", me.id)); } catch (e) { oops(e, "Couldn't save your animal"); } }
@@ -9557,19 +9590,24 @@ function paintYouTop() { if (!TABS5 || !me) return; let top = $("#youTop"); cons
   const cnt = k => myEntries.filter(e => !isPart(e.work_id) && (works[e.work_id]?.kind || kindOf(e.work_id)) === k).length;
   top.innerHTML = `<div class="yt"><button class="yt-cog" type="button" id="ytCog" aria-label="Settings">${COG}</button><span class="yt-av">${avSVG(Object.assign({}, a, { ring:"", founder:false }))}</span><b class="yt-h">${esc(me.handle)}</b>${me.bio ? `<small>${esc(me.bio)}</small>` : ""}</div>
     <div class="yt-st">${["film", "tv", "game", "book"].map(k => `<div><b>${cnt(k)}</b><small>${KINDS[k].plural === "TV" ? "TV" : KINDS[k].plural}</small></div>`).join("")}</div>
-    <button class="yt-change" type="button" id="ytChange" aria-expanded="${!!paintYouTop.open}">${paintYouTop.open ? "Done" : "Change your animal"}</button>
-    <div class="yt-edit"${paintYouTop.open ? "" : " hidden"}>
+    <button class="yt-change" type="button" id="ytChange" aria-expanded="${!!paintYouTop.open}">${paintYouTop.open ? "Done" : "Change your character"}</button>
+    <div class="yt-edit"${paintYouTop.open ? "" : " hidden"}>${(() => { const [bc, bk] = blobOf(a), B = (c, k) => `${c}-${k}`;
+      return `<div class="hm-sec">Your character <span>${BLOB_CH[bk]}</span></div>
+    <div class="yt-pick">${BLOB_CH.map((nm, k) => `<button type="button" class="${k === bk ? "on" : ""}" data-yblob="${B(bc, k)}" aria-label="${nm}" aria-pressed="${k === bk}">${blobSVG({ blob:B(bc, k) })}</button>`).join("")}</div>
+    <div class="hm-sec">Its colour <span>${BLOB_CW[bc]}</span></div>
+    <div class="yt-cw">${BLOB_CW.map((nm, c) => `<button type="button" class="${c === bc ? "on" : ""}" data-yblob="${B(c, bk)}" aria-label="${nm}" aria-pressed="${c === bc}">${blobSVG({ blob:B(c, bk) })}</button>`).join("")}</div></div>`; })()}<div hidden>
     <div class="hm-sec">Your animal <span>${PIN_NAMES[n]}</span></div>
     <div class="yt-pick">${PINATAS.map(x => `<button type="button" class="${x === n ? "on" : ""}" data-ypin="${x}" aria-label="${PIN_NAMES[x]}" aria-pressed="${x === n}">${tileSVG({ animal:x, bg, cw })}</button>`).join("")}</div>
     <div class="hm-sec">Its colours <span>${cwName(cw)}</span></div>
     <div class="yt-cw">${["", ...CW_KEYS].map(k => `<button type="button" class="${k === cw ? "on" : ""}" data-ycw="${k}" aria-label="${cwName(k)}" aria-pressed="${k === cw}">${tileSVG({ animal:n, bg, cw:k })}</button>`).join("")}</div>
     <div class="hm-sec">Its tile <span>${TILE9[bg][0]}</span></div>
-    <div class="yt-cols">${TILE9.map(([nm, c], i) => `<button type="button" class="${bg === i ? "on" : ""}" data-ytile="${i}" aria-label="${nm}" aria-pressed="${bg === i}" style="background:${c}"></button>`).join("")}</div></div>`;
+    <div class="yt-cols">${TILE9.map(([nm, c], i) => `<button type="button" class="${bg === i ? "on" : ""}" data-ytile="${i}" aria-label="${nm}" aria-pressed="${bg === i}" style="background:${c}"></button>`).join("")}</div></div></div>`;
   $("#ytChange", top).onclick = () => { paintYouTop.open = !paintYouTop.open; buzz(4); paintYouTop(); };
   $(".yt-av", top).onclick = () => { if (!paintYouTop.open) { paintYouTop.open = true; paintYouTop(); } };
   $("#ytCog", top).onclick = () => $("#tasteCog")?.click();
   /* start from the whole current avatar, even one made from the handle, so a pick always saves */
-  const base = () => { const v = Object.assign({}, avFor(me), me.avatar || {}, { animal:pinOf(avFor(me)) }); for (const k of ["founder", "ring", "auto"]) delete v[k]; return v; };
+  const base = () => { const v = Object.assign({}, avFor(me), me.avatar || {}, { animal:pinOf(avFor(me)) }); for (const k of ["founder", "ring", "auto", "seed"]) delete v[k]; return v; };
+  $$("[data-yblob]", top).forEach(b => b.onclick = () => { const av = base(); av.blob = b.dataset.yblob; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
   $$("[data-ypin]", top).forEach(b => b.onclick = () => { const av = base(); av.animal = b.dataset.ypin; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
   $$("[data-ycw]", top).forEach(b => b.onclick = () => { const av = base(); if (b.dataset.ycw) av.cw = b.dataset.ycw; else delete av.cw; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); });
   $$("[data-ytile]", top).forEach(b => b.onclick = () => { const av = base(); av.bg = +b.dataset.ytile; delete av.tile; av.auto = false; buzz(4); saveAvatar(av); paintYouTop(); }); }
