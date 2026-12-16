@@ -5455,6 +5455,19 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 #sheet .wmine .wm-t b{color:#FF5702;font-size:16px;letter-spacing:.04em}#sheet .wmine .wm-t small{color:#8e8e93;font-size:12.5px}
 #sheet .wmine .wm-t i{font-style:normal;color:#d1d1d6;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
 #sheet .wmine .wm-e{flex:none;font-weight:700;font-size:13px;background:#2c2c2e;padding:7px 12px;border-radius:999px}
+
+/* CHARACTERS BLINK: the lid drops from the top of the eyes and lifts again; now and then twice */
+html.tabs5 .pin.atile.blob .lid{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0)}
+html.tabs5 .pin.atile.blob .lid.blink{animation:aBlink .2s cubic-bezier(.45,0,.55,1)}
+html.tabs5 .pin.atile.blob .lid.blink2{animation:aBlink2 .5s cubic-bezier(.45,0,.55,1)}
+html.tabs5 .pin.atile.blob .lash{opacity:0}
+html.tabs5 .pin.atile.blob .lid.blink + .lash{animation:aLash .2s linear}
+html.tabs5 .pin.atile.blob .lid.blink2 + .lash{animation:aLash2 .5s linear}
+html.tabs5 .pin.atile.blob.boing .lash{animation:aLash .3s linear .05s}
+@keyframes aLash{0%,30%,70%,100%{opacity:0}40%,60%{opacity:1}}
+@keyframes aLash2{0%,10%,28%,56%,78%,100%{opacity:0}15%,22%,62%,72%{opacity:1}}
+@keyframes aBlink2{0%,40%,100%{transform:scaleY(0)}15%,22%,62%,72%{transform:scaleY(1)}}
+html.tabs5 .pin.atile.blob.boing .lid{animation:aBlink .3s cubic-bezier(.45,0,.55,1) .05s}
 </style>
 </head>
 <body>
@@ -5867,11 +5880,19 @@ function blobDraw(x, im, a, X, Y, S) { x.save(); x.translate(X, Y); x.scale(S / 
   x.fillStyle = BLOB_BG[blobBg(a)][1]; x.beginPath(); x.roundRect(8, 22, 84, 78, 22); x.fill();
   if (im) { x.clip(new Path2D(BLOB_BOX)); x.drawImage(im, 5, 10, 90, 90); } x.restore(); }
 const blobName = a => BLOB_CH[blobOf(a)[1]];
+/* where each character's eyes are, found in the pictures, and the colour round them: a lid of
+   that colour, soft at its edge, comes down over both eyes, and as they shut a little curve in
+   the eye's own colour shows, the way a cartoon closes its eyes. "lid|eye|x,y,rx,ry|x,y,rx,ry" */
+const BLOB_EYES = {"0-0":"#322820|#f2d6bf|54.8,60.5,5.3,8.3|67.4,60.1,4.9,8.1","0-1":"#31261e|#f8dcc4|56.6,68.4,4.7,7.6|68.3,67.9,4.6,7.4","0-2":"#271b13|#f9dcc2|57.3,68.6,5.3,7.9|70,68.4,4.9,7.9","0-3":"#261c17|#f5d7bd|56.3,60.2,4.7,7.6|67.4,59.9,4.2,7.6","0-5":"#261911|#f7dac1|59.1,65.1,5.8,8.8|72.9,64.8,5.5,9.1","0-6":"#1d130f|#f3d1b3|56.3,66.5,5.5,8.8|69.5,66.2,5.1,8.8","1-0":"#efd5be|#3b2f29|56.5,64.4,3.5,6.2|66.5,64.1,3.3,6.2","1-1":"#f1d5bd|#3a302c|56,59.6,3.7,6.5|66.7,59.4,3.3,6.5","1-2":"#f2d6bc|#3e342f|55.6,61.6,3.5,6.2|66.5,61.3,3.3,6.2","1-3":"#f2d6bb|#3a2f2a|56.3,64.7,3.7,6.2|66.7,64.3,3.3,6.3","1-5":"#f3d4be|#3d312c|55.2,56.4,4,7|67.4,56,3.9,6.9","1-6":"#f2d4b9|#3a302a|55.3,66,3.9,6.7|66.7,65.3,3.7,6.5","2-0":"#2f241d|#eed2b9|58.6,60.5,5.5,8.6|71.2,59.1,4.7,8.3","2-1":"#342923|#dfc6b0|59.7,68.9,5.5,8.3|71.2,68.1,4.7,7.9","2-2":"#2f231a|#f5d8bd|59.7,70.2,5.8,8.4|72.6,69.9,5.1,8.4","2-3":"#322824|#f2d7bf|57.3,64.6,5.3,8.1|69.1,64.1,4.6,7.9","2-5":"#372b25|#f4dbc4|62.2,67,6.2,9.3|76.4,66.4,5.6,9.3","2-6":"#271e18|#f5d9c1|58.9,69.1,5.8,9.1|72.2,68.4,5.3,9","3-0":"#8c687e|#ecd4bc|54.9,57.5,4.7,7.4|66.2,57.2,4.4,7","3-1":"#9d7997|#e9d4c2|51.4,60.1,4.6,7|62.4,59.8,4.2,7","3-2":"#85637c|#f3dbc6|55.2,60.3,4.7,7.4|66.6,59.9,4.6,6.9","3-3":"#9d7998|#f5dec9|53.4,62,4.6,7|64.2,61.8,4.4,7","3-5":"#926c8b|#f3dcc9|51.5,58.4,5.1,8.1|63.9,58,4.7,7.9","3-6":"#886782|#f4dcc8|52.7,59.1,5.1,7.9|64.8,58.5,4.7,7.6","4-0":"#838458|#f2d6bb|56.9,60.9,4.4,7|67,60.8,4,6.9","4-1":"#8a8c5a|#f8ddc2|54.8,60.3,4.6,6.7|64.5,60.3,4,6.7","4-2":"#777344|#f8dcc0|56.5,62.7,4.9,6.9|67.2,62.6,4.2,7","4-3":"#878757|#f5dabf|57.2,64,4.7,7.4|67.4,63.9,4.2,7.2","4-5":"#8b8b5b|#f8dec1|57.7,59.4,5.1,7.9|69.3,59.1,4.7,7.9","4-6":"#7c7548|#f7dcbe|55.6,61,4.9,7.6|66.6,60.6,4.6,7.4","5-0":"#697994|#efcfb2|58.9,58.5,4.7,6.9|69.4,58.1,4.2,6.7","5-1":"#889abc|#f5d9c3|55.3,61.3,4.6,6.5|65,60.8,4,6.5","5-2":"#8494b2|#f7dec9|57.6,60.1,4.6,6.7|67.7,59.5,4.2,6.7","5-3":"#8391ac|#f5dac5|56.8,60.9,4.6,6.7|67,60.6,4,6.7","5-5":"#8b9dbc|#f6dbc2|57.6,57.7,5.3,7.6|68.7,57.1,4.7,7.2","5-6":"#8796b7|#f6dcc4|54.1,61,5.1,7.2|65.3,60.5,4.7,7.2","6-0":"#c8584d|#f1d2b8|57.6,58.8,4.9,6.9|69,58.5,4,6.9","6-1":"#d35e51|#e7cab2|54.5,53.9,4.2,6.3|64.9,53.7,3.9,6.2","6-2":"#c15d43|#f6d8be|56.2,56.7,4.6,6.7|67.2,56.3,4.2,6.5","6-3":"#d35d4e|#f8dac3|56.2,58,4.2,6.2|66.2,57.8,3.7,6","6-5":"#dc6254|#f5dac2|55.6,52.3,4.6,6.9|66.6,52,3.9,6.9","6-6":"#d2574a|#f5d8c0|53.4,56.7,4.6,7|64.9,56.5,4.2,6.9","7-0":"#603926|#e6c7af|57.9,57.8,4.9,7.4|70.1,56.8,4.4,7.2","7-1":"#6b371f|#f5d1b5|51.8,58.9,4.4,6.7|62.1,58.5,3.9,6.5","7-2":"#5e311d|#f6d4b7|56.3,61.6,4.7,6.9|67.7,61.2,4.2,6.7","7-3":"#603219|#f6d4bb|55.2,61,4.7,6.9|66.6,60.9,4.2,7","7-5":"#5a2b14|#f4d1b5|55.8,53.2,4.7,6.9|67.3,53,4,7","7-6":"#572d19|#f5d1b4|56,57.4,5.1,7.6|68.6,57,4.6,7.7"};
+let lidUid = 0;
+const blobLids = (c, k) => { const v = BLOB_EYES[`${c}-${k}`]; if (!v) return ""; const [col, eye, ...es] = v.split("|"), id = "ld" + (++lidUid);
+  const E = es.map(e => e.split(",").map(Number));
+  return `<defs><radialGradient id="${id}"><stop offset=".8" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs><g class="lid">${E.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${(rx * 1.18).toFixed(2)}" ry="${(ry * 1.14).toFixed(2)}" fill="url(#${id})"/>`).join("")}</g><g class="lash">${E.map(([x, y, rx, ry]) => `<path d="M${(x - rx * .62).toFixed(1)} ${(y + ry * .05).toFixed(1)}Q${x} ${(y + ry * .5).toFixed(1)} ${(x + rx * .62).toFixed(1)} ${(y + ry * .05).toFixed(1)}" fill="none" stroke="${eye}" stroke-width="${(rx * .34).toFixed(2)}" stroke-linecap="round"/>`).join("")}</g>`; };
 let blobUid = 0;
 function blobSVG(a) { const [c, k] = blobOf(a), id = "bc" + (++blobUid);
   if (!tileNT) tileNT = requestAnimationFrame(() => { tileN = 0; tileNT = 0; });
   const d = Math.min(tileN++, 14) * 45;
-  return `<svg viewBox="0 0 100 100" class="pin atile blob" data-blob="${c}-${k}" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (blobUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><path d="${BLOB_BOX}"/></clipPath></defs><g class="bx">${a.nobox ? "" : `<rect class="bxr" x="8" y="22" width="84" height="78" rx="22" fill="${BLOB_BG[blobBg(a)][1]}"/>`}</g><g clip-path="url(#${id})"><g class="ani"><g class="bj"><image href="${blobSrc(c, k)}" x="5" y="10" width="90" height="90"/></g></g></g></svg>`; }
+  return `<svg viewBox="0 0 100 100" class="pin atile blob" data-blob="${c}-${k}" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (blobUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><path d="${BLOB_BOX}"/></clipPath></defs><g class="bx">${a.nobox ? "" : `<rect class="bxr" x="8" y="22" width="84" height="78" rx="22" fill="${BLOB_BG[blobBg(a)][1]}"/>`}</g><g clip-path="url(#${id})"><g class="ani"><g class="bj"><image href="${blobSrc(c, k)}" x="5" y="10" width="90" height="90"/>${blobLids(c, k)}</g></g></g></svg>`; }
 /* how a mascot moves, picked alongside its shape, eyes and colour: Curious is the default */
 const AV_PERS = { calm:"Calm", "":"Curious", chatty:"Chatty" };
 function avFor(p) {
@@ -9751,7 +9772,7 @@ const DICE = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" 
 if (TABS5 && !REDUCED) setInterval(() => { if (document.hidden) return;
   inView.watch(document.querySelectorAll("svg.atile")); const vis = inView.list("svg.atile").filter(t => !t.closest("main > section:not(.on)"));
   if (!vis.length) return; const pick = () => vis[Math.random() * vis.length | 0];
-  for (let i = 0; i < Math.min(2, vis.length); i++) { if (Math.random() < .55) { const l = pick().querySelector(".lid"); if (l) replay(l, "blink"); } }
+  for (let i = 0; i < Math.min(2, vis.length); i++) { if (Math.random() < .55) { const l = pick().querySelector(".lid"); if (l) { const k = Math.random() < .2 ? "blink2" : "blink"; l.classList.remove("blink", "blink2"); replay(l, k); } } }
   if (Math.random() < .16) { const t = pick(); replay(t, "hop"); setTimeout(() => t.classList.remove("hop"), 760); }
   /* the characters: now and then one wiggles, squishes down into its box, or peeks round */
   const bl = vis.filter(t => t.classList.contains("blob"));
