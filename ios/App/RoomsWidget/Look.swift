@@ -55,7 +55,7 @@ struct RoomsMark: Shape {
     }
 }
 
-/// the app icon: the white mark filling the orange tile
+/// the app icon: the white mark on the orange tile at 70%, clear of the rounded corners
 struct LogoTile: View {
     var body: some View {
         GeometryReader { g in
@@ -63,6 +63,7 @@ struct LogoTile: View {
             ZStack {
                 Look.orange
                 RoomsMark().fill(Color.white)
+                    .frame(width: s * 0.728, height: s * 0.728)
             }
             .frame(width: s, height: s)
             .clipShape(RoundedRectangle(cornerRadius: s * 0.2237, style: .continuous))
