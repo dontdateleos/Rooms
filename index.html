@@ -5333,6 +5333,36 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 /* the orange tile, top left */
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) header .logo{display:flex!important;align-items:center}
 html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) header .logo::before{content:""!important;display:block!important;width:34px!important;height:34px!important;flex:none;background:#FF5702 url(icons/rooms-mark.png) center/100% no-repeat!important;border-radius:22.37%!important}
+/* SQUISH. The dot in the logo is soft: it squashes when it lands and stretches when it jumps.
+   The same give runs through the app: buttons squash under your thumb and stretch back, the
+   tab you pick hops, the pull-down tile stretches as you pull, a message lands with a squash.
+   And the logo's orange turns up in small places: the tab you're on, counts, progress, today. */
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) nav button[data-tab].on{color:#FF5702!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) nav button .dot{background:#FF5702!important;color:#fff!important;box-shadow:none!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) nav button[data-tab] svg{transform-origin:50% 100%}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #homeBody .hn-bar i,html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #nowBar .nb-p > i{background:#FF5702!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #homeBody .hmo-bars i.now{background:#FF5702!important;opacity:1!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) :is(input,textarea){caret-color:#FF5702}
+html.tabs5{accent-color:#FF5702}
+html.tabs5 ::selection{background:rgba(255,87,2,.4)}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) header .logo::before{transform-origin:50% 100%}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) header .logo.hop::before{animation:tileHop .62s cubic-bezier(.45,0,.4,1)}
+@keyframes tileHop{0%{transform:none}16%{transform:scale(1.14,.82)}44%{transform:translateY(-9px) scale(.9,1.12)}52%{transform:translateY(-10px)}74%{transform:scale(1.16,.84)}88%{transform:translateY(-1px) scale(.97,1.03)}100%{transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) #toast.on:not(.undo){animation:toastSquish .52s cubic-bezier(.3,1.2,.5,1)}
+}
+@keyframes toastSquish{0%{scale:.6 .6}40%{scale:1.1 .86}68%{scale:.96 1.05}100%{scale:1 1}}
+html.tabs5 .pull,html.tabs5 .pull.ready{background:#1c1c1e!important;color:#fff!important;border:0!important;box-shadow:0 8px 24px rgba(0,0,0,.5)!important;font-weight:600}
+/* the pull-down tile: it stretches as you pull, snaps when it's ready, and the dot hops while it fetches */
+.pull .ptile{width:24px;height:24px;flex:none;display:block;transform-origin:50% 0;
+  scale:calc(1 - min(var(--p,0),1.2) * .1) calc(1 + min(var(--p,0),1.2) * .2)}
+.pull.ready .ptile{animation:ptReady .34s cubic-bezier(.3,1.6,.5,1)}
+@keyframes ptReady{0%{transform:scale(1.18,.8)}100%{transform:none}}
+.pull .ptile .pdot{transform-box:fill-box;transform-origin:50% 100%}
+.pull.going .ptile{scale:1 1}
+.pull.going .ptile .pdot{animation:pdHop .62s cubic-bezier(.45,0,.4,1) infinite}
+@keyframes pdHop{0%{transform:none}16%{transform:scale(1.2,.78)}45%{transform:translateY(-15px) scale(.9,1.12)}52%{transform:translateY(-16px)}74%{transform:scale(1.2,.8)}88%{transform:scale(.96,1.04)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.pull .ptile{scale:1 1}.pull .ptile .pdot{animation:none!important}}
 </style>
 </head>
 <body>
@@ -6643,6 +6673,7 @@ function say(msg, kind = "") {
   if (!msg) { el.className = "toast"; return; }
   if (V2 && tapSay(msg, kind)) { el.className = "toast"; return; }
   el.textContent = msg; el.className = "toast on " + kind; el.style.translate = "";
+  if (kind === "good") logoHop();
   if (kind === "good" || kind === "bad") { const i = document.createElement("i"); i.className = "ti face-" + kind; i.setAttribute("aria-hidden", "true");
     i.innerHTML = tinyFace(kind === "good" ? "happy" : "sad", kind === "good" ? "mint" : "coral"); el.prepend(i); }
   toastT = setTimeout(() => { el.className = "toast"; }, kind === "bad" ? 5200 : 3000);
@@ -8830,7 +8861,8 @@ async function pullRefresh() {
   const chip = () => bar ||= (() => { const d = document.createElement("div");
     d.className = "pull"; d.id = "pullBar";
     /* your own mascot (or, before you're signed in, the logo's four rooms lighting up) */
-    d.innerHTML = FEEL && me ? `<span class="pav" aria-hidden="true">${avSVG(avFor(me))}</span><span>Pull down</span>`
+    d.innerHTML = TABS5 ? `<svg class="ptile" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22.37" fill="#FF5702"/><g fill="#fff" transform="translate(1.923 1.923) scale(.9615)"><path d="M0 86V56A56 56 0 0 1 56 0H86A14 14 0 0 1 86 28H56A28 28 0 0 0 28 56V86A14 14 0 0 1 0 86Z"/><circle class="pdot" cx="62" cy="62" r="14"/></g></svg><span>Pull down</span>`
+      : FEEL && me ? `<span class="pav" aria-hidden="true">${avSVG(avFor(me))}</span><span>Pull down</span>`
       : `<svg class="pmk" viewBox="10 10 80 80" aria-hidden="true">${PULL_ROOMS}</svg><span>Pull down</span>`;
     document.body.appendChild(d); return d; })();
   const label = (b, t) => { b.querySelector("span").textContent = t; };
@@ -9038,7 +9070,15 @@ addEventListener("keydown", e => { if (e.key !== "Escape") return;
 /* a light tick whenever you move to another tab, section or page, the way the phone's own
    tab bars do it; not when you tap the one you're already on */
 document.addEventListener("click", e => { const b = e.target.closest?.("nav button[data-tab], [data-rsecbtn], #libBar [data-lib], .pager [data-place], .seg button, .pager button, [data-htp]");
-  if (b && !b.classList.contains("on") && !b.disabled) buzz(4); }, true);
+  if (b && !b.classList.contains("on") && !b.disabled) { buzz(4); if (TABS5 && b.matches("nav button[data-tab]")) tabHop(b); } }, true);
+/* SQUISH: the tab you pick hops like the logo's dot: crouch, up, land with a squash */
+function tabHop(b) { if (REDUCED) return;
+  for (const g of b.querySelectorAll(":scope > svg")) g.animate([{ transform:"none" }, { transform:"scale(1.16,.8)", offset:.16 }, { transform:"translateY(-6px) scale(.9,1.12)", offset:.44 },
+    { transform:"translateY(-7px)", offset:.52 }, { transform:"scale(1.18,.82)", offset:.74 }, { transform:"translateY(-1px) scale(.97,1.03)", offset:.88 }, { transform:"none" }],
+    { duration:560, easing:"cubic-bezier(.45,0,.4,1)" }); }
+function logoHop() { const l = document.querySelector("header .logo"); if (!l || REDUCED || !TABS5) return;
+  l.classList.remove("hop"); void l.offsetWidth; l.classList.add("hop"); clearTimeout(logoHop.t); logoHop.t = setTimeout(() => l.classList.remove("hop"), 700); }
+document.addEventListener("click", e => { if (e.target.closest?.("header .logo")) logoHop(); });
 
 /* ============ how it feels in the hand ============
    Borrowed from the apps that feel best to use. A tap presses in at once and springs back
@@ -9099,15 +9139,26 @@ function landCover() { const t = coverTap; coverTap = null;
 (() => { if (REDUCED || !Element.prototype.animate) return;
   document.documentElement.classList.add("springs");
   const SEL = ".btn,.chip,.pchip,.feedpick,.slip,.club,.po,.tile,.sn-tile,.sn-late,.archcard,.linkrow,.card.look,.ans,.vsit,.tastemini,.twin,nav button,#add,.bell,.find,.pgarrow,.cog,"
-    + ".tk,.cfchip,.cabsort,.cabfind,.iconbtn,.tn-log,.tn-spin,.swbtns button,.npchip,.eptalk,.trayact,.seg button,.tfilters button,.wgenre,.facetrow,.drow,.frrow,.sr,.pk-row,.pk-go";
+    + ".tk,.cfchip,.cabsort,.cabfind,.iconbtn,.tn-log,.tn-spin,.swbtns button,.npchip,.eptalk,.trayact,.seg button,.tfilters button,.wgenre,.facetrow,.drow,.frrow,.sr,.pk-row,.pk-go,.hp,.hn-f,.hn-go,#meBtn";
   const depth = el => el.matches(".slip,.card,.club,.archcard,.sn-tile,.twin,.tastemini,.linkrow,.drow,.frrow,.sr,.pk-row,.facetrow") ? .982 : el.matches("nav button,#add,.bell,.find,.cog,.pgarrow,.cabfind,.iconbtn,.tn-spin") ? .9 : .955;
   let el = null, t = null, x0 = 0, y0 = 0, down = false;
+  /* SQUISH: in the new look the small things are soft like the logo's dot. Under your thumb
+     they squash (wider, shorter); let go and they stretch up past where they were, then settle.
+     Cards keep the plain small press: a whole card going wobbly would be too much. */
+  const SOFT = "nav button,#add,#meBtn,.bell,.find,.iconbtn,.cog,.pgarrow,.cabfind,.tn-spin,.btn,.chip,.pchip,.tn-log,.npchip,.cfchip,.seg button,.swbtns button,.pk-go,.trayact,.eptalk,.tk,.hn-go,.hp,.hn-f";
+  const soft = n => TABS5 && n.matches(SOFT);
+  const squash = n => n.matches(".btn,.tn-log,.pk-go,.hp,.hn-f,.hn-go") ? "1.035 .93" : "1.07 .88";
   const stop = n => n.getAnimations().forEach(a => a.id === "press" && a.cancel());
   const press = () => { t = null; if (!el) return; down = true; stop(el);
-    const a = el.animate([{ scale:1 }, { scale:depth(el) }], { duration:110, easing:"cubic-bezier(.3,0,.5,1)", fill:"forwards" }); a.id = "press"; };
+    const a = el.animate([{ scale:"1 1" }, { scale:soft(el) ? squash(el) : `${depth(el)} ${depth(el)}` }], { duration:soft(el) ? 130 : 110, easing:"cubic-bezier(.3,0,.5,1)", fill:"forwards" }); a.id = "press"; };
   const release = tapped => { const n = el, was = down; clearTimeout(t); t = null; el = null; down = false; if (!n) return;
     if (!was && !tapped) return;
     const d = depth(n); stop(n);
+    if (soft(n)) { const sq = squash(n), big = sq.startsWith("1.07");
+      const st = big ? ".95 1.07" : ".98 1.035", back = big ? "1.02 .98" : "1.008 .992";
+      const a = n.animate(was ? [{ scale:sq }, { scale:st, offset:.32 }, { scale:back, offset:.64 }, { scale:"1 1" }]
+        : [{ scale:"1 1" }, { scale:sq, offset:.22 }, { scale:st, offset:.5 }, { scale:back, offset:.76 }, { scale:"1 1" }],
+        { duration:was ? 460 : 520, easing:"cubic-bezier(.3,.6,.35,1)" }); a.id = "press"; return; }
     const a = n.animate(was ? [{ scale:d }, { scale:1.012, offset:.45 }, { scale:1 }] : [{ scale:1 }, { scale:d, offset:.3 }, { scale:1.01, offset:.65 }, { scale:1 }],
       { duration:was ? 420 : 360, easing:"cubic-bezier(.2,.7,.3,1)" }); a.id = "press"; };
   addEventListener("pointerdown", e => { if (e.button) return;
@@ -9720,7 +9771,7 @@ function monthHTML() { const d = new Date(), ym = today().slice(0, 7), dim = new
   const tot = [hrs ? `<b>${hrs} ${hrs === 1 ? "hour" : "hours"}</b> of watching` : "", pages ? `<b>${pages.toLocaleString("en-GB")} pages</b> read` : ""].filter(Boolean).join(" and ");
   return `<div class="hm-sec"><span>${mon} so far</span><em>${es.length} logged</em></div>
     <div class="hmo-n">${figs.map(([k, one, many]) => `<div><b>${c[k]}</b><small>${c[k] === 1 ? one : many}</small></div>`).join("")}</div>
-    <div class="hmo-bars" aria-hidden="true">${per.map((v, i) => `<i class="${v ? "on" : ""}${i >= dayN ? " fut" : ""}" style="height:${v ? Math.round(12 + v / top * 42) : 3}px"></i>`).join("")}</div>
+    <div class="hmo-bars" aria-hidden="true">${per.map((v, i) => `<i class="${v ? "on" : ""}${i >= dayN ? " fut" : ""}${i === dayN - 1 ? " now" : ""}" style="height:${v ? Math.round(12 + v / top * 42) : 3}px"></i>`).join("")}</div>
     <div class="hmo-ax"><span>1 ${mon.slice(0, 3)}</span><span>${dim} ${mon.slice(0, 3)}</span></div>${tot ? `<p class="hmo-tot">${tot}.</p>` : ""}`; }
 /* popular this week, beyond your people (the bottom of Home, after everything of theirs): films and shows trending on TMDB, books trending on
    Open Library, games by how many follow them before they're out. Kept for twelve hours. */
