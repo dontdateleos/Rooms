@@ -5516,6 +5516,13 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 #mileSheet .ms-go button:active{transform:scale(.98)}
 body:has(#mileSheet) #fx{z-index:9001}
 @media (prefers-reduced-motion:reduce){#mileSheet,#mileSheet .ms-n{animation:none}}
+
+/* empty spots: your character, in its box, in the middle */
+.blank1.b5{display:grid;justify-items:center;text-align:center;gap:6px;padding:22px 8px 10px}
+.blank1.b5 .b5-me{display:block;width:104px;margin-bottom:6px}.blank1.b5 .b5-me svg{width:100%;height:auto;display:block}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .blank1.b5{display:grid!important;justify-items:center;text-align:center!important;border-top:0!important;padding:26px 8px 12px!important}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .blank1.b5 .b1-t small{max-width:290px;margin-inline:auto}
+html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#sr5,.tabs5):is(#sr6,.tabs5):is(#sr7,.tabs5):is(#sr8,.tabs5):is(#sr9,.tabs5):is(#sr10,.tabs5) main .blank1.b5 .b1-go:not([hidden]){margin-top:14px;background:#FF5702;color:#fff;padding:12px 22px}
 </style>
 </head>
 <body>
@@ -10376,6 +10383,9 @@ function emptyDoor(colour, mark) {
   </svg>`; }
 function blank(colour, mark, title, body, actions = []) {
   /* one line with its one button; any other buttons stay (hidden) so whatever wires them still finds them */
+  /* the five tabs: your own character, in its box, keeping you company in the empty spot */
+  if (TABS5 && me) return `<div class="blank1 news b5"><span class="b5-me" aria-hidden="true">${blobSVG(avFor(me))}</span><span class="b1-t"><b>${title}</b><small>${body}</small></span>${actions.map(([id, label], i) =>
+    `<button class="b1-go" id="${id}"${i ? " hidden" : ""}>${label}</button>`).join("")}</div>`;
   if (V2) return `<div class="blank1${TABS5 ? " news" : ""}" style="--c:${colour}"><span class="b1-peek" aria-hidden="true">${TABS5 ? `<i class="bub">Extra! Extra!</i><img src="${animalSrc(PINATAS[avHash(title) % PINATAS.length])}" alt="">` : markSVG({ shape:"arch", col:colour, eyes:"pair" })}</span><span class="b1-t"><b>${title}</b><small>${body}</small></span>${actions.map(([id, label], i) =>
     `<button class="b1-go" id="${id}"${i ? " hidden" : ""}>${label}</button>`).join("")}</div>`;
   return `<div class="blank">${emptyDoor(colour, mark)}<h3>${title}</h3><p>${body}</p>
@@ -12028,7 +12038,8 @@ async function renderPeople() {
     <div class="storyrow" id="storyRow" role="list" aria-label="Who's logged something lately"></div>
     <div id="pplDaily"></div>
     <div id="pplFol">${!ids.length
-      ? blank("var(--lilac)", "✦", "Your people go here", "Follow someone whose taste interests you, or bring friends into a room, and what they log comes first here.", [])
+      ? (TABS5 ? blank("var(--lilac)", "✦", "It's quiet in here", "When your people log something, it shows up here.", [["feedFind", "Find your people"]])
+        : blank("var(--lilac)", "✦", "Your people go here", "Follow someone whose taste interests you, or bring friends into a room, and what they log comes first here.", []))
       : `<div id="folTop"></div>${pick ? `<div class="edpick"><span class="edp-st" aria-hidden="true">Editor's pick</span><span class="edp-k">${P.edPick === pick.id ? "Picked by the editor: you" : "The week's most liked, until you pick one"}</span>${slipHTML(pick, { feature:true })}</div>` : ""}${(() => { if (!TABS5) return rest.map(e => slipHTML(e)).join("");
           const plain = e => !e.note && !(e.loved || []).length, runs = [];
           for (const e of rest) { const last = runs[runs.length - 1];
@@ -12037,7 +12048,7 @@ async function renderPeople() {
         ${shown.length ? `<div class="caught${V2 ? " sleepyup" : ""}">${V2 ? SLEEPY : `<span class="ctick" aria-hidden="true">✓</span>`}<b>${TABS5 ? "Below the fold" : "You're all caught up"}</b><small>${TABS5 ? "That's your people. Everyone else, most liked first." : "That's your people. Here's what everyone else is finishing, most liked first."}</small></div>`
           : `<p class="sub" style="text-align:center;margin:18px 0">Nobody you follow has logged anything yet.</p>`}`}</div>
     <div id="pplBest">${bestSaidHTML(all)}</div><div id="pplAll"></div>`;
-  paintStoryRow(); paintDaily(null, $("#pplDaily"), { everyone:true });
+  paintStoryRow(); paintDaily(null, $("#pplDaily"), { everyone:true }); const ff = $("#feedFind"); if (ff) ff.onclick = () => openFind();
   const fb = $("#pplFol"); wireSlips(fb, pick && !shown.includes(pick) ? [pick, ...shown] : shown); revealIn(fb);
   if (feedSeenObs) $$(":scope > .slip[data-slip]", fb).forEach(x => { if (!P.feedSeen?.[x.dataset.slip]) feedSeenObs.observe(x); });
   /* the first time it's drawn this session, open where you left off; and if it's drawn
