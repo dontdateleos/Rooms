@@ -5818,13 +5818,13 @@ const blobBg = a => { if (Number.isInteger(a?.tbg) && a.tbg >= 0 && a.tbg < BLOB
 const BLOB_BOX = "M-20 -40H120V60H92V78A22 22 0 0 1 70 100H30A22 22 0 0 1 8 78V60H-20Z";
 function blobDraw(x, im, a, X, Y, S) { x.save(); x.translate(X, Y); x.scale(S / 100, S / 100);
   x.fillStyle = BLOB_BG[blobBg(a)][1]; x.beginPath(); x.roundRect(8, 22, 84, 78, 22); x.fill();
-  if (im) { x.clip(new Path2D(BLOB_BOX)); x.drawImage(im, 0, 0, 100, 100); } x.restore(); }
+  if (im) { x.clip(new Path2D(BLOB_BOX)); x.drawImage(im, 5, 10, 90, 90); } x.restore(); }
 const blobName = a => BLOB_CH[blobOf(a)[1]];
 let blobUid = 0;
 function blobSVG(a) { const [c, k] = blobOf(a), id = "bc" + (++blobUid);
   if (!tileNT) tileNT = requestAnimationFrame(() => { tileN = 0; tileNT = 0; });
   const d = Math.min(tileN++, 14) * 45;
-  return `<svg viewBox="0 0 100 100" class="pin atile blob" data-blob="${c}-${k}" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (blobUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><path d="${BLOB_BOX}"/></clipPath></defs><g class="bx"><rect class="bxr" x="8" y="22" width="84" height="78" rx="22" fill="${BLOB_BG[blobBg(a)][1]}"/></g><g clip-path="url(#${id})"><g class="ani"><g class="bj"><image href="${blobSrc(c, k)}" x="0" y="0" width="100" height="100"/></g></g></g></svg>`; }
+  return `<svg viewBox="0 0 100 100" class="pin atile blob" data-blob="${c}-${k}" aria-hidden="true" style="--td:${d}ms;--bd:${(d / 1000 + (blobUid % 7) * .53).toFixed(2)}s"><defs><clipPath id="${id}"><path d="${BLOB_BOX}"/></clipPath></defs><g class="bx"><rect class="bxr" x="8" y="22" width="84" height="78" rx="22" fill="${BLOB_BG[blobBg(a)][1]}"/></g><g clip-path="url(#${id})"><g class="ani"><g class="bj"><image href="${blobSrc(c, k)}" x="5" y="10" width="90" height="90"/></g></g></g></svg>`; }
 /* how a mascot moves, picked alongside its shape, eyes and colour: Curious is the default */
 const AV_PERS = { calm:"Calm", "":"Curious", chatty:"Chatty" };
 function avFor(p) {
