@@ -33,7 +33,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./icons/splash-750x1334.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="modulepreload" href="./vendor/supabase.js">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Crect%20width='100'%20height='100'%20rx='22'%20fill='%23050010'/%3E%3Cg%20transform='translate%2825%2025%29%20scale%28.5%29'%20fill='%23fff'%3E%3Cpath%20d='M0%2086V56A56%2056%200%200%201%2056%200H86A14%2014%200%200%201%2086%2028H56A28%2028%200%200%200%2028%2056V86A14%2014%200%200%201%200%2086Z'/%3E%3Ccircle%20cx='62'%20cy='62'%20r='14'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Crect%20width='100'%20height='100'%20rx='22'%20fill='%23FF5702'/%3E%3Cg%20transform='translate%281.923%201.923%29%20scale%28.9615%29'%20fill='%23fff'%3E%3Cpath%20d='M0%2086V56A56%2056%200%200%201%2056%200H86A14%2014%200%200%201%2086%2028H56A28%2028%200%200%200%2028%2056V86A14%2014%200%200%201%200%2086Z'/%3E%3Ccircle%20cx='62'%20cy='62'%20r='14'/%3E%3C/g%3E%3C/svg%3E">
 <!-- the type is served from here. Fetching it from Google handed fonts.gstatic.com an
      IP address every time somebody opened the app, which bought us nothing and cost a
      paragraph of the privacy policy. Same files, same subsets. -->
@@ -4684,7 +4684,7 @@ html.tabs5:is(#tb1,.tabs5):is(#tb2,.tabs5):is(#tb3,.tabs5) nav button[data-tab] 
 /* the loading screen in the new look: the app icon in the middle of the night ground, as on the
    launch screen, with ROOMS under it; it fades away when the app is ready */
 html.t5s .sp5{display:block!important;position:relative;width:19.4vh;height:19.4vh;grid-template-columns:none}
-html.t5s .sp5 .sp5t{display:block;width:100%;height:100%;border-radius:22.4%;overflow:hidden;background:#050010}
+html.t5s .sp5 .sp5t{display:block;width:100%;height:100%;border-radius:22.4%;overflow:hidden;background:#FF5702}
 html.intro.t5s #splash .sp5{visibility:hidden}
 html.t5s .sp5 .sp5t img{display:block;width:100%;height:100%}
 html.t5s .sp5 b{position:absolute;left:50%;top:calc(100% + 2.4vh);transform:translateX(-50%);margin:0;font:400 7vh/1 Anton,Impact,'Arial Narrow',sans-serif!important;letter-spacing:.05em;color:#FFF8EE;opacity:1;animation:none;white-space:nowrap}
@@ -5338,7 +5338,7 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
 (function () { var h = document.documentElement; if (location.protocol === "capacitor:" || /[?&]intro\b/.test(location.search)) h.classList.add("intro");
   try { var pr = JSON.parse(localStorage.getItem("rooms.prefs") || "{}"); if (/[?&]v2\b/.test(location.search) || !(/[?&]v1\b/.test(location.search) || pr.classicLook)) h.classList.add("t5s"); } catch (e) { h.classList.add("t5s"); } })();</script>
 <script>
-/* THE OPENING. The launch screen is the white mark (the arch's corner and the dot) in the middle of black; this picks up from
+/* THE OPENING. The launch screen is the orange tile with the white mark (the arch's corner and the dot) filling it, in the middle of black; this picks up from
    exactly that picture: the mark hops, the name fades up underneath, and it all lifts away into the app. About 1.6
    seconds; a tap skips it, reduced motion skips it. Self-contained, the donkey inline, so it can
    run before anything else has loaded. The tile is 19.4% of the screen's height, centred, as on the
@@ -5352,7 +5352,7 @@ html.tabs5:is(#sr1,.tabs5):is(#sr2,.tabs5):is(#sr3,.tabs5):is(#sr4,.tabs5):is(#s
     var o=document.createElement('div');o.setAttribute('aria-hidden','true');
     o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#000;overflow:hidden;pointer-events:auto';
     var word='<i style="display:inline-block;font-style:normal;opacity:0">Rooms</i>';
-    o.innerHTML='<div class="dk-t" style="position:absolute;left:50%;top:50%;width:'+M+'px;height:'+M+'px;margin:'+(-M/2)+'px 0 0 '+(-M/2)+'px;transform-origin:50% 100%">'
+    o.innerHTML='<div class="dk-t" style="position:absolute;left:50%;top:50%;width:'+M+'px;height:'+M+'px;margin:'+(-M/2)+'px 0 0 '+(-M/2)+'px;transform-origin:50% 100%;border-radius:22.37%;overflow:hidden;background:#FF5702">'
       +'<svg viewBox="-2 -2 104 104" style="display:block;width:100%;height:100%" fill="#fff"><path d="M0 86V56A56 56 0 0 1 56 0H86A14 14 0 0 1 86 28H56A28 28 0 0 0 28 56V86A14 14 0 0 1 0 86Z"/><circle class="dk-d" cx="62" cy="62" r="14" style="transform-box:fill-box;transform-origin:50% 100%"/></svg></div>'
       +'<div class="dk-w" style="position:absolute;left:0;right:0;top:'+Math.round(H/2+M/2+H*0.03)+'px;text-align:center;font:700 '+Math.round(S*0.3)+'px/1 -apple-system,BlinkMacSystemFont,\'SF Pro Display\',\'Inter Tight\',Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#fff">'+word+'</div>';
     (document.body||document.documentElement).appendChild(o);
