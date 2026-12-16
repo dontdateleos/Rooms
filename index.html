@@ -7712,7 +7712,11 @@ const dropInvite = () => { try { localStorage.removeItem(INVITE_KEY); } catch {}
    straight to the app otherwise. The worker only ever forwards to this app's own address. */
 let inviteViaWorker = false;
 if (!DEMO) setTimeout(() => fetch(`${proxy()}/i/PING${homePath()}`, { method:"HEAD" }).then(r => { inviteViaWorker = r.ok && /text\/html/.test(r.headers.get("Content-Type") || ""); }).catch(() => {}), 4000);
-const inviteLink = code => inviteViaWorker ? `${proxy()}/i/${code}${homePath()}` : `${homeUrl()}#join=${code}`;
+/* through the worker, the link also says who sent it and which character they are, so the
+   preview in a chat is your character on your colour, "jord invited you to The Pit" */
+const inviteLink = code => { if (!inviteViaWorker) return `${homeUrl()}#join=${code}`;
+  const a = me && avFor(me), ck = a && blobOf(a), q = a ? `?by=${encodeURIComponent(me.handle || "")}&av=${ck[0]}-${ck[1]}-${blobBg(a)}` : "";
+  return `${proxy()}/i/${code}${homePath()}${q}`; };
 /* ---------- notifications on your phone ----------
    The bell only knows what happened while the app is open; these reach you when it isn't.
    The phone has to say yes first (and on an iPhone, Rooms has to be on the Home Screen).
