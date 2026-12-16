@@ -5811,7 +5811,7 @@ async function pinCanvas(a, size = 600) { if (TABS5) { const [bc, bk] = blobOf(a
 const BLOB_CH = ["Astronaut", "Headphones", "Beanie", "Ghost", "Doorway", "3D glasses", "Cap", "Books", "Cat ears", "Flower", "Clapper", "Controller", "Popcorn", "Jelly", "Reader", "Devil"];
 const BLOB_CW = ["Bear", "Cloud", "Ink", "Plum", "Moss", "Sky", "Berry", "Cocoa"];
 /* only the simple outfits are offered: one that's since been taken away swaps for one of these */
-const BLOB_KEEP = [0, 1, 2, 3, 5, 6, 8, 9];
+const BLOB_KEEP = [0, 1, 2, 3, 5, 6, 8];
 const blobOf = a => { const m = /^(\d)-(\d{1,2})$/.exec(a?.blob || ""); if (m && +m[1] < BLOB_CW.length && +m[2] < BLOB_CH.length) return [+m[1], BLOB_KEEP.includes(+m[2]) ? +m[2] : BLOB_KEEP[+m[2] % BLOB_KEEP.length]];
   const h = a?.seed || 0; return [(h >>> 4) % BLOB_CW.length, BLOB_KEEP[h % BLOB_KEEP.length]]; };
 const blobSrc = (c, k) => `icons/blob/c${c}-${k}.webp`;
