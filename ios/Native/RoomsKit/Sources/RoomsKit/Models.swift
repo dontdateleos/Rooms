@@ -288,7 +288,9 @@ public struct ThemeListLike: Codable, Hashable, Sendable {
 public struct Follow: Codable, Hashable, Sendable {
     public var follower: String
     public var followee: String
-    public init(follower: String, followee: String) { self.follower = follower; self.followee = followee }
+    public var createdAt: String?
+    public init(follower: String, followee: String, createdAt: String? = nil) { self.follower = follower; self.followee = followee; self.createdAt = createdAt }
+    enum CodingKeys: String, CodingKey { case follower, followee, createdAt = "created_at" }
 }
 
 public struct Room: Codable, Hashable, Identifiable, Sendable {
@@ -355,4 +357,6 @@ public enum Stamp {
     }
 
     public static func dayString(_ d: Date) -> String { day.string(from: d) }
+    /// a moment as the database writes it
+    public static func iso(_ d: Date) -> String { iso.string(from: d) }
 }

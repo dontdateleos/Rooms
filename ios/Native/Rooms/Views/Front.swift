@@ -19,6 +19,7 @@ struct FrontSheet: View {
                 case .list(let id): ListPage(listId: id)
                 case .you: YouPage()
                 case .person(let id): PersonPage(id: id)
+                case .notes: NotesPage()
                 }
             }
             .navigationDestination(for: Work.self) { TitlePage(hit: $0) }

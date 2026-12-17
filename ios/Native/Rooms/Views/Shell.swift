@@ -54,7 +54,7 @@ struct TabScreen: View {
         ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                TabHeader(title: tab.label)
+                TabHeader(title: tab == .home ? "" : tab.label)
                 if let snap = model.snapshot {
                     switch tab {
                     case .home: HomeTab(snap: snap)
@@ -88,7 +88,7 @@ struct TabHeader: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            Text(title).font(K.display).foregroundStyle(K.text)
+            if !title.isEmpty { Text(title).font(K.display).foregroundStyle(K.text) }
             Spacer()
             Button {
                 model.open(.search)
@@ -97,11 +97,43 @@ struct TabHeader: View {
                     .frame(width: 34, height: 34).background(Circle().fill(.white))
             }
             .accessibilityLabel("Log something")
+            BellButton()
             Button { model.open(.you) } label: { CharacterView(model.me, size: 38) }
                 .accessibilityLabel("You")
         }
         .padding(.horizontal, K.gutter)
         .padding(.top, 8)
         .padding(.bottom, 18)
+    }
+}
+
+/// "What happened", with how many are new since you last looked (the bell in index.html)
+struct BellButton: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var jolt = false
+
+    var body: some View {
+        let n = model.freshNotes
+        Button { model.open(.notes) } label: {
+            Image(systemName: "bell").font(.system(size: 16, weight: .semibold)).foregroundStyle(K.text)
+                .frame(width: 34, height: 34).background(Circle().fill(K.raised))
+                .rotationEffect(.degrees(jolt ? 14 : 0), anchor: .top)
+                .overlay(alignment: .topTrailing) {
+                    if n > 0 {
+                        Text(n > 9 ? "9+" : "\(n)").font(.system(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(.white)
+                            .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
+                            .background(Capsule().fill(K.orange))
+                            .offset(x: 5, y: -4)
+                    }
+                }
+        }
+        .accessibilityLabel(n > 0 ? "What happened, \(n) new" : "What happened")
+        .onChange(of: n) { old, new in
+            // it shakes when something arrives, not every time the page redraws
+            guard new > old, !calm else { return }
+            withAnimation(.spring(response: 0.18, dampingFraction: 0.2)) { jolt = true }
+            Task { @MainActor in try? await Task.sleep(for: .milliseconds(240)); withAnimation(.spring) { jolt = false } }
+        }
     }
 }

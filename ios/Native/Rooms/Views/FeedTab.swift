@@ -233,29 +233,34 @@ struct FeedCard: View {
         let mine = e.userId == model.me?.id
         let note = e.note ?? ""
         VStack(alignment: .leading, spacing: 12) {
-            Button { if let w = e.work { model.open(.title(w)) } } label: {
-                HStack(alignment: .top, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(e.work?.title ?? "").font(.system(size: 20, weight: .bold)).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
-                        Text([e.work?.creator?.components(separatedBy: ",").first, e.work?.year].compactMap { $0 }.joined(separator: " · "))
-                            .font(K.sub).foregroundStyle(K.secondary)
-                        if let dnf = e.didNotFinish, dnf != "Finished it" {
-                            Text([dnf, e.stoppedAt.map { "at " + $0 }].compactMap { $0 }.joined(separator: " "))
-                                .font(K.caption).foregroundStyle(K.orange)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    Poster(work: e.work, width: 52, radius: 6)
+            HStack(spacing: 10) {
+                CharacterView(e.profile ?? model.snapshot?.person(e.userId), size: 28)
+                Text(mine ? "you" : e.profile?.handle ?? "someone").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text)
+                Text(Said.ago(e.createdAt)).font(.system(size: 14)).foregroundStyle(K.tertiary)
+                Spacer()
+                if mine {
+                    if e.private == true { Tag(text: "just me") } else if e.roomOnly == true { Tag(text: "room only") }
+                    Button("Edit") { if let w = e.work { model.openLog(LogTarget(work: w, edit: e)) } }
+                        .buttonStyle(.quiet)
                 }
+            }
+
+            Button { if let w = e.work { model.open(.title(w)) } } label: {
+                FeedLead(work: e.work, score: e.score)
             }
             .buttonStyle(.plain)
 
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(Score.label(e.score)).font(.system(size: 34, weight: .heavy)).monospacedDigit().foregroundStyle(K.text)
-                ForEach((e.loved ?? []).prefix(2), id: \.self) { k in
-                    Text(k.hasPrefix("person:") ? String(k.dropFirst(7)) : k.replacingOccurrences(of: "the ", with: ""))
-                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
-                        .padding(.horizontal, 9).frame(height: 22).background(Capsule().fill(K.raised))
+            if let dnf = e.didNotFinish, dnf != "Finished it" {
+                Text([dnf, e.stoppedAt.map { "at " + $0 }].compactMap { $0 }.joined(separator: " "))
+                    .font(K.caption).foregroundStyle(K.orange)
+            }
+            if !(e.loved ?? []).isEmpty {
+                HStack(spacing: 8) {
+                    ForEach((e.loved ?? []).prefix(3), id: \.self) { k in
+                        Text(k.hasPrefix("person:") ? String(k.dropFirst(7)) : k.replacingOccurrences(of: "the ", with: ""))
+                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
+                            .padding(.horizontal, 9).frame(height: 22).background(Capsule().fill(K.raised))
+                    }
                 }
             }
 
@@ -277,25 +282,15 @@ struct FeedCard: View {
                 Text(c).font(K.sub).foregroundStyle(K.secondary)
             }
 
-            HStack(spacing: 10) {
-                CharacterView(e.profile ?? model.snapshot?.person(e.userId), size: 30)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(mine ? "you" : e.profile?.handle ?? "someone").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
-                    Text(Said.ago(e.createdAt)).font(K.sub).foregroundStyle(K.tertiary)
-                }
-                Spacer()
-                if mine {
-                    if e.private == true { Tag(text: "just me") } else if e.roomOnly == true { Tag(text: "room only") }
-                    Button("Edit") { if let w = e.work { model.openLog(LogTarget(work: w, edit: e)) } }
-                        .buttonStyle(.quiet)
-                } else {
-                    ReactButton(entry: e)
-                }
-            }
-            if let l = Feed.likeLine(e, me: model.me?.id ?? "", name: { model.name($0) }) {
-                HStack(spacing: 6) {
-                    ReactedFaces(entry: e)
-                    Text(l).font(K.sub).foregroundStyle(K.secondary)
+            let likes = Feed.likeLine(e, me: model.me?.id ?? "", name: { model.name($0) })
+            if !mine || likes != nil {
+                HStack(spacing: 8) {
+                    if !mine { ReactButton(entry: e).padding(.leading, -10) }
+                    if let l = likes {
+                        ReactedFaces(entry: e)
+                        Text(l).font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
                 }
             }
             ReplyThread(entry: e)
@@ -303,11 +298,9 @@ struct FeedCard: View {
         .card()
     }
 
-    /// short words big, long ones smaller (fp-q big / mid / long)
+    /// under the big picture the words stay plain: short ones a touch larger (fp-q under fp-wide)
     static func quoteFont(_ n: Int) -> Font {
-        if n < 70 { return .system(size: 22, weight: .semibold) }
-        if n < 140 { return .system(size: 18) }
-        return .system(size: 16)
+        n < 70 ? .system(size: 18, weight: .medium) : .system(size: 16)
     }
 
     /// the entry as the snapshot holds it now, so a reaction shows at once
@@ -510,7 +503,7 @@ struct EntryView: View {
                     .accessibilityLabel("\(e.profile?.handle ?? "Their") page")
                     ScoreText(score: e.score, size: 30)
                     Spacer()
-                    if !mine { ReactButton(entry: e) }
+                    if !mine { ReactButton(entry: e).padding(.leading, -10) }
                 }
                 let ticks = (e.work?.kind.ticks ?? []).compactMap { e.context?[$0.key]?.string }
                 if !ticks.isEmpty || !(e.loved ?? []).isEmpty {

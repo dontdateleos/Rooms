@@ -13,10 +13,12 @@ enum Front: Identifiable, Equatable {
     case you
     /// somebody else's page
     case person(String)
+    /// the bell: what happened
+    case notes
     var id: String {
         switch self {
         case .search: "search"; case .title(let w): "title:" + w.id; case .entry(let e): "entry:" + e.id; case .list(let id): "list:" + id
-        case .you: "you"; case .person(let id): "person:" + id
+        case .you: "you"; case .person(let id): "person:" + id; case .notes: "notes"
         }
     }
 }

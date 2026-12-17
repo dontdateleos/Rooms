@@ -44,23 +44,31 @@ struct HomeTab: View {
     }
 }
 
-/// "Thursday", then how much is on the go and up next
+/// "Thursday", then how much is on the go and up next, as big as the page will take
 struct HomeHero: View {
+    /// one line of the headline: the word fills the width, whatever its length (fitWord)
+    static func big(_ s: String, _ c: Color) -> some View {
+        Text(s).font(.system(size: 52, weight: .bold)).tracking(-1.6).foregroundStyle(c)
+            .lineLimit(1).minimumScaleFactor(0.55).frame(height: 56, alignment: .leading)
+    }
+
     var start: StartState?
     var onTheGo: Int
     var upNext: Int
     var handle: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             if let start {
-                Text("Welcome, \(handle)").font(K.caption).foregroundStyle(K.secondary).textCase(.uppercase).tracking(0.6)
-                Text("Two things to start.").font(K.title).foregroundStyle(K.text)
-                Text("\(start.done) of 2 done.").font(K.title).foregroundStyle(K.secondary)
+                Text("Welcome, \(handle)").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.secondary)
+                    .padding(.bottom, 6)
+                Self.big("Two things to start.", K.text)
+                Self.big("\(start.done) of 2 done.", K.secondary)
             } else {
-                Text(Date().formatted(.dateTime.weekday(.wide))).font(K.caption).foregroundStyle(K.secondary).textCase(.uppercase).tracking(0.6)
-                Text(onTheGo > 0 ? "\(onTheGo) on the go." : "Nothing on the go.").font(K.title).foregroundStyle(K.text)
-                if upNext > 0 { Text("\(upNext) up next.").font(K.title).foregroundStyle(K.secondary) }
+                Text(Date().formatted(.dateTime.weekday(.wide))).font(.system(size: 17, weight: .semibold)).foregroundStyle(K.secondary)
+                    .padding(.bottom, 6)
+                Self.big(onTheGo > 0 ? "\(onTheGo) on the go." : "Nothing on the go.", K.text)
+                if upNext > 0 { Self.big("\(upNext) up next.", K.secondary) }
             }
         }
         .padding(.horizontal, K.gutter)

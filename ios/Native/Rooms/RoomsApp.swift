@@ -48,6 +48,8 @@ struct Launch {
         case journal, journallist, ranked, rankask, settings, character, profile
         // phase 6: rooms and finding people
         case room, newroom, findpeople
+        // phase 6: the parity pass
+        case bell
     }
 
     static var current: Launch {

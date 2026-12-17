@@ -180,6 +180,13 @@ public enum Sources {
         return w
     }
 
+    /// a game's still: its own artwork if it has some, else its first screenshot ("" for none)
+    public static func gameStill(_ g: JSONValue) -> String {
+        let x = g.array?.first
+        let pick = x?["artworks"]?.array?.first?["image_id"]?.string ?? x?["screenshots"]?.array?.first?["image_id"]?.string
+        return pick.map { "https://images.igdb.com/igdb/image/upload/t_screenshot_big/\($0).jpg" } ?? ""
+    }
+
     /// tv/{id}: its seasons, specials left out
     public static func seasons(_ d: JSONValue, showId: String) -> [Work] {
         (d["seasons"]?.array ?? []).compactMap { x in
@@ -366,6 +373,22 @@ public struct WorkerCatalog: Catalog {
         case .game:
             let q = "where id = \(Int(raw) ?? 0); fields name,summary,genres.name,themes.name,involved_companies.company.name,involved_companies.developer;"
             return (try? await worker.igdb("games", body: q)).map { Sources.gameDetail($0, over: hit) } ?? hit
+        }
+    }
+
+    /// a title's wide still, for one logged before we kept it (findBackdrop in index.html):
+    /// TMDB's backdrop, or a game's own artwork, else its first screenshot. "" means it has none.
+    public func backdrop(_ w: Work) async -> String? {
+        let raw = String(w.id.split(separator: ":").dropFirst().first ?? "")
+        guard !PartID.isPart(w.id), Int(raw) != nil else { return nil }
+        switch w.kind {
+        case .film, .tv:
+            guard let d = try? await worker.tmdb((w.kind == .film ? "movie/" : "tv/") + raw) else { return nil }
+            return d["backdrop_path"]?.string ?? ""
+        case .game:
+            guard let g = try? await worker.igdb("games", body: "fields artworks.image_id,screenshots.image_id; where id = \(raw);") else { return nil }
+            return Sources.gameStill(g)
+        case .book: return nil
         }
     }
 

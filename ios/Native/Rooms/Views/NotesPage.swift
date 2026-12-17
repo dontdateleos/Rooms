@@ -1,0 +1,93 @@
+import SwiftUI
+import RoomsKit
+
+/// The bell (openNotes in index.html): somebody doing something to you, newest first, and
+/// each row offering the thing you'd want to do back. What's new since you last looked is
+/// lit; it's all marked seen as it opens.
+struct NotesPage: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    /// the mark as it was when the page opened, so what was new stays lit while you read
+    @State private var mark: String?
+
+    var body: some View {
+        let ns = model.notes
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("What happened").font(K.display).foregroundStyle(K.text)
+                    .padding(.horizontal, K.gutter).padding(.top, 18).padding(.bottom, 14)
+                if ns.isEmpty {
+                    Text("Nothing yet. When somebody follows you, answers something you wrote, or finishes a thing on your Up next, it lands here.")
+                        .font(K.body).foregroundStyle(K.secondary)
+                        .padding(.horizontal, K.gutter)
+                } else {
+                    ForEach(ns) { n in
+                        NoteRow(note: n, fresh: n.at > (mark ?? model.noteMark))
+                        Divider().overlay(K.hairline).padding(.leading, K.gutter + 52)
+                    }
+                }
+            }
+            .padding(.bottom, 32)
+        }
+        .scrollIndicators(.hidden)
+        .background(K.ground)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.buttonStyle(.quiet) }
+        }
+        .onAppear {
+            guard mark == nil else { return }
+            mark = model.noteMark
+            model.notesSeen()
+        }
+    }
+}
+
+private struct NoteRow: View {
+    @Environment(AppModel.self) private var model
+    var note: Note
+    var fresh: Bool
+
+    var body: some View {
+        let s = model.snapshot
+        let person = s?.person(note.personId)
+        let work = note.workId.flatMap { s?.work($0) }
+        HStack(alignment: .center, spacing: 12) {
+            NavigationLink(value: PersonRef(id: note.personId)) {
+                CharacterView(person, size: 40)
+            }
+            .buttonStyle(.plain)
+            Group {
+                if let work {
+                    NavigationLink(value: work) { words(person, work) }
+                } else {
+                    NavigationLink(value: PersonRef(id: note.personId)) { words(person, nil) }
+                }
+            }
+            .buttonStyle(.plain)
+            if note.kind == .follow {
+                let on = model.following(note.personId)
+                Button(on ? "Following" : "Follow back") { Task { await model.setFollow(note.personId, on: !on) } }
+                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(on ? K.text : .black)
+                    .padding(.horizontal, 14).frame(height: 32)
+                    .background(Capsule().fill(on ? K.raised : .white))
+                    .buttonStyle(.plain)
+            } else if let work {
+                Poster(work: work, width: 34, radius: 4)
+            }
+        }
+        .padding(.horizontal, K.gutter).padding(.vertical, 12)
+        .background(fresh ? K.orange.opacity(0.08) : .clear)
+        .overlay(alignment: .leading) { if fresh { Rectangle().fill(K.orange).frame(width: 3) } }
+    }
+
+    private func words(_ p: Profile?, _ w: Work?) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            (Text(p?.handle ?? "somebody").fontWeight(.semibold).foregroundColor(K.text)
+             + Text(" " + Notes.line(note, title: w?.title)).foregroundColor(K.text.opacity(0.85)))
+                .font(.system(size: 15)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            Text(Said.ago(note.at)).font(K.sub).foregroundStyle(K.tertiary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}

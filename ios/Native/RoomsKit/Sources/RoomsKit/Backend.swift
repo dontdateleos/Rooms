@@ -90,6 +90,8 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
             .order("created_at", ascending: false).limit(120).execute().value
         async let nows: [Now] = db.from("nows").select("*,works(*)").order("updated_at", ascending: false).limit(60).execute().value
         async let follows: [Follow] = db.from("follows").select("follower,followee").eq("follower", value: me.id).execute().value
+        async let followers: [Follow] = db.from("follows").select("follower,followee,created_at").eq("followee", value: me.id)
+            .order("created_at", ascending: false).limit(60).execute().value
         async let themeLists: [ThemeList] = db.from("theme_lists").select("*").order("updated_at", ascending: false).limit(60).execute().value
         async let members: [RoomMember] = db.from("room_members").select("room_id,user_id,joined_at").eq("user_id", value: me.id).execute().value
         async let lists: [UserList] = db.from("lists").select("id,owner,name,created_at").eq("owner", value: me.id).order("created_at").limit(1).execute().value
@@ -101,6 +103,7 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         snap.feed = try await feed
         snap.nows = (try? await nows) ?? []
         snap.follows = (try? await follows) ?? []
+        snap.followers = (try? await followers) ?? []
         snap.themeLists = (try? await themeLists) ?? []
         let myRooms = (try? await members) ?? []
         let upNextList = (try? await lists)?.first
@@ -143,7 +146,7 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         snap.collect()
         for e in snap.taste { if let w = e.work, snap.works[w.id] == nil { snap.works[w.id] = w } }
         let listWorks = Set(snap.themeItems.map(\.workId)).subtracting(snap.works.keys)
-        let owners = Set(snap.themeLists.map(\.owner) + snap.roomMembers.map(\.userId)).subtracting(snap.people.keys).subtracting([me.id])
+        let owners = Set(snap.themeLists.map(\.owner) + snap.roomMembers.map(\.userId) + snap.followers.map(\.follower)).subtracting(snap.people.keys).subtracting([me.id])
         async let lw: [Work] = listWorks.isEmpty ? [] : db.from("works").select("*").in("id", values: Array(listWorks)).execute().value
         async let op: [Profile] = owners.isEmpty ? [] : db.from("profiles").select("id,handle,bio,avatar").in("id", values: Array(owners)).execute().value
         for w in (try? await lw) ?? [] { snap.works[w.id] = w }

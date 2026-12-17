@@ -168,3 +168,102 @@ enum CharacterImages {
         return img
     }
 }
+
+/// stills found for titles logged before we kept them, asked once each (queueWide in index.html)
+@MainActor @Observable final class Stills {
+    static let shared = Stills()
+    private(set) var found: [String: URL] = [:]
+    @ObservationIgnored private var asked: Set<String> = []
+
+    func url(_ w: Work?) -> URL? {
+        guard let w else { return nil }
+        return w.backdropURL ?? found[w.id]
+    }
+
+    /// films, shows and games that came without a still go and get one
+    func fetch(_ w: Work?, catalog: Catalog, demo: Bool) async {
+        guard let w, !demo, w.kind != .book, !w.isPart, w.meta?["backdrop"] == nil, !asked.contains(w.id) else { return }
+        asked.insert(w.id)
+        guard let b = await catalog.backdrop(w), !b.isEmpty else { return }
+        var m = w; m.meta = .object(["backdrop": .string(b)])
+        if let u = m.backdropURL { found[w.id] = u }
+    }
+}
+
+/// A review's lead (stillHTML in index.html): the title's wide still at 16:9 with its name
+/// over the bottom and the score once, big; a book, or anything without a still, sits its
+/// cover on a blurred, darkened copy of itself, the name beside it.
+struct FeedLead: View {
+    @Environment(AppModel.self) private var model
+    var work: Work?
+    var score: Int?
+
+    var body: some View {
+        let still = Stills.shared.url(work)
+        Color.clear.aspectRatio(16 / 9, contentMode: .fit)
+            .overlay {
+                if let still {
+                    WebImage(url: still) { Rectangle().fill(K.raised) }
+                } else {
+                    WebImage(url: work?.coverURL) { DrawnCover(work: work) }
+                        .scaleEffect(1.6)
+                        .blur(radius: 30)
+                        .saturation(1.35)
+                        .brightness(-0.3)
+                }
+            }
+            .overlay {
+                if still != nil {
+                    LinearGradient(stops: [.init(color: .clear, location: 0.36), .init(color: .black.opacity(0.85), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                } else {
+                    LinearGradient(stops: [.init(color: .clear, location: 0.5), .init(color: .black.opacity(0.4), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if still == nil {
+                    GeometryReader { g in
+                        let h = g.size.height - 28
+                        HStack(alignment: .top, spacing: 13) {
+                            Poster(work: work, width: h / 1.5, radius: 4)
+                                .shadow(color: .black.opacity(0.55), radius: 14, y: 10)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(work?.title ?? "").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
+                                    .lineLimit(3).multilineTextAlignment(.leading)
+                                if let by = byline { Text(by).font(.system(size: 15, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1) }
+                            }
+                            .padding(.top, 2)
+                        }
+                        .padding(14)
+                    }
+                }
+            }
+            .overlay(alignment: .bottom) {
+                HStack(alignment: .lastTextBaseline, spacing: 12) {
+                    if still != nil {
+                        Text(work?.title ?? "").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
+                            .lineLimit(2).multilineTextAlignment(.leading)
+                            .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
+                            .padding(.bottom, 6)
+                    }
+                    Spacer(minLength: 0)
+                    if let score {
+                        (Text(Score.stars(score)).font(.system(size: 40, weight: .semibold))
+                         + Text("★").font(.system(size: 20, weight: .medium)).foregroundColor(.white.opacity(0.6)))
+                            .monospacedDigit().foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.4), radius: 6, y: 1)
+                    }
+                }
+                .padding(.leading, 14).padding(.trailing, 14).padding(.bottom, 12)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .task(id: work?.id) { await Stills.shared.fetch(work, catalog: model.catalog, demo: model.service.isDemo) }
+            .accessibilityElement(children: .combine)
+    }
+
+    private var byline: String? {
+        let s = [work?.creator?.components(separatedBy: ",").first, work?.year].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        return s.isEmpty ? nil : s
+    }
+}

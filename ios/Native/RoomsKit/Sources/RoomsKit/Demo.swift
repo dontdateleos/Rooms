@@ -419,6 +419,16 @@ public struct DemoData: Sendable {
         lists = f.lists; listItems = f.list_items; rooms = f.rooms; roomMembers = f.room_members; reactions = f.reactions
         replies = f.replies; topLists = f.top_lists; topListItems = f.top_list_items; themeLists = f.theme_lists
         themeListItems = f.theme_list_items; themeListLikes = f.theme_list_likes; follows = f.follows; providers = f.providers ?? [:]
+        // the file keeps no clock on reactions and follows: give them one, so the bell has news
+        let iso = ISO8601DateFormatter(); iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let made = Dictionary(entries.map { ($0.id, $0.createdAt) }, uniquingKeysWith: { a, _ in a })
+        for i in reactions.indices where reactions[i].createdAt == nil {
+            let base = made[reactions[i].entryId].flatMap { $0 }.flatMap { Stamp.date($0) } ?? today.addingTimeInterval(-86400)
+            reactions[i].createdAt = iso.string(from: min(today.addingTimeInterval(-Double(i + 1) * 1800), base.addingTimeInterval(Double(i + 2) * 3600)))
+        }
+        for i in follows.indices where follows[i].createdAt == nil {
+            follows[i].createdAt = iso.string(from: today.addingTimeInterval(-Double(i + 1) * 5 * 3600))
+        }
     }
 
     static func shift(_ v: JSONValue, days: Int) -> JSONValue {
@@ -466,6 +476,7 @@ public struct DemoData: Sendable {
                         topLists: topLists, topItems: topListItems)
         snap.seen = Set(seen.filter { $0.userId == me.id }.map(\.workId))
         snap.upNextListId = upNextId
+        snap.followers = follows.filter { $0.followee == me.id && !blocks.contains($0.follower) }
         snap.savedLists = Set(themeListSaves.filter { $0.userId == me.id }.map(\.listId))
         snap.isDemo = true
         // For you reads the room's scores: everyone you share a room with, you too

@@ -16,6 +16,8 @@ public struct Snapshot: Sendable {
     public var themeItems: [ThemeListItem]
     public var themeLikes: [ThemeListLike]
     public var follows: [Follow]
+    /// who follows you, with when (the bell)
+    public var followers: [Follow] = []
     public var rooms: [Room]
     public var roomMembers: [RoomMember]
     public var topLists: [TopList]

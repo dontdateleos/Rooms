@@ -173,3 +173,17 @@ final class RoomsTests: XCTestCase {
         XCTAssert(none.isEmpty)
     }
 }
+
+final class NotesTests: XCTestCase {
+    func testDemoBellHasFollowsAndFaces() throws {
+        let s = try demo().data.snapshot()
+        let ns = Notes.list(s)
+        XCTAssert(ns.contains { $0.kind == .follow && $0.personId == "u-mo" })
+        XCTAssert(ns.contains { $0.kind == .react && $0.personId == "u-rue" })
+        XCTAssertEqual(ns.map(\.at), ns.map(\.at).sorted(by: >))
+        XCTAssertEqual(Set(ns.map(\.id)).count, ns.count)
+        let n = Note(kind: .upNext, id: "u1", at: "", personId: "u-mo", workId: "film:1", score: 9)
+        XCTAssertEqual(Notes.line(n, title: "Heat"), "finished Heat, which is on your Up next · 4½★")
+        XCTAssertEqual(Notes.fresh(ns, since: "9999").count, 0)
+    }
+}

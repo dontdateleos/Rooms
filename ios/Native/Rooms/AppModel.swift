@@ -36,6 +36,8 @@ final class AppModel {
     var ranking: RankAsk?
     /// the character picker, over You
     var picking = false
+    /// when you last opened the bell; what came after it counts on the bell (P.noteSeen)
+    var noteMark: String = UserDefaults.standard.string(forKey: "noteSeen") ?? ""
     /// the last thing the widget was given, so it isn't redrawn for nothing
     @ObservationIgnored var lastWidget: Data?
 
@@ -67,6 +69,18 @@ final class AppModel {
         default: break
         }
         snoozed = UserDefaults.standard.dictionary(forKey: "staleSnooze") as? [String: Double] ?? [:]
+        // the bell starts from the moment you first arrive, not with a pile of history; the
+        // demo starts three days back so it has news
+        if launch.demo { noteMark = Stamp.iso(Date().addingTimeInterval(-3 * 86400)) }
+        else if noteMark.isEmpty { noteMark = Stamp.iso(Date()); UserDefaults.standard.set(noteMark, forKey: "noteSeen") }
+    }
+
+    var notes: [Note] { snapshot.map { Notes.list($0) } ?? [] }
+    var freshNotes: Int { Notes.fresh(notes, since: noteMark).count }
+    /// marked seen on open, not on close: you have seen them
+    func notesSeen() {
+        noteMark = Stamp.iso(Date())
+        UserDefaults.standard.set(noteMark, forKey: "noteSeen")
     }
 
     /// the screens CI photographs that open over the tabs
@@ -81,6 +95,7 @@ final class AppModel {
         switch screen {
         case .search: front = .search
         case .findpeople: searchPrefill = "cas"; front = .search
+        case .bell: front = .notes
         case .you: front = .you
         case .settings: front = .you
         case .character: front = .you; Task { @MainActor in try? await Task.sleep(for: .seconds(0.8)); self.picking = true }
