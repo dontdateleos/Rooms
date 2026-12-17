@@ -42,8 +42,8 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
       if (v5 && name === "You") return tap("#meBtn");
       /* a room is a filter on Feed now */
       if (v5 && name === "Rooms") { await tap("nav button", "Feed"); await wait(900); return tap('#tab-people .ffilt [data-ff^="room:"]'); }
-      /* pillars only: Stacks is a Lists row on Home, not a tab */
-      if (v5 && name === "Stacks" && !(await page.locator('nav button[data-tab="clubs"]').isVisible())) { await tap("nav button", "Home"); await wait(700); return tap("#hmLists"); }
+      /* pillars only: Stacks is the Lists tab */
+      if (v5 && name === "Stacks" && await page.$("html.pillars")) return tap('nav button[data-tab="clubs"]');
       if (!v5 && name === "Journal") return tap("nav button", "Queue");
       return tap("nav button", name); };
     await step("load the demo", async () => {
@@ -91,7 +91,11 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
       /* a game's own card opens under the Play cards when you tap its row */
       await tap('#playHub [data-ph="party"]'); await wait(600); await tap("#pgStart"); await wait(600); await expect("[data-pk]", "the party games to pick from"); await tap("#pkNo"); await wait(400);
       await tap('[data-rsecbtn="talk"]'); await wait(600); });
-    await step("stacks", async () => { await tab("Stacks"); await wait(1200); await expect("#stackPager", "the stacks page");
+    await step("stacks", async () => { await tab("Stacks"); await wait(1200);
+      /* pillars only: one page of lists, recommended first */
+      if (await page.$("#ltBody")) { await expect(".lt-rec", "a recommended list"); await expect(".lt-row", "a list row");
+        await tap(".lt-rec"); await wait(900); await expect(".tlitems", "a list's things"); await closeSheet(); return; }
+      await expect("#stackPager", "the stacks page");
       await expect(".stk", "a stack"); await tap('#stackPager [data-place="yours"]'); await wait(900);
       if (!(await page.locator("#stackPager button.on").innerText()).toLowerCase().includes("yours")) throw new Error("couldn't move to your stacks");
       await tap(".stk"); await wait(900); await expect(".tlitems", "a stack's things"); await closeSheet();
@@ -124,7 +128,7 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
         fire("touchstart", 200); for (let i = 1; i <= 6; i++) { fire("touchmove", 200 - i * 8); await new Promise(r => setTimeout(r, 120)); } fire("touchend", 152); });
       await wait(700); await expect("#tab-doors.on", "Rooms still, after a short drag");
       if (await page.$("section.incoming")) throw new Error("a peeking tab was left behind");
-      await swipe(-160); if (await isV5()) await expect("#tab-shelf.on, #tab-archive.on", "Library after a swipe left"); else await expect("#tab-people.on", "Feed after a swipe left");
+      await swipe(-160); if (await page.$("html.pillars")) await expect("#tab-clubs.on", "Lists after a swipe left"); else if (await isV5()) await expect("#tab-shelf.on, #tab-archive.on", "Library after a swipe left"); else await expect("#tab-people.on", "Feed after a swipe left");
       await swipe(160); await expect("#tab-doors.on", "Rooms after a swipe back"); });
     await step("hold library to spin", async () => { await tab("Stacks"); await wait(600);
       const b = page.locator('nav button[data-tab="library"]'); const box = await b.boundingBox();
@@ -134,9 +138,12 @@ const BASE = (process.env.BASE || "http://127.0.0.1:8934").replace(/\/$/, "");
       await closeSheet(); });
     await step("lists, makers and series", async () => { await tab("Rooms"); await wait(1200);
       /* the room's stacks are in Stacks, under Friends */
-      await tab("Stacks"); await wait(1200); await tap('#stackPager [data-place="friends"]'); await wait(900); await expect(".stk", "a stack from your people");
-      await tap(".stk"); await wait(900); await expect(".tlitems .tlitem", "a list's things"); await closeSheet();
-      await tap('#stackPager [data-place="popular"]'); await wait(500); await tab("Rooms"); await wait(1200);
+      await tab("Stacks"); await wait(1200);
+      if (await page.$("#ltBody")) { await tap(".lt-row"); await wait(900); await expect(".tlitems .tlitem", "a list's things"); await closeSheet(); }
+      else { await tap('#stackPager [data-place="friends"]'); await wait(900); await expect(".stk", "a stack from your people");
+        await tap(".stk"); await wait(900); await expect(".tlitems .tlitem", "a list's things"); await closeSheet();
+        await tap('#stackPager [data-place="popular"]'); await wait(500); }
+      await tab("Rooms"); await wait(1200);
       if (!(await isV5())) { await tap('[data-rsecbtn]', "Talk"); await wait(700); }
       await tap('#feedBody [data-work="film:1"]'); await wait(1200);
       await tap("#wMore"); await wait(500); await tap('[data-more="list"]'); await wait(800); await expect("[data-addl]", "your lists to add it to"); await closeSheet();
