@@ -187,3 +187,25 @@ final class NotesTests: XCTestCase {
         XCTAssertEqual(Notes.fresh(ns, since: "9999").count, 0)
     }
 }
+
+final class UpNextMoreTests: XCTestCase {
+    func testDemoThisWeekOnTVAndSeriesNext() async throws {
+        let d = try demo()
+        let s = d.data.snapshot()
+        let today = Stamp.today()
+        let shows = TVWeek.shows(s, today: today)
+        var pairs: [(Work, Airing)] = []
+        for w in shows { if let a = await d.catalog.airing(w) { pairs.append((w, a)) } }
+        let rows = TVWeek.near(pairs, today: today)
+        XCTAssertEqual(rows.first?.work.title, "Slow Horses")
+        XCTAssertEqual(rows.first.map { TVWeek.label($0.episode) }, "S5 E3 · Hello Goodbye")
+        XCTAssertEqual(rows.first?.gap, -1)
+        XCTAssertEqual(TVWeek.label(Airing.Episode(season: 1, number: 2, air: "", name: "Episode 2")), "S1 E2")
+
+        var known: [String: Series] = [:]
+        for w in SeriesNext.recent(s) { if let sr = await d.catalog.series(w) { known[w.id] = sr } }
+        let next = SeriesNext.rows(s, known: known)
+        XCTAssertEqual(next.first?.part.title, "Dune Messiah")
+        XCTAssertEqual(next.first.map { "\($0.n) of \($0.of)" }, "2 of 6")
+    }
+}

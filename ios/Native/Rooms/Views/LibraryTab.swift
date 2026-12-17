@@ -138,6 +138,7 @@ struct UpNextShelf: View {
                     Text("Nothing here with these filters.").font(K.sub).foregroundStyle(K.secondary).padding(.horizontal, K.gutter)
                 }
             }
+            if !editing { UpNextMoreView(snap: snap).padding(.top, 14).id("upnextmore") }
         }
     }
 

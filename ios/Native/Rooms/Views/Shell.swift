@@ -73,10 +73,12 @@ struct TabScreen: View {
         .refreshable { await model.load() }
         .background(K.ground)
         .task {
-            // CI's shot of For you scrolls Home down to it
-            guard tab == .home, model.launch.screen == .foryou else { return }
-            try? await Task.sleep(for: .seconds(1))
-            reader.scrollTo("foryou", anchor: .top)
+            // CI's shots of For you and of what's under Up next scroll down to them
+            let to: String? = tab == .home && model.launch.screen == .foryou ? "foryou"
+                : tab == .library && model.launch.screen == .upnextmore ? "upnextmore" : nil
+            guard let to else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            withAnimation { reader.scrollTo(to, anchor: .top) }
         }
         }
     }

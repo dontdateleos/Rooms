@@ -59,9 +59,9 @@ final class AppModel {
             // the ask is put off, so Home leads with what you're on
             UserDefaults.standard.set(["tv:2": Date().timeIntervalSince1970], forKey: "staleSnooze")
         case .home, .foryou: UserDefaults.standard.removeObject(forKey: "staleSnooze")
-        case .library, .journal, .journallist, .ranked, .rankask:
+        case .library, .journal, .journallist, .ranked, .rankask, .upnextmore:
             tab = .library
-            let shelf: [Launch.Screen: String] = [.library: "Up next", .journal: "Journal", .journallist: "Journal"]
+            let shelf: [Launch.Screen: String] = [.library: "Up next", .upnextmore: "Up next", .journal: "Journal", .journallist: "Journal"]
             UserDefaults.standard.set(shelf[launch.screen!] ?? "Ranked", forKey: "shelf")
             UserDefaults.standard.set(launch.screen != .journallist, forKey: "journalGrid")
             UserDefaults.standard.set("film", forKey: "rankKind")

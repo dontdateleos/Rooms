@@ -348,6 +348,12 @@ public struct DemoCatalog: Catalog {
         return scored.prefix(10).map(\.work)
     }
 
+    /// demo.js keeps a show's episodes on the work (meta.next_ep)
+    public func airing(_ w: Work) async -> Airing? {
+        let m = data.works.first { $0.id == w.id }?.meta?["next_ep"]
+        return Airing.parse(m, last: "last", next: "next", s: "s", e: "e", air: "air")
+    }
+
     public func series(_ w: Work) async -> Series? {
         // demo.js keeps a book's series on the work, as the worker's /wd/series would send it
         guard let sr = w.meta?["series"], let name = sr["name"]?.string, let parts = sr["parts"]?.array, parts.count >= 2 else { return nil }

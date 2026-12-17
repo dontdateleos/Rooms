@@ -14,6 +14,38 @@ public protocol Catalog: Sendable {
     func similar(_ w: Work) async -> [Work]
     /// the film's collection, the game's series, the book's series
     func series(_ w: Work) async -> Series?
+    /// a wide still for a title that came without one ("" for none)
+    func backdrop(_ w: Work) async -> String?
+    /// a show's last and next episodes (next_episode_to_air in TMDB)
+    func airing(_ w: Work) async -> Airing?
+}
+
+extension Catalog {
+    public func backdrop(_ w: Work) async -> String? { nil }
+}
+
+/// a show's latest episode out and the one coming, as TMDB has them
+public struct Airing: Sendable, Equatable {
+    public struct Episode: Sendable, Equatable, Hashable {
+        public var season: Int
+        public var number: Int
+        public var air: String
+        public var name: String
+        public init(season: Int, number: Int, air: String, name: String) { self.season = season; self.number = number; self.air = air; self.name = name }
+    }
+    public var last: Episode?
+    public var next: Episode?
+    public init(last: Episode?, next: Episode?) { self.last = last; self.next = next }
+
+    /// from tv/{id}, or the demo's meta.next_ep ({s, e, air, name})
+    public static func parse(_ d: JSONValue?, last lk: String, next nk: String, s: String, e: String, air: String) -> Airing? {
+        guard let d else { return nil }
+        func ep(_ x: JSONValue?) -> Episode? {
+            guard let x, let a = x[air]?.string, !a.isEmpty, let sn = x[s]?.int, let en = x[e]?.int else { return nil }
+            return Episode(season: sn, number: en, air: a, name: x["name"]?.string ?? "")
+        }
+        return Airing(last: ep(d[lk]), next: ep(d[nk]))
+    }
 }
 
 public struct SearchResult: Sendable {
@@ -36,8 +68,8 @@ public struct WatchOptions: Sendable, Equatable {
     public var paid: [Service]
 }
 
-public struct Series: Sendable, Equatable {
-    public struct Part: Sendable, Equatable, Hashable { public var id: String?; public var title: String; public var year: String?; public var cover: String? }
+public struct Series: Sendable, Equatable, Hashable, Codable {
+    public struct Part: Sendable, Equatable, Hashable, Codable { public var id: String?; public var title: String; public var year: String?; public var cover: String? }
     public var name: String
     public var parts: [Part]
 }
@@ -390,6 +422,12 @@ public struct WorkerCatalog: Catalog {
             return Sources.gameStill(g)
         case .book: return nil
         }
+    }
+
+    public func airing(_ w: Work) async -> Airing? {
+        guard w.kind == .tv, !w.isPart, let raw = w.id.split(separator: ":").dropFirst().first,
+              let d = try? await worker.tmdb("tv/\(raw)") else { return nil }
+        return Airing.parse(d, last: "last_episode_to_air", next: "next_episode_to_air", s: "season_number", e: "episode_number", air: "air_date")
     }
 
     public func seasons(showId: String) async -> [Work] {
