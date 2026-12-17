@@ -105,6 +105,16 @@ final class WorkerTests: XCTestCase {
         XCTAssertEqual(w.openLibraryURL("/search.json", ["q": "dune"]).absoluteString, "https://rooms.jordandf1.workers.dev/ol/search.json?q=dune")
         XCTAssertEqual(w.seriesURL(openLibrary: "OL893415W").absoluteString, "https://rooms.jordandf1.workers.dev/wd/series?ol=OL893415W")
     }
+
+    /// the worker turns away anything that doesn't name an origin it allows: every request
+    /// must carry one, and it has to be one worker.js lets in
+    func testEveryRequestNamesAnOriginTheWorkerAllows() throws {
+        let r = WorkerClient().request(WorkerClient().tmdbURL("search/movie", ["query": "heat"]))
+        XCTAssertEqual(r.value(forHTTPHeaderField: "Origin"), WorkerClient.origin)
+        let js = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../../worker.js").standardized
+        let worker = try String(contentsOf: js, encoding: .utf8)
+        XCTAssertTrue(worker.contains("allowed.push(\"\(WorkerClient.origin)\")"), "worker.js no longer lets \(WorkerClient.origin) in")
+    }
 }
 
 final class DemoTests: XCTestCase {

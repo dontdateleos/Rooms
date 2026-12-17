@@ -7,6 +7,10 @@ import FoundationNetworking
 /// one host, so the app holds no keys.
 public struct WorkerClient: @unchecked Sendable {
     public static let defaultBase = URL(string: "https://rooms.jordandf1.workers.dev")!
+    /// The worker serves only the app's own origins and turns everything else away (403 "not
+    /// this origin"). The iPhone app has always been allowed in as Capacitor's address, so the
+    /// native app says the same: without it every search and lookup fails.
+    public static let origin = "capacitor://localhost"
     public var base: URL
     public var session: URLSession
 
@@ -37,7 +41,7 @@ public struct WorkerClient: @unchecked Sendable {
     }
     /// POST /igdb/{endpoint} with an IGDB query as plain text
     public func igdb(_ endpoint: String, body: String) async throws -> JSONValue {
-        var r = URLRequest(url: url("/igdb/" + endpoint, [:]))
+        var r = request(url("/igdb/" + endpoint, [:]))
         r.httpMethod = "POST"
         r.setValue("text/plain", forHTTPHeaderField: "Content-Type")
         r.httpBody = Data(body.utf8)
@@ -51,7 +55,14 @@ public struct WorkerClient: @unchecked Sendable {
         return c.url!
     }
 
-    private func get(_ u: URL, _ what: String) async throws -> JSONValue { try await send(URLRequest(url: u), what) }
+    /// every request to the worker names the app's origin
+    func request(_ u: URL) -> URLRequest {
+        var r = URLRequest(url: u)
+        r.setValue(Self.origin, forHTTPHeaderField: "Origin")
+        return r
+    }
+
+    private func get(_ u: URL, _ what: String) async throws -> JSONValue { try await send(request(u), what) }
 
     private func send(_ r: URLRequest, _ what: String) async throws -> JSONValue {
         let (data, resp) = try await session.data(for: r)
