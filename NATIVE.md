@@ -88,10 +88,21 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
 - **Dependencies:** `supabase-swift` only. Images through `AsyncImage` plus a small disk
   cache. No UI libraries.
 - **Demo mode:** a `-demo` launch argument that loads seeded people, entries and lists
-  from JSON (ported from `demo.js`) with no network. It's how CI screenshots real screens.
-- **Screenshots:** extend `.github/workflows/ios.yml` (it already builds for the
-  simulator and screenshots the launch) to launch `-demo -screen <name>` for every screen
-  and upload the PNGs as an artifact, so each change is checked by eye.
+  from `ios/Native/Rooms/Resources/demo.json` with no network for data (covers still load).
+  `node tools/native-gen.mjs` writes that file from `demo.js` (pillar tables only), along
+  with the name filter's word lists and `Reference.swift`, the answers index.html's own
+  `starNum`, `avHash`/`blobOf`/`blobBg` and `willNotPost`/`willNotName` give, which the
+  RoomsKit tests must match. CI fails if the generated files are stale. Dates in the demo
+  move with today.
+- **Screenshots:** `.github/workflows/native.yml` (separate from `ios.yml`, which keeps
+  building the Capacitor app untouched) runs the RoomsKit tests, builds for the simulator
+  and launches `-demo -screen <name>` for every screen: `signin claim home feed lists
+  library you styles` (`styles` is the Keynote look on one page). The PNGs are an artifact,
+  and each is also printed into the log as base64 between `SHOT <name>` markers.
+- **Unit tests:** `swift test --package-path ios/Native/RoomsKit` (the `RoomsKitTests`
+  target). RoomsKit has no SwiftUI in it, so it also builds and tests on Linux.
+- **Names:** the character type is `Blob` (as `blobOf` in index.html), because `Character`
+  would shadow Swift's own.
 - **TestFlight:** `.github/workflows/testflight.yml` archives `ios/App/App.xcodeproj`
   scheme `App` with manual signing and the App Store Connect key in secrets. Point it at
   the native project when the Swift app is ready for testers (same bundle id, so testers

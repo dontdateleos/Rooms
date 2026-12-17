@@ -1,0 +1,90 @@
+# The native Swift app (ios/Native, NATIVE.md), checked on one of GitHub's Macs on every push
+# that touches it: RoomsKit's unit tests, the app built for the simulator, then every screen
+# launched in the demo (-demo -screen <name>) and photographed. The pictures are kept as an
+# artifact and also printed into the log as base64 between SHOT markers, so they can be read
+# from the log alone. No signing here; TestFlight stays on testflight.yml until the Swift app
+# is ready for testers.
+name: Native app
+on:
+  push:
+    branches: [main]
+    paths: [ios/Native/**, icons/blob/**, demo.js, tools/native-gen.mjs, .github/workflows/native.yml]
+  workflow_dispatch:
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      SCREENS: signin claim home feed lists library you styles
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode on the runner
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: What the app takes from the web app is up to date
+        run: |
+          node tools/native-gen.mjs
+          git diff --exit-code -- ios/Native || { echo "::error::run node tools/native-gen.mjs and commit what it writes"; exit 1; }
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/SourcePackages
+            ios/Native/RoomsKit/.build
+          key: spm-${{ runner.os }}-${{ hashFiles('ios/Native/RoomsKit/Package.swift', 'ios/Native/RoomsKit/Package.resolved') }}
+      - name: RoomsKit unit tests
+        run: swift test --package-path ios/Native/RoomsKit 2>&1 | tail -40; exit ${PIPESTATUS[0]}
+      - name: Generate the Xcode project
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          cd ios/Native && xcodegen generate
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Native/Rooms.xcodeproj -scheme Rooms -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*Rooms/|BUILD" | head -80
+      - name: Photograph every screen in the demo
+        run: |
+          APP=$(find build/Build/Products -name "Rooms.app" -path "*iphonesimulator*" | head -1)
+          DEV=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          phones=[x for r,v in sorted(d.items(), reverse=True) if 'iOS' in r for x in v if x['name'].startswith('iPhone')]
+          pick=next((x for x in phones if x['name'] in ('iPhone 16 Pro','iPhone 17 Pro','iPhone 15 Pro')), phones[0])
+          print(pick['udid'])")
+          echo "simulator $DEV"
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl ui "$DEV" appearance dark
+          xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          xcrun simctl install "$DEV" "$APP"
+          mkdir -p shots
+          # one throwaway launch, so the first real one isn't paying for the first run
+          xcrun simctl launch "$DEV" com.touringgroup.rooms -demo -screen styles >/dev/null; sleep 8
+          for s in $SCREENS; do
+            xcrun simctl terminate "$DEV" com.touringgroup.rooms 2>/dev/null || true
+            xcrun simctl launch "$DEV" com.touringgroup.rooms -demo -screen "$s" >/dev/null
+            sleep 7
+            xcrun simctl io "$DEV" screenshot "shots/$s.png" >/dev/null 2>&1
+            sips -Z 1400 -s format jpeg -s formatOptions 72 "shots/$s.png" --out "shots/$s.jpg" >/dev/null
+            echo "----- SHOT $s BEGIN -----"; base64 -i "shots/$s.jpg" | fold -w 120; echo "----- SHOT $s END -----"
+          done
+          # did it crash on any of them?
+          xcrun simctl spawn "$DEV" log show --last 3m --predicate 'process == "Rooms" AND messageType == fault' --style compact 2>/dev/null | tail -20 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-screens
+          path: |
+            shots/*.png
+            build.log
+          if-no-files-found: ignore

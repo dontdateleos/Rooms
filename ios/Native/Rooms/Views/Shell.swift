@@ -1,0 +1,95 @@
+import SwiftUI
+import RoomsKit
+
+/// Four tabs (Home · Feed · Lists · Library), with + (log something) and your character top
+/// right on every one. The tabs here are the foundation's first pass: the real screens come
+/// in phases 2 to 5 (NATIVE.md).
+struct Shell: View {
+    @Environment(AppModel.self) private var model
+
+    init() {
+        let a = UITabBarAppearance()
+        a.configureWithOpaqueBackground()
+        a.backgroundColor = .black
+        a.shadowColor = UIColor(white: 1, alpha: 0.12)
+        let item = UITabBarItemAppearance()
+        item.normal.iconColor = UIColor(red: 0.39, green: 0.39, blue: 0.40, alpha: 1)
+        item.normal.titleTextAttributes = [.foregroundColor: UIColor(red: 0.39, green: 0.39, blue: 0.40, alpha: 1)]
+        item.selected.iconColor = .white
+        item.selected.titleTextAttributes = [.foregroundColor: UIColor.white]
+        a.stackedLayoutAppearance = item
+        a.inlineLayoutAppearance = item
+        a.compactInlineLayoutAppearance = item
+        UITabBar.appearance().standardAppearance = a
+        UITabBar.appearance().scrollEdgeAppearance = a
+    }
+
+    var body: some View {
+        @Bindable var model = model
+        TabView(selection: $model.tab) {
+            ForEach(Tab.allCases) { tab in
+                TabScreen(tab: tab)
+                    .tabItem { Label(tab.label, systemImage: tab.symbol) }
+                    .tag(tab)
+            }
+        }
+        .onChange(of: model.tab) { _, _ in Haptics.tap() }
+        .sheet(isPresented: $model.showingYou) {
+            YouView().presentationDragIndicator(.visible).presentationBackground(K.ground)
+        }
+    }
+}
+
+/// one tab: its big title with + and you on the right, then its content
+struct TabScreen: View {
+    @Environment(AppModel.self) private var model
+    var tab: Tab
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                TabHeader(title: tab.label)
+                if let snap = model.snapshot {
+                    switch tab {
+                    case .home: HomeTab(snap: snap)
+                    case .feed: FeedTab(snap: snap)
+                    case .lists: ListsTab(snap: snap)
+                    case .library: LibraryTab(snap: snap)
+                    }
+                }
+                if let e = model.loadError {
+                    Text(e).font(K.sub).foregroundStyle(K.secondary).padding(K.gutter)
+                }
+            }
+            .padding(.bottom, 32)
+        }
+        .scrollIndicators(.hidden)
+        .refreshable { await model.load() }
+        .background(K.ground)
+    }
+}
+
+struct TabHeader: View {
+    @Environment(AppModel.self) private var model
+    var title: String
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 14) {
+            Text(title).font(K.display).foregroundStyle(K.text)
+            Spacer()
+            Button {
+                Haptics.tap()
+                // the log flow arrives in phase 2
+            } label: {
+                Image(systemName: "plus").font(.system(size: 17, weight: .bold)).foregroundStyle(.black)
+                    .frame(width: 34, height: 34).background(Circle().fill(.white))
+            }
+            .accessibilityLabel("Log something")
+            Button { model.showingYou = true } label: { CharacterView(model.me, size: 38) }
+                .accessibilityLabel("You")
+        }
+        .padding(.horizontal, K.gutter)
+        .padding(.top, 8)
+        .padding(.bottom, 18)
+    }
+}

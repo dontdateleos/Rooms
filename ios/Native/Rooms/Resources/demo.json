@@ -1,0 +1,2752 @@
+{
+ "generated_on": "2026-12-17",
+ "me": {
+  "id": "me",
+  "handle": "jord",
+  "bio": "Four mediums, one shelf.",
+  "avatar": null,
+  "goals": {
+   "2026": {
+    "total": 20,
+    "film": 10,
+    "book": 4
+   }
+  },
+  "created_at": "2023-09-24T03:06:53.223Z"
+ },
+ "works": [
+  {
+   "id": "film:1",
+   "kind": "film",
+   "title": "Heat",
+   "year": "1995",
+   "creator": "Michael Mann",
+   "length": 170,
+   "cover": "https://image.tmdb.org/t/p/w342/umSVjVdbVwtx5ryCA2QXL44Durm.jpg",
+   "meta": {
+    "genres": [
+     "Crime",
+     "Thriller"
+    ],
+    "overview": "A crew of meticulous thieves in Los Angeles and the detective obsessed with catching them circle each other until a job goes wrong and both men have to decide what they're willing to lose.",
+    "backdrop": "https://image.tmdb.org/t/p/w780/uI22JkEMediWyiRqhllNqeeGtW0.jpg"
+   },
+   "credits": {
+    "director": "Michael Mann",
+    "cast": "Al Pacino, Robert De Niro, Val Kilmer, Tom Sizemore"
+   },
+   "demo_colours": [
+    "#FF8E6E",
+    "#D8604A"
+   ]
+  },
+  {
+   "id": "film:2",
+   "kind": "film",
+   "title": "Thief",
+   "year": "1981",
+   "creator": "Michael Mann",
+   "length": 123,
+   "cover": "https://image.tmdb.org/t/p/w342/bpjRGwfYJ71bU0hNhLIz7g3t6Oy.jpg",
+   "meta": {
+    "genres": [
+     "Crime",
+     "Drama"
+    ],
+    "overview": "A professional safecracker who works alone and plans everything wants one last score so he can buy a normal life — and takes a job from the one man he shouldn't.",
+    "backdrop": "https://image.tmdb.org/t/p/w780/3pYudqkEC8rkjqpBw8pqoLUtGHe.jpg"
+   },
+   "credits": {
+    "director": "Michael Mann",
+    "cast": "James Caan, Tuesday Weld, Willie Nelson, Jim Belushi"
+   },
+   "demo_colours": [
+    "#F5A3C7",
+    "#C97BA0"
+   ]
+  },
+  {
+   "id": "film:3",
+   "kind": "film",
+   "title": "Collateral",
+   "year": "2004",
+   "creator": "Michael Mann",
+   "length": 120,
+   "cover": "https://image.tmdb.org/t/p/w342/nV5316WUsVij8sVXLCF1g7TFitg.jpg",
+   "meta": {
+    "genres": [
+     "Thriller",
+     "Crime"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/qVzmXKKOTtd3szkiCheCNrfa394.jpg"
+   },
+   "credits": {
+    "director": "Michael Mann",
+    "cast": "Tom Cruise, Jamie Foxx, Jada Pinkett Smith, Mark Ruffalo"
+   },
+   "demo_colours": [
+    "#B9A6FF",
+    "#8B79D6"
+   ]
+  },
+  {
+   "id": "film:4",
+   "kind": "film",
+   "title": "The Insider",
+   "year": "1999",
+   "creator": "Michael Mann",
+   "length": 157,
+   "cover": "https://image.tmdb.org/t/p/w342/3BYhikNhkWALAbpAdoL0rcBrl5A.jpg",
+   "meta": {
+    "genres": [
+     "Drama",
+     "Thriller"
+    ],
+    "overview": "A tobacco company scientist is pushed out and decides to talk on television about what his old employer knew. A news producer tries to get the interview on air before the lawyers bury it.",
+    "backdrop": "https://image.tmdb.org/t/p/w780/2GIr0LArTvO33HQVPEdp49FLdNV.jpg"
+   },
+   "credits": {
+    "director": "Michael Mann",
+    "cast": "Al Pacino, Russell Crowe, Christopher Plummer, Diane Venora"
+   },
+   "demo_colours": [
+    "#FFB36B",
+    "#D68B45"
+   ]
+  },
+  {
+   "id": "film:5",
+   "kind": "film",
+   "title": "Sexy Beast",
+   "year": "2000",
+   "creator": "Jonathan Glazer",
+   "length": 89,
+   "cover": "https://image.tmdb.org/t/p/w342/xTfCZTzhgHNAR1pf5D49WH4buI5.jpg",
+   "meta": {
+    "genres": [
+     "Crime",
+     "Comedy"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/yYUGy4MDM6jbJoamlfo3HT6Guhy.jpg"
+   },
+   "credits": {
+    "director": "Jonathan Glazer",
+    "cast": "Ray Winstone, Ben Kingsley, Ian McShane, Amanda Redman"
+   },
+   "demo_colours": [
+    "#9EF0C9",
+    "#66C79B"
+   ]
+  },
+  {
+   "id": "film:6",
+   "kind": "film",
+   "title": "The Zone of Interest",
+   "year": "2023",
+   "creator": "Jonathan Glazer",
+   "length": 105,
+   "cover": "https://image.tmdb.org/t/p/w342/hUu9zyZmDd8VZegKi1iK1Vk0RYS.jpg",
+   "meta": {
+    "genres": [
+     "Drama",
+     "History"
+    ],
+    "overview": "The commandant of Auschwitz and his wife build a dream life for their family in a house and garden next to the camp wall.",
+    "backdrop": "https://image.tmdb.org/t/p/w780/pnTSOKcYnvdpQNQElAtJM1rWOxH.jpg"
+   },
+   "credits": {
+    "director": "Jonathan Glazer",
+    "cast": "Christian Friedel, Sandra Hüller"
+   },
+   "demo_colours": [
+    "#7A7590",
+    "#4E4A60"
+   ]
+  },
+  {
+   "id": "film:7",
+   "kind": "film",
+   "title": "Past Lives",
+   "year": "2023",
+   "creator": "Celine Song",
+   "length": 105,
+   "cover": "https://image.tmdb.org/t/p/w342/k3waqVXSnvCZWfJYNtdamTgTtTA.jpg",
+   "meta": {
+    "genres": [
+     "Drama",
+     "Romance"
+    ],
+    "overview": "Two childhood friends from Seoul, separated when one family emigrates, meet again in New York twenty-four years later for one week.",
+    "backdrop": "https://image.tmdb.org/t/p/w780/7HR38hMBl23lf38MAN63y4pKsHz.jpg"
+   },
+   "credits": {
+    "director": "Celine Song",
+    "cast": "Greta Lee, Teo Yoo, John Magaro"
+   },
+   "demo_colours": [
+    "#FFE86A",
+    "#D6BE3E"
+   ]
+  },
+  {
+   "id": "film:8",
+   "kind": "film",
+   "title": "Aftersun",
+   "year": "2022",
+   "creator": "Charlotte Wells",
+   "length": 102,
+   "cover": "https://image.tmdb.org/t/p/w342/evKz85EKouVbIr51zy5fOtpNRPg.jpg",
+   "meta": {
+    "genres": [
+     "Drama"
+    ],
+    "overview": "On a holiday in Turkey at the end of the nineties, an eleven-year-old and her young father share a few days she will spend years trying to understand.",
+    "backdrop": "https://image.tmdb.org/t/p/w780/4jdduww9j5RyzO4ITRcuBFhqNN1.jpg"
+   },
+   "credits": {
+    "director": "Charlotte Wells",
+    "cast": "Paul Mescal, Frankie Corio, Celia Rowlson-Hall"
+   },
+   "demo_colours": [
+    "#8FD3FF",
+    "#5FA5D6"
+   ]
+  },
+  {
+   "id": "film:9",
+   "kind": "film",
+   "title": "Michael Clayton",
+   "year": "2007",
+   "creator": "Tony Gilroy",
+   "length": 119,
+   "cover": "https://image.tmdb.org/t/p/w342/hhkW4yVIGo8Bee3UITKvqOvhNMG.jpg",
+   "meta": {
+    "genres": [
+     "Thriller",
+     "Drama"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/8j6GP3wOkUDIC7DZDsAyaDsr1el.jpg"
+   },
+   "credits": {
+    "director": "Tony Gilroy",
+    "cast": "George Clooney, Tilda Swinton, Tom Wilkinson, Sydney Pollack"
+   },
+   "demo_colours": [
+    "#FF8E6E",
+    "#C96A52"
+   ]
+  },
+  {
+   "id": "tv:1",
+   "kind": "tv",
+   "title": "The Wire",
+   "year": "2002",
+   "creator": "David Simon",
+   "length": 59,
+   "cover": "https://image.tmdb.org/t/p/w342/4lbclFySvugI51fwsyxBTOm4DqK.jpg",
+   "meta": {
+    "genres": [
+     "Crime",
+     "Drama"
+    ],
+    "overview": "Baltimore, one institution at a time: a police wiretap on a drug crew, the docks, city hall, the schools and the newspaper, seen from both sides.",
+    "backdrop": "https://image.tmdb.org/t/p/w780/aQTtua5pG490fMfeKgtYg5B853e.jpg"
+   },
+   "credits": {
+    "director": "David Simon",
+    "cast": "Dominic West, Idris Elba, Wendell Pierce, Lance Reddick"
+   },
+   "demo_colours": [
+    "#9EF0C9",
+    "#5FB994"
+   ]
+  },
+  {
+   "id": "tv:2",
+   "kind": "tv",
+   "title": "The Leftovers",
+   "year": "2014",
+   "creator": "Damon Lindelof",
+   "length": 58,
+   "cover": "https://image.tmdb.org/t/p/w342/NKJdryIFHr245Umq6gXsf7oULW.jpg",
+   "meta": {
+    "genres": [
+     "Drama",
+     "Mystery"
+    ],
+    "overview": "Three years after two percent of the world's population vanished without a trace, a police chief in a small New York town tries to hold his family and his town together as both come apart.",
+    "backdrop": "https://image.tmdb.org/t/p/w780/rK9D7R4nzG3YGBktQY7VD5tGdtb.jpg"
+   },
+   "credits": {
+    "director": "Damon Lindelof",
+    "cast": "Justin Theroux, Carrie Coon, Christopher Eccleston, Amy Brenneman"
+   },
+   "demo_colours": [
+    "#B9A6FF",
+    "#7E6DC4"
+   ]
+  },
+  {
+   "id": "tv:3",
+   "kind": "tv",
+   "title": "Slow Horses",
+   "year": "2022",
+   "creator": "Will Smith",
+   "length": 48,
+   "cover": "https://image.tmdb.org/t/p/w342/AdYr4DjOgXvDUMwu6vEhZy1Rnxk.jpg",
+   "meta": {
+    "genres": [
+     "Thriller",
+     "Comedy"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/gPQppUnLx9vqPDLz3WwZ2HJsNbt.jpg",
+    "next_ep": {
+     "last": {
+      "s": 5,
+      "e": 3,
+      "air": "2026-12-16",
+      "name": "Hello Goodbye"
+     },
+     "next": {
+      "s": 5,
+      "e": 4,
+      "air": "2026-12-23",
+      "name": ""
+     }
+    }
+   },
+   "credits": {
+    "director": "Will Smith",
+    "cast": "Gary Oldman, Jack Lowden, Kristin Scott Thomas, Saskia Reeves"
+   },
+   "demo_colours": [
+    "#FFB36B",
+    "#CF8A48"
+   ]
+  },
+  {
+   "id": "book:1",
+   "kind": "book",
+   "title": "Dune",
+   "year": "1965",
+   "creator": "Frank Herbert",
+   "length": 412,
+   "cover": "https://covers.openlibrary.org/b/id/11481354-L.jpg",
+   "meta": {
+    "genres": [
+     "Science fiction"
+    ],
+    "overview": "On the desert planet Arrakis, the only source of the most valuable substance in the universe, a young heir is drawn into a war for the planet and its people.",
+    "series": {
+     "name": "Dune",
+     "parts": [
+      {
+       "title": "Dune",
+       "year": "1965",
+       "n": 1,
+       "id": "book:1"
+      },
+      {
+       "title": "Dune Messiah",
+       "year": "1969",
+       "n": 2,
+       "id": "book:5"
+      },
+      {
+       "title": "Children of Dune",
+       "year": "1976",
+       "n": 3
+      },
+      {
+       "title": "God Emperor of Dune",
+       "year": "1981",
+       "n": 4
+      },
+      {
+       "title": "Heretics of Dune",
+       "year": "1984",
+       "n": 5
+      },
+      {
+       "title": "Chapterhouse: Dune",
+       "year": "1985",
+       "n": 6
+      }
+     ]
+    }
+   },
+   "credits": {
+    "director": "Frank Herbert"
+   },
+   "demo_colours": [
+    "#FFE86A",
+    "#CBB13B"
+   ]
+  },
+  {
+   "id": "book:2",
+   "kind": "book",
+   "title": "Pachinko",
+   "year": "2017",
+   "creator": "Min Jin Lee",
+   "length": 496,
+   "cover": "https://covers.openlibrary.org/b/id/8044605-L.jpg",
+   "meta": {
+    "genres": [
+     "Drama",
+     "History"
+    ],
+    "overview": "Four generations of a Korean family who move to Japan in the early twentieth century, and the choices that follow them through the century."
+   },
+   "credits": {
+    "director": "Min Jin Lee"
+   },
+   "demo_colours": [
+    "#F5A3C7",
+    "#C0779B"
+   ]
+  },
+  {
+   "id": "book:3",
+   "kind": "book",
+   "title": "Trust",
+   "year": "2022",
+   "creator": "Hernan Diaz",
+   "length": 416,
+   "cover": "https://covers.openlibrary.org/b/id/12742248-L.jpg",
+   "meta": {
+    "genres": [
+     "Drama",
+     "History"
+    ],
+    "overview": "A Gilded Age financier's fortune, told four times over — a novel, a memoir, a draft, a diary — each version of the story undercutting the one before it."
+   },
+   "credits": {
+    "director": "Hernan Diaz"
+   },
+   "demo_colours": [
+    "#8FD3FF",
+    "#5C9CC4"
+   ]
+  },
+  {
+   "id": "game:1",
+   "kind": "game",
+   "title": "Outer Wilds",
+   "year": "2019",
+   "creator": "Mobius Digital",
+   "length": 22,
+   "cover": "https://images.igdb.com/igdb/image/upload/t_cover_big/co65ac.jpg",
+   "meta": {
+    "genres": [
+     "Adventure",
+     "Mystery"
+    ],
+    "overview": "An archaeologist in a tiny wooden spaceship explores a solar system caught in a twenty-two-minute loop that ends, every time, with the sun going out.",
+    "backdrop": "https://images.igdb.com/igdb/image/upload/t_screenshot_big/ar3nua.jpg"
+   },
+   "credits": {
+    "director": "Mobius Digital"
+   },
+   "demo_colours": [
+    "#9EF0C9",
+    "#5AAE89"
+   ]
+  },
+  {
+   "id": "game:2",
+   "kind": "game",
+   "title": "Disco Elysium",
+   "year": "2019",
+   "creator": "ZA/UM",
+   "length": 30,
+   "cover": "https://images.igdb.com/igdb/image/upload/t_cover_big/co9j3v.jpg",
+   "meta": {
+    "genres": [
+     "Role-playing",
+     "Mystery"
+    ],
+    "overview": "You wake up in a wrecked hostel room with no memory and a dead man hanging in the yard. You're a detective, apparently. Your own head argues with you about everything.",
+    "backdrop": "https://images.igdb.com/igdb/image/upload/t_screenshot_big/ar3ct1.jpg"
+   },
+   "credits": {
+    "director": "ZA/UM"
+   },
+   "demo_colours": [
+    "#B9A6FF",
+    "#8271CC"
+   ]
+  },
+  {
+   "id": "film:30",
+   "kind": "film",
+   "title": "The Thing",
+   "year": "1982",
+   "creator": "John Carpenter",
+   "length": 109,
+   "cover": "https://image.tmdb.org/t/p/w342/tzGY49kseSE9QAKk47uuDGwnSCu.jpg",
+   "meta": {
+    "genres": [
+     "Horror",
+     "Science Fiction"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/r9leYNa8nTRCceZrZhP1DXkgKVb.jpg"
+   },
+   "credits": {
+    "director": "John Carpenter",
+    "cast": "Kurt Russell, Wilford Brimley, Keith David"
+   },
+   "demo_colours": [
+    "#8FD3FF",
+    "#4E7E9C"
+   ]
+  },
+  {
+   "id": "film:31",
+   "kind": "film",
+   "title": "Hereditary",
+   "year": "2018",
+   "creator": "Ari Aster",
+   "length": 127,
+   "cover": "https://image.tmdb.org/t/p/w342/4GFPuL14eXi66V96xBWY73Y9PfR.jpg",
+   "meta": {
+    "genres": [
+     "Horror",
+     "Drama"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/pS9Aub8MPyQbENblGD8mHeaqMuv.jpg"
+   },
+   "credits": {
+    "director": "Ari Aster",
+    "cast": "Toni Collette, Alex Wolff, Milly Shapiro, Gabriel Byrne"
+   },
+   "demo_colours": [
+    "#FF8E6E",
+    "#9C4636"
+   ]
+  },
+  {
+   "id": "film:32",
+   "kind": "film",
+   "title": "The Witch",
+   "year": "2015",
+   "creator": "Robert Eggers",
+   "length": 92,
+   "cover": "https://image.tmdb.org/t/p/w342/zap5hpFCWSvdWSuPGAQyjUv2wAC.jpg",
+   "meta": {
+    "genres": [
+     "Horror",
+     "Mystery"
+    ],
+    "overview": "In 1630s New England a family banished from their settlement build a farm at the edge of a forest, and begin to come apart when their baby vanishes.",
+    "backdrop": "https://image.tmdb.org/t/p/w780/zi2oYYNSSv7t44iSt5YrxHX9PYs.jpg"
+   },
+   "credits": {
+    "director": "Robert Eggers",
+    "cast": "Anya Taylor-Joy, Ralph Ineson, Kate Dickie"
+   },
+   "demo_colours": [
+    "#9EF0C9",
+    "#4F7E66"
+   ]
+  },
+  {
+   "id": "tv:30",
+   "kind": "tv",
+   "title": "The Haunting of Hill House",
+   "year": "2018",
+   "creator": "Mike Flanagan",
+   "length": 10,
+   "cover": "https://image.tmdb.org/t/p/w342/nWPZb800NCGiDPNGsKCfY0w44Z2.jpg",
+   "meta": {
+    "genres": [
+     "Drama",
+     "Horror",
+     "Mystery"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/dQF17lG4OZ3pC4QD9iNjaMS96gO.jpg"
+   },
+   "credits": {
+    "director": "Mike Flanagan",
+    "cast": "Carla Gugino, Michiel Huisman, Elizabeth Reaser, Victoria Pedretti"
+   },
+   "demo_colours": [
+    "#B9A6FF",
+    "#5E4E96"
+   ]
+  },
+  {
+   "id": "book:30",
+   "kind": "book",
+   "title": "Mexican Gothic",
+   "year": "2020",
+   "creator": "Silvia Moreno-Garcia",
+   "length": 301,
+   "cover": "https://covers.openlibrary.org/b/id/10239163-L.jpg",
+   "meta": {
+    "genres": [
+     "Horror fiction",
+     "Gothic"
+    ]
+   },
+   "credits": {
+    "director": "Silvia Moreno-Garcia"
+   },
+   "demo_colours": [
+    "#F5A3C7",
+    "#9C5376"
+   ]
+  },
+  {
+   "id": "film:40",
+   "kind": "film",
+   "title": "Manhunter",
+   "year": "1986",
+   "creator": "Michael Mann",
+   "length": 120,
+   "cover": "https://image.tmdb.org/t/p/w342/6rb24x39vV8n5301IelC8rCPJTH.jpg",
+   "meta": {
+    "genres": [
+     "Crime",
+     "Thriller"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/zOO8GRa02x9o1iGOIIAJD50YcMW.jpg"
+   },
+   "credits": {
+    "director": "Michael Mann"
+   },
+   "demo_colours": [
+    "#8FD3FF",
+    "#4F7FA6"
+   ]
+  },
+  {
+   "id": "film:41",
+   "kind": "film",
+   "title": "The Last of the Mohicans",
+   "year": "1992",
+   "creator": "Michael Mann",
+   "length": 112,
+   "cover": "https://image.tmdb.org/t/p/w342/qzJMPWRtZveBkxXOv3ucWhoJuyj.jpg",
+   "meta": {
+    "genres": [
+     "Adventure",
+     "Drama"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/mhpDSuNyHPMsccI7zISEaskTgOQ.jpg"
+   },
+   "credits": {
+    "director": "Michael Mann"
+   },
+   "demo_colours": [
+    "#9EF0C9",
+    "#4E8A6C"
+   ]
+  },
+  {
+   "id": "film:42",
+   "kind": "film",
+   "title": "Ali",
+   "year": "2001",
+   "creator": "Michael Mann",
+   "length": 157,
+   "cover": "https://image.tmdb.org/t/p/w342/32l3FaCzs8cXWps6hkgNJAcOsP.jpg",
+   "meta": {
+    "genres": [
+     "Drama"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/sdWxVWhnJBiMq9N2ikfOmxeozKh.jpg"
+   },
+   "credits": {
+    "director": "Michael Mann"
+   },
+   "demo_colours": [
+    "#FFB36B",
+    "#B97A3E"
+   ]
+  },
+  {
+   "id": "film:43",
+   "kind": "film",
+   "title": "Miami Vice",
+   "year": "2006",
+   "creator": "Michael Mann",
+   "length": 132,
+   "cover": "https://image.tmdb.org/t/p/w342/iJPSls4taB09EUKtLj6FjFSprb3.jpg",
+   "meta": {
+    "genres": [
+     "Crime",
+     "Action"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/jYhMlpOJMIiDTGcwZsKikZ7FShq.jpg"
+   },
+   "credits": {
+    "director": "Michael Mann"
+   },
+   "demo_colours": [
+    "#B9A6FF",
+    "#6E5FB0"
+   ]
+  },
+  {
+   "id": "film:44",
+   "kind": "film",
+   "title": "Public Enemies",
+   "year": "2009",
+   "creator": "Michael Mann",
+   "length": 140,
+   "cover": "https://image.tmdb.org/t/p/w342/3KgtekisQBrHRsm2cD5UOB6Ce3k.jpg",
+   "meta": {
+    "genres": [
+     "Crime",
+     "Drama"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/rlKB2moKVOPasy4Dr19QluzbJgA.jpg"
+   },
+   "credits": {
+    "director": "Michael Mann"
+   },
+   "demo_colours": [
+    "#7A7590",
+    "#4A465C"
+   ]
+  },
+  {
+   "id": "film:45",
+   "kind": "film",
+   "title": "Ferrari",
+   "year": "2023",
+   "creator": "Michael Mann",
+   "length": 130,
+   "cover": "https://image.tmdb.org/t/p/w342/LyCOcGqOTyTmaXu2TK8LfGveIb.jpg",
+   "meta": {
+    "genres": [
+     "Drama"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/du11oPPbEoDnUpiREO5tUg47rJd.jpg"
+   },
+   "credits": {
+    "director": "Michael Mann"
+   },
+   "demo_colours": [
+    "#FF8E6E",
+    "#B8473A"
+   ]
+  },
+  {
+   "id": "film:46",
+   "kind": "film",
+   "title": "Birth",
+   "year": "2004",
+   "creator": "Jonathan Glazer",
+   "length": 100,
+   "cover": "https://image.tmdb.org/t/p/w342/z70iQ61WqhxETAz8ar2oD8pkIM.jpg",
+   "meta": {
+    "genres": [
+     "Drama",
+     "Mystery"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/ueXO7FqIECtcPbpPSw87hiFlrSA.jpg"
+   },
+   "credits": {
+    "director": "Jonathan Glazer"
+   },
+   "demo_colours": [
+    "#FFE86A",
+    "#B9A23A"
+   ]
+  },
+  {
+   "id": "film:47",
+   "kind": "film",
+   "title": "Under the Skin",
+   "year": "2013",
+   "creator": "Jonathan Glazer",
+   "length": 108,
+   "cover": "https://image.tmdb.org/t/p/w342/55wmcXJIDYITr7JDijJTdvwSaAv.jpg",
+   "meta": {
+    "genres": [
+     "Science Fiction",
+     "Horror"
+    ],
+    "backdrop": "https://image.tmdb.org/t/p/w780/eS5OdKN3kRZXQbWRSSCJ4Gh0z26.jpg"
+   },
+   "credits": {
+    "director": "Jonathan Glazer"
+   },
+   "demo_colours": [
+    "#7A7590",
+    "#2E2B3A"
+   ]
+  },
+  {
+   "id": "book:4",
+   "kind": "book",
+   "title": "The Overstory",
+   "year": "2018",
+   "creator": "Richard Powers",
+   "length": 502,
+   "cover": "https://covers.openlibrary.org/b/id/8758252-L.jpg",
+   "meta": {
+    "genres": [
+     "Literary fiction"
+    ]
+   },
+   "credits": {
+    "director": "Richard Powers"
+   },
+   "demo_colours": [
+    "#9EF0C9",
+    "#4F8A6A"
+   ]
+  },
+  {
+   "id": "book:5",
+   "kind": "book",
+   "title": "Dune Messiah",
+   "year": "1969",
+   "creator": "Frank Herbert",
+   "length": 256,
+   "cover": "https://covers.openlibrary.org/b/id/980253-L.jpg",
+   "meta": {
+    "genres": [
+     "Science fiction"
+    ],
+    "series": {
+     "name": "Dune",
+     "parts": [
+      {
+       "title": "Dune",
+       "year": "1965",
+       "n": 1,
+       "id": "book:1"
+      },
+      {
+       "title": "Dune Messiah",
+       "year": "1969",
+       "n": 2,
+       "id": "book:5"
+      },
+      {
+       "title": "Children of Dune",
+       "year": "1976",
+       "n": 3
+      },
+      {
+       "title": "God Emperor of Dune",
+       "year": "1981",
+       "n": 4
+      },
+      {
+       "title": "Heretics of Dune",
+       "year": "1984",
+       "n": 5
+      },
+      {
+       "title": "Chapterhouse: Dune",
+       "year": "1985",
+       "n": 6
+      }
+     ]
+    }
+   },
+   "credits": {
+    "director": "Frank Herbert"
+   },
+   "demo_colours": [
+    "#FFB36B",
+    "#C98C3E"
+   ]
+  },
+  {
+   "id": "film:20",
+   "kind": "film",
+   "title": "The Bride!",
+   "year": "2026",
+   "creator": "Maggie Gyllenhaal",
+   "length": null,
+   "cover": "https://image.tmdb.org/t/p/w342/lV8YHwGkYZsm6EfIqnhaSz2avKt.jpg",
+   "meta": {
+    "genres": [
+     "Horror",
+     "Romance"
+    ],
+    "overview": "A lonely Frankenstein asks a pioneering scientist to build him a companion in 1930s Chicago, and what she brings back to life has plans of her own.",
+    "backdrop": "https://image.tmdb.org/t/p/w780/uXgWbwxmCW6XZ3ylRThk9Sqhwwq.jpg"
+   },
+   "credits": {
+    "director": "Maggie Gyllenhaal"
+   },
+   "release": "2027-01-24",
+   "demo_colours": [
+    "#FF8E6E",
+    "#C96A52"
+   ]
+  },
+  {
+   "id": "game:20",
+   "kind": "game",
+   "title": "Ghost of Yotei",
+   "year": "2026",
+   "creator": "Sucker Punch",
+   "length": null,
+   "cover": "https://images.igdb.com/igdb/image/upload/t_cover_big/co9coo.jpg",
+   "meta": {
+    "genres": [
+     "Adventure",
+     "Action"
+    ],
+    "overview": "An open-world samurai story set in the far north of Japan around 1603, following a lone warrior hunting the gang that destroyed her family.",
+    "backdrop": "https://images.igdb.com/igdb/image/upload/t_screenshot_big/ar4u71.jpg"
+   },
+   "credits": {
+    "director": "Sucker Punch"
+   },
+   "release": "2027-02-27",
+   "demo_colours": [
+    "#8FD3FF",
+    "#5B9AC6"
+   ]
+  },
+  {
+   "id": "tv:1:s1",
+   "parent_id": "tv:1",
+   "kind": "tv",
+   "title": "Season 1",
+   "year": "2002",
+   "length": 4,
+   "cover": "https://image.tmdb.org/t/p/w342/4lbclFySvugI51fwsyxBTOm4DqK.jpg",
+   "meta": {},
+   "demo_colours": [
+    "#9EF0C9",
+    "#5FB994"
+   ]
+  },
+  {
+   "id": "tv:1:s1e1",
+   "parent_id": "tv:1:s1",
+   "kind": "tv",
+   "title": "The Target",
+   "year": "2002",
+   "length": 59,
+   "meta": {},
+   "demo_colours": [
+    "#9EF0C9",
+    "#5FB994"
+   ]
+  },
+  {
+   "id": "tv:1:s1e2",
+   "parent_id": "tv:1:s1",
+   "kind": "tv",
+   "title": "The Detail",
+   "year": "2002",
+   "length": 59,
+   "meta": {},
+   "demo_colours": [
+    "#9EF0C9",
+    "#5FB994"
+   ]
+  },
+  {
+   "id": "tv:1:s1e3",
+   "parent_id": "tv:1:s1",
+   "kind": "tv",
+   "title": "The Buys",
+   "year": "2002",
+   "length": 59,
+   "meta": {},
+   "demo_colours": [
+    "#9EF0C9",
+    "#5FB994"
+   ]
+  },
+  {
+   "id": "tv:1:s1e4",
+   "parent_id": "tv:1:s1",
+   "kind": "tv",
+   "title": "Old Cases",
+   "year": "2002",
+   "length": 59,
+   "meta": {},
+   "demo_colours": [
+    "#9EF0C9",
+    "#5FB994"
+   ]
+  }
+ ],
+ "profiles": [
+  {
+   "id": "u-mo",
+   "handle": "mo",
+   "bio": "Watches everything twice.",
+   "goals": {
+    "2026": {
+     "film": 12,
+     "tv": 6
+    }
+   },
+   "avatar": null,
+   "created_at": "2024-06-30T03:06:53.223Z"
+  },
+  {
+   "id": "u-ali",
+   "handle": "ali",
+   "bio": "Books mostly. Films under duress.",
+   "goals": {
+    "2026": 8
+   },
+   "avatar": null,
+   "created_at": "2024-06-30T03:06:53.223Z"
+  },
+  {
+   "id": "u-cass",
+   "handle": "cass",
+   "bio": "",
+   "goals": {
+    "2026": 9
+   },
+   "avatar": null,
+   "created_at": "2024-06-30T03:06:53.223Z"
+  },
+  {
+   "id": "u-rue",
+   "handle": "rue",
+   "bio": "Here for the arguments.",
+   "avatar": null,
+   "created_at": "2024-06-30T03:06:53.223Z"
+  },
+  {
+   "id": "u-juno",
+   "handle": "juno",
+   "bio": "Cinema twice a week.",
+   "avatar": null,
+   "created_at": "2024-06-30T03:06:53.223Z"
+  },
+  {
+   "id": "u-pip",
+   "handle": "pip",
+   "bio": "Reading my way through the shortlist.",
+   "avatar": null,
+   "created_at": "2024-06-30T03:06:53.223Z"
+  }
+ ],
+ "entries": [
+  {
+   "id": "e0",
+   "user_id": "u-juno",
+   "work_id": "film:7",
+   "score": 10,
+   "rated_on": "2026-12-16",
+   "note": "Cried at the bar scene. Cried again on the tram home.",
+   "loved": [
+    "the writing"
+   ],
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-12-16T03:06:53.221Z"
+  },
+  {
+   "id": "e1",
+   "user_id": "u-juno",
+   "work_id": "film:3",
+   "score": 8,
+   "rated_on": "2026-12-15",
+   "note": "Tom Cruise as a grey suit with a gun. Somehow it works.",
+   "loved": [
+    "the look"
+   ],
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-12-15T03:06:53.221Z"
+  },
+  {
+   "id": "e2",
+   "user_id": "u-pip",
+   "work_id": "book:2",
+   "score": 10,
+   "rated_on": "2026-12-15",
+   "note": "Four generations and not a wasted page.",
+   "loved": [
+    "the writing"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Sad",
+     "Hopeful"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-15T03:06:53.221Z"
+  },
+  {
+   "id": "e3",
+   "user_id": "u-pip",
+   "work_id": "film:6",
+   "score": 7,
+   "rated_on": "2026-12-14",
+   "note": "The sound design did more than the pictures.",
+   "loved": [
+    "the score"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Thoughtful",
+     "Strange",
+     "Sad"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-14T03:06:53.221Z"
+  },
+  {
+   "id": "e4",
+   "user_id": "me",
+   "work_id": "film:1",
+   "score": 9,
+   "rated_on": "2026-12-14",
+   "note": "Still the best shootout ever put on film. The diner scene is the whole thing in six minutes.",
+   "loved": [
+    "the writing",
+    "the look"
+   ],
+   "breakdown": null,
+   "context": {
+    "line": "Don't let yourself get attached to anything you are not willing to walk out on in thirty seconds flat.",
+    "moods": [
+     "Tense",
+     "Exciting"
+    ],
+    "venueKind": "cinema",
+    "venue": "The Lantern",
+    "venueRate": 5,
+    "where": "At the cinema"
+   },
+   "room_only": false,
+   "created_at": "2026-12-14T03:06:53.221Z"
+  },
+  {
+   "id": "e5",
+   "user_id": "u-mo",
+   "work_id": "film:1",
+   "score": 9,
+   "rated_on": "2026-12-13",
+   "note": "Two men explaining themselves to each other over coffee. Perfect.",
+   "loved": [
+    "the writing"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Tense",
+     "Exciting"
+    ],
+    "venueKind": "cinema",
+    "venue": "The Lantern",
+    "venueRate": 4,
+    "where": "At the cinema"
+   },
+   "room_only": false,
+   "created_at": "2026-12-13T03:06:53.221Z"
+  },
+  {
+   "id": "e6",
+   "user_id": "u-ali",
+   "work_id": "film:1",
+   "score": 6,
+   "rated_on": "2026-12-08",
+   "note": "Long.",
+   "loved": [
+    "the look"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Tense",
+     "Exciting"
+    ],
+    "venueKind": "cinema",
+    "venue": "The Lantern",
+    "venueRate": 5,
+    "where": "At the cinema"
+   },
+   "room_only": false,
+   "created_at": "2026-12-08T03:06:53.221Z"
+  },
+  {
+   "id": "e7",
+   "user_id": "u-cass",
+   "work_id": "film:1",
+   "score": 8,
+   "rated_on": "2026-12-11",
+   "note": null,
+   "loved": [
+    "the score"
+   ],
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-12-11T03:06:53.221Z"
+  },
+  {
+   "id": "e8",
+   "user_id": "u-rue",
+   "work_id": "film:1",
+   "score": 10,
+   "rated_on": "2026-12-15",
+   "note": "I will not be taking questions.",
+   "loved": [
+    "the writing",
+    "the acting"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Tense",
+     "Exciting"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-15T03:06:53.221Z"
+  },
+  {
+   "id": "e9",
+   "user_id": "me",
+   "work_id": "film:6",
+   "score": 9,
+   "rated_on": "2026-12-09",
+   "note": "Sound design doing all the work. I've thought about it every day since.",
+   "loved": [
+    "the sound",
+    "the direction"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Thoughtful",
+     "Strange",
+     "Sad"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-09T03:06:53.221Z"
+  },
+  {
+   "id": "e10",
+   "user_id": "u-mo",
+   "work_id": "film:6",
+   "score": 9,
+   "rated_on": "2026-12-10",
+   "note": null,
+   "loved": [
+    "the sound"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Thoughtful",
+     "Strange",
+     "Sad"
+    ],
+    "venueKind": "cinema",
+    "venue": "The Lantern",
+    "venueRate": 5,
+    "where": "At the cinema"
+   },
+   "room_only": false,
+   "created_at": "2026-12-10T03:06:53.221Z"
+  },
+  {
+   "id": "e11",
+   "user_id": "u-ali",
+   "work_id": "film:6",
+   "score": 4,
+   "rated_on": "2026-12-12",
+   "note": "Admired it. Never want to see it again.",
+   "loved": [
+    "the direction"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Thoughtful",
+     "Strange",
+     "Sad"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-12T03:06:53.221Z"
+  },
+  {
+   "id": "e12",
+   "user_id": "u-cass",
+   "work_id": "film:6",
+   "score": 3,
+   "rated_on": "2026-12-13",
+   "note": "Didn't land for me at all.",
+   "loved": null,
+   "breakdown": null,
+   "context": {
+    "done": "Walked out",
+    "stopped": "50 minutes in"
+   },
+   "room_only": false,
+   "created_at": "2026-12-13T03:06:53.221Z"
+  },
+  {
+   "id": "e13",
+   "user_id": "u-rue",
+   "work_id": "film:6",
+   "score": 9,
+   "rated_on": "2026-12-11",
+   "note": "The best thing anyone made that year.",
+   "loved": [
+    "the sound",
+    "the direction"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Thoughtful",
+     "Strange",
+     "Sad"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-11T03:06:53.221Z"
+  },
+  {
+   "id": "e14",
+   "user_id": "me",
+   "work_id": "film:7",
+   "score": 8,
+   "rated_on": "2026-12-03",
+   "note": "Quiet and enormous.",
+   "loved": [
+    "the writing",
+    "the acting"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Romantic",
+     "Sad",
+     "Hopeful"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-03T03:06:53.221Z"
+  },
+  {
+   "id": "e15",
+   "user_id": "u-mo",
+   "work_id": "film:7",
+   "score": 9,
+   "rated_on": "2026-12-05",
+   "note": null,
+   "loved": [
+    "the acting"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Romantic",
+     "Sad",
+     "Hopeful"
+    ],
+    "venueKind": "cinema",
+    "venue": "Picturehouse on King St",
+    "venueRate": 5,
+    "where": "At the cinema"
+   },
+   "room_only": false,
+   "created_at": "2026-12-05T03:06:53.221Z"
+  },
+  {
+   "id": "e16",
+   "user_id": "u-cass",
+   "work_id": "film:7",
+   "score": 8,
+   "rated_on": "2026-12-06",
+   "note": "That last shot. ||She walks him to the car and doesn't say it, and then she cries on the way back.||",
+   "loved": [
+    "the ending"
+   ],
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-12-06T03:06:53.221Z"
+  },
+  {
+   "id": "e17",
+   "user_id": "me",
+   "work_id": "tv:1",
+   "score": 10,
+   "rated_on": "2026-11-17",
+   "note": null,
+   "loved": [
+    "the writing",
+    "the acting"
+   ],
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-11-17T03:06:53.221Z"
+  },
+  {
+   "id": "e18",
+   "user_id": "u-mo",
+   "work_id": "tv:1",
+   "score": 10,
+   "rated_on": "2026-11-21",
+   "note": "Season four is the best television there is.",
+   "loved": [
+    "the writing"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Tense",
+     "Thoughtful"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-11-21T03:06:53.221Z"
+  },
+  {
+   "id": "e19",
+   "user_id": "u-rue",
+   "work_id": "tv:1",
+   "score": 9,
+   "rated_on": "2026-11-25",
+   "note": null,
+   "loved": [
+    "the writing"
+   ],
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-11-25T03:06:53.221Z"
+  },
+  {
+   "id": "e20",
+   "user_id": "me",
+   "work_id": "game:1",
+   "score": 10,
+   "rated_on": "2026-11-07",
+   "note": "The only game I'd call a masterpiece without flinching.",
+   "loved": [
+    "the ending",
+    "the atmosphere"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Strange",
+     "Hopeful"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-11-07T03:06:53.221Z"
+  },
+  {
+   "id": "e21",
+   "user_id": "u-cass",
+   "work_id": "game:1",
+   "score": 9,
+   "rated_on": "2026-11-12",
+   "note": null,
+   "loved": [
+    "the atmosphere"
+   ],
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-11-12T03:06:53.221Z"
+  },
+  {
+   "id": "e22",
+   "user_id": "me",
+   "work_id": "game:2",
+   "score": 8,
+   "rated_on": "2026-10-26",
+   "note": null,
+   "loved": [
+    "the writing"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Funny",
+     "Strange"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-10-26T03:06:53.221Z"
+  },
+  {
+   "id": "e23",
+   "user_id": "u-rue",
+   "work_id": "game:2",
+   "score": 10,
+   "rated_on": "2026-10-30",
+   "note": "Twelve hours in a fictional country and I still miss it.",
+   "loved": [
+    "the writing"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Funny",
+     "Strange"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-10-30T03:06:53.221Z"
+  },
+  {
+   "id": "e24",
+   "user_id": "me",
+   "work_id": "book:2",
+   "score": 9,
+   "rated_on": "2026-10-14",
+   "note": "Four generations and it never once feels like homework.",
+   "loved": [
+    "the writing"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Sad",
+     "Hopeful"
+    ],
+    "venueKind": "bookshop",
+    "venue": "Night Owl Books",
+    "venueRate": 5
+   },
+   "room_only": false,
+   "created_at": "2026-10-14T03:06:53.221Z"
+  },
+  {
+   "id": "e25",
+   "user_id": "u-ali",
+   "work_id": "book:2",
+   "score": 10,
+   "rated_on": "2026-10-18",
+   "note": "The best novel I've read in five years.",
+   "loved": [
+    "the writing"
+   ],
+   "breakdown": null,
+   "context": {
+    "line": "History has failed us, but no matter.",
+    "moods": [
+     "Sad",
+     "Hopeful"
+    ],
+    "venueKind": "bookshop",
+    "venue": "Night Owl Books",
+    "venueRate": 5
+   },
+   "room_only": false,
+   "created_at": "2026-10-18T03:06:53.221Z"
+  },
+  {
+   "id": "e26",
+   "user_id": "u-ali",
+   "work_id": "book:3",
+   "score": 9,
+   "rated_on": "2026-11-27",
+   "note": null,
+   "loved": [
+    "the writing",
+    "the structure"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Thoughtful"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-11-27T03:06:53.221Z"
+  },
+  {
+   "id": "e27",
+   "user_id": "me",
+   "work_id": "book:1",
+   "score": 7,
+   "rated_on": "2026-09-18",
+   "note": null,
+   "loved": [
+    "the atmosphere"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Exciting",
+     "Strange"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-09-18T03:06:53.221Z"
+  },
+  {
+   "id": "e28",
+   "user_id": "me",
+   "work_id": "film:8",
+   "score": 9,
+   "rated_on": "2026-11-29",
+   "note": null,
+   "loved": [
+    "the look",
+    "the acting"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Sad",
+     "Thoughtful"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-11-29T03:06:53.221Z"
+  },
+  {
+   "id": "e29",
+   "user_id": "u-mo",
+   "work_id": "film:8",
+   "score": 8,
+   "rated_on": "2026-12-01",
+   "note": null,
+   "loved": [
+    "the look"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Sad",
+     "Thoughtful"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-01T03:06:53.221Z"
+  },
+  {
+   "id": "e30",
+   "user_id": "me",
+   "work_id": "film:5",
+   "score": 8,
+   "rated_on": "2026-11-03",
+   "note": "Kingsley walks in and ruins everyone's holiday.",
+   "loved": [
+    "the acting"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Funny",
+     "Tense"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-11-03T03:06:53.221Z"
+  },
+  {
+   "id": "e31",
+   "user_id": "u-mo",
+   "work_id": "film:5",
+   "score": 8,
+   "rated_on": "2026-11-05",
+   "note": null,
+   "loved": [
+    "the acting"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Funny",
+     "Tense"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-11-05T03:06:53.221Z"
+  },
+  {
+   "id": "e32",
+   "user_id": "me",
+   "work_id": "tv:3",
+   "score": 7,
+   "rated_on": "2026-12-07",
+   "note": null,
+   "loved": [
+    "the acting"
+   ],
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-12-07T03:06:53.221Z"
+  },
+  {
+   "id": "e33",
+   "user_id": "u-cass",
+   "work_id": "tv:3",
+   "score": 8,
+   "rated_on": "2026-12-08",
+   "note": null,
+   "loved": [
+    "the acting"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Funny",
+     "Tense"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-08T03:06:53.221Z"
+  },
+  {
+   "id": "e34",
+   "user_id": "me",
+   "work_id": "film:9",
+   "score": 9,
+   "rated_on": "2026-10-08",
+   "note": "Everything I've rated highly I tagged for the writing. This is why.",
+   "loved": [
+    "the writing"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Tense"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-10-08T03:06:53.221Z"
+  },
+  {
+   "id": "e35",
+   "user_id": "u-mo",
+   "work_id": "film:2",
+   "score": 8,
+   "rated_on": "2026-10-28",
+   "note": null,
+   "loved": [
+    "the look"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Tense",
+     "Thoughtful"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-10-28T03:06:53.221Z"
+  },
+  {
+   "id": "e36",
+   "user_id": "u-mo",
+   "work_id": "film:3",
+   "score": 7,
+   "rated_on": "2026-11-14",
+   "note": null,
+   "loved": [
+    "the look"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Tense",
+     "Exciting"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-11-14T03:06:53.221Z"
+  },
+  {
+   "id": "e37",
+   "user_id": "u-cass",
+   "work_id": "film:3",
+   "score": 9,
+   "rated_on": "2026-11-16",
+   "note": "LA has never looked like that before or since.",
+   "loved": [
+    "the look"
+   ],
+   "breakdown": null,
+   "context": {
+    "venueKind": "cinema",
+    "venue": "Picturehouse on King St",
+    "venueRate": 4,
+    "where": "At the cinema"
+   },
+   "room_only": false,
+   "created_at": "2026-11-16T03:06:53.221Z"
+  },
+  {
+   "id": "e38",
+   "user_id": "u-mo",
+   "work_id": "tv:2",
+   "score": 8,
+   "rated_on": "2026-12-16",
+   "note": null,
+   "loved": null,
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Strange",
+     "Sad"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-16T03:06:53.221Z"
+  },
+  {
+   "id": "e39",
+   "user_id": "u-mo",
+   "work_id": "book:3",
+   "score": 7,
+   "rated_on": "2026-12-16",
+   "note": null,
+   "loved": null,
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Thoughtful"
+    ],
+    "venueKind": "library",
+    "venue": "Central Library",
+    "venueRate": 4
+   },
+   "room_only": false,
+   "created_at": "2026-12-16T03:06:53.221Z"
+  },
+  {
+   "id": "e40",
+   "user_id": "u-mo",
+   "work_id": "game:2",
+   "score": 9,
+   "rated_on": "2026-12-16",
+   "note": null,
+   "loved": null,
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Funny",
+     "Strange"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-16T03:06:53.221Z"
+  },
+  {
+   "id": "e41",
+   "user_id": "u-ali",
+   "work_id": "film:9",
+   "score": 7,
+   "rated_on": "2026-12-15",
+   "note": null,
+   "loved": null,
+   "breakdown": null,
+   "context": {
+    "line": "I'm not the guy you kill. I'm the guy you buy.",
+    "moods": [
+     "Tense"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-15T15:06:53.221Z"
+  },
+  {
+   "id": "e42",
+   "user_id": "me",
+   "work_id": "film:31",
+   "score": 9,
+   "rated_on": "2026-11-29",
+   "note": "Not a jump scare in it and I didn't sleep.",
+   "loved": [
+    "the acting"
+   ],
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-11-29T03:06:53.221Z"
+  },
+  {
+   "id": "e43",
+   "user_id": "me",
+   "work_id": "book:30",
+   "score": 8,
+   "rated_on": "2026-12-06",
+   "note": null,
+   "loved": null,
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-12-06T03:06:53.221Z"
+  },
+  {
+   "id": "e44",
+   "user_id": "me",
+   "work_id": "film:32",
+   "score": 8,
+   "rated_on": "2026-12-13",
+   "note": null,
+   "loved": [
+    "the look"
+   ],
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-12-13T03:06:53.221Z"
+  },
+  {
+   "id": "e45",
+   "user_id": "me",
+   "work_id": "film:43",
+   "score": 4,
+   "rated_on": "2026-11-21",
+   "note": "Looked incredible. Couldn't tell you a single thing that happened.",
+   "loved": null,
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-11-21T03:06:53.221Z"
+  },
+  {
+   "id": "e46",
+   "user_id": "u-cass",
+   "work_id": "film:43",
+   "score": 3,
+   "rated_on": "2026-11-14",
+   "note": null,
+   "loved": null,
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-11-14T03:06:53.221Z"
+  },
+  {
+   "id": "e47",
+   "user_id": "u-mo",
+   "work_id": "film:43",
+   "score": 5,
+   "rated_on": "2026-10-20",
+   "note": null,
+   "loved": null,
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-10-20T03:06:53.221Z"
+  },
+  {
+   "id": "e48",
+   "user_id": "u-mo",
+   "work_id": "film:30",
+   "score": 10,
+   "rated_on": "2026-11-27",
+   "note": "The blood test. Every time.",
+   "loved": [
+    "the writing"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Scary",
+     "Tense"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-11-27T03:06:53.221Z"
+  },
+  {
+   "id": "e49",
+   "user_id": "u-mo",
+   "work_id": "tv:30",
+   "score": 9,
+   "rated_on": "2026-12-04",
+   "note": null,
+   "loved": null,
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-12-04T03:06:53.221Z"
+  },
+  {
+   "id": "e50",
+   "user_id": "u-mo",
+   "work_id": "film:31",
+   "score": 8,
+   "rated_on": "2026-12-09",
+   "note": null,
+   "loved": null,
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Scary"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-09T03:06:53.221Z"
+  },
+  {
+   "id": "e51",
+   "user_id": "u-mo",
+   "work_id": "book:30",
+   "score": 8,
+   "rated_on": "2026-12-12",
+   "note": null,
+   "loved": null,
+   "breakdown": null,
+   "context": {
+    "venueKind": "bookshop",
+    "venue": "Night Owl Books",
+    "venueRate": 4
+   },
+   "room_only": false,
+   "created_at": "2026-12-12T03:06:53.221Z"
+  },
+  {
+   "id": "e52",
+   "user_id": "u-cass",
+   "work_id": "film:32",
+   "score": 9,
+   "rated_on": "2026-12-02",
+   "note": null,
+   "loved": [
+    "the look"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Scary",
+     "Strange"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-02T03:06:53.221Z"
+  },
+  {
+   "id": "e53",
+   "user_id": "u-cass",
+   "work_id": "film:30",
+   "score": 8,
+   "rated_on": "2026-12-07",
+   "note": null,
+   "loved": null,
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Scary",
+     "Tense"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-07T03:06:53.221Z"
+  },
+  {
+   "id": "e54",
+   "user_id": "u-ali",
+   "work_id": "film:31",
+   "score": 7,
+   "rated_on": "2026-12-14",
+   "note": null,
+   "loved": null,
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-12-14T03:06:53.221Z"
+  },
+  {
+   "id": "e55",
+   "user_id": "u-rue",
+   "work_id": "film:8",
+   "score": 10,
+   "rated_on": "2026-12-17",
+   "note": "The last shot. That's the review.",
+   "loved": null,
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Sad",
+     "Thoughtful"
+    ],
+    "venueKind": "cinema",
+    "venue": "Odeon Central",
+    "venueRate": 3,
+    "where": "At the cinema"
+   },
+   "room_only": false,
+   "created_at": "2026-12-17T00:14:05.221Z"
+  },
+  {
+   "id": "e56",
+   "user_id": "u-ali",
+   "work_id": "book:5",
+   "score": 8,
+   "rated_on": "2026-12-16",
+   "note": "Quietly devastating, then somehow hopeful.",
+   "loved": null,
+   "breakdown": null,
+   "context": {
+    "venueKind": "library",
+    "venue": "Central Library",
+    "venueRate": 5
+   },
+   "room_only": false,
+   "created_at": "2026-12-16T18:42:53.221Z"
+  },
+  {
+   "id": "e57",
+   "user_id": "u-ali",
+   "work_id": "film:7",
+   "score": 9,
+   "rated_on": "2026-12-16",
+   "note": "Two people not saying it for two hours.",
+   "loved": [
+    "the acting"
+   ],
+   "breakdown": null,
+   "context": {
+    "moods": [
+     "Romantic",
+     "Sad",
+     "Hopeful"
+    ]
+   },
+   "room_only": false,
+   "created_at": "2026-12-16T05:30:53.221Z"
+  },
+  {
+   "id": "e58",
+   "user_id": "u-cass",
+   "work_id": "game:1",
+   "score": 9,
+   "rated_on": "2026-12-16",
+   "note": "Go in knowing nothing.",
+   "loved": null,
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "created_at": "2026-12-16T13:54:53.221Z"
+  },
+  {
+   "id": "e59",
+   "user_id": "me",
+   "work_id": "book:4",
+   "score": 5,
+   "rated_on": "2026-11-22",
+   "note": "Beautiful, and I was so tired.",
+   "loved": null,
+   "breakdown": null,
+   "context": {
+    "done": "Didn't finish",
+    "stopped": "p. 140"
+   },
+   "room_only": false,
+   "created_at": "2026-11-22T03:06:53.221Z"
+  },
+  {
+   "id": "ep1",
+   "user_id": "u-mo",
+   "work_id": "tv:1:s1e2",
+   "score": 9,
+   "rated_on": "2026-12-08",
+   "note": "The chess scene. ||D'Angelo explaining the board to Bodie is the whole show in five minutes.||",
+   "loved": null,
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "part": true,
+   "created_at": "2026-12-08T03:06:53.221Z"
+  },
+  {
+   "id": "ep2",
+   "user_id": "u-cass",
+   "work_id": "tv:1:s1e3",
+   "score": 8,
+   "rated_on": "2026-12-11",
+   "note": "Did not see that ending coming. ||Wallace.||",
+   "loved": null,
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "part": true,
+   "created_at": "2026-12-11T03:06:53.221Z"
+  },
+  {
+   "id": "ep3",
+   "user_id": "u-rue",
+   "work_id": "tv:1:s1e3",
+   "score": 10,
+   "rated_on": "2026-12-12",
+   "note": "Best episode so far and it isn't close.",
+   "loved": null,
+   "breakdown": null,
+   "context": null,
+   "room_only": false,
+   "part": true,
+   "created_at": "2026-12-12T03:06:53.221Z"
+  }
+ ],
+ "seen": [
+  {
+   "user_id": "me",
+   "work_id": "tv:1:s1e1"
+  },
+  {
+   "user_id": "me",
+   "work_id": "tv:1:s1e2"
+  }
+ ],
+ "nows": [
+  {
+   "user_id": "u-ali",
+   "work_id": "book:2",
+   "started_on": "2026-12-05",
+   "at": "p. 310 of 496",
+   "updated_at": "2026-12-17T02:49:36.423Z"
+  },
+  {
+   "user_id": "u-mo",
+   "work_id": "tv:2",
+   "started_on": "2026-12-12",
+   "at": "S2 E4",
+   "updated_at": "2026-12-16T15:06:53.223Z"
+  },
+  {
+   "user_id": "u-cass",
+   "work_id": "game:2",
+   "started_on": "2026-12-08",
+   "at": "40%",
+   "updated_at": "2026-12-16T03:06:53.223Z"
+  },
+  {
+   "user_id": "me",
+   "work_id": "tv:2",
+   "started_on": "2026-11-07",
+   "at": "S1 E6",
+   "updated_at": "2026-11-21T03:06:53.223Z"
+  }
+ ],
+ "lists": [
+  {
+   "id": "L1",
+   "owner": "me",
+   "name": "the shelf",
+   "created_at": "2025-11-12T03:06:53.223Z"
+  }
+ ],
+ "list_items": [
+  {
+   "list_id": "L1",
+   "work_id": "film:2",
+   "added_at": "2026-11-17T03:06:53.223Z",
+   "position": null
+  },
+  {
+   "list_id": "L1",
+   "work_id": "film:4",
+   "added_at": "2026-11-18T03:06:53.223Z",
+   "position": null
+  },
+  {
+   "list_id": "L1",
+   "work_id": "tv:2",
+   "added_at": "2026-11-19T03:06:53.223Z",
+   "position": null
+  },
+  {
+   "list_id": "L1",
+   "work_id": "book:3",
+   "added_at": "2026-11-20T03:06:53.223Z",
+   "position": null
+  },
+  {
+   "list_id": "L1",
+   "work_id": "game:2",
+   "added_at": "2026-11-21T03:06:53.223Z",
+   "position": null
+  },
+  {
+   "list_id": "L1",
+   "work_id": "film:20",
+   "added_at": "2026-11-22T03:06:53.223Z",
+   "position": null
+  },
+  {
+   "list_id": "L1",
+   "work_id": "game:20",
+   "added_at": "2026-11-23T03:06:53.223Z",
+   "position": null
+  }
+ ],
+ "rooms": [
+  {
+   "id": "r1",
+   "name": "The Pit",
+   "code": "PIT42X",
+   "created_at": "2026-02-20T03:06:53.223Z"
+  }
+ ],
+ "room_members": [
+  {
+   "room_id": "r1",
+   "user_id": "me",
+   "joined_at": "2026-02-20T03:06:53.223Z"
+  },
+  {
+   "room_id": "r1",
+   "user_id": "u-mo",
+   "joined_at": "2026-02-22T03:06:53.223Z"
+  },
+  {
+   "room_id": "r1",
+   "user_id": "u-ali",
+   "joined_at": "2026-04-21T03:06:53.223Z"
+  },
+  {
+   "room_id": "r1",
+   "user_id": "u-cass",
+   "joined_at": "2026-08-19T03:06:53.223Z"
+  },
+  {
+   "room_id": "r1",
+   "user_id": "u-rue",
+   "joined_at": "2026-09-18T03:06:53.223Z"
+  }
+ ],
+ "reactions": [
+  {
+   "entry_id": "e4",
+   "user_id": "u-mo"
+  },
+  {
+   "entry_id": "e4",
+   "user_id": "u-rue"
+  },
+  {
+   "entry_id": "e9",
+   "user_id": "u-rue"
+  },
+  {
+   "entry_id": "e8",
+   "user_id": "me"
+  },
+  {
+   "entry_id": "e25",
+   "user_id": "me"
+  },
+  {
+   "entry_id": "e0",
+   "user_id": "u-mo"
+  },
+  {
+   "entry_id": "e0",
+   "user_id": "u-rue"
+  },
+  {
+   "entry_id": "e2",
+   "user_id": "u-ali"
+  }
+ ],
+ "replies": [
+  {
+   "id": "r-1",
+   "entry_id": "e9",
+   "user_id": "u-cass",
+   "body": "Genuinely don't understand what you all hear in this.",
+   "created_at": "2026-12-13T03:06:53.223Z"
+  },
+  {
+   "id": "r-2",
+   "entry_id": "e9",
+   "user_id": "me",
+   "body": "That's the point though — you're not supposed to be able to stop hearing it.",
+   "created_at": "2026-12-14T03:06:53.223Z"
+  },
+  {
+   "id": "r-3",
+   "entry_id": "e4",
+   "user_id": "u-ali",
+   "body": "It is however still very long.",
+   "created_at": "2026-12-15T03:06:53.223Z"
+  }
+ ],
+ "top_lists": [
+  {
+   "id": "t1",
+   "owner": "me",
+   "name": "all time",
+   "created_at": "2026-05-31T03:06:53.223Z"
+  },
+  {
+   "id": "t2",
+   "owner": "u-mo",
+   "name": "rank:film",
+   "created_at": "2026-11-07T03:06:53.223Z"
+  },
+  {
+   "id": "t3",
+   "owner": "u-cass",
+   "name": "rank:film",
+   "created_at": "2026-11-17T03:06:53.223Z"
+  }
+ ],
+ "top_list_items": [
+  {
+   "top_list_id": "t1",
+   "work_id": "tv:1",
+   "rank": 1
+  },
+  {
+   "top_list_id": "t1",
+   "work_id": "game:1",
+   "rank": 2
+  },
+  {
+   "top_list_id": "t1",
+   "work_id": "film:1",
+   "rank": 3
+  },
+  {
+   "top_list_id": "t1",
+   "work_id": "book:2",
+   "rank": 4
+  },
+  {
+   "top_list_id": "t1",
+   "work_id": "film:6",
+   "rank": 5
+  },
+  {
+   "top_list_id": "t2",
+   "work_id": "film:1",
+   "rank": 1
+  },
+  {
+   "top_list_id": "t2",
+   "work_id": "film:6",
+   "rank": 2
+  },
+  {
+   "top_list_id": "t2",
+   "work_id": "film:7",
+   "rank": 3
+  },
+  {
+   "top_list_id": "t2",
+   "work_id": "film:8",
+   "rank": 4
+  },
+  {
+   "top_list_id": "t2",
+   "work_id": "film:5",
+   "rank": 5
+  },
+  {
+   "top_list_id": "t2",
+   "work_id": "film:2",
+   "rank": 6
+  },
+  {
+   "top_list_id": "t2",
+   "work_id": "film:3",
+   "rank": 7
+  },
+  {
+   "top_list_id": "t3",
+   "work_id": "film:3",
+   "rank": 1
+  },
+  {
+   "top_list_id": "t3",
+   "work_id": "film:7",
+   "rank": 2
+  },
+  {
+   "top_list_id": "t3",
+   "work_id": "film:1",
+   "rank": 3
+  },
+  {
+   "top_list_id": "t3",
+   "work_id": "film:5",
+   "rank": 4
+  },
+  {
+   "top_list_id": "t3",
+   "work_id": "film:6",
+   "rank": 5
+  }
+ ],
+ "theme_lists": [
+  {
+   "id": "tl1",
+   "owner": "u-mo",
+   "title": "Two hours or less, no notes",
+   "note": "For a weeknight. Add yours.",
+   "ranked": false,
+   "open": true,
+   "created_at": "2026-11-07T03:06:53.224Z",
+   "updated_at": "2026-12-15T03:06:53.224Z"
+  },
+  {
+   "id": "tl2",
+   "owner": "u-cass",
+   "title": "Cities at night",
+   "note": "Sodium light and somebody driving.",
+   "ranked": true,
+   "open": false,
+   "created_at": "2026-11-17T03:06:53.224Z",
+   "updated_at": "2026-12-11T03:06:53.224Z"
+  },
+  {
+   "id": "tl3",
+   "owner": "me",
+   "title": "The long ones worth it",
+   "note": "",
+   "ranked": false,
+   "open": false,
+   "created_at": "2026-11-27T03:06:53.224Z",
+   "updated_at": "2026-12-08T03:06:53.224Z"
+  },
+  {
+   "id": "tl4",
+   "owner": "u-ali",
+   "title": "Sunday Club: slow and strange",
+   "note": "One a week until the end of the month. Add what you'd put on.",
+   "ranked": false,
+   "open": true,
+   "due": "2027-01-12",
+   "created_at": "2026-12-05T03:06:53.224Z",
+   "updated_at": "2026-12-16T03:06:53.224Z"
+  },
+  {
+   "id": "tl5",
+   "owner": "u-rue",
+   "title": "Games that feel like a film",
+   "note": "And the film they feel like.",
+   "ranked": true,
+   "open": false,
+   "created_at": "2026-12-14T03:06:53.224Z",
+   "updated_at": "2026-12-14T03:06:53.224Z"
+  }
+ ],
+ "theme_list_items": [
+  {
+   "list_id": "tl1",
+   "work_id": "film:5",
+   "added_by": "u-mo",
+   "position": 0,
+   "added_at": "2026-11-07T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl1",
+   "work_id": "film:7",
+   "added_by": "u-mo",
+   "position": 1,
+   "added_at": "2026-11-08T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl1",
+   "work_id": "film:8",
+   "added_by": "u-mo",
+   "position": 2,
+   "added_at": "2026-11-09T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl1",
+   "work_id": "film:32",
+   "added_by": "u-mo",
+   "position": 3,
+   "added_at": "2026-11-10T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl1",
+   "work_id": "film:2",
+   "added_by": "u-cass",
+   "position": 4,
+   "added_at": "2026-11-11T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl2",
+   "work_id": "film:3",
+   "added_by": "u-cass",
+   "position": 0,
+   "added_at": "2026-11-17T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl2",
+   "work_id": "film:1",
+   "added_by": "u-cass",
+   "position": 1,
+   "added_at": "2026-11-18T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl2",
+   "work_id": "film:43",
+   "added_by": "u-cass",
+   "position": 2,
+   "added_at": "2026-11-19T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl2",
+   "work_id": "film:40",
+   "added_by": "u-cass",
+   "position": 3,
+   "added_at": "2026-11-20T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl2",
+   "work_id": "tv:3",
+   "added_by": "u-cass",
+   "position": 4,
+   "added_at": "2026-11-21T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl3",
+   "work_id": "film:1",
+   "added_by": "me",
+   "position": 0,
+   "added_at": "2026-11-27T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl3",
+   "work_id": "tv:1",
+   "added_by": "me",
+   "position": 1,
+   "added_at": "2026-11-28T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl3",
+   "work_id": "book:2",
+   "added_by": "me",
+   "position": 2,
+   "added_at": "2026-11-29T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl3",
+   "work_id": "film:4",
+   "added_by": "me",
+   "position": 3,
+   "added_at": "2026-11-30T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl4",
+   "work_id": "film:9",
+   "added_by": "u-ali",
+   "position": 0,
+   "added_at": "2026-12-05T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl4",
+   "work_id": "film:40",
+   "added_by": "u-ali",
+   "position": 1,
+   "added_at": "2026-12-06T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl4",
+   "work_id": "book:1",
+   "added_by": "u-ali",
+   "position": 2,
+   "added_at": "2026-12-07T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl4",
+   "work_id": "tv:2",
+   "added_by": "u-mo",
+   "position": 3,
+   "added_at": "2026-12-08T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl5",
+   "work_id": "game:1",
+   "added_by": "u-rue",
+   "position": 0,
+   "added_at": "2026-12-14T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl5",
+   "work_id": "game:2",
+   "added_by": "u-rue",
+   "position": 1,
+   "added_at": "2026-12-14T03:06:53.224Z"
+  },
+  {
+   "list_id": "tl5",
+   "work_id": "film:3",
+   "added_by": "u-rue",
+   "position": 2,
+   "added_at": "2026-12-14T03:06:53.224Z"
+  }
+ ],
+ "theme_list_likes": [
+  {
+   "list_id": "tl1",
+   "user_id": "u-cass"
+  },
+  {
+   "list_id": "tl1",
+   "user_id": "u-rue"
+  },
+  {
+   "list_id": "tl2",
+   "user_id": "me"
+  },
+  {
+   "list_id": "tl3",
+   "user_id": "u-mo"
+  }
+ ],
+ "follows": [
+  {
+   "follower": "me",
+   "followee": "u-rue"
+  },
+  {
+   "follower": "me",
+   "followee": "u-ali"
+  },
+  {
+   "follower": "u-mo",
+   "followee": "me"
+  },
+  {
+   "follower": "u-cass",
+   "followee": "me"
+  }
+ ],
+ "providers": {
+  "film:2": [
+   "Netflix"
+  ],
+  "film:4": [
+   "Stan",
+   "Prime Video"
+  ],
+  "tv:2": [
+   "Max"
+  ],
+  "film:9": [
+   "Netflix"
+  ],
+  "film:1": [
+   "Prime Video"
+  ],
+  "tv:30": [
+   "Netflix"
+  ],
+  "film:3": [
+   "Stan"
+  ]
+ }
+}

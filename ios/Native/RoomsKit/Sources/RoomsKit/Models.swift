@@ -1,0 +1,328 @@
+import Foundation
+
+// The pillar tables (schema.sql), as the app reads them. Ids stay strings: uuids from
+// Supabase, short made-up ones in the demo. Timestamps stay as the text Postgres sends
+// (see `Stamp`), so a format we didn't expect can never fail a whole decode.
+
+public enum Kind: String, Codable, CaseIterable, Sendable {
+    case film, tv, book, game
+
+    public var label: String {
+        switch self { case .film: "Film"; case .tv: "TV"; case .book: "Book"; case .game: "Game" }
+    }
+    public var plural: String {
+        switch self { case .film: "Films"; case .tv: "Shows"; case .book: "Books"; case .game: "Games" }
+    }
+    /// what you did with one: "Watched", "Read", "Played"
+    public var verb: String {
+        switch self { case .film, .tv: "Watched"; case .book: "Read"; case .game: "Played" }
+    }
+}
+
+/// profiles.avatar: the character somebody picked. Only the new look's fields matter here.
+public struct Avatar: Codable, Hashable, Sendable {
+    public var blob: String?
+    public var tbg: Int?
+    public init(blob: String? = nil, tbg: Int? = nil) { self.blob = blob; self.tbg = tbg }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        blob = try? c.decodeIfPresent(String.self, forKey: .blob)
+        // tbg has been written as a number; anything else means "not picked"
+        tbg = (try? c.decodeIfPresent(Int.self, forKey: .tbg)) ?? nil
+    }
+}
+
+public struct Profile: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var handle: String
+    public var bio: String?
+    public var avatar: Avatar?
+    public var goals: JSONValue?
+    public var covers: JSONValue?
+    public var backdrop: String?
+    public var publicPage: Bool?
+    public var founder: Bool?
+    public var createdAt: String?
+
+    public init(id: String, handle: String, bio: String? = nil, avatar: Avatar? = nil) {
+        self.id = id; self.handle = handle; self.bio = bio; self.avatar = avatar
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, handle, bio, avatar, goals, covers, backdrop, founder
+        case publicPage = "public_page", createdAt = "created_at"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        handle = try c.decode(String.self, forKey: .handle)
+        bio = try c.decodeIfPresent(String.self, forKey: .bio)
+        avatar = try? c.decodeIfPresent(Avatar.self, forKey: .avatar)
+        goals = try c.decodeIfPresent(JSONValue.self, forKey: .goals)
+        covers = try c.decodeIfPresent(JSONValue.self, forKey: .covers)
+        backdrop = try c.decodeIfPresent(String.self, forKey: .backdrop)
+        publicPage = try c.decodeIfPresent(Bool.self, forKey: .publicPage)
+        founder = try c.decodeIfPresent(Bool.self, forKey: .founder)
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt)
+    }
+}
+
+public struct Work: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var kind: Kind
+    public var title: String
+    public var year: String?
+    public var cover: String?
+    public var creator: String?
+    public var length: Int?
+    public var meta: JSONValue?
+    public var credits: JSONValue?
+    public var release: String?
+    public var parentId: String?
+    /// the demo's two poster colours, for the drawn cover when there's no picture
+    public var demoColours: [String]?
+
+    public init(id: String, kind: Kind, title: String, year: String? = nil, cover: String? = nil, creator: String? = nil) {
+        self.id = id; self.kind = kind; self.title = title; self.year = year; self.cover = cover; self.creator = creator
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, kind, title, year, cover, creator, length, meta, credits, release
+        case parentId = "parent_id", demoColours = "demo_colours"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        kind = (try? c.decode(Kind.self, forKey: .kind)) ?? Kind(rawValue: String(id.prefix { $0 != ":" })) ?? .film
+        title = try c.decode(String.self, forKey: .title)
+        year = (try? c.decodeIfPresent(String.self, forKey: .year)) ?? (try? c.decodeIfPresent(Int.self, forKey: .year)).flatMap { $0.map(String.init) }
+        cover = try c.decodeIfPresent(String.self, forKey: .cover)
+        creator = try c.decodeIfPresent(String.self, forKey: .creator)
+        length = try? c.decodeIfPresent(Int.self, forKey: .length)
+        meta = try c.decodeIfPresent(JSONValue.self, forKey: .meta)
+        credits = try c.decodeIfPresent(JSONValue.self, forKey: .credits)
+        release = try c.decodeIfPresent(String.self, forKey: .release)
+        parentId = try c.decodeIfPresent(String.self, forKey: .parentId)
+        demoColours = try c.decodeIfPresent([String].self, forKey: .demoColours)
+    }
+
+    /// a season or an episode (ids like tv:1:s1 and tv:1:s1e2)
+    public var isPart: Bool { parentId != nil }
+    public var genres: [String] { meta?["genres"]?.strings ?? [] }
+    public var overview: String? { meta?["overview"]?.string }
+    public var backdrop: String? { meta?["backdrop"]?.string.flatMap { $0.isEmpty ? nil : $0 } }
+
+    /// the cover as a full URL: works store either one or a TMDB path (see coverSrc in index.html)
+    public var coverURL: URL? { Work.imageURL(cover, size: "w342") }
+    /// only TMDB's or IGDB's, as backdropOf in index.html allows
+    public var backdropURL: URL? {
+        guard let u = Work.imageURL(backdrop, size: "w780"), let h = u.host, u.scheme == "https",
+              h == "image.tmdb.org" || h == "images.igdb.com" else { return nil }
+        return u
+    }
+
+    public static func imageURL(_ s: String?, size: String) -> URL? {
+        guard let s, !s.isEmpty, !s.hasPrefix("data:") else { return nil }
+        if s.hasPrefix("http") { return URL(string: s) }
+        if s.hasPrefix("/") { return URL(string: "https://image.tmdb.org/t/p/\(size)\(s)") }
+        return nil
+    }
+}
+
+public struct Reaction: Codable, Hashable, Sendable {
+    public var entryId: String
+    public var userId: String
+    public var kind: String?
+    public var createdAt: String?
+    enum CodingKeys: String, CodingKey { case entryId = "entry_id", userId = "user_id", kind, createdAt = "created_at" }
+}
+
+public struct Reply: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var entryId: String?
+    public var userId: String
+    public var body: String
+    public var createdAt: String?
+    public var profile: Profile?
+    enum CodingKeys: String, CodingKey { case id, entryId = "entry_id", userId = "user_id", body, createdAt = "created_at", profile = "profiles" }
+}
+
+public struct Entry: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var userId: String
+    public var workId: String
+    /// yyyy-MM-dd
+    public var ratedOn: String
+    /// half stars, 1...10 (10 is five stars)
+    public var score: Int
+    public var note: String?
+    public var loved: [String]?
+    public var breakdown: JSONValue?
+    public var context: JSONValue?
+    public var `private`: Bool?
+    public var roomOnly: Bool?
+    public var part: Bool?
+    public var createdAt: String?
+    // embedded by ENTRY_SEL
+    public var profile: Profile?
+    public var work: Work?
+    public var reactions: [Reaction]?
+    public var replies: [Reply]?
+
+    enum CodingKeys: String, CodingKey {
+        case id, score, note, loved, breakdown, context, `private`, part, reactions, replies
+        case userId = "user_id", workId = "work_id", ratedOn = "rated_on", roomOnly = "room_only", createdAt = "created_at"
+        case profile = "profiles", work = "works"
+    }
+
+    public init(id: String, userId: String, workId: String, ratedOn: String, score: Int, note: String? = nil) {
+        self.id = id; self.userId = userId; self.workId = workId; self.ratedOn = ratedOn; self.score = score; self.note = note
+    }
+
+    /// what somebody kept from it, and where they stopped if they didn't finish
+    public var line: String? { context?["line"]?.string }
+    public var stoppedAt: String? { context?["stopped"]?.string }
+    public var didNotFinish: String? { context?["done"]?.string }
+}
+
+/// nows: what somebody is partway through
+public struct Now: Codable, Hashable, Sendable {
+    public var userId: String
+    public var workId: String
+    public var startedOn: String?
+    /// "S2 E4", "p. 310 of 496", "40%"
+    public var at: String?
+    public var updatedAt: String?
+    public var work: Work?
+    enum CodingKeys: String, CodingKey { case userId = "user_id", workId = "work_id", startedOn = "started_on", at, updatedAt = "updated_at", work = "works" }
+}
+
+/// lists: Up next is your list
+public struct UserList: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var owner: String
+    public var name: String
+    public var createdAt: String?
+    enum CodingKeys: String, CodingKey { case id, owner, name, createdAt = "created_at" }
+}
+
+public struct ListItem: Codable, Hashable, Sendable {
+    public var listId: String
+    public var workId: String
+    public var addedAt: String?
+    public var position: Int?
+    public var work: Work?
+    enum CodingKeys: String, CodingKey { case listId = "list_id", workId = "work_id", addedAt = "added_at", position, work = "works" }
+}
+
+/// theme_lists: the Lists tab
+public struct ThemeList: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var owner: String
+    public var title: String
+    public var note: String?
+    public var ranked: Bool
+    public var open: Bool
+    public var due: String?
+    public var createdAt: String?
+    public var updatedAt: String?
+    enum CodingKeys: String, CodingKey { case id, owner, title, note, ranked, open, due, createdAt = "created_at", updatedAt = "updated_at" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        owner = try c.decode(String.self, forKey: .owner)
+        title = try c.decode(String.self, forKey: .title)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        ranked = try c.decodeIfPresent(Bool.self, forKey: .ranked) ?? false
+        open = try c.decodeIfPresent(Bool.self, forKey: .open) ?? false
+        due = try c.decodeIfPresent(String.self, forKey: .due)
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt)
+        updatedAt = try c.decodeIfPresent(String.self, forKey: .updatedAt)
+    }
+}
+
+public struct ThemeListItem: Codable, Hashable, Sendable {
+    public var listId: String
+    public var workId: String
+    public var addedBy: String?
+    public var position: Int?
+    public var addedAt: String?
+    enum CodingKeys: String, CodingKey { case listId = "list_id", workId = "work_id", addedBy = "added_by", position, addedAt = "added_at" }
+}
+
+public struct ThemeListLike: Codable, Hashable, Sendable {
+    public var listId: String
+    public var userId: String
+    enum CodingKeys: String, CodingKey { case listId = "list_id", userId = "user_id" }
+}
+
+public struct Follow: Codable, Hashable, Sendable {
+    public var follower: String
+    public var followee: String
+}
+
+public struct Room: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var code: String?
+    public var colour: String?
+}
+
+public struct RoomMember: Codable, Hashable, Sendable {
+    public var roomId: String
+    public var userId: String
+    public var joinedAt: String?
+    enum CodingKeys: String, CodingKey { case roomId = "room_id", userId = "user_id", joinedAt = "joined_at" }
+}
+
+/// seen: episodes ticked off without a score
+public struct Seen: Codable, Hashable, Sendable {
+    public var userId: String
+    public var workId: String
+    public var seenOn: String?
+    enum CodingKeys: String, CodingKey { case userId = "user_id", workId = "work_id", seenOn = "seen_on" }
+}
+
+/// top_lists: "all time" and the Ranked orders ("rank:film" and so on)
+public struct TopList: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var owner: String
+    public var name: String
+}
+
+public struct TopListItem: Codable, Hashable, Sendable {
+    public var topListId: String
+    public var workId: String
+    public var rank: Int
+    enum CodingKeys: String, CodingKey { case topListId = "top_list_id", workId = "work_id", rank }
+}
+
+/// Postgres timestamps and dates, read when they're needed.
+public enum Stamp {
+    private static let iso: ISO8601DateFormatter = { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f }()
+    private static let isoPlain: ISO8601DateFormatter = { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime]; return f }()
+    private static let day: DateFormatter = {
+        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"; return f
+    }()
+
+    /// "2026-12-17T03:06:53.223Z", "2026-12-17T03:06:53+00:00", "2026-12-17 03:06:53.12345+00" or "2026-12-17"
+    public static func date(_ s: String?) -> Date? {
+        guard var s, !s.isEmpty else { return nil }
+        if s.count == 10 { return day.date(from: s) }
+        s = s.replacingOccurrences(of: " ", with: "T")
+        if s.hasSuffix("+00") { s += ":00" }
+        // Postgres can send six decimal places; ISO8601DateFormatter wants three at most
+        if let dot = s.firstIndex(of: "."), let end = s[dot...].firstIndex(where: { !$0.isNumber && $0 != "." }) {
+            let frac = s[s.index(after: dot)..<end]
+            if frac.count > 3 { s.replaceSubrange(s.index(after: dot)..<end, with: frac.prefix(3)) }
+        }
+        return iso.date(from: s) ?? isoPlain.date(from: s)
+    }
+
+    public static func dayString(_ d: Date) -> String { day.string(from: d) }
+}

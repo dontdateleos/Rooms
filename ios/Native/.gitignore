@@ -1,0 +1,5 @@
+Rooms.xcodeproj/
+Rooms/Info.plist
+build/
+.build/
+*.xcresult

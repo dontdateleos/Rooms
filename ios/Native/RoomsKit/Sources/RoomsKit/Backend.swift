@@ -1,0 +1,155 @@
+import Foundation
+import Supabase
+
+/// The real thing: Supabase for data and auth. The anon key is public by design (row level
+/// security does the guarding) and is the same one index.html ships. The service key never
+/// goes in the app.
+public final class SupabaseService: RoomsService, @unchecked Sendable {
+    public static let url = URL(string: "https://caaxycmobhssxclrakim.supabase.co")!
+    public static let anonKey = "sb_publishable_zvZhatlvUg6F_CDzTmxX9A_Vlv0n3PX"
+    /// the entry select the app uses everywhere (ENTRY_SEL in index.html)
+    public static let entrySelect = "id,user_id,work_id,rated_on,score,note,loved,breakdown,context,created_at,room_only,profiles!entries_user_id_fkey(id,handle,bio,avatar),works(*),reactions(*),replies(id,user_id,body,created_at,profiles(id,handle,avatar))"
+
+    public let client: SupabaseClient
+    public var isDemo: Bool { false }
+
+    public init(client: SupabaseClient? = nil) {
+        #if os(Linux)
+        // the tests' machine has no keychain; the app always does
+        let auth = SupabaseClientOptions.AuthOptions(storage: MemoryStorage(), emitLocalSessionAsInitialSession: true)
+        #else
+        let auth = SupabaseClientOptions.AuthOptions(emitLocalSessionAsInitialSession: true)
+        #endif
+        self.client = client ?? SupabaseClient(supabaseURL: Self.url, supabaseKey: Self.anonKey, options: .init(auth: auth))
+    }
+
+    // MARK: auth
+
+    public func restore() async -> String? {
+        guard let s = try? await client.auth.session, !s.isExpired else { return nil }
+        return s.user.id.uuidString.lowercased()
+    }
+
+    public func signIn(email: String, password: String) async throws -> SignInResult {
+        let s = try await client.auth.signIn(email: email, password: password)
+        return .signedIn(userId: s.user.id.uuidString.lowercased())
+    }
+
+    public func signUp(email: String, password: String) async throws -> SignInResult {
+        let r = try await client.auth.signUp(email: email, password: password)
+        guard let s = r.session else { return .confirmByEmail }
+        return .signedIn(userId: s.user.id.uuidString.lowercased())
+    }
+
+    public func sendCode(email: String) async throws {
+        try await client.auth.signInWithOTP(email: email)
+    }
+
+    public func verifyCode(email: String, code: String) async throws -> SignInResult {
+        let r = try await client.auth.verifyOTP(email: email, token: code, type: .email)
+        guard let s = r.session else { throw RoomsError.message("That code didn't work. Try another.") }
+        return .signedIn(userId: s.user.id.uuidString.lowercased())
+    }
+
+    public func signOut() async { try? await client.auth.signOut() }
+
+    // MARK: you
+
+    public func profile(id: String) async throws -> Profile? {
+        let rows: [Profile] = try await client.from("profiles").select("id,handle,bio,avatar,created_at").eq("id", value: id).limit(1).execute().value
+        guard var me = rows.first else { return nil }
+        // asked for on its own, as loadMe does, so a missing column costs the goals and not you
+        struct G: Decodable { var goals: JSONValue? }
+        if let g: [G] = try? await client.from("profiles").select("goals").eq("id", value: id).limit(1).execute().value { me.goals = g.first?.goals ?? nil }
+        return me
+    }
+
+    public func claimHandle(userId: String, handle: String) async throws -> Profile {
+        let h = handle.lowercased().trimmingCharacters(in: .whitespaces)
+        if let problem = NameFilter.handleProblem(h) { throw RoomsError.message(problem) }
+        // a handle you used to have stays yours (see handleTaken in index.html)
+        struct Holder: Decodable { var owner: String }
+        let held: [Holder] = (try? await client.from("handles").select("owner").eq("handle", value: h).limit(1).execute().value) ?? []
+        if let o = held.first?.owner, o.lowercased() != userId.lowercased() { throw RoomsError.message("Someone already has that one.") }
+        try await client.from("profiles").insert(["id": userId, "handle": h]).execute()
+        _ = try? await client.from("handles").insert(["handle": h, "owner": userId]).execute()
+        guard let me = try await profile(id: userId) else { throw RoomsError.message("Couldn't save that. Try again.") }
+        return me
+    }
+
+    // MARK: the tabs
+
+    public func snapshot(for me: Profile) async throws -> Snapshot {
+        let db = client
+        async let mine: [Entry] = db.from("entries").select(Self.entrySelect).eq("user_id", value: me.id)
+            .order("rated_on", ascending: false).limit(1000).execute().value
+        // row level security decides whose entries come back: your people's
+        async let feed: [Entry] = db.from("entries").select(Self.entrySelect).neq("user_id", value: me.id)
+            .order("created_at", ascending: false).limit(120).execute().value
+        async let nows: [Now] = db.from("nows").select("*,works(*)").order("updated_at", ascending: false).limit(60).execute().value
+        async let follows: [Follow] = db.from("follows").select("follower,followee").eq("follower", value: me.id).execute().value
+        async let themeLists: [ThemeList] = db.from("theme_lists").select("*").order("updated_at", ascending: false).limit(60).execute().value
+        async let members: [RoomMember] = db.from("room_members").select("room_id,user_id,joined_at").eq("user_id", value: me.id).execute().value
+        async let lists: [UserList] = db.from("lists").select("id,owner,name,created_at").eq("owner", value: me.id).order("created_at").limit(1).execute().value
+        async let tops: [TopList] = db.from("top_lists").select("id,owner,name").eq("owner", value: me.id).execute().value
+
+        var snap = Snapshot(me: me)
+        snap.mine = try await mine
+        snap.feed = try await feed
+        snap.nows = (try? await nows) ?? []
+        snap.follows = (try? await follows) ?? []
+        snap.themeLists = (try? await themeLists) ?? []
+        let myRooms = (try? await members) ?? []
+        let upNextList = (try? await lists)?.first
+        snap.topLists = (try? await tops) ?? []
+
+        async let upNext: [ListItem] = Self.items(db, of: upNextList)
+        let listIds = snap.themeLists.map(\.id)
+        async let items: [ThemeListItem] = listIds.isEmpty ? [] : db.from("theme_list_items").select("list_id,work_id,added_by,position,added_at").in("list_id", values: listIds).execute().value
+        async let likes: [ThemeListLike] = listIds.isEmpty ? [] : db.from("theme_list_likes").select("list_id,user_id").in("list_id", values: listIds).execute().value
+        let roomIds = myRooms.map(\.roomId)
+        async let rooms: [Room] = roomIds.isEmpty ? [] : db.from("rooms").select("id,name,code").in("id", values: roomIds).execute().value
+        async let roomPeople: [RoomMember] = roomIds.isEmpty ? [] : db.from("room_members").select("room_id,user_id,joined_at").in("room_id", values: roomIds).execute().value
+        let topIds = snap.topLists.map(\.id)
+        async let topItems: [TopListItem] = topIds.isEmpty ? [] : db.from("top_list_items").select("top_list_id,work_id,rank").in("top_list_id", values: topIds).execute().value
+
+        snap.upNext = (try? await upNext) ?? []
+        snap.themeItems = (try? await items) ?? []
+        snap.themeLikes = (try? await likes) ?? []
+        snap.rooms = (try? await rooms) ?? []
+        snap.roomMembers = (try? await roomPeople) ?? []
+        snap.topItems = (try? await topItems) ?? []
+        snap.collect()
+        return snap
+    }
+}
+
+extension SupabaseService {
+    static func items(_ db: SupabaseClient, of list: UserList?) async throws -> [ListItem] {
+        guard let list else { return [] }
+        return try await db.from("list_items").select("*,works(*)").eq("list_id", value: list.id).order("added_at", ascending: false).execute().value
+    }
+}
+
+#if os(Linux)
+final class MemoryStorage: AuthLocalStorage, @unchecked Sendable {
+    private var store: [String: Data] = [:]
+    private let lock = NSLock()
+    func store(key: String, value: Data) throws { lock.lock(); store[key] = value; lock.unlock() }
+    func retrieve(key: String) throws -> Data? { lock.lock(); defer { lock.unlock() }; return store[key] }
+    func remove(key: String) throws { lock.lock(); store[key] = nil; lock.unlock() }
+}
+#endif
+
+extension Snapshot {
+    /// gather the works and profiles embedded in entries, nows and list items into the lookups
+    mutating func collect() {
+        for e in mine + feed {
+            if let w = e.work { works[w.id] = w }
+            if let p = e.profile, p.id != me.id { people[p.id] = p }
+            for r in e.replies ?? [] { if let p = r.profile, p.id != me.id, people[p.id] == nil { people[p.id] = p } }
+        }
+        for n in nows { if let w = n.work { works[w.id] = w } }
+        for i in upNext { if let w = i.work { works[w.id] = w } }
+    }
+}

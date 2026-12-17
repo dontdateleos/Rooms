@@ -1,0 +1,50 @@
+import SwiftUI
+import RoomsKit
+
+@main
+struct RoomsApp: App {
+    @State private var model = AppModel(launch: .current)
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(model)
+                .preferredColorScheme(.dark)
+                .tint(K.orange)
+                .task { await model.start() }
+        }
+    }
+}
+
+/// How the app was launched. `-demo` runs on the seeded demo with no network for data;
+/// `-screen <name>` opens straight onto one screen, which is how CI photographs each of them.
+struct Launch {
+    var demo: Bool
+    var screen: Screen?
+
+    enum Screen: String, CaseIterable {
+        case signin, claim, home, feed, lists, library, you, styles
+    }
+
+    static var current: Launch {
+        let args = ProcessInfo.processInfo.arguments
+        let screen = args.firstIndex(of: "-screen").flatMap { i in i + 1 < args.count ? Screen(rawValue: args[i + 1]) : nil }
+        return Launch(demo: args.contains("-demo"), screen: screen)
+    }
+}
+
+enum Tab: String, CaseIterable, Identifiable {
+    case home, feed, lists, library
+    var id: String { rawValue }
+    var label: String {
+        switch self { case .home: "Home"; case .feed: "Feed"; case .lists: "Lists"; case .library: "Library" }
+    }
+    var symbol: String {
+        switch self {
+        case .home: "house"
+        case .feed: "text.alignleft"
+        case .lists: "square.stack"
+        case .library: "books.vertical"
+        }
+    }
+}

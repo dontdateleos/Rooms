@@ -1,0 +1,182 @@
+import SwiftUI
+import UIKit
+import RoomsKit
+
+/// The Keynote look (NATIVE.md, "Look"): forced dark, black ground, grey cards, white text,
+/// one orange accent, the system font. Every screen takes its colours, type and buttons from
+/// here, so the look is changed in one place.
+enum K {
+    // grounds
+    static let ground = Color.black
+    static let card = Color(hex: 0x1C1C1E)
+    static let raised = Color(hex: 0x2C2C2E)
+    static let hairline = Color(hex: 0x2C2C2E)
+    static let hairlineStrong = Color(hex: 0x3A3A3C)
+    // text
+    static let text = Color.white
+    static let secondary = Color(hex: 0x8E8E93)
+    static let tertiary = Color(hex: 0x636366)
+    // accents
+    static let orange = Color(hex: 0xFF5702)
+    /// "you'd likely give it"
+    static let likely = Color(hex: 0xFFD60A)
+
+    // type
+    static let display = Font.system(size: 34, weight: .bold)
+    static let title = Font.system(size: 28, weight: .bold)
+    static let section = Font.system(size: 20, weight: .bold)
+    static let row = Font.system(size: 16, weight: .semibold)
+    static let sub = Font.system(size: 13, weight: .regular)
+    static let body = Font.system(size: 16, weight: .regular)
+    static let caption = Font.system(size: 12, weight: .semibold)
+
+    // shape
+    static let radius: CGFloat = 14
+    static let posterRadius: CGFloat = 8
+    static let gutter: CGFloat = 20
+
+    /// the kinds' own colours, for drawn covers and small marks (as Look.kind in the widget)
+    static func kind(_ k: Kind) -> Color {
+        switch k {
+        case .film: Color(hex: 0xFFB36B)
+        case .tv: Color(hex: 0xF5A3C7)
+        case .book: Color(hex: 0xFFE86A)
+        case .game: Color(hex: 0x9EF0C9)
+        }
+    }
+}
+
+extension Color {
+    init(hex: UInt32, opacity: Double = 1) {
+        self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255, opacity: opacity)
+    }
+    /// "#FC7E31"
+    init(hexString s: String) {
+        let h = s.trimmingCharacters(in: CharacterSet(charactersIn: "# "))
+        self.init(hex: UInt32(h, radix: 16) ?? 0x8E8E93)
+    }
+}
+
+// MARK: buttons
+
+/// the main action: a white pill with black text
+struct PillButtonStyle: ButtonStyle {
+    var wide = true
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(.black)
+            .frame(maxWidth: wide ? .infinity : nil, minHeight: 50)
+            .padding(.horizontal, wide ? 0 : 22)
+            .background(Capsule().fill(.white.opacity(enabled ? 1 : 0.35)))
+            .scaleEffect(c.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.15), value: c.isPressed)
+    }
+}
+
+/// the second action: a grey pill with white text
+struct GreyPillButtonStyle: ButtonStyle {
+    var wide = true
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(maxWidth: wide ? .infinity : nil, minHeight: 50)
+            .padding(.horizontal, wide ? 0 : 22)
+            .background(Capsule().fill(K.raised))
+            .scaleEffect(c.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.15), value: c.isPressed)
+    }
+}
+
+/// a quiet text action
+struct QuietButtonStyle: ButtonStyle {
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(.system(size: 15, weight: .semibold)).foregroundStyle(K.secondary)
+            .opacity(c.isPressed ? 0.5 : 1)
+    }
+}
+
+extension ButtonStyle where Self == PillButtonStyle { static var pill: PillButtonStyle { .init() } }
+extension ButtonStyle where Self == GreyPillButtonStyle { static var greyPill: GreyPillButtonStyle { .init() } }
+extension ButtonStyle where Self == QuietButtonStyle { static var quiet: QuietButtonStyle { .init() } }
+
+// MARK: surfaces
+
+extension View {
+    /// a grey card on the black ground
+    func card(padding: CGFloat = 16) -> some View {
+        self.padding(padding).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous).fill(K.card))
+    }
+    func keynoteField() -> some View {
+        self.font(K.body).foregroundStyle(K.text).tint(K.orange)
+            .padding(.horizontal, 16).frame(height: 50)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(K.card))
+    }
+}
+
+/// a 0.5pt line between rows
+struct Hairline: View {
+    var strong = false
+    var body: some View { Rectangle().fill(strong ? K.hairlineStrong : K.hairline).frame(height: 0.5) }
+}
+
+/// "For you", "Up next": 20 bold, with an optional action on the right
+struct SectionHead<Trailing: View>: View {
+    var title: String
+    @ViewBuilder var trailing: Trailing
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(K.section).foregroundStyle(K.text)
+            Spacer()
+            trailing
+        }
+        .padding(.horizontal, K.gutter)
+    }
+}
+extension SectionHead where Trailing == EmptyView {
+    init(_ title: String) { self.title = title; self.trailing = EmptyView() }
+}
+
+/// a score, the one way it's written: 4½★
+struct ScoreText: View {
+    var score: Int
+    var size: CGFloat = 15
+    var colour: Color = K.text
+    var body: some View {
+        Text(Score.label(score)).font(.system(size: size, weight: .bold)).monospacedDigit().foregroundStyle(colour)
+            .accessibilityLabel("\(Score.stars(score)) stars")
+    }
+}
+
+// MARK: haptics
+
+enum Haptics {
+    /// a tap that changed something
+    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    static func done() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    static func nope() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+}
+
+// MARK: dates, the way the app says them
+
+enum Said {
+    /// "now", "4h", "3d", "2w", "Oct 3"
+    static func ago(_ stamp: String?, now: Date = Date()) -> String {
+        guard let d = Stamp.date(stamp) else { return "" }
+        let s = now.timeIntervalSince(d)
+        if s < 60 * 45 { return "now" }
+        if s < 86400 { return "\(Int(s / 3600))h" }
+        if s < 86400 * 7 { return "\(Int(s / 86400))d" }
+        if s < 86400 * 35 { return "\(Int(s / 86400 / 7))w" }
+        return d.formatted(.dateTime.month(.abbreviated).day())
+    }
+    /// "December 2026"
+    static func month(_ day: String) -> String {
+        guard let d = Stamp.date(day) else { return "" }
+        return d.formatted(.dateTime.month(.wide).year())
+    }
+}
