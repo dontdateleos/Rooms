@@ -27,6 +27,10 @@ final class AppModel {
     var toast: Toast?
     /// a poster on its way to Library once the sheets are down
     var flight: Work?
+    /// Rooms' own lists' titles, found once and kept on the phone (rsHits)
+    var curatedFound: [String: Work] = CuratedStore.load()
+    /// what Home's "Finished it?" was told not yet about, and when (P.staleSnooze)
+    var snoozed: [String: Double] = [:]
 
     init(launch: Launch) {
         self.launch = launch
@@ -41,11 +45,16 @@ final class AppModel {
             tab = .feed
             // the demo's room is The Pit (r1); the plain feed shot is Friends
             UserDefaults.standard.set(launch.screen == .feedroom ? "r1" : "", forKey: "feedRoom")
-        case .lists: tab = .lists
+        case .lists, .newlist: tab = .lists
+        case .homenow:
+            // the ask is put off, so Home leads with what you're on
+            UserDefaults.standard.set(["tv:2": Date().timeIntervalSince1970], forKey: "staleSnooze")
+        case .home, .foryou: UserDefaults.standard.removeObject(forKey: "staleSnooze")
         case .library: tab = .library
         case .you: showingYou = true
         default: break
         }
+        snoozed = UserDefaults.standard.dictionary(forKey: "staleSnooze") as? [String: Double] ?? [:]
     }
 
     /// the screens CI photographs that open over the tabs
@@ -66,6 +75,9 @@ final class AppModel {
         case .log: if let w = work("film:4") { front = .title(w); later(LogTarget(work: w)) }
         case .logged: if let w = work("film:7") { front = .title(w); later(LogTarget(work: w, edit: snap.myEntry(w.id))) }
         case .entry: front = entry("e9").map(Front.entry)
+        case .list: front = .list("tl1")
+        case .listmine: front = .list("tl3")
+        case .curated: front = .list("rooms:scary")
         default: break
         }
     }
@@ -97,6 +109,7 @@ final class AppModel {
         do {
             snapshot = try await service.snapshot(for: me)
             loadError = nil
+            findCurated()
         } catch {
             if snapshot == nil { snapshot = Snapshot(me: me) }
             loadError = RoomsError.plain(error)

@@ -7,8 +7,12 @@ enum Front: Identifiable, Equatable {
     case title(Work)
     /// one person's log, from a face in the Feed
     case entry(Entry)
+    /// a list's page, by id: one somebody made, or one of Rooms' own
+    case list(String)
     var id: String {
-        switch self { case .search: "search"; case .title(let w): "title:" + w.id; case .entry(let e): "entry:" + e.id }
+        switch self {
+        case .search: "search"; case .title(let w): "title:" + w.id; case .entry(let e): "entry:" + e.id; case .list(let id): "list:" + id
+        }
     }
 }
 

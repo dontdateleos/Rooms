@@ -51,6 +51,7 @@ struct TabScreen: View {
     var tab: Tab
 
     var body: some View {
+        ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 TabHeader(title: tab.label)
@@ -71,6 +72,13 @@ struct TabScreen: View {
         .scrollIndicators(.hidden)
         .refreshable { await model.load() }
         .background(K.ground)
+        .task {
+            // CI's shot of For you scrolls Home down to it
+            guard tab == .home, model.launch.screen == .foryou else { return }
+            try? await Task.sleep(for: .seconds(1))
+            reader.scrollTo("foryou", anchor: .top)
+        }
+        }
     }
 }
 

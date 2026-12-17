@@ -243,6 +243,12 @@ public struct ThemeList: Codable, Hashable, Identifiable, Sendable {
     public var updatedAt: String?
     enum CodingKeys: String, CodingKey { case id, owner, title, note, ranked, open, due, createdAt = "created_at", updatedAt = "updated_at" }
 
+    public init(id: String, owner: String, title: String, note: String? = nil, ranked: Bool = false, open: Bool = false,
+                due: String? = nil, createdAt: String? = nil, updatedAt: String? = nil) {
+        self.id = id; self.owner = owner; self.title = title; self.note = note; self.ranked = ranked; self.open = open
+        self.due = due; self.createdAt = createdAt; self.updatedAt = updatedAt
+    }
+
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -264,11 +270,15 @@ public struct ThemeListItem: Codable, Hashable, Sendable {
     public var position: Int?
     public var addedAt: String?
     enum CodingKeys: String, CodingKey { case listId = "list_id", workId = "work_id", addedBy = "added_by", position, addedAt = "added_at" }
+    public init(listId: String, workId: String, addedBy: String? = nil, position: Int? = nil, addedAt: String? = nil) {
+        self.listId = listId; self.workId = workId; self.addedBy = addedBy; self.position = position; self.addedAt = addedAt
+    }
 }
 
 public struct ThemeListLike: Codable, Hashable, Sendable {
     public var listId: String
     public var userId: String
+    public init(listId: String, userId: String) { self.listId = listId; self.userId = userId }
     enum CodingKeys: String, CodingKey { case listId = "list_id", userId = "user_id" }
 }
 

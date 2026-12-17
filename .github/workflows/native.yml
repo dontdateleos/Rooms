@@ -18,7 +18,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     env:
-      SCREENS: signin claim home feed lists library you styles search title titletv titlenew watching log logged feedroom entry
+      SCREENS: signin claim home feed lists library you styles search title titletv titlenew watching log logged feedroom entry homenow foryou list listmine curated newlist
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode on the runner

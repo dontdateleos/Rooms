@@ -26,6 +26,14 @@ public struct Snapshot: Sendable {
     public var seen: Set<String> = []
     /// your Up next list, once there is one
     public var upNextListId: String?
+    /// whole-thing entries of everyone in your rooms, yours too, for For you (roomPicks)
+    public var taste: [Entry] = []
+    /// lists you saved that somebody else made (theme_list_saves)
+    public var savedLists: Set<String> = []
+    public var isDemo = false
+
+    /// what For you reads: the room's entries when loaded, else everything at hand
+    public var tasteEntries: [Entry] { taste.isEmpty ? mine + feed : taste }
 
     public init(me: Profile, people: [String: Profile] = [:], works: [String: Work] = [:], mine: [Entry] = [], feed: [Entry] = [],
                 nows: [Now] = [], upNext: [ListItem] = [], themeLists: [ThemeList] = [], themeItems: [ThemeListItem] = [],
@@ -108,6 +116,15 @@ public protocol RoomsService: Sendable {
     func react(entryId: String, kind: String?, userId: String) async throws
     func reply(entryId: String, body: String, userId: String) async throws -> Reply
     func deleteReply(id: String) async throws
+
+    // MARK: Lists
+
+    /// a new list of yours, empty or with its first thing on
+    func newList(title: String, first: String?, userId: String) async throws -> ThemeList
+    func addToList(_ listId: String, workId: String, userId: String, position: Int) async throws
+    func removeFromList(_ listId: String, workId: String) async throws
+    func likeList(_ listId: String, on: Bool, userId: String) async throws
+    func saveList(_ listId: String, on: Bool, userId: String) async throws
 }
 
 extension RoomsService {
@@ -117,6 +134,15 @@ extension RoomsService {
         if t.isEmpty { return "Say something first." }
         if t.count > 600 { return "That's a bit long. Keep it under 600." }
         if NameFilter.willNotPost(t) { return "That word doesn't go up here. Say it another way." }
+        return nil
+    }
+
+    /// what a list's name has to pass
+    public static func listProblem(_ title: String) -> String? {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty { return "It needs a name" }
+        if t.count > 60 { return "Keep it under 60." }
+        if NameFilter.willNotName(t) { return "That name doesn't go up here. Everyone in the room has to read it." }
         return nil
     }
 }

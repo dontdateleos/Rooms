@@ -71,4 +71,12 @@ enum Reference {
         ("0 of 0", "book", 496, nil, nil, nil, nil, nil, nil, true),
         ("p.248", "book", 496, nil, nil, 50, 248, 496, nil, false)
     ]
+    /// roomPicks(The Pit, every kind) over the demo
+    static let roomPicks: [(work: String, group: Double, mine: Double?, fans: [String], unseen: Int)] = [
+        ("game:1", 9.393333, nil, ["me","u-cass"], 3),
+        ("book:2", 9.270588, nil, ["me","u-ali"], 3),
+        ("film:30", 8.681326, 9.399942, ["u-mo","u-cass"], 3),
+        ("film:32", 8.610673, nil, ["me","u-cass"], 3),
+        ("tv:30", 8.282667, 8.750000, ["u-mo"], 4)
+    ]
 }

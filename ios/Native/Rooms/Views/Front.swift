@@ -16,9 +16,11 @@ struct FrontSheet: View {
                 case .search: SearchView()
                 case .title(let w): TitlePage(hit: w)
                 case .entry(let e): EntryView(entry: e)
+                case .list(let id): ListPage(listId: id)
                 }
             }
             .navigationDestination(for: Work.self) { TitlePage(hit: $0) }
+            .navigationDestination(for: ListRef.self) { ListPage(listId: $0.id) }
         }
         .tint(.white)
         .presentationDragIndicator(.visible)

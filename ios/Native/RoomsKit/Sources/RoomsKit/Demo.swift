@@ -140,6 +140,44 @@ extension DemoService {
     public func deleteReply(id: String) async throws {
         change { d in d.replies.removeAll { $0.id == id } }
     }
+
+    // MARK: Lists
+
+    public func newList(title: String, first: String?, userId: String) async throws -> ThemeList {
+        if let p = Self.listProblem(title) { throw RoomsError.message(p) }
+        await wait()
+        let l = ThemeList(id: "tl-\(UUID().uuidString.prefix(8).lowercased())", owner: userId,
+                          title: title.trimmingCharacters(in: .whitespacesAndNewlines), createdAt: Stamp.now(), updatedAt: Stamp.now())
+        change { d in d.themeLists.append(l) }
+        if let first { try await addToList(l.id, workId: first, userId: userId, position: 0) }
+        return l
+    }
+
+    public func addToList(_ listId: String, workId: String, userId: String, position: Int) async throws {
+        change { d in
+            guard !d.themeListItems.contains(where: { $0.listId == listId && $0.workId == workId }) else { return }
+            d.themeListItems.append(ThemeListItem(listId: listId, workId: workId, addedBy: userId, position: position, addedAt: Stamp.now()))
+            if let i = d.themeLists.firstIndex(where: { $0.id == listId }) { d.themeLists[i].updatedAt = Stamp.now() }
+        }
+    }
+
+    public func removeFromList(_ listId: String, workId: String) async throws {
+        change { d in d.themeListItems.removeAll { $0.listId == listId && $0.workId == workId } }
+    }
+
+    public func likeList(_ listId: String, on: Bool, userId: String) async throws {
+        change { d in
+            d.themeListLikes.removeAll { $0.listId == listId && $0.userId == userId }
+            if on { d.themeListLikes.append(ThemeListLike(listId: listId, userId: userId)) }
+        }
+    }
+
+    public func saveList(_ listId: String, on: Bool, userId: String) async throws {
+        change { d in
+            d.themeListSaves.removeAll { $0.listId == listId && $0.userId == userId }
+            if on { d.themeListSaves.append(ThemeListLike(listId: listId, userId: userId)) }
+        }
+    }
 }
 
 /// The demo's catalog: what demo.json holds, searched by title and by who made it, offline.
@@ -218,6 +256,8 @@ public struct DemoData: Sendable {
     public var themeLists: [ThemeList]
     public var themeListItems: [ThemeListItem]
     public var themeListLikes: [ThemeListLike]
+    /// lists saved: the same two ids as a like
+    public var themeListSaves: [ThemeListLike] = []
     public var follows: [Follow]
     /// where things stream: work id → services
     public var providers: [String: [String]]
@@ -303,6 +343,12 @@ public struct DemoData: Sendable {
                         topLists: topLists, topItems: topListItems)
         snap.seen = Set(seen.filter { $0.userId == me.id }.map(\.workId))
         snap.upNextListId = upNextId
+        snap.savedLists = Set(themeListSaves.filter { $0.userId == me.id }.map(\.listId))
+        snap.isDemo = true
+        // For you reads the room's scores: everyone you share a room with, you too
+        let roomIds = Set(roomMembers.filter { $0.userId == me.id }.map(\.roomId))
+        let inRooms = Set(roomMembers.filter { roomIds.contains($0.roomId) }.map(\.userId))
+        snap.taste = (mine + feed).filter { inRooms.contains($0.userId) && !PartID.isPart($0.workId) }
         snap.splitParts()
         return snap
     }

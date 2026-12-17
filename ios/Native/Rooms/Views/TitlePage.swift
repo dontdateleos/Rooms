@@ -641,34 +641,56 @@ struct SeriesRow: View {
 }
 
 /// the lists you can see that have it in
+/// which lists it's on, your people's first, then yours, then the most liked (paintInLists)
 struct InLists: View {
     @Environment(AppModel.self) private var model
     var workId: String
     var body: some View {
-        let snap = model.snapshot
-        let ids = Set((snap?.themeItems ?? []).filter { $0.workId == workId }.map(\.listId))
-        let lists = (snap?.themeLists ?? []).filter { ids.contains($0.id) }
-        if !lists.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionHead("In lists")
-                VStack(spacing: 0) {
-                    ForEach(lists) { l in
-                        HStack(spacing: 12) {
-                            CharacterView(snap?.person(l.owner), size: 28)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(l.title).font(K.row).foregroundStyle(K.text).lineLimit(1)
-                                Text("\(snap?.items(of: l).count ?? 0) · \(snap?.person(l.owner)?.handle ?? "")").font(K.sub).foregroundStyle(K.secondary)
-                            }
-                            Spacer()
+        if let snap = model.snapshot {
+            let friends = snap.friendIds
+            let lists = Array(model.listPool.filter { $0.workIds.contains(workId) }
+                .sorted { a, b in
+                    let fa = friends.contains(a.owner), fb = friends.contains(b.owner)
+                    if fa != fb { return fa }
+                    let ma = a.owner == snap.me.id, mb = b.owner == snap.me.id
+                    if ma != mb { return ma }
+                    return a.likes.count > b.likes.count
+                }
+                .prefix(4))
+            if !lists.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    let ppl = lists.filter { friends.contains($0.owner) }.count
+                    SectionHead(title: "In lists") { if ppl > 0 { Text("\(ppl) from your people").font(K.sub).foregroundStyle(K.secondary) } }
+                    VStack(spacing: 0) {
+                        ForEach(lists) { l in
+                            NavigationLink(value: ListRef(id: l.id)) { InListRow(list: l, snap: snap) }.buttonStyle(.plain)
+                            if l.id != lists.last?.id { Hairline().padding(.leading, K.gutter + 100) }
                         }
-                        .padding(.horizontal, 14).padding(.vertical, 10)
-                        if l.id != lists.last?.id { Hairline().padding(.leading, 54) }
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous).fill(K.card))
-                .padding(.horizontal, K.gutter)
             }
         }
+    }
+}
+
+private struct InListRow: View {
+    @Environment(AppModel.self) private var model
+    var list: ListCard
+    var snap: Snapshot
+    var body: some View {
+        let n = list.items.count, seen = list.seen(snap)
+        HStack(spacing: 16) {
+            ListFan(list: list, width: 44)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(list.title).font(K.row).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
+                Text("\(list.by(snap)) · \(seen > 0 ? "seen \(seen) of \(n)" : "\(n) \(n == 1 ? "thing" : "things")")")
+                    .font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
+        }
+        .padding(.horizontal, K.gutter).padding(.vertical, 10)
+        .contentShape(Rectangle())
     }
 }
 

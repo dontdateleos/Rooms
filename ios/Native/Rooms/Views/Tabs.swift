@@ -1,53 +1,10 @@
 import SwiftUI
 import RoomsKit
 
-// The tabs' first pass: real data through the real models and styles, laid out simply.
-// Each is replaced by the full screen in its phase (NATIVE.md): Feed in 3, Home and Lists
-// in 4, Library in 5.
+// Library and You, still the first pass: real data through the real models and styles,
+// laid out simply. Library gets its full screen in phase 5 (NATIVE.md).
 
-// MARK: Home
-
-struct HomeTab: View {
-    var snap: Snapshot
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 28) {
-            if let now = snap.myNow, let w = now.work ?? snap.work(now.workId) { NowCard(work: w, now: now) }
-            if !snap.upNext.isEmpty {
-                VStack(alignment: .leading, spacing: 12) {
-                    SectionHead("Up next")
-                    PosterRow(works: snap.upNext.compactMap { $0.work ?? snap.work($0.workId) })
-                }
-            }
-        }
-    }
-}
-
-/// what you're on: a big still with the title over it
-struct NowCard: View {
-    @Environment(AppModel.self) private var model
-    var work: Work
-    var now: Now
-
-    var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            // the still fills a fixed box; it never decides the card's width
-            Color.clear.frame(maxWidth: .infinity).frame(height: 230)
-                .overlay { Still(work: work) }.clipped()
-            LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("ON NOW").font(K.caption).tracking(0.6).foregroundStyle(.white.opacity(0.7))
-                Text(work.title).font(K.title).foregroundStyle(.white).lineLimit(2)
-                if let at = now.at { Text(at).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.8)) }
-            }
-            .padding(18)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .contentShape(Rectangle())
-        .onTapGesture { model.open(.title(work)) }
-        .padding(.horizontal, K.gutter)
-    }
-}
+// Home is in HomeTab.swift, Lists in ListsTab.swift, the Feed in FeedTab.swift.
 
 struct PosterRow: View {
     @Environment(AppModel.self) private var model
@@ -71,53 +28,6 @@ struct PosterRow: View {
             .padding(.horizontal, K.gutter)
         }
         .scrollIndicators(.hidden)
-    }
-}
-
-// Feed is in FeedTab.swift.
-
-// MARK: Lists
-
-struct ListsTab: View {
-    var snap: Snapshot
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(snap.themeLists) { l in
-                ListRow(list: l, works: snap.items(of: l).compactMap { snap.work($0.workId) },
-                        owner: snap.person(l.owner), likes: snap.themeLikes.filter { $0.listId == l.id }.count)
-                Hairline().padding(.leading, K.gutter + 92)
-            }
-        }
-    }
-}
-
-struct ListRow: View {
-    var list: ThemeList
-    var works: [Work]
-    var owner: Profile?
-    var likes: Int
-
-    var body: some View {
-        HStack(spacing: 16) {
-            ZStack(alignment: .leading) {
-                ForEach(Array(works.prefix(3).enumerated().reversed()), id: \.offset) { i, w in
-                    Poster(work: w, width: 48, radius: 6)
-                        .offset(x: CGFloat(i) * 14)
-                        .shadow(color: .black.opacity(0.5), radius: 4, x: 2)
-                }
-            }
-            .frame(width: 76, height: 72, alignment: .leading)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(list.title).font(K.row).foregroundStyle(K.text).lineLimit(2)
-                Text([owner.map { "by \($0.handle)" }, "\(works.count) \(works.count == 1 ? "thing" : "things")", likes > 0 ? "♥ \(likes)" : nil]
-                    .compactMap { $0 }.joined(separator: " · "))
-                    .font(K.sub).foregroundStyle(K.secondary)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, K.gutter)
-        .padding(.vertical, 12)
     }
 }
 
