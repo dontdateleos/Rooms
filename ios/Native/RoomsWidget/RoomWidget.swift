@@ -102,7 +102,7 @@ struct RoomWidgetView: View {
         VStack(alignment: .leading, spacing: 8) {
             LogoTile().frame(width: 30, height: 30)
             Spacer(minLength: 0)
-            Text("Open Rooms to see your room here").font(.system(size: 13, weight: .bold)).foregroundColor(Look.ink)
+            Text("Open Print Run to see your room here").font(.system(size: 13, weight: .bold)).foregroundColor(Look.ink)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }

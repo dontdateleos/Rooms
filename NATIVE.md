@@ -16,6 +16,9 @@ app replaces it. Written 17 Dec 2026, from the code as of commit 373837e.
 
 ## What the app is (pillars look)
 
+The app is called **Print Run** on the phone (home screen, share sheet, widget, copy); the
+code, targets and bundle ids keep the Rooms name, and rooms are still the group feature.
+
 Four tabs: **Home · Feed · Lists · Library** in a bottom bar with the orange **+** (log
 something) in its middle (the owner chose this over a top-right +, December 2026), **You**
 from the avatar top right, the bell beside it, and find people top right on Feed. Forced

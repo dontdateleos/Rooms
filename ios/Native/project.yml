@@ -44,7 +44,7 @@ targets:
     info:
       path: Rooms/Info.plist
       properties:
-        CFBundleDisplayName: Rooms
+        CFBundleDisplayName: Print Run
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
@@ -74,7 +74,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: RoomsWidget/RoomsWidget.entitlements
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
-  # "Rooms" in the share sheet, moved in from ios/App
+  # "Print Run" in the share sheet, moved in from ios/App
   RoomsShare:
     type: app-extension
     platform: iOS

@@ -59,7 +59,7 @@ class ShareViewController: UIViewController {
         card.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(card)
 
-        head.text = "Rooms"
+        head.text = "Print Run"
         head.font = .systemFont(ofSize: 22, weight: .heavy)
         head.textColor = .white
         line.text = "Getting it…"
@@ -113,14 +113,14 @@ class ShareViewController: UIViewController {
             }
         }
         guard !(url.isEmpty && text.isEmpty && title.isEmpty) else {
-            line.text = "There was nothing here Rooms could log."
+            line.text = "There was nothing here Print Run could log."
             return
         }
         ShareQueue.add(.init(url: url, text: text, title: title, at: Date().timeIntervalSince1970 * 1000))
         let name = Self.guess(title: title, text: text)
         line.text = name.isEmpty
-            ? "Saved. Open Rooms and it's ready to log."
-            : "Saved \(name). Open Rooms and it's ready to log."
+            ? "Saved. Open Print Run and it's ready to log."
+            : "Saved \(name). Open Print Run and it's ready to log."
         await nudge(name)
         try? await Task.sleep(nanoseconds: 2_200_000_000)
         close()
@@ -144,7 +144,7 @@ class ShareViewController: UIViewController {
         let s = await c.notificationSettings()
         guard s.authorizationStatus == .authorized || s.authorizationStatus == .provisional else { return }
         let n = UNMutableNotificationContent()
-        n.title = "Log it in Rooms"
+        n.title = "Log it in Print Run"
         n.body = name.isEmpty ? "Tap to log what you shared." : "Tap to log \(name)."
         try? await c.add(UNNotificationRequest(identifier: "share-\(Int(Date().timeIntervalSince1970))", content: n, trigger: nil))
     }

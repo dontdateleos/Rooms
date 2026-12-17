@@ -83,7 +83,7 @@ struct RoomSheet: View {
                     }
                     .frame(maxWidth: .infinity).card(padding: 18)
                     if let url = model.inviteLink(room) {
-                        ShareLink(item: url, message: Text("Come into \(room.name) on Rooms — this link takes you straight in. (Or join with the code \(code).)")) {
+                        ShareLink(item: url, message: Text("Come into \(room.name) on Print Run — this link takes you straight in. (Or join with the code \(code).)")) {
                             Text("Send the link")
                         }
                         .buttonStyle(.pill)

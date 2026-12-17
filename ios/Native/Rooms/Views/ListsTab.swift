@@ -202,7 +202,7 @@ struct RecCard: View {
                         .frame(height: 42, alignment: .topLeading)
                     HStack(spacing: 6) {
                         if !l.curated { CharacterView(snap.person(l.owner), size: 20) }
-                        Text(l.curated ? "picked by Rooms" : "by \(l.by(snap))").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
+                        Text(l.curated ? "picked by Print Run" : "by \(l.by(snap))").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                     }
                     Text(rec.why).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.likely).lineLimit(2)
                         .multilineTextAlignment(.leading).frame(height: 34, alignment: .topLeading)
@@ -371,7 +371,7 @@ struct ListHead: View {
 
     private func byLine(owner: Bool, n: Int) -> String {
         let l = list
-        var bits = [l.curated ? "Picked by Rooms" : owner ? "Your list" : "By \(snap.person(l.owner)?.handle ?? "someone")",
+        var bits = [l.curated ? "Picked by Print Run" : owner ? "Your list" : "By \(snap.person(l.owner)?.handle ?? "someone")",
                     "\(n) \(n == 1 ? "thing" : "things")"]
         if l.ranked { bits.append("in order") }
         if l.open { bits.append("the room can add") }

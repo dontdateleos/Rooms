@@ -344,7 +344,7 @@ public enum Lists {
     public static func matches(_ l: ListCard, _ query: String, in s: Snapshot) -> Bool {
         let q = query.lowercased().split(separator: " ").map(String.init)
         guard !q.isEmpty else { return true }
-        var hay = [l.title, l.note ?? "", l.curated ? "Rooms" : s.person(l.owner)?.handle ?? ""]
+        var hay = [l.title, l.note ?? "", l.curated ? "Rooms Print Run" : s.person(l.owner)?.handle ?? ""]
         for id in l.workIds { if let w = s.work(id) { hay += [w.title, w.creator ?? ""] + w.genres } }
         if let def = Curated.all.first(where: { $0.id == l.id }) { hay += def.items.map(\.title) }
         let text = hay.joined(separator: " · ").lowercased()

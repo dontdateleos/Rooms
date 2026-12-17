@@ -103,7 +103,7 @@ struct StartSteps: View {
     var body: some View {
         VStack(spacing: 0) {
             Button { model.open(.search) } label: {
-                StepRow(n: 1, title: "Log three things you loved", sub: "Films, shows, books or games. Your stars teach Rooms your taste.",
+                StepRow(n: 1, title: "Log three things you loved", sub: "Films, shows, books or games. Your stars teach Print Run your taste.",
                         have: state.logs, of: 3)
             }
             Hairline().padding(.leading, 62)
@@ -116,10 +116,10 @@ struct StartSteps: View {
 
     @ViewBuilder private var invite: some View {
         let sub = members > 1 ? "You're in \(room?.name ?? "your room") with \(members - 1) more."
-            : "Their reviews fill your Feed, and Rooms starts picking things for you both."
+            : "Their reviews fill your Feed, and Print Run starts picking things for you both."
         let row = StepRow(n: 2, title: "Invite a friend", sub: sub, have: state.friend ? 1 : 0, of: 1)
         if let code = room?.code, !state.friend {
-            ShareLink(item: "Come and log things with me on Rooms. Join \(room?.name ?? "my room") with the code \(code).") { row }
+            ShareLink(item: "Come and log things with me on Print Run. Join \(room?.name ?? "my room") with the code \(code).") { row }
         } else { row }
     }
 }
