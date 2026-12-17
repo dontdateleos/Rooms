@@ -100,7 +100,8 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
   library you styles` (`styles` is the Keynote look on one page), and from phase 2
   `search title titletv titlenew watching log logged` (search for "mann"; Heat, The Wire
   and The Insider's pages; The Leftovers while you're on it; the log sheet on The Insider,
-  and changing your log of Past Lives). The PNGs are an artifact,
+  and changing your log of Past Lives), and from phase 3 `feedroom entry` (The Pit's feed;
+  your Zone of Interest log opened from its face, with rue's heart and the replies). The PNGs are an artifact,
   and each is also printed into the log as base64 between `SHOT <name>` markers.
 - **Unit tests:** `swift test --package-path ios/Native/RoomsKit` (the `RoomsKitTests`
   target). RoomsKit has no SwiftUI in it, so it also builds and tests on Linux.
@@ -109,6 +110,12 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
   with a part's show and season saved first, `save`, `deleteEntry`, `setUpNext`,
   `startNow`/`stopNow`, `setSeen`) in both the live and demo services. Seasons and
   episodes you've rated are kept apart in `Snapshot.myParts`, as `myParts` in index.html.
+- **Feed in RoomsKit:** `Feed.rows` lays it out (a title two or more people logged is a
+  `.group`, a run of up to four bare logs by one person a `.line`, anything with words a
+  `.card`); Friends is the people you follow plus everyone in your rooms; a room's feed
+  includes you. Reactions are one row per person per entry (`react`, nil takes it back).
+  A face in the web app wears the reaction's expression; the native characters are
+  pictures, so they carry a small mark instead (heart, smile, gasp, tear).
 - **Names:** the character type is `Blob` (as `blobOf` in index.html), because `Character`
   would shadow Swift's own.
 - **TestFlight:** `.github/workflows/testflight.yml` archives `ios/App/App.xcodeproj`
