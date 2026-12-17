@@ -23,15 +23,19 @@ targets:
     platform: iOS
     sources:
       - path: Rooms
+      - path: Shared
       # the 48 characters, straight from the web app's folder, as Rooms.app/blob/*.webp
       - path: ../../icons/blob
         type: folder
         buildPhase: resources
     dependencies:
       - package: RoomsKit
+      - target: RoomsWidget
+      - target: RoomsShare
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.rooms
+        CODE_SIGN_ENTITLEMENTS: Rooms/Rooms.entitlements
         PRODUCT_NAME: Rooms
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -52,6 +56,40 @@ targets:
         UIStatusBarStyle: UIStatusBarStyleLightContent
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSSupportsLiveActivities: true
+        UIBackgroundModes: [remote-notification]
+  # the Home Screen widget and "Watching now" on the Lock Screen, moved in from ios/App
+  RoomsWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: RoomsWidget
+        excludes: ["*.entitlements", "Info.plist"]
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.rooms.widget
+        PRODUCT_NAME: RoomsWidget
+        INFOPLIST_FILE: RoomsWidget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: RoomsWidget/RoomsWidget.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+  # "Rooms" in the share sheet, moved in from ios/App
+  RoomsShare:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: RoomsShare
+        excludes: ["*.entitlements", "Info.plist"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.rooms.share
+        PRODUCT_NAME: RoomsShare
+        INFOPLIST_FILE: RoomsShare/Info.plist
+        CODE_SIGN_ENTITLEMENTS: RoomsShare/RoomsShare.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
 schemes:
   Rooms:
     build:

@@ -31,6 +31,12 @@ final class AppModel {
     var curatedFound: [String: Work] = CuratedStore.load()
     /// what Home's "Finished it?" was told not yet about, and when (P.staleSnooze)
     var snoozed: [String: Double] = [:]
+    /// words to search for, from something shared to Rooms
+    var searchPrefill: String?
+    /// "Which do you like more?", while Ranked is asking
+    var ranking: RankAsk?
+    /// the last thing the widget was given, so it isn't redrawn for nothing
+    @ObservationIgnored var lastWidget: Data?
 
     init(launch: Launch) {
         self.launch = launch
@@ -50,7 +56,13 @@ final class AppModel {
             // the ask is put off, so Home leads with what you're on
             UserDefaults.standard.set(["tv:2": Date().timeIntervalSince1970], forKey: "staleSnooze")
         case .home, .foryou: UserDefaults.standard.removeObject(forKey: "staleSnooze")
-        case .library: tab = .library
+        case .library, .journal, .journallist, .ranked, .rankask:
+            tab = .library
+            let shelf: [Launch.Screen: String] = [.library: "Up next", .journal: "Journal", .journallist: "Journal"]
+            UserDefaults.standard.set(shelf[launch.screen!] ?? "Ranked", forKey: "shelf")
+            UserDefaults.standard.set(launch.screen != .journallist, forKey: "journalGrid")
+            UserDefaults.standard.set("film", forKey: "rankKind")
+            UserDefaults.standard.removeObject(forKey: "sharpened.film")
         case .you: showingYou = true
         default: break
         }
@@ -78,6 +90,7 @@ final class AppModel {
         case .list: front = .list("tl1")
         case .listmine: front = .list("tl3")
         case .curated: front = .list("rooms:scary")
+        case .rankask: Task { @MainActor in try? await Task.sleep(for: .seconds(1.5)); await self.sharpen(.film) }
         default: break
         }
     }
@@ -98,6 +111,8 @@ final class AppModel {
             await load(me)
             phase = .ready
             openLaunchScreen()
+            await refreshPush()
+            await cameForward()
         } catch {
             loadError = RoomsError.plain(error)
             phase = .signedOut
@@ -110,6 +125,7 @@ final class AppModel {
             snapshot = try await service.snapshot(for: me)
             loadError = nil
             findCurated()
+            syncNative()
         } catch {
             if snapshot == nil { snapshot = Snapshot(me: me) }
             loadError = RoomsError.plain(error)

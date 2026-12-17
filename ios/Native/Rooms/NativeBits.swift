@@ -1,0 +1,144 @@
+import SwiftUI
+import UIKit
+import UserNotifications
+import WidgetKit
+import ActivityKit
+import RoomsKit
+
+// The iPhone's own bits, which the Capacitor app reached through RoomsNative.swift: the Home
+// Screen widget, "Watching now" on the Lock Screen and its Watched button, what's shared to
+// Rooms from other apps, and push. Here they're plain calls (widgetSync, liveNow, liveTidy,
+// takeLockTicks, takeNativeShare and apnsSave in index.html).
+
+/// Apple hands the app its push address here.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    static var token: ((String) -> Void)?
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
+        UserDefaults.standard.set(hex, forKey: "apnsToken")
+        AppDelegate.token?(hex)
+    }
+}
+
+extension AppModel {
+    /// after every load: the widget, and the Lock Screen following what you're on
+    func syncNative() {
+        guard !service.isDemo, let s = snapshot else { return }
+        widgetSync(s)
+        liveTidy(s)
+        for n in s.nows where n.userId == s.me.id && !PartID.isPart(n.workId) { liveNow(n, in: s) }
+    }
+
+    /// your room's newest logs and what's next, for the widget
+    private func widgetSync(_ s: Snapshot) {
+        guard let room = s.rooms.first else { return }
+        let ids = Set(s.members(of: room.id))
+        let es = (s.mine + s.feed).filter { ids.contains($0.userId) && !PartID.isPart($0.workId) && $0.private != true }
+            .sorted { ($0.createdAt ?? $0.ratedOn) > ($1.createdAt ?? $1.ratedOn) }
+        let logs: [RoomSnapshot.Log] = es.prefix(4).compactMap { e in
+            guard let w = e.work ?? s.work(e.workId) else { return nil }
+            let who = e.userId == s.me.id ? "You" : s.person(e.userId)?.handle ?? "Someone"
+            return RoomSnapshot.Log(who: who, title: w.title, kind: w.kind.rawValue, stars: Double(e.score) / 2, cover: w.cover)
+        }
+        let today = Stamp.today()
+        let next = s.myNow.flatMap { $0.work ?? s.work($0.workId) }
+            ?? s.upNext.compactMap { $0.work ?? s.work($0.workId) }.first { !s.logged($0.id) && !(($0.release ?? "") > today) }
+        let snap = RoomSnapshot(room: room.name, colour: room.colour ?? "#F7B3CF", tonight: next?.title, tonightCover: next?.cover,
+                                logs: logs, updated: Date().timeIntervalSince1970 * 1000)
+        var cmp = snap; cmp.updated = 0
+        guard let key = try? JSONEncoder().encode(cmp), key != lastWidget else { return }
+        lastWidget = key
+        if let d = try? JSONEncoder().encode(snap) { SharedStore.write(d) }
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// starts "Watching now" for something you're on, or moves the one showing on
+    private func liveNow(_ n: Now, in s: Snapshot) {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled, let w = n.work ?? s.work(n.workId) else { return }
+        let pr = RoomsKit.Progress.of(n.at, work: w)
+        var detail = ""
+        if let se = pr?.season, let ep = pr?.episode { detail = "S\(se) E\(ep)" }
+        else if let p = pr?.page, let of = pr?.of { detail = "p. \(p) of \(of)" }
+        else if let p = pr?.percent { detail = "\(p)%" }
+        let state = NowAttributes.ContentState(detail: detail, progress: pr?.percent.map { Double($0) / 100 } ?? -1,
+                                               next: w.kind == .tv ? pr?.next : nil)
+        let started = Stamp.date(n.startedOn).map { min($0, Date()) } ?? Date()
+        let attrs = NowAttributes(key: w.id, title: w.title, verb: w.kind.nowVerb, colour: K.kindHex(w.kind),
+                                  started: started.timeIntervalSince1970 * 1000)
+        Task {
+            if let running = Activity<NowAttributes>.activities.first(where: { $0.attributes.key == w.id }) {
+                if running.content.state != state { await running.update(ActivityContent(state: state, staleDate: nil)) }
+                return
+            }
+            _ = try? Activity.request(attributes: attrs, content: ActivityContent(state: state, staleDate: nil), pushType: nil)
+        }
+    }
+
+    /// ends "Watching now" for whatever you're no longer on
+    private func liveTidy(_ s: Snapshot) {
+        let keep = Set(s.nows.filter { $0.userId == s.me.id }.map(\.workId))
+        Task {
+            for a in Activity<NowAttributes>.activities where !keep.contains(a.attributes.key) {
+                await a.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
+
+    /// back in the app: the Lock Screen's Watched taps, and anything shared to Rooms
+    func cameForward() async {
+        guard phase == .ready, !service.isDemo else { return }
+        let ticks = TickQueue.take()
+        var moved = 0
+        for t in ticks {
+            guard let w = work(t.key) ?? snapshot?.myNow(t.key)?.work else { continue }
+            await startNow(w, at: t.at); moved += 1
+        }
+        if moved > 0 { say(moved == 1 ? "Up to \(ticks.last?.at ?? "")" : "\(moved) shows moved on") }
+        await takeShared()
+    }
+
+    /// the newest thing shared to Rooms from another app opens to log
+    private func takeShared() async {
+        let account = "shared-links"
+        guard let d = SharedStore.read(account: account),
+              let items = (try? JSONSerialization.jsonObject(with: d)) as? [[String: Any]], let it = items.last else { return }
+        SharedStore.write(Data("[]".utf8), account: account)
+        let answer = SharedLink.read(url: it["url"] as? String ?? "", text: it["text"] as? String ?? "", title: it["title"] as? String ?? "")
+        switch answer {
+        case .work(let id, let kind):
+            say("Looking it up…")
+            let w = await catalog.detail(Work(id: id, kind: kind, title: ""))
+            if !w.title.isEmpty { open(.title(w)) }
+        case .search(let words, _):
+            searchPrefill = words
+            open(.search)
+        case nil: break
+        }
+    }
+
+    // MARK: push
+
+    /// asks once, then saves this phone's address so the worker can reach it (apnsSave)
+    func turnOnPush() async -> Bool {
+        let c = UNUserNotificationCenter.current()
+        let ok = (try? await c.requestAuthorization(options: [.alert, .badge, .sound])) ?? false
+        guard ok else { return false }
+        AppDelegate.token = { [weak self] tok in Task { @MainActor in await self?.savePush(tok) } }
+        UIApplication.shared.registerForRemoteNotifications()
+        return true
+    }
+
+    /// on every start: if notifications are allowed, the address is saved again
+    func refreshPush() async {
+        guard !service.isDemo else { return }
+        let s = await UNUserNotificationCenter.current().notificationSettings()
+        guard s.authorizationStatus == .authorized else { return }
+        AppDelegate.token = { [weak self] tok in Task { @MainActor in await self?.savePush(tok) } }
+        UIApplication.shared.registerForRemoteNotifications()
+    }
+
+    private func savePush(_ tok: String) async {
+        try? await service.savePush(token: tok)
+    }
+}

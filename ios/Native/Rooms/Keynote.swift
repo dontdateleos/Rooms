@@ -44,6 +44,10 @@ enum K {
         case .game: Color(hex: 0x9EF0C9)
         }
     }
+    /// the same, as "#FFB36B", for the Lock Screen
+    static func kindHex(_ k: Kind) -> String {
+        switch k { case .film: "#FFB36B"; case .tv: "#F5A3C7"; case .book: "#FFE86A"; case .game: "#9EF0C9" }
+    }
 }
 
 extension Color {

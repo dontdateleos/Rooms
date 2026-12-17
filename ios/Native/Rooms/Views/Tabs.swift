@@ -1,10 +1,8 @@
 import SwiftUI
 import RoomsKit
 
-// Library and You, still the first pass: real data through the real models and styles,
-// laid out simply. Library gets its full screen in phase 5 (NATIVE.md).
-
-// Home is in HomeTab.swift, Lists in ListsTab.swift, the Feed in FeedTab.swift.
+// You, still the first pass. Home is in HomeTab.swift, Lists in ListsTab.swift, the Feed
+// in FeedTab.swift, Library in LibraryTab.swift.
 
 struct PosterRow: View {
     @Environment(AppModel.self) private var model
@@ -28,111 +26,6 @@ struct PosterRow: View {
             .padding(.horizontal, K.gutter)
         }
         .scrollIndicators(.hidden)
-    }
-}
-
-// MARK: Library
-
-struct LibraryTab: View {
-    var snap: Snapshot
-    @State private var view: Shelf = .journal
-
-    enum Shelf: String, CaseIterable { case upNext = "Up next", journal = "Journal", ranked = "Ranked" }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Picker("", selection: $view) {
-                ForEach(Shelf.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, K.gutter)
-
-            switch view {
-            case .upNext: PosterGrid(works: snap.upNext.compactMap { $0.work ?? snap.work($0.workId) }, scores: [:])
-            case .journal: Journal(entries: snap.mine.filter { $0.part != true })
-            case .ranked: Ranked(entries: snap.mine.filter { $0.part != true })
-            }
-        }
-    }
-}
-
-struct PosterGrid: View {
-    @Environment(AppModel.self) private var model
-    var works: [Work]
-    var scores: [String: Int]
-    private let cols = [GridItem(.adaptive(minimum: 100), spacing: 12)]
-
-    var body: some View {
-        LazyVGrid(columns: cols, alignment: .leading, spacing: 16) {
-            ForEach(works) { w in
-                VStack(alignment: .leading, spacing: 5) {
-                    FlexPoster(work: w)
-                    if let s = scores[w.id] { ScoreText(score: s, size: 13, colour: K.secondary) }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture { model.open(.title(w)) }
-            }
-        }
-        .padding(.horizontal, K.gutter)
-    }
-}
-
-/// everything you've logged, by month
-struct Journal: View {
-    var entries: [Entry]
-
-    var body: some View {
-        let months = Dictionary(grouping: entries) { String($0.ratedOn.prefix(7)) }.sorted { $0.key > $1.key }
-        LazyVStack(alignment: .leading, spacing: 26) {
-            ForEach(months, id: \.key) { m in
-                VStack(alignment: .leading, spacing: 12) {
-                    SectionHead(title: Said.month(m.key + "-01")) {
-                        Text("\(m.value.count)").font(K.sub).foregroundStyle(K.secondary)
-                    }
-                    PosterGrid(works: m.value.compactMap(\.work), scores: Dictionary(m.value.map { ($0.workId, $0.score) }, uniquingKeysWith: { a, _ in a }))
-                }
-            }
-        }
-    }
-}
-
-/// your order per kind, highest first until the drag-to-rank arrives
-struct Ranked: View {
-    var entries: [Entry]
-    @State private var kind: Kind = .film
-
-    var body: some View {
-        let mine = entries.filter { $0.work?.kind == kind }.sorted { ($0.score, $0.ratedOn) > ($1.score, $1.ratedOn) }
-        VStack(alignment: .leading, spacing: 0) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(Kind.allCases, id: \.self) { k in
-                        Button(k.plural) { kind = k; Haptics.tap() }
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(kind == k ? .black : K.text)
-                            .padding(.horizontal, 14).frame(height: 32)
-                            .background(Capsule().fill(kind == k ? .white : K.raised))
-                    }
-                }
-                .padding(.horizontal, K.gutter)
-            }
-            .scrollIndicators(.hidden)
-            .padding(.bottom, 10)
-            ForEach(Array(mine.enumerated()), id: \.element.id) { i, e in
-                HStack(spacing: 14) {
-                    Text("\(i + 1)").font(.system(size: 20, weight: .bold)).monospacedDigit().foregroundStyle(K.secondary).frame(width: 28)
-                    Poster(work: e.work, width: 40, radius: 5)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(e.work?.title ?? "").font(K.row).foregroundStyle(K.text).lineLimit(1)
-                        Text(e.work?.year ?? "").font(K.sub).foregroundStyle(K.secondary)
-                    }
-                    Spacer()
-                    ScoreText(score: e.score, size: 15, colour: K.secondary)
-                }
-                .padding(.horizontal, K.gutter).padding(.vertical, 8)
-                Hairline().padding(.leading, K.gutter + 96)
-            }
-        }
     }
 }
 

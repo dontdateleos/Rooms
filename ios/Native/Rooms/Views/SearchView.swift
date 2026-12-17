@@ -76,7 +76,8 @@ struct SearchView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task(id: term + "|" + kindsRaw) { await search() }
         .onAppear {
-            if model.launch.screen == .search, term.isEmpty { term = "mann" } else { focused = true }
+            if let words = model.searchPrefill { term = words; model.searchPrefill = nil }
+            else if model.launch.screen == .search, term.isEmpty { term = "mann" } else { focused = true }
         }
     }
 

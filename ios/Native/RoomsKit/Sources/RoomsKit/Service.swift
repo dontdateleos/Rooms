@@ -125,6 +125,19 @@ public protocol RoomsService: Sendable {
     func removeFromList(_ listId: String, workId: String) async throws
     func likeList(_ listId: String, on: Bool, userId: String) async throws
     func saveList(_ listId: String, on: Bool, userId: String) async throws
+
+    // MARK: Library
+
+    /// your order of a kind, best first, saved whole (persistRank); makes the list the first
+    /// time and gives back its id
+    @discardableResult func saveRank(_ kind: Kind, items: [String], userId: String, listId: String?) async throws -> String
+    /// Up next in the order you put it (saveOrder)
+    func arrangeUpNext(listId: String, order: [String]) async throws
+
+    // MARK: the phone
+
+    /// this phone's push address, so the worker can reach it (push_save)
+    func savePush(token: String) async throws
 }
 
 extension RoomsService {

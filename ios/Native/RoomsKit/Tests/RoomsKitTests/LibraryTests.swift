@@ -1,0 +1,106 @@
+import XCTest
+@testable import RoomsKit
+
+private func demo() throws -> DemoService {
+    let u = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../Rooms/Resources/demo.json").standardized
+    return try DemoService(json: Data(contentsOf: u))
+}
+
+private func entry(_ id: String, _ work: String, _ score: Int, on: String = "2026-12-01") -> Entry {
+    Entry(id: id, userId: "me", workId: work, ratedOn: on, score: score)
+}
+
+final class LibraryTests: XCTestCase {
+    func testSeedIsByScoreThenNewest() {
+        var s = Snapshot(me: Profile(id: "me", handle: "me"))
+        s.mine = [entry("1", "film:1", 8, on: "2026-01-01"), entry("2", "film:2", 10), entry("3", "film:3", 8, on: "2026-06-01"), entry("4", "book:1", 9)]
+        XCTAssertEqual(Rank.seed(s, kind: .film), ["film:2", "film:3", "film:1"])
+    }
+
+    func testShowsFromPartsStandInAtTheirAverage() {
+        var s = Snapshot(me: Profile(id: "me", handle: "me"), works: ["tv:9": Work(id: "tv:9", kind: .tv, title: "X")])
+        s.myParts = [entry("1", "tv:9:s1", 8), entry("2", "tv:9:s2e1", 6), entry("3", "tv:9:s2e2", 10)]
+        XCTAssertEqual(Rank.derivedScore(s.myParts, showId: "tv:9"), 8)
+        XCTAssertEqual(Rank.seed(s, kind: .tv), ["tv:9"])
+        XCTAssertEqual(Rank.scoreOf(s, "tv:9"), 8)
+    }
+
+    func testInsertOnlyAsksAboutTheSameStars() async {
+        var s = Snapshot(me: Profile(id: "me", handle: "me"))
+        s.mine = [entry("a", "film:1", 10), entry("b", "film:2", 8), entry("c", "film:3", 8), entry("d", "film:4", 8), entry("e", "film:5", 4), entry("n", "film:9", 8)]
+        let order = ["film:1", "film:2", "film:3", "film:4", "film:5"]
+        var asked: [String] = []
+        // better than all three at four stars
+        let up = await Rank.insert("film:9", into: order, in: s) { _, b in asked.append(b); return .first }
+        XCTAssertEqual(up, ["film:1", "film:9", "film:2", "film:3", "film:4", "film:5"])
+        XCTAssertEqual(asked, ["film:3", "film:2"])
+        // worse than all of them
+        let down = await Rank.insert("film:9", into: order, in: s) { _, _ in .second }
+        XCTAssertEqual(down, ["film:1", "film:2", "film:3", "film:4", "film:9", "film:5"])
+        // skipped: placed by its stars, after the others at four stars
+        let skip = await Rank.insert("film:9", into: order, in: s) { _, _ in .skip }
+        XCTAssertEqual(skip, ["film:1", "film:2", "film:3", "film:4", "film:9", "film:5"])
+        let stop = await Rank.insert("film:9", into: order, in: s) { _, _ in .stop }
+        XCTAssertNil(stop)
+        // nothing at the same stars: no questions
+        s.mine.append(entry("x", "film:8", 6))
+        var any = false
+        let quiet = await Rank.insert("film:8", into: order, in: s) { _, _ in any = true; return .first }
+        XCTAssertFalse(any)
+        XCTAssertEqual(quiet, ["film:1", "film:2", "film:3", "film:4", "film:8", "film:5"])
+    }
+
+    func testSharpenAsksClosestFirstAndNeverTwice() {
+        var s = Snapshot(me: Profile(id: "me", handle: "me"))
+        s.mine = [entry("a", "film:1", 10), entry("b", "film:2", 6), entry("c", "film:3", 6), entry("d", "film:4", 2)]
+        let order = ["film:1", "film:2", "film:3", "film:4"]
+        XCTAssertEqual(Rank.sharpenNext(order, asked: [], in: s), 1)
+        XCTAssertEqual(Rank.sharpenNext(order, asked: [Rank.pairKey("film:3", "film:2")], in: s), 0)
+    }
+
+    func testDemoRankedAndWrites() async throws {
+        let d = try demo()
+        var s = d.data.snapshot()
+        let first = Library.ranked(s, kind: .film)
+        XCTAssertTrue(first.placed.isEmpty)
+        XCTAssertFalse(first.unplaced.isEmpty)
+        let id = try await d.saveRank(.film, items: first.unplaced, userId: s.me.id, listId: nil)
+        s = d.data.snapshot()
+        XCTAssertEqual(Library.savedOrder(s, kind: .film)?.listId, id)
+        XCTAssertEqual(Library.ranked(s, kind: .film).placed, first.unplaced)
+        XCTAssertTrue(Library.ranked(s, kind: .film).unplaced.isEmpty)
+    }
+
+    func testUpNextOrderAndArranging() async throws {
+        let d = try demo()
+        var s = d.data.snapshot()
+        let today = Stamp.today()
+        let rows = Library.upNext(s, today: today)
+        XCTAssertEqual(rows.first?.id, "tv:2")   // what you're on comes first
+        let soonAt = rows.firstIndex { ($0.release ?? "") > today } ?? rows.count
+        XCTAssertTrue(rows[soonAt...].allSatisfy { ($0.release ?? "") > today })
+        let flipped = Array(rows.filter { s.inUpNext($0.id) }.reversed())
+        try await d.arrangeUpNext(listId: s.upNextListId!, order: flipped.map(\.id))
+        s = d.data.snapshot()
+        XCTAssertEqual(Array(Library.upNext(s, today: today).prefix(flipped.count)).map(\.id), flipped.map(\.id))
+        XCTAssertFalse(Library.headline(rows, kind: nil, in: s, today: today).isEmpty)
+    }
+
+    func testJournalByMonth() throws {
+        let s = try demo().data.snapshot()
+        let months = Library.journal(s, kind: nil)
+        XCTAssertEqual(months.flatMap(\.entries).count, s.mine.filter { !PartID.isPart($0.workId) && $0.context?["before"]?.bool != true }.count)
+        XCTAssertEqual(months.map(\.id), months.map(\.id).sorted(by: >))
+        XCTAssertTrue(Library.journal(s, kind: .book).flatMap(\.entries).allSatisfy { $0.workId.hasPrefix("book:") })
+        XCTAssertEqual(Library.journal(s, kind: nil, query: "heat").flatMap(\.entries).first?.workId, "film:1")
+    }
+
+    func testSharedLinks() {
+        XCTAssertEqual(SharedLink.read(url: "https://www.themoviedb.org/movie/949-heat", text: "", title: ""), .work(id: "film:949", kind: .film))
+        XCTAssertEqual(SharedLink.read(url: "https://letterboxd.com/film/past-lives/", text: "", title: ""), .search("past lives", kind: .film))
+        XCTAssertEqual(SharedLink.read(url: "https://letterboxd.com/film/dune-2021/", text: "", title: ""), .search("dune", kind: .film))
+        XCTAssertEqual(SharedLink.read(url: "", text: "Watch Slow Horses on Apple TV+", title: ""), .search("Slow Horses", kind: nil))
+        XCTAssertEqual(SharedLink.read(url: "https://x.co/a", text: "I loved “The Bear” so much", title: ""), .search("The Bear", kind: nil))
+        XCTAssertNil(SharedLink.read(url: "", text: " ", title: ""))
+    }
+}

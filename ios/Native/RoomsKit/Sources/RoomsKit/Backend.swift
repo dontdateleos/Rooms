@@ -257,6 +257,34 @@ extension SupabaseService {
 // MARK: Lists
 
 extension SupabaseService {
+    @discardableResult
+    public func saveRank(_ kind: Kind, items: [String], userId: String, listId: String?) async throws -> String {
+        var id = listId
+        if id == nil {
+            struct Row: Encodable { var owner: String; var name: String }
+            let t: TopList = try await client.from("top_lists").upsert(Row(owner: userId, name: Rank.listName(kind)), onConflict: "owner,name")
+                .select("id,owner,name").single().execute().value
+            id = t.id
+        }
+        guard let id else { throw RoomsError.message("Couldn't save your order") }
+        try await client.from("top_list_items").delete().eq("top_list_id", value: id).execute()
+        if !items.isEmpty {
+            try await client.from("top_list_items")
+                .insert(items.enumerated().map { TopListItem(topListId: id, workId: $1, rank: $0 + 1) }).execute()
+        }
+        return id
+    }
+
+    public func arrangeUpNext(listId: String, order: [String]) async throws {
+        for (i, w) in order.enumerated() {
+            try await client.from("list_items").update(["position": i]).eq("list_id", value: listId).eq("work_id", value: w).execute()
+        }
+    }
+
+    public func savePush(token: String) async throws {
+        try await client.rpc("push_save", params: ["p_endpoint": "apns:" + token, "p_p256dh": "-", "p_auth": "-"]).execute()
+    }
+
     public func newList(title: String, first: String?, userId: String) async throws -> ThemeList {
         if let p = Self.listProblem(title) { throw RoomsError.message(p) }
         struct Row: Encodable { var owner: String; var title: String; var note: String?; var ranked = false; var open = false }

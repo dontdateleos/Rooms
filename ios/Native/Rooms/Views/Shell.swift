@@ -40,6 +40,9 @@ struct Shell: View {
         .sheet(item: $model.front) { f in
             FrontSheet(start: f)
         }
+        .sheet(item: $model.ranking) { a in
+            RankAskSheet(ask: a).presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.ground)
+        }
         .overlay { if model.front == nil { ToastView(bottom: 70) } }
         .overlay { FlightView() }
     }

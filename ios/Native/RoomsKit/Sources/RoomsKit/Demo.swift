@@ -141,6 +141,27 @@ extension DemoService {
         change { d in d.replies.removeAll { $0.id == id } }
     }
 
+    public func savePush(token: String) async throws {}
+
+    @discardableResult
+    public func saveRank(_ kind: Kind, items: [String], userId: String, listId: String?) async throws -> String {
+        change { d in
+            let id = listId ?? d.topLists.first { $0.owner == userId && $0.name == Rank.listName(kind) }?.id ?? "rank-\(kind.rawValue)"
+            if !d.topLists.contains(where: { $0.id == id }) { d.topLists.append(TopList(id: id, owner: userId, name: Rank.listName(kind))) }
+            d.topListItems.removeAll { $0.topListId == id }
+            d.topListItems += items.enumerated().map { TopListItem(topListId: id, workId: $1, rank: $0 + 1) }
+            return id
+        }
+    }
+
+    public func arrangeUpNext(listId: String, order: [String]) async throws {
+        change { d in
+            for (i, w) in order.enumerated() {
+                if let j = d.listItems.firstIndex(where: { $0.listId == listId && $0.workId == w }) { d.listItems[j].position = i }
+            }
+        }
+    }
+
     // MARK: Lists
 
     public func newList(title: String, first: String?, userId: String) async throws -> ThemeList {

@@ -314,6 +314,7 @@ public struct TopList: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var owner: String
     public var name: String
+    public init(id: String, owner: String, name: String) { self.id = id; self.owner = owner; self.name = name }
 }
 
 public struct TopListItem: Codable, Hashable, Sendable {
@@ -321,6 +322,7 @@ public struct TopListItem: Codable, Hashable, Sendable {
     public var workId: String
     public var rank: Int
     enum CodingKeys: String, CodingKey { case topListId = "top_list_id", workId = "work_id", rank }
+    public init(topListId: String, workId: String, rank: Int) { self.topListId = topListId; self.workId = workId; self.rank = rank }
 }
 
 /// Postgres timestamps and dates, read when they're needed.

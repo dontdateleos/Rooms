@@ -3,6 +3,8 @@ import RoomsKit
 
 @main
 struct RoomsApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @Environment(\.scenePhase) private var scenePhase
     @State private var model = AppModel(launch: .current)
 
     var body: some Scene {
@@ -12,6 +14,7 @@ struct RoomsApp: App {
                 .preferredColorScheme(.dark)
                 .tint(K.orange)
                 .task { await model.start() }
+                .onChange(of: scenePhase) { _, now in if now == .active { Task { await model.cameForward() } } }
         }
     }
 }
@@ -30,6 +33,8 @@ struct Launch {
         case feedroom, entry
         // phase 4: Home and Lists
         case homenow, foryou, list, listmine, curated, newlist
+        // phase 5: Library and You
+        case journal, journallist, ranked, rankask
     }
 
     static var current: Launch {
