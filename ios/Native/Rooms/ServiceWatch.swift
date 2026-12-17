@@ -28,7 +28,7 @@ import RoomsKit
     init(demo: DemoData?) {
         self.demo = demo != nil
         if let demo {
-            mine = demo.services; looks = [:]; arrivals = []; said = []; demoBefore = demo.providersBefore
+            mine = demo.services; looks = [:]; arrivals = []; said = []; demoBefore = demo.providersBefore.mapValues { Services.keys($0) }
         } else {
             mine = Self.d.stringArray(forKey: "services") ?? []
             looks = Self.d.data(forKey: "svcLooks").flatMap { try? JSONDecoder().decode([String: Look].self, from: $0) } ?? [:]

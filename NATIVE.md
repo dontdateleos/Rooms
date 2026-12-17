@@ -166,8 +166,10 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
   something on your Up next; the last month, what's new since you last looked lit and
   counted on the bell. Under Up next: This week on TV (`nextEpisodes`) and Next in a
   series you've started (`paintSeriesNext`). You opens on the big card in your colour
-  (`youhero`). Still to do: Heads up (`arrivedHTML`), which needs "your services" in
-  Settings first, and the "on Netflix" lines and service filter that go with it. Not
+  (`youhero`). "What you subscribe to" in Settings (`SERVICES`, kept on the phone);
+  Up next looks once a day at where its films and shows stream (`svcFill`): "on Netflix"
+  under a tile, an "On your services" filter, and Heads up (`arrivedHTML`) when something
+  turns up on one of yours, said once, until you wave it off. Not
   ported: the separate Find button (+ already finds people as well as titles).
 - **Names:** the character type is `Blob` (as `blobOf` in index.html), because `Character`
   would shadow Swift's own.

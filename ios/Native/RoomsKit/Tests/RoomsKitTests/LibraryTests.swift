@@ -225,6 +225,10 @@ final class ServicesTests: XCTestCase {
         let d = try demo().data
         XCTAssertEqual(d.services, ["netflix", "stan"])
         XCTAssertEqual(Services.arrived(before: d.providersBefore["film:2"], now: Services.keys(d.providers["film:2"] ?? []), mine: d.services), ["netflix"])
+        // where things streamed before is kept as names; only Thief is new on one of yours
+        let before = d.providersBefore.mapValues { Services.keys($0) }
+        let news = d.providers.keys.sorted().filter { !Services.arrived(before: before[$0], now: Services.keys(d.providers[$0] ?? []), mine: d.services).isEmpty }
+        XCTAssertEqual(news, ["film:2"])
         XCTAssertEqual(Services.line("Thief", "netflix"), "Thief is now on Netflix")
     }
 }
