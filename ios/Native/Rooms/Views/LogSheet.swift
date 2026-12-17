@@ -80,9 +80,8 @@ struct LogSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 16) {
                 StarDrag(score: $score) { bounce += 1 }
-                CharacterView(model.me, size: 54)
-                    .scaleEffect(y: bounce % 2 == 0 ? 1 : 0.92, anchor: .bottom)
-                    .animation(.spring(response: 0.25, dampingFraction: 0.4), value: bounce)
+                // your face answers the stars: loving it boings, middling wiggles, low squishes down
+                CharacterView(model.me, size: 54, cue: bounce, cueMove: score >= 8 ? .boing : score >= 5 ? .wig : .sq)
                     .accessibilityHidden(true)
             }
             Text(score == 0 ? "Press and drag across the stars" : Score.label(score))

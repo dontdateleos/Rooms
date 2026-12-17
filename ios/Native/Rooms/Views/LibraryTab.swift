@@ -201,8 +201,10 @@ struct UpNextShelf: View {
         let byId = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let shown = editing ? order.compactMap { byId[$0] } : rows
         return LazyVGrid(columns: cols, alignment: .leading, spacing: 18) {
-            ForEach(shown) { w in
+            ForEach(Array(shown.enumerated()), id: \.element.id) { i, w in
                 cell(w, today: today)
+                    .modifier(Jiggle(on: editing))
+                    .dealIn(i)
             }
         }
         .padding(.horizontal, K.gutter)

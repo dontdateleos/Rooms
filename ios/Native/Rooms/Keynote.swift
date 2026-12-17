@@ -18,6 +18,8 @@ enum K {
     static let tertiary = Color(hex: 0x636366)
     // accents
     static let orange = Color(hex: 0xFC4B01)
+    /// the mark's cream, on the icon
+    static let cream = Color(hex: 0xFCF7F3)
     /// "you'd likely give it"
     static let likely = Color(hex: 0xFFD60A)
 
@@ -162,7 +164,9 @@ enum Haptics {
     /// a tap that changed something
     static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
     static func done() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
-    static func nope() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+    static func nope() { UINotificationFeedbackGenerator().notificationOccurred(.warning); lastNope = Date() }
+    /// when something last went wrong, so the toast that says so can look it (its face shakes)
+    static var lastNope = Date.distantPast
 }
 
 // MARK: dates, the way the app says them

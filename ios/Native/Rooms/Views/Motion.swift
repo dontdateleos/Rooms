@@ -41,6 +41,8 @@ enum Moves {
     static let heartPop: Frames = [(0, Pose()), (0.28, Pose(s: 0.82)), (0.62, Pose(s: 1.3)), (1, Pose())]
     static let slam: Frames = [(0, Pose(s: 1.3, dy: -46, o: 0)), (0.55, Pose(s: 0.99, dy: 1)), (1, Pose())]
     static let rise12: Frames = [(0, Pose(s: 0.985, dy: 12, o: 0)), (1, Pose())]
+    static let dealIn: Frames = [(0, Pose(s: 0.94, dy: 16, o: 0)), (0.7, Pose(s: 1.01, dy: -1)), (1, Pose())]
+    static let chipPop: Frames = [(0, Pose()), (0.4, Pose(s: 1.1)), (0.7, Pose(s: 0.97)), (1, Pose())]
 
     /// where a move is at `t`: 0 is its start, every whole number after that its end
     static func at(_ f: Frames, _ t: Double) -> Pose {
@@ -120,10 +122,58 @@ struct Land: ViewModifier {
     }
 }
 
+extension View {
+    /// a row or tile dealing in, a beat after the one before it (dealIn and rowIn in index.html)
+    func dealIn(_ i: Int) -> some View {
+        modifier(Intro(frames: Moves.dealIn, duration: 0.42, delay: 0.04 + Double(min(i, 12)) * 0.035))
+    }
+}
+
+/// a number counting up to itself as it shows (numIn in index.html)
+struct CountUp: View, Animatable {
+    var value: Double
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+    var body: some View { Text("\(Int(value.rounded()))") }
+}
+
+struct CountTo: View {
+    var n: Int
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var shown = 0.0
+    var body: some View {
+        CountUp(value: shown)
+            .onAppear {
+                guard shown == 0 else { return }
+                if calm { shown = Double(n) } else { withAnimation(.easeOut(duration: 0.8).delay(0.15)) { shown = Double(n) } }
+            }
+            .onChange(of: n) { _, v in withAnimation(.easeOut(duration: 0.4)) { shown = Double(v) } }
+            .accessibilityLabel("\(n)")
+    }
+}
+
+/// an Up next tile wobbling while you move things about (jiggle in index.html)
+struct Jiggle: ViewModifier {
+    var on: Bool
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var tilt = false
+    private let phase = Double.random(in: 0..<0.12)
+    func body(content: Content) -> some View {
+        content
+            .rotationEffect(.degrees(on && !calm ? (tilt ? 1.4 : -1.4) : 0))
+            .onChange(of: on, initial: true) { _, now in
+                guard now, !calm else { tilt = false; return }
+                withAnimation(.easeInOut(duration: 0.13).repeatForever(autoreverses: true).delay(phase)) { tilt = true }
+            }
+    }
+}
+
 // MARK: the characters, alive
 
 enum Move: CaseIterable {
-    case hop, wig, sq, peek, boing
+    case hop, wig, sq, peek, boing, shake
     var frames: Frames {
         switch self {
         case .hop: [(0, Pose()), (0.16, Pose(sx: 1.1, sy: 0.86)), (0.42, Pose(sx: 0.92, sy: 1.1, dy: -0.22)),
@@ -135,10 +185,11 @@ enum Move: CaseIterable {
                      (0.62, Pose(dx: 0.07, rot: 7)), (0.8, Pose(dx: 0.07, rot: 7)), (1, Pose())]
         case .boing: [(0, Pose()), (0.14, Pose(sx: 1.2, sy: 0.72)), (0.4, Pose(sx: 0.86, sy: 1.18, dy: -0.12)),
                       (0.62, Pose(sx: 1.08, sy: 0.92)), (0.8, Pose(sx: 0.98, sy: 1.03)), (1, Pose())]
+        case .shake: [(0, Pose()), (0.2, Pose(dx: -0.1, rot: -6)), (0.5, Pose(dx: 0.09, rot: 5)), (0.8, Pose(dx: -0.04)), (1, Pose())]
         }
     }
     var duration: Double {
-        switch self { case .hop: 0.72; case .wig: 1; case .sq: 1.1; case .peek: 1.2; case .boing: 0.75 }
+        switch self { case .hop: 0.72; case .wig: 1; case .sq: 1.1; case .peek: 1.2; case .boing: 0.75; case .shake: 0.5 }
     }
 }
 

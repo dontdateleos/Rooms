@@ -96,7 +96,7 @@ struct YouPage: View {
         return HStack(spacing: 0) {
             ForEach(order, id: \.self) { k in
                 VStack(spacing: 2) {
-                    Text("\(t.first { $0.kind == k }?.count ?? 0)").font(.system(size: 22, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
+                    CountTo(n: t.first { $0.kind == k }?.count ?? 0).font(.system(size: 22, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
                     Text(k == .tv ? "TV" : k.plural).font(K.sub).foregroundStyle(K.secondary)
                 }
                 .frame(maxWidth: .infinity)

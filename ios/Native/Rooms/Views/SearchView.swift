@@ -59,7 +59,9 @@ struct SearchView: View {
                     }
                     let fresh = result.hits.filter { h in !local.contains { $0.id == h.id } }
                     if !fresh.isEmpty {
-                        Group_(title: local.isEmpty ? nil : "Everything else") { ForEach(fresh) { HitRow(work: $0) } }
+                        Group_(title: local.isEmpty ? nil : "Everything else") {
+                            ForEach(Array(fresh.enumerated()), id: \.element.id) { i, w in HitRow(work: w).dealIn(i) }
+                        }
                     }
                     if let p = result.person {
                         let theirs = p.hits.filter { h in !local.contains { $0.id == h.id } }
@@ -200,6 +202,7 @@ struct Chip: View {
                 .foregroundStyle(on ? .black : K.text)
                 .padding(.horizontal, 14).frame(height: 34)
                 .background(Capsule().fill(on ? .white : K.card))
+                .modifier(Land(on: on, frames: Moves.chipPop, duration: 0.32))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

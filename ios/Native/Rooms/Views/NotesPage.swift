@@ -21,9 +21,12 @@ struct NotesPage: View {
                         .font(K.body).foregroundStyle(K.secondary)
                         .padding(.horizontal, K.gutter)
                 } else {
-                    ForEach(ns) { n in
-                        NoteRow(note: n, fresh: n.at > (mark ?? model.noteMark))
-                        Divider().overlay(K.hairline).padding(.leading, K.gutter + 52)
+                    ForEach(Array(ns.enumerated()), id: \.element.id) { i, n in
+                        VStack(spacing: 0) {
+                            NoteRow(note: n, fresh: n.at > (mark ?? model.noteMark))
+                            Divider().overlay(K.hairline).padding(.leading, K.gutter + 52)
+                        }
+                        .dealIn(i)
                     }
                 }
             }

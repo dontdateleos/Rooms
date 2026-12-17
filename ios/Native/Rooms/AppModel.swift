@@ -177,6 +177,7 @@ final class AppModel {
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @State private var opening = true
 
     var body: some View {
         ZStack {
@@ -195,5 +196,11 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: model.phase)
+        .overlay {
+            // CI's other shots go straight in; its splash shot holds the opening at its end
+            if opening && (model.launch.screen == nil || model.launch.screen == .splash) {
+                SplashView(hold: model.launch.screen == .splash) { opening = false }
+            }
+        }
     }
 }

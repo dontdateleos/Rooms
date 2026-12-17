@@ -87,6 +87,11 @@ characters rise out of their box, breathe, blink (eye spots from `BLOB_EYES`, ge
 `BlobEyes.swift`), hop, wiggle, squish, peek and boing when poked; stars pop in and land;
 tabs pop and bounce again; Library says +1; toasts squish; hearts pop and burst; Home's
 headline slams in; a tab's page rises as you switch to it. CI's shots keep characters still.
+Also: the opening (`Splash.swift`: the tile pops up, the r draws itself, the dot pops, the mark
+hops, PRINT RUN rises, then it swells away; CI's `splash` shot holds its end); your face on
+the log sheet answers your stars; the toast carries your face, hopping for good news and
+shaking for bad; chips pop; Up next tiles, search hits and the bell's rows deal in; Up next
+tiles wobble while you move them; You's counts count up.
 
 ## How to build it here (no Xcode in the session)
 

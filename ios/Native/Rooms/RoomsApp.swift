@@ -50,6 +50,8 @@ struct Launch {
         case room, newroom, findpeople
         // phase 6: the parity pass
         case bell, upnextmore
+        // the opening, held at its end
+        case splash
     }
 
     static var current: Launch {

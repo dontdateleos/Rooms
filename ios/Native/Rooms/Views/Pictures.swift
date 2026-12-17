@@ -118,15 +118,18 @@ struct Still: View {
 struct CharacterView: View {
     var character: Blob
     var size: CGFloat
+    /// bump it to play `cueMove` (a face reacting to something)
+    var cue = 0
+    var cueMove: Move = .hop
     @Environment(\.accessibilityReduceMotion) private var calm
     @State private var mover = Mover()
     @State private var boxT = 0.0
     @State private var riseT = 0.0
     @State private var breathT = 0.0
 
-    init(_ p: Profile?, size: CGFloat) {
+    init(_ p: Profile?, size: CGFloat, cue: Int = 0, cueMove: Move = .hop) {
         self.character = p.map { Blob($0) } ?? Blob(profileId: nil, handle: "?", avatar: nil)
-        self.size = size
+        self.size = size; self.cue = cue; self.cueMove = cueMove
     }
     init(character: Blob, size: CGFloat) { self.character = character; self.size = size }
 
@@ -160,6 +163,7 @@ struct CharacterView: View {
         .frame(width: size, height: size, alignment: .topLeading)
         .simultaneousGesture(TapGesture().onEnded { if alive { mover.play(.boing) } })
         .onAppear(perform: wake)
+        .onChange(of: cue) { _, _ in if alive { mover.play(cueMove) } }
         .onDisappear {
             Life.shared.drop(mover)
             // a value set with no animation is what stops a repeating one

@@ -37,6 +37,8 @@ struct Toast: Identifiable, Equatable {
     let id = UUID()
     var text: String
     var undo: (@MainActor () async -> Void)?
+    /// bad news: said straight after something failed
+    var bad = false
     static func == (a: Toast, b: Toast) -> Bool { a.id == b.id }
 }
 
@@ -55,7 +57,7 @@ extension AppModel {
     }
 
     func say(_ text: String, undo: (@MainActor () async -> Void)? = nil) {
-        let t = Toast(text: text, undo: undo)
+        let t = Toast(text: text, undo: undo, bad: Date().timeIntervalSince(Haptics.lastNope) < 0.6)
         withAnimation(.spring(duration: 0.35)) { toast = t }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(undo == nil ? 2.4 : 6))
@@ -244,6 +246,20 @@ extension AppModel {
     }
 }
 
+/// your face on the toast: it hops for good news and shakes its head for bad (tfHop, tfShake)
+private struct ToastFace: View {
+    @Environment(AppModel.self) private var model
+    var bad: Bool
+    @State private var cue = 0
+    var body: some View {
+        CharacterView(model.me, size: 30, cue: cue, cueMove: bad ? .shake : .hop)
+            .task {
+                try? await Task.sleep(for: .milliseconds(420))
+                cue += 1
+            }
+    }
+}
+
 /// the toast, along the bottom
 struct ToastView: View {
     @Environment(AppModel.self) private var model
@@ -254,7 +270,8 @@ struct ToastView: View {
         VStack {
             Spacer()
             if let t = model.toast {
-                HStack(spacing: 14) {
+                HStack(spacing: 10) {
+                    ToastFace(bad: t.bad)
                     Text(t.text).font(.system(size: 15, weight: .semibold)).foregroundStyle(.black)
                     if let undo = t.undo {
                         Button("Undo") {
@@ -264,7 +281,7 @@ struct ToastView: View {
                         .font(.system(size: 15, weight: .bold)).foregroundStyle(K.orange)
                     }
                 }
-                .padding(.horizontal, 20).frame(height: 46)
+                .padding(.leading, 10).padding(.trailing, 20).frame(height: 46)
                 .background(Capsule().fill(.white))
                 .shadow(color: .black.opacity(0.4), radius: 16, y: 6)
                 .modifier(Intro(frames: Moves.squish, duration: 0.45, anchor: .bottom))
