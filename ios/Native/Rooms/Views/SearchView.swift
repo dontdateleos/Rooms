@@ -66,7 +66,7 @@ struct SearchView: View {
                     }
                     if searching && result.hits.isEmpty {
                         ProgressView().tint(K.secondary).frame(maxWidth: .infinity).padding(.top, 30)
-                    } else if !searched.isEmpty && local.isEmpty && result.hits.isEmpty && result.person == nil {
+                    } else if !searched.isEmpty && local.isEmpty && result.hits.isEmpty && result.person == nil && people.isEmpty {
                         Text(result.failed.isEmpty ? "Nothing called that." : "Couldn't reach \(result.failed.map(\.plural).joined(separator: " or ")). Try again.")
                             .font(K.body).foregroundStyle(K.secondary).padding(K.gutter)
                     } else if term.trimmingCharacters(in: .whitespaces).count < 2 {

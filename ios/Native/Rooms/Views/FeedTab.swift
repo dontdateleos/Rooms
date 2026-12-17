@@ -83,10 +83,10 @@ private struct RoomStrip: View {
     var snap: Snapshot
     var body: some View {
         let ids = snap.roomMembers.filter { $0.roomId == room.id }.sorted { ($0.joinedAt ?? "") < ($1.joinedAt ?? "") }.map(\.userId)
-        HStack(spacing: -8) {
-            ForEach(ids, id: \.self) { CharacterView(snap.person($0), size: 30) }
+        HStack(spacing: 10) {
+            HStack(spacing: -8) { ForEach(ids, id: \.self) { CharacterView(snap.person($0), size: 30) } }
             Text(Feed.list(ids.map { $0 == snap.me.id ? "you" : snap.person($0)?.handle ?? "someone" }, max: 4))
-                .font(K.sub).foregroundStyle(K.secondary).padding(.leading, 18).lineLimit(1)
+                .font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
             Spacer(minLength: 8)
             Text("Room").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
             Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(K.tertiary)
