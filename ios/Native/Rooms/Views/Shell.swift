@@ -46,8 +46,15 @@ struct Shell: View {
             FrontSheet(start: f)
                 .modifier(ZoomIn(id: f.zoomID, ns: zoom))
         }
-        .sheet(item: $model.ranking) { a in
-            RankAskSheet(ask: a).presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.ground)
+        .sheet(isPresented: Binding(get: { model.ranking != nil }, set: { if !$0 { model.dropRank() } })) {
+            ZStack {
+                if let a = model.ranking {
+                    RankAskSheet(ask: a).id(a.id)
+                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                                removal: .move(edge: .leading).combined(with: .opacity)))
+                }
+            }
+            .presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.ground)
         }
         .overlay { if model.front == nil { ToastView(bottom: 96) } }
         .overlay { FlightView() }

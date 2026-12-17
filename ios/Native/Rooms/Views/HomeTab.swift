@@ -327,29 +327,61 @@ struct HeroNow: View {
         let pr = Progress.of(now.at, work: work)
         let next = work.kind == .tv ? pr?.next : nil
         let short = next?.replacingOccurrences(of: #"^S\d+\s*"#, with: "", options: .regularExpression)
+        let still = Stills.shared.url(work)
         ZStack(alignment: .bottomLeading) {
-            Color.clear.frame(maxWidth: .infinity).frame(height: 240)
-                .overlay { Still(work: work) }.clipped()
-            LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .init(x: 0.5, y: 0.3), endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(kick(pr)).font(K.caption).foregroundStyle(.white.opacity(0.75))
-                        Text(work.title).font(K.title).foregroundStyle(.white).lineLimit(2)
-                        if let short { Text("Next: \(short)").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.8)) }
-                        else if let c = work.creator?.split(separator: ",").first { Text(String(c)).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.8)) }
+            if still != nil {
+                Color.clear.frame(maxWidth: .infinity).frame(height: 240)
+                    .overlay { WebImage(url: still) { Rectangle().fill(K.raised) } }.clipped()
+                LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .init(x: 0.5, y: 0.3), endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .bottom) {
+                        words(pr, short: short)
+                        Spacer(minLength: 12)
+                        action(next: next, short: short)
                     }
-                    Spacer(minLength: 12)
-                    action(next: next, short: short)
+                    if let p = pr?.percent { Meter(fraction: Double(p) / 100, colour: .white) }
                 }
-                if let p = pr?.percent { Meter(fraction: Double(p) / 100, colour: .white) }
+                .padding(16)
+            } else {
+                // a book, or anything without a wide still: its cover stood up on a blurred,
+                // darkened copy of itself, as the Feed does (a cover stretched wide is a mess)
+                Color.clear.frame(maxWidth: .infinity).frame(height: 240)
+                    .overlay {
+                        WebImage(url: work.coverURL) { DrawnCover(work: work) }
+                            .scaleEffect(1.6).blur(radius: 30).saturation(1.35).brightness(-0.32)
+                    }
+                    .clipped()
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top, spacing: 14) {
+                        Poster(work: work, width: 98, radius: 4)
+                            .shadow(color: .black.opacity(0.55), radius: 14, y: 10)
+                            .modifier(Drift(seed: work.id))
+                        words(pr, short: short).padding(.top, 2)
+                        Spacer(minLength: 0)
+                    }
+                    HStack(alignment: .center, spacing: 14) {
+                        if let p = pr?.percent { Meter(fraction: Double(p) / 100, colour: .white) } else { Spacer(minLength: 0) }
+                        action(next: next, short: short)
+                    }
+                }
+                .padding(16)
+                .frame(height: 240, alignment: .top)
             }
-            .padding(16)
         }
+        .task(id: work.id) { await Stills.shared.fetch(work, catalog: model.catalog, demo: model.service.isDemo) }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentShape(Rectangle())
         .onTapGesture { model.open(.title(work)) }
         .padding(.horizontal, K.gutter)
+    }
+
+    private func words(_ pr: RoomsKit.Progress?, short: String?) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(kick(pr)).font(K.caption).foregroundStyle(.white.opacity(0.75))
+            Text(work.title).font(K.title).foregroundStyle(.white).lineLimit(3).minimumScaleFactor(0.8)
+            if let short { Text("Next: \(short)").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.8)) }
+            else if let c = work.creator?.split(separator: ",").first { Text(String(c)).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.8)) }
+        }
     }
 
     private func kick(_ pr: RoomsKit.Progress?) -> String {

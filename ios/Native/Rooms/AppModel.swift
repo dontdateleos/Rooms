@@ -64,11 +64,11 @@ final class AppModel {
             // the demo's room is The Pit (r1); the plain feed shot is Friends
             UserDefaults.standard.set(launch.screen == .feedroom || launch.screen == .room ? "r1" : "", forKey: "feedRoom")
         case .lists, .newlist: tab = .lists
-        case .homenow:
+        case .homenow, .homebook:
             // the ask is put off, so Home leads with what you're on
             UserDefaults.standard.set(["tv:2": Date().timeIntervalSince1970], forKey: "staleSnooze")
         case .home, .foryou: UserDefaults.standard.removeObject(forKey: "staleSnooze")
-        case .library, .journal, .journallist, .ranked, .rankask, .upnextmore:
+        case .library, .journal, .journallist, .ranked, .rankask, .rankask2, .upnextmore:
             tab = .library
             let shelf: [Launch.Screen: String] = [.library: "Up next", .upnextmore: "Up next", .journal: "Journal", .journallist: "Journal"]
             UserDefaults.standard.set(shelf[launch.screen!] ?? "Ranked", forKey: "shelf")
@@ -120,6 +120,18 @@ final class AppModel {
         case .listmine: front = .list("tl3")
         case .curated: front = .list("rooms:scary")
         case .rankask: Task { @MainActor in try? await Task.sleep(for: .seconds(1.5)); await self.sharpen(.film) }
+        // the second question of a run stays up (it used to close the sheet)
+        // a book in the lead, which has no wide still
+        case .homebook:
+            Task { @MainActor in
+                guard let me = self.me else { return }
+                try? await self.service.stopNow("tv:2", userId: me.id)
+                try? await self.service.startNow("book:4", at: "p. 120 of 502", userId: me.id, started: true)
+                await self.load()
+            }
+        case .rankask2:
+            Task { @MainActor in try? await Task.sleep(for: .seconds(1.5)); await self.sharpen(.film) }
+            Task { @MainActor in try? await Task.sleep(for: .seconds(3.5)); self.ranking?.answer(.first) }
         default: break
         }
     }

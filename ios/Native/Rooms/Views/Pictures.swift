@@ -113,6 +113,16 @@ struct Still: View {
     }
 }
 
+/// a tap that boings a character, added only where it's wanted (a gesture on a button's
+/// label wins over the button, even a simultaneous one)
+struct Poke: ViewModifier {
+    var on: Bool
+    var action: () -> Void
+    func body(content: Content) -> some View {
+        if on { content.onTapGesture(perform: action) } else { content }
+    }
+}
+
 /// Somebody's character: the blob standing in its coloured box, top and sides out over the
 /// edge above half way (blobSVG and BLOB_BOX in index.html). Alive, as the web's are: the box
 /// pops up and the character rises out of it, breathes from its feet, blinks, now and then
@@ -123,17 +133,20 @@ struct CharacterView: View {
     /// bump it to play `cueMove` (a face reacting to something)
     var cue = 0
     var cueMove: Move = .hop
+    /// boings when you poke it. Only where it stands on its own: a tap on a character inside a
+    /// button (your face top right, someone's face in the Feed) must open what the button opens
+    var poke = false
     @Environment(\.accessibilityReduceMotion) private var calm
     @State private var mover = Mover()
     @State private var boxT = 0.0
     @State private var riseT = 0.0
     @State private var breathT = 0.0
 
-    init(_ p: Profile?, size: CGFloat, cue: Int = 0, cueMove: Move = .hop) {
+    init(_ p: Profile?, size: CGFloat, cue: Int = 0, cueMove: Move = .hop, poke: Bool = false) {
         self.character = p.map { Blob($0) } ?? Blob(profileId: nil, handle: "?", avatar: nil)
-        self.size = size; self.cue = cue; self.cueMove = cueMove
+        self.size = size; self.cue = cue; self.cueMove = cueMove; self.poke = poke
     }
-    init(character: Blob, size: CGFloat) { self.character = character; self.size = size }
+    init(character: Blob, size: CGFloat, poke: Bool = false) { self.character = character; self.size = size; self.poke = poke }
 
     private var alive: Bool { !calm && size >= 20 }
 
@@ -163,7 +176,7 @@ struct CharacterView: View {
             }
         }
         .frame(width: size, height: size, alignment: .topLeading)
-        .simultaneousGesture(TapGesture().onEnded { if alive { mover.play(.boing) } })
+        .modifier(Poke(on: poke && alive) { mover.play(.boing) })
         .onAppear(perform: wake)
         .onChange(of: cue) { _, _ in if alive { mover.play(cueMove) } }
         .onDisappear {

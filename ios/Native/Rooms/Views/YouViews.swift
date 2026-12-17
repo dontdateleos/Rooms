@@ -65,7 +65,7 @@ struct YouPage: View {
                         .shadow(color: .black.opacity(0.25), radius: 14, y: 10)
                         .offset(y: 16)
                 } else {
-                    CharacterView(character: c, size: 160)
+                    CharacterView(character: c, size: 160, poke: true)
                 }
             }
             .frame(height: 230)
@@ -169,7 +169,7 @@ struct CharacterPicker: View {
             }
             .padding(.top, 18)
             ZStack(alignment: .bottomTrailing) {
-                CharacterView(character: blob, size: 160)
+                CharacterView(character: blob, size: 160, poke: true)
                 Button { shuffle() } label: {
                     Image(systemName: "shuffle").font(.system(size: 15, weight: .bold)).foregroundStyle(.black)
                         .frame(width: 40, height: 40).background(Circle().fill(.white))
@@ -422,7 +422,7 @@ struct PersonPage: View {
         let match = RoomsKit.People.match(mine: s.mine, theirs: p.entries)
         return VStack(alignment: .leading, spacing: 26) {
             VStack(spacing: 6) {
-                CharacterView(p.profile, size: 120)
+                CharacterView(p.profile, size: 120, poke: true)
                 Text(p.profile.handle).font(K.title).foregroundStyle(K.text).padding(.top, 8)
                 Text("\(RoomsKit.People.desk(p.entries)) · \(p.entries.count) \(p.entries.count == 1 ? "review" : "reviews")")
                     .font(K.sub).foregroundStyle(K.secondary)

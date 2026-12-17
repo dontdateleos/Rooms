@@ -45,7 +45,7 @@ struct Launch {
         // phase 4: Home and Lists
         case homenow, foryou, list, listmine, curated, newlist
         // phase 5: Library and You
-        case journal, journallist, ranked, rankask, settings, character, profile
+        case journal, journallist, ranked, rankask, rankask2, homebook, settings, character, profile
         // phase 6: rooms and finding people
         case room, newroom, findpeople
         // phase 6: the parity pass

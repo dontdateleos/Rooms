@@ -14,18 +14,30 @@ struct RankAsk: Identifiable {
 extension AppModel {
     // MARK: Ranked
 
-    /// asks, and waits for the tap; the sheet going away is .stop
+    /// asks, and waits for the tap; the sheet going away is .stop. One sheet stays up for a
+    /// whole run of questions, the next pair sliding in, and goes when the run ends (endRank):
+    /// closing it between questions had the old sheet's goodbye answer .stop for the new one
     func askRank(_ a: Work, _ b: Work, sub: String, skip: String) async -> RankAnswer {
         await withCheckedContinuation { (c: CheckedContinuation<RankAnswer, Never>) in
             var done = false
-            ranking = RankAsk(first: a, second: b, sub: sub, skip: skip) { [weak self] r in
+            let ask = RankAsk(first: a, second: b, sub: sub, skip: skip) { r in
                 guard !done else { return }
                 done = true
-                self?.ranking = nil
                 c.resume(returning: r)
             }
+            if ranking == nil { ranking = ask }
+            else { withAnimation(.spring(duration: 0.35)) { ranking = ask } }
         }
     }
+
+    /// the sheet was swiped away: the question waiting is answered .stop
+    func dropRank() {
+        let a = ranking
+        ranking = nil
+        a?.answer(.stop)
+    }
+
+    private func endRank() { ranking = nil }
 
     /// a kind with things in it and no order yet gets one, from your scores (ensureMyRank)
     func seedRanks() async {
@@ -75,6 +87,7 @@ extension AppModel {
             return await self.askRank(wa, wb, sub: "Placing \(wa.title) among your \(k.plural.lowercased()).",
                                       skip: again ? "Leave it where it was" : "Skip · place it by my rating")
         }
+        endRank()
         guard let out, out != order else { return }
         await saveRankOrder(k, out)
         if let i = out.firstIndex(of: workId) { say("Number \(i + 1) of \(out.count)") }
@@ -94,6 +107,7 @@ extension AppModel {
             asked.insert(Rank.pairKey(items[i], items[i + 1])); n += 1
             if r == .second { items.swapAt(i, i + 1); swaps += 1 }
         }
+        endRank()
         UserDefaults.standard.set(Array(asked.suffix(250)), forKey: key)
         let done = Rank.sharpenNext(items, asked: asked, in: s) == nil
         if swaps > 0 { await saveRankOrder(k, items) }

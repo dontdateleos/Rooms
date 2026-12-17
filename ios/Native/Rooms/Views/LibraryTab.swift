@@ -619,7 +619,6 @@ struct RankAskSheet: View {
         .padding(.horizontal, K.gutter)
         .frame(maxWidth: .infinity)
         .background(K.ground)
-        .onDisappear { ask.answer(.stop) }
     }
 
     private func side(_ w: Work, _ a: RankAnswer) -> some View {

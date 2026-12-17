@@ -425,7 +425,7 @@ struct EmptyFace: View {
     @State private var cue = 0
 
     var body: some View {
-        CharacterView(model.me, size: size, cue: cue, cueMove: .peek)
+        CharacterView(model.me, size: size, cue: cue, cueMove: .peek, poke: true)
             .offset(y: bob ? -size * 0.04 : 0)
             .overlay(alignment: .topTrailing) { if !calm { Zs(t: zT).offset(x: 4, y: size * 0.1) } }
             .task {
@@ -447,7 +447,7 @@ struct CaughtUp: View {
     @State private var cue = 0
     var body: some View {
         VStack(spacing: 8) {
-            CharacterView(model.me, size: 52, cue: cue, cueMove: .wig)
+            CharacterView(model.me, size: 52, cue: cue, cueMove: .wig, poke: true)
             Text("You're all caught up").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.secondary)
         }
         .frame(maxWidth: .infinity)
