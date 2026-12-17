@@ -185,7 +185,7 @@ struct AskCard: View {
     @State private var score = 0
     @State private var busy = false
 
-    private var progress: Progress? { Progress.of(now.at, work: work) }
+    private var progress: RoomsKit.Progress? { Progress.of(now.at, work: work) }
     private var next: String? { hero && work.kind == .tv ? progress?.next : nil }
 
     private var kick: String {
@@ -340,7 +340,7 @@ struct HeroNow: View {
         .padding(.horizontal, K.gutter)
     }
 
-    private func kick(_ pr: Progress?) -> String {
+    private func kick(_ pr: RoomsKit.Progress?) -> String {
         if work.kind == .tv, let s = pr?.season, let e = pr?.episode { return "Season \(s) · episode \(e)" }
         if let p = pr?.page, let of = pr?.of { return "p. \(p) of \(of)" }
         if let p = pr?.percent { return "\(p)% through" }
@@ -462,7 +462,7 @@ struct PersonNowCard: View {
     var snap: Snapshot
 
     /// "S2 E4", "40%", or what they said
-    static func whereAt(_ pr: Progress?, _ at: String?) -> String? {
+    static func whereAt(_ pr: RoomsKit.Progress?, _ at: String?) -> String? {
         if let s = pr?.season, let e = pr?.episode { return "S\(s) E\(e)" }
         if let p = pr?.percent { return "\(p)%" }
         return at
