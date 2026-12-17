@@ -22,7 +22,7 @@ const colours = Object.fromEntries([...demo.WORKS, ...demo.COMING].map(w => [w[0
 const works = Object.values(seed.works).map(w => ({ ...w, cover: w.cover?.startsWith("data:") ? null : w.cover,
   length: w.length || null, demo_colours: colours[w.id] || colours[w.parent_id] || colours[(w.parent_id || "").replace(/:s\d+$/, "")] || null }));
 const PILLARS = ["profiles", "entries", "seen", "nows", "lists", "list_items", "rooms", "room_members", "reactions", "replies",
-  "top_lists", "top_list_items", "theme_lists", "theme_list_items", "theme_list_likes", "follows", "providers"];
+  "top_lists", "top_list_items", "theme_lists", "theme_list_items", "theme_list_likes", "follows", "providers", "services", "providersBefore"];
 const today = new Date(); const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const out = { generated_on: ymd(today), me: seed.profile, works };
 for (const k of PILLARS) out[k] = seed[k];

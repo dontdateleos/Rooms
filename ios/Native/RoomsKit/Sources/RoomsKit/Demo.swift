@@ -389,6 +389,9 @@ public struct DemoData: Sendable {
     public var blocks: [String] = []
     /// where things stream: work id → services
     public var providers: [String: [String]]
+    /// the demo's own services, and where things streamed the last time the app looked
+    public var services: [String] = []
+    public var providersBefore: [String: [String]] = [:]
 
     struct File: Decodable {
         var generated_on: String
@@ -411,6 +414,8 @@ public struct DemoData: Sendable {
         var theme_list_likes: [ThemeListLike]
         var follows: [Follow]
         var providers: [String: [String]]?
+        var services: [String]?
+        var providersBefore: [String: [String]]?
     }
 
     public init(json: Data, today: Date = Date()) throws {
@@ -425,6 +430,7 @@ public struct DemoData: Sendable {
         lists = f.lists; listItems = f.list_items; rooms = f.rooms; roomMembers = f.room_members; reactions = f.reactions
         replies = f.replies; topLists = f.top_lists; topListItems = f.top_list_items; themeLists = f.theme_lists
         themeListItems = f.theme_list_items; themeListLikes = f.theme_list_likes; follows = f.follows; providers = f.providers ?? [:]
+        services = f.services ?? []; providersBefore = f.providersBefore ?? [:]
         // the file keeps no clock on reactions and follows: give them one, so the bell has news
         let iso = ISO8601DateFormatter(); iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let made = Dictionary(entries.map { ($0.id, $0.createdAt) }, uniquingKeysWith: { a, _ in a })

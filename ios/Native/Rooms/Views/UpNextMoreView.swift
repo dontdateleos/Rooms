@@ -12,7 +12,9 @@ struct UpNextMoreView: View {
 
     var body: some View {
         let series = SeriesNext.rows(snap, known: SeriesMemory.shared.known)
+        let news = model.services.news(upNext: Set(snap.upNext.map(\.workId)), logged: { snap.logged($0) })
         VStack(alignment: .leading, spacing: 26) {
+            if !news.isEmpty { headsUp(news) }
             if !episodes.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     SectionHead(title: "This week on TV") {
@@ -31,6 +33,35 @@ struct UpNextMoreView: View {
             }
         }
         .task(id: snap.upNext.count + snap.mine.count) { await look() }
+    }
+
+    /// something you mean to watch turned up on one of your services (arrivedHTML)
+    private func headsUp(_ news: [ServiceWatch.Arrival]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SectionHead("Heads up")
+            HStack(alignment: .top, spacing: 12) {
+                Circle().fill(Color(hex: 0x7ED4AD)).frame(width: 9, height: 9).padding(.top, 6)
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(news.prefix(3)) { a in
+                        if let w = snap.work(a.id) {
+                            Button { model.open(.title(w)) } label: {
+                                (Text(w.title).fontWeight(.semibold).underline() + Text(" is now on ") + Text(Services.name(a.svc)).fontWeight(.bold))
+                                    .font(.system(size: 15)).foregroundStyle(K.text).multilineTextAlignment(.leading)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                Spacer(minLength: 8)
+                Button { withAnimation { model.services.gotIt() } } label: {
+                    Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(K.secondary)
+                        .frame(width: 30, height: 30).background(Circle().fill(K.raised))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Got it")
+            }
+            .padding(.horizontal, K.gutter).padding(.vertical, 8)
+        }
     }
 
     private func episodeRow(_ r: TVWeek.Row) -> some View {

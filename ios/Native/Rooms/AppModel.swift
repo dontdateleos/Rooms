@@ -15,6 +15,8 @@ final class AppModel {
 
     let launch: Launch
     let service: RoomsService
+    /// your streaming services and what's arrived on them
+    let services: ServiceWatch
     var phase: Phase = .starting
     var snapshot: Snapshot?
     var tab: Tab = .home
@@ -49,6 +51,7 @@ final class AppModel {
         } else {
             service = SupabaseService()
         }
+        services = ServiceWatch(demo: (service as? DemoService)?.data)
         switch launch.screen {
         case .feed, .feedroom, .room, .newroom:
             tab = .feed

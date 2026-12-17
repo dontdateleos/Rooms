@@ -209,3 +209,22 @@ final class UpNextMoreTests: XCTestCase {
         XCTAssertEqual(next.first.map { "\($0.n) of \($0.of)" }, "2 of 6")
     }
 }
+
+final class ServicesTests: XCTestCase {
+    func testMatchingAndArrivals() throws {
+        XCTAssertEqual(Services.key("Disney Plus"), "disney")
+        XCTAssertEqual(Services.key("Amazon Prime Video"), "prime")
+        XCTAssertEqual(Services.key("HBO Max"), "max")
+        XCTAssertEqual(Services.key("Netflix basic with Ads"), "netflix")
+        XCTAssertNil(Services.key("Paramount Plus Apple TV Channel"))
+        XCTAssertNil(Services.key("Kanopy"))
+        XCTAssertEqual(Services.keys(["Stan", "Prime Video", "Stan"]), ["stan", "prime"])
+        XCTAssertEqual(Services.arrived(before: [], now: ["netflix"], mine: ["netflix", "stan"]), ["netflix"])
+        XCTAssertEqual(Services.arrived(before: nil, now: ["netflix"], mine: ["netflix"]), [])
+        XCTAssertEqual(Services.arrived(before: ["stan"], now: ["stan", "prime"], mine: ["stan"]), [])
+        let d = try demo().data
+        XCTAssertEqual(d.services, ["netflix", "stan"])
+        XCTAssertEqual(Services.arrived(before: d.providersBefore["film:2"], now: Services.keys(d.providers["film:2"] ?? []), mine: d.services), ["netflix"])
+        XCTAssertEqual(Services.line("Thief", "netflix"), "Thief is now on Netflix")
+    }
+}

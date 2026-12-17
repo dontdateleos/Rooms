@@ -266,6 +266,15 @@ struct SettingsPage: View {
                         Text(said).font(K.sub).foregroundStyle(said == "Saved" ? K.secondary : K.orange)
                     }
                 }
+                group("What you subscribe to") {
+                    Text("Up next shows what's on these, and tells you when something you mean to watch turns up on one.")
+                        .font(K.sub).foregroundStyle(K.secondary)
+                    Wrap(spacing: 8) {
+                        ForEach(Services.all, id: \.key) { s in
+                            Chip(text: s.name, on: model.services.mine.contains(s.key)) { Haptics.tap(); model.services.toggle(s.key) }
+                        }
+                    }
+                }
                 group("Notifications") {
                     Toggle(isOn: Binding(get: { push }, set: { on in Task { push = await model.setPush(on) } })) {
                         VStack(alignment: .leading, spacing: 2) {

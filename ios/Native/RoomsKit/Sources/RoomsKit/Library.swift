@@ -6,7 +6,7 @@ import Foundation
 
 public enum Library {
     /// Up next "when" filter (P.when)
-    public enum When: String, CaseIterable, Sendable { case all, out, now, soon }
+    public enum When: String, CaseIterable, Sendable { case all, out, now, soon, mine }
 
     /// what Up next holds: your list, plus anything you're in the middle of that isn't on
     /// it. Once you've moved one it keeps your order; until then what you're on comes first,
@@ -38,7 +38,8 @@ public enum Library {
         return rows
     }
 
-    public static func filter(_ rows: [Work], kind: Kind?, when: When, in s: Snapshot, today: String) -> [Work] {
+    /// `onMine` says whether a title streams on one of your services ("On your services")
+    public static func filter(_ rows: [Work], kind: Kind?, when: When, in s: Snapshot, today: String, onMine: (String) -> Bool = { _ in false }) -> [Work] {
         rows.filter { w in
             guard kind == nil || w.kind == kind else { return false }
             let soon = (w.release ?? "") > today, on = s.myNow(w.id) != nil
@@ -47,6 +48,7 @@ public enum Library {
             case .out: return !soon && !on
             case .now: return on
             case .soon: return soon
+            case .mine: return onMine(w.id)
             }
         }
     }

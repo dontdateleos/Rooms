@@ -123,7 +123,8 @@ struct UpNextShelf: View {
     var body: some View {
         let today = Stamp.today()
         let all = Library.upNext(snap, today: today)
-        let rows = Library.filter(all, kind: kind, when: when, in: snap, today: today)
+        let svc = model.services
+        let rows = Library.filter(all, kind: kind, when: when, in: snap, today: today, onMine: { !svc.onMine($0).isEmpty })
         VStack(alignment: .leading, spacing: 16) {
             if all.isEmpty {
                 ShelfEmpty(title: "Nothing up next",
@@ -140,6 +141,16 @@ struct UpNextShelf: View {
             }
             if !editing { UpNextMoreView(snap: snap).padding(.top, 14).id("upnextmore") }
         }
+        .task(id: all.map(\.id).joined(separator: ",") + svc.mine.joined()) { await lookAtServices(all, today: today) }
+    }
+
+    /// where Up next streams, looked at again once a day; anything new on yours is said once
+    private func lookAtServices(_ all: [Work], today: String) async {
+        let region = Locale.current.region?.identifier ?? "AU"
+        let fresh = await model.services.look(all, catalog: model.catalog, region: region, today: today)
+        if fresh.count == 1 { model.say(Services.line(fresh[0].0.title, fresh[0].1)) }
+        else if fresh.count > 1 { model.say("\(fresh.count) things in Up next just arrived on your services") }
+        if when == .mine && model.services.mine.isEmpty { when = .all }
     }
 
     private func hero(_ rows: [Work], today: String) -> some View {
@@ -170,6 +181,8 @@ struct UpNextShelf: View {
                 Chip(text: "Out now", on: when == .out) { when = .out; Haptics.tap() }
                 if on > 0 { Chip(text: "In the middle of · \(on)", on: when == .now) { when = .now; Haptics.tap() } }
                 if soon > 0 { Chip(text: "Coming · \(soon)", on: when == .soon) { when = .soon; Haptics.tap() } }
+                let mine = all.filter { !model.services.onMine($0.id).isEmpty }.count
+                if mine > 0 { Chip(text: "On your services · \(mine)", on: when == .mine) { when = when == .mine ? .all : .mine; Haptics.tap() } }
             }
         }
     }
@@ -281,6 +294,7 @@ struct UpNextCell: View {
         if let n = snap.myNow(work.id) {
             return PersonNowCard.whereAt(RoomsKit.Progress.of(n.at, work: work), n.at).map { "On " + $0 } ?? "In the middle of"
         }
+        if let k = model.services.onMine(work.id).first { return "on " + Services.name(k) }
         return [work.kind.label, work.year].compactMap { $0 }.joined(separator: " · ")
     }
 
