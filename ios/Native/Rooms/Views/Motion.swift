@@ -401,11 +401,13 @@ struct Zs: View, Animatable {
     var body: some View {
         ZStack {
             ForEach(0..<2, id: \.self) { i in
-                let f = (t + Double(i) * 0.5).truncatingRemainder(dividingBy: 1)
-                Text("z").font(.system(size: 11 + CGFloat(i) * 4, weight: .heavy, design: .rounded))
+                let f: Double = (t + Double(i) * 0.5).truncatingRemainder(dividingBy: 1)
+                let size: CGFloat = i == 0 ? 11 : 15
+                let fade: Double = f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85
+                Text("z").font(Font.system(size: size, weight: .heavy, design: .rounded))
                     .foregroundStyle(K.secondary)
-                    .offset(x: 10 * f + CGFloat(i) * 4, y: -22 * f)
-                    .opacity(f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85)
+                    .offset(x: CGFloat(10 * f) + CGFloat(i * 4), y: CGFloat(-22 * f))
+                    .opacity(fade)
             }
         }
         .allowsHitTesting(false)
