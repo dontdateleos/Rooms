@@ -45,6 +45,7 @@ struct FrontSheet: View {
 /// A poster dropping into Library once the sheets are down: it's in your journal now.
 struct FlightView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var calm
     @State private var flying: Work?
     @State private var landed = false
 
@@ -69,6 +70,7 @@ struct FlightView: View {
     private func fly() {
         guard let w = model.flight else { return }
         model.flight = nil
+        if calm { return }
         landed = false
         flying = w
         Task { @MainActor in

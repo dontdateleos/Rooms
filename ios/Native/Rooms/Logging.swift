@@ -245,6 +245,7 @@ extension AppModel {
 /// the toast, along the bottom
 struct ToastView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var calm
     var bottom: CGFloat = 12
 
     var body: some View {
@@ -265,7 +266,7 @@ struct ToastView: View {
                 .background(Capsule().fill(.white))
                 .shadow(color: .black.opacity(0.4), radius: 16, y: 6)
                 .padding(.bottom, bottom)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(calm ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 .id(t.id)
             }
         }

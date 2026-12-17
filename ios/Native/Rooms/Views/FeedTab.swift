@@ -127,6 +127,7 @@ struct GroupCard: View {
 /// one person's face with their score under it, dealt in and counted up
 private struct Face: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var calm
     var entry: Entry
     var index: Int
     var dealt: Bool
@@ -140,10 +141,11 @@ private struct Face: View {
             }
         }
         .buttonStyle(.plain)
-        .scaleEffect(dealt ? 1 : 0.3).opacity(dealt ? 1 : 0)
+        .scaleEffect(dealt || calm ? 1 : 0.3).opacity(dealt ? 1 : 0)
         .animation(.spring(response: 0.45, dampingFraction: 0.6).delay(0.14 + Double(index) * 0.12), value: dealt)
         .task(id: dealt) {
             guard dealt, shown == 0 else { return }
+            if calm { shown = entry.score; return }
             try? await Task.sleep(for: .seconds(0.14 + Double(index) * 0.12))
             let to = entry.score
             for n in 1...max(1, to) { shown = n; try? await Task.sleep(for: .milliseconds(420 / max(1, to))) }

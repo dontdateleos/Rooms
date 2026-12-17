@@ -13,9 +13,20 @@ struct RoomsApp: App {
                 .environment(model)
                 .preferredColorScheme(.dark)
                 .tint(K.orange)
+                .modifier(CalmMotion())
                 .task { await model.start() }
                 .onChange(of: scenePhase) { _, now in if now == .active { Task { await model.cameForward() } } }
         }
+    }
+}
+
+/// Reduce Motion: every bounce, spring and stagger becomes a short plain fade (NATIVE.md,
+/// "everything respects Reduce Motion"); the views that move things across the screen check
+/// it themselves too.
+struct CalmMotion: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var calm
+    func body(content: Content) -> some View {
+        content.transaction { t in if calm, t.animation != nil { t.animation = .easeInOut(duration: 0.15) } }
     }
 }
 
