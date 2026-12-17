@@ -5,10 +5,16 @@ import Foundation
 /// how CI screenshots real screens. Every date in it moves with today, so "three days ago"
 /// stays three days ago.
 public final class DemoService: RoomsService, @unchecked Sendable {
-    public let data: DemoData
+    private var held: DemoData
+    private let lock = NSLock()
+    /// what the demo holds now, writes included
+    public var data: DemoData { lock.lock(); defer { lock.unlock() }; return held }
+    private func change<T>(_ f: (inout DemoData) throws -> T) rethrows -> T { lock.lock(); defer { lock.unlock() }; return try f(&held) }
     public var isDemo: Bool { true }
+    /// how long a write pretends to take, so the app's waiting states get seen; 0 in tests
+    public var delay: Duration = .zero
 
-    public init(json: Data, today: Date = Date()) throws { data = try DemoData(json: json, today: today) }
+    public init(json: Data, today: Date = Date()) throws { held = try DemoData(json: json, today: today) }
 
     public func restore() async -> String? { data.me.id }
     public func signIn(email: String, password: String) async throws -> SignInResult { .signedIn(userId: data.me.id) }
@@ -22,6 +28,151 @@ public final class DemoService: RoomsService, @unchecked Sendable {
         var me = data.me; me.handle = handle; return me
     }
     public func snapshot(for me: Profile) async throws -> Snapshot { data.snapshot() }
+
+    // MARK: logging, in memory
+
+    public var catalog: Catalog { DemoCatalog(data: data) }
+
+    private func wait() async { if delay > .zero { try? await Task.sleep(for: delay) } }
+
+    public func ensureWork(_ w: Work, parents: [Work]) async throws -> Work {
+        await wait()
+        return change { d in
+            for it in parents + [w] {
+                if let i = d.works.firstIndex(where: { $0.id == it.id }) {
+                    var keep = it
+                    // what the demo already knows about it wins over a bare search hit
+                    if keep.credits == nil { keep = d.works[i] }
+                    d.works[i] = keep
+                } else {
+                    var it = it; it.parentId = PartID(it.id)?.parentId; d.works.append(it)
+                }
+            }
+            return d.works.first { $0.id == w.id } ?? w
+        }
+    }
+
+    public func entries(forWork id: String) async throws -> [Entry] {
+        let d = data, snap = d.snapshot()
+        return d.entries.filter { $0.workId == id }.map { d.dressed($0, works: snap.works, people: snap.people.merging([d.me.id: d.me]) { a, _ in a }) }
+            .sorted { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
+    }
+
+    public func save(_ draft: EntryDraft, userId: String, editId: String?) async throws -> Entry {
+        if let p = draft.problem { throw RoomsError.message(p) }
+        await wait()
+        let id = change { d -> String in
+            var e = Entry(id: editId ?? "e-\(UUID().uuidString.prefix(8).lowercased())", userId: userId, workId: draft.workId, ratedOn: draft.ratedOn, score: draft.score)
+            let note = draft.note?.trimmingCharacters(in: .whitespacesAndNewlines)
+            e.note = note?.isEmpty == false ? note : nil
+            e.loved = draft.loved?.isEmpty == false ? draft.loved : nil
+            e.context = draft.context?.isEmpty == false ? .object(draft.context!) : nil
+            e.roomOnly = draft.roomOnly
+            e.private = draft.isPrivate
+            if let i = d.entries.firstIndex(where: { $0.id == editId }) { e.createdAt = d.entries[i].createdAt; d.entries[i] = e }
+            else { e.createdAt = Stamp.now(); d.entries.append(e) }
+            return e.id
+        }
+        guard let saved = try await entries(forWork: draft.workId).first(where: { $0.id == id }) else { throw RoomsError.message("Couldn't save that.") }
+        return saved
+    }
+
+    public func deleteEntry(id: String) async throws {
+        await wait()
+        change { d in d.entries.removeAll { $0.id == id }; d.reactions.removeAll { $0.entryId == id }; d.replies.removeAll { $0.entryId == id } }
+    }
+
+    @discardableResult
+    public func setUpNext(_ workId: String, on: Bool, userId: String, listId: String?) async throws -> String {
+        await wait()
+        return change { d in
+            let list: String
+            if let l = d.lists.first(where: { $0.owner == userId }) { list = l.id }
+            else { list = "L-\(UUID().uuidString.prefix(6))"; d.lists.append(UserList(id: list, owner: userId, name: "the shelf", createdAt: Stamp.now())) }
+            d.listItems.removeAll { $0.listId == list && $0.workId == workId }
+            if on { d.listItems.append(ListItem(listId: list, workId: workId, addedAt: Stamp.now(), position: nil)) }
+            return list
+        }
+    }
+
+    public func startNow(_ workId: String, at: String?, userId: String, started: Bool) async throws {
+        await wait()
+        change { d in
+            let was = d.nows.first { $0.userId == userId && $0.workId == workId }
+            d.nows.removeAll { $0.userId == userId && $0.workId == workId }
+            d.nows.append(Now(userId: userId, workId: workId, startedOn: was?.startedOn ?? Stamp.today(), at: at, updatedAt: Stamp.now()))
+        }
+    }
+
+    public func stopNow(_ workId: String, userId: String) async throws {
+        await wait()
+        change { d in d.nows.removeAll { $0.userId == userId && $0.workId == workId } }
+    }
+
+    public func setSeen(_ workId: String, on: Bool, userId: String) async throws {
+        change { d in
+            d.seen.removeAll { $0.userId == userId && $0.workId == workId }
+            if on { d.seen.append(Seen(userId: userId, workId: workId, seenOn: Stamp.today())) }
+        }
+    }
+}
+
+/// The demo's catalog: what demo.json holds, searched by title and by who made it, offline.
+public struct DemoCatalog: Catalog {
+    public let data: DemoData
+    public init(data: DemoData) { self.data = data }
+
+    var whole: [Work] { data.works.filter { !PartID.isPart($0.id) } }
+
+    public func search(_ term: String, kinds: [Kind]) async -> SearchResult {
+        let t = term.trimmingCharacters(in: .whitespaces).lowercased()
+        guard t.count >= 2 else { return SearchResult() }
+        let pool = whole.filter { kinds.contains($0.kind) }
+        let hits = pool.filter { $0.title.lowercased().contains(t) }
+            .sorted { ($0.title.lowercased() == t ? 0 : 1, $0.title) < ($1.title.lowercased() == t ? 0 : 1, $1.title) }
+        // a name typed in full finds what they made, as byPerson does with TMDB
+        var person: (label: String, hits: [Work])?
+        if t.count >= 3, let who = pool.compactMap(\.creator).first(where: { $0.lowercased().contains(t) }) {
+            let theirs = pool.filter { $0.creator == who && !hits.contains($0) }.sorted { ($0.year ?? "") > ($1.year ?? "") }
+            if !theirs.isEmpty { person = ("\(theirs[0].kind.creatorLabel) \(who)", theirs) }
+        }
+        return SearchResult(hits: hits, person: person)
+    }
+
+    public func detail(_ hit: Work) async -> Work { data.works.first { $0.id == hit.id } ?? hit }
+
+    public func seasons(showId: String) async -> [Work] {
+        data.works.filter { $0.parentId == showId && PartID($0.id)?.isEpisode == false }.sorted { (PartID($0.id)?.season ?? 0) < (PartID($1.id)?.season ?? 0) }
+    }
+
+    public func episodes(seasonId: String) async -> [Work] {
+        data.works.filter { $0.parentId == seasonId }.sorted { (PartID($0.id)?.episode ?? 0) < (PartID($1.id)?.episode ?? 0) }
+    }
+
+    public func watch(_ w: Work, region: String) async -> WatchOptions? {
+        guard let names = data.providers[w.id], !names.isEmpty else { return nil }
+        return WatchOptions(region: region, link: nil, included: names.map { .init(name: $0, logo: nil) }, paid: [])
+    }
+
+    public func similar(_ w: Work) async -> [Work] {
+        let g = Set(w.genres)
+        var scored: [(work: Work, n: Int)] = []
+        for o in whole where o.kind == w.kind && o.id != w.id {
+            let n: Int = Set(o.genres).intersection(g).count + (o.creator == w.creator ? 2 : 0)
+            if n > 0 { scored.append((o, n)) }
+        }
+        scored.sort { $0.n > $1.n }
+        return scored.prefix(10).map(\.work)
+    }
+
+    public func series(_ w: Work) async -> Series? {
+        // demo.js keeps a book's series on the work, as the worker's /wd/series would send it
+        guard let sr = w.meta?["series"], let name = sr["name"]?.string, let parts = sr["parts"]?.array, parts.count >= 2 else { return nil }
+        return Series(name: name, parts: parts.map { p in
+            let id = p["id"]?.string
+            return .init(id: id, title: p["title"]?.string ?? "", year: p["year"]?.string, cover: id.flatMap { i in data.works.first { $0.id == i }?.cover })
+        })
+    }
 }
 
 public struct DemoData: Sendable {
@@ -121,9 +272,13 @@ public struct DemoData: Sendable {
             .sorted { ($0.addedAt ?? "") > ($1.addedAt ?? "") }
         let nowsDressed = nows.map { n in var n = n; n.work = w[n.workId]; return n }
         var people = everyone; people[me.id] = nil
-        return Snapshot(me: me, people: people, works: w, mine: mine, feed: feed, nows: nowsDressed, upNext: upNext,
+        var snap = Snapshot(me: me, people: people, works: w, mine: mine, feed: feed, nows: nowsDressed, upNext: upNext,
                         themeLists: themeLists.sorted { ($0.updatedAt ?? "") > ($1.updatedAt ?? "") }, themeItems: themeListItems,
                         themeLikes: themeListLikes, follows: follows, rooms: rooms, roomMembers: roomMembers,
                         topLists: topLists, topItems: topListItems)
+        snap.seen = Set(seen.filter { $0.userId == me.id }.map(\.workId))
+        snap.upNextListId = upNextId
+        snap.splitParts()
+        return snap
     }
 }

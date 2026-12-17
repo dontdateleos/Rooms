@@ -25,6 +25,7 @@ struct HomeTab: View {
 
 /// what you're on: a big still with the title over it
 struct NowCard: View {
+    @Environment(AppModel.self) private var model
     var work: Work
     var now: Now
 
@@ -42,11 +43,14 @@ struct NowCard: View {
             .padding(18)
         }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .contentShape(Rectangle())
+        .onTapGesture { model.open(.title(work)) }
         .padding(.horizontal, K.gutter)
     }
 }
 
 struct PosterRow: View {
+    @Environment(AppModel.self) private var model
     var works: [Work]
     var width: CGFloat = 108
 
@@ -60,6 +64,8 @@ struct PosterRow: View {
                         Text([w.kind.label, w.year].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 12)).foregroundStyle(K.secondary).lineLimit(1)
                     }
                     .frame(width: width)
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.open(.title(w)) }
                 }
             }
             .padding(.horizontal, K.gutter)
@@ -85,6 +91,7 @@ struct FeedTab: View {
 
 /// one person's entry: who, the cover, the score once, what they said
 struct EntryCard: View {
+    @Environment(AppModel.self) private var model
     var entry: Entry
     var work: Work?
     var person: Profile?
@@ -99,6 +106,7 @@ struct EntryCard: View {
             }
             HStack(alignment: .top, spacing: 14) {
                 Poster(work: work, width: 64)
+                    .onTapGesture { if let work { model.open(.title(work)) } }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(work?.title ?? "").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
                     Text([work?.kind.label, work?.year].compactMap { $0 }.joined(separator: " · ")).font(K.sub).foregroundStyle(K.secondary)
@@ -186,6 +194,7 @@ struct LibraryTab: View {
 }
 
 struct PosterGrid: View {
+    @Environment(AppModel.self) private var model
     var works: [Work]
     var scores: [String: Int]
     private let cols = [GridItem(.adaptive(minimum: 100), spacing: 12)]
@@ -197,6 +206,8 @@ struct PosterGrid: View {
                     FlexPoster(work: w)
                     if let s = scores[w.id] { ScoreText(score: s, size: 13, colour: K.secondary) }
                 }
+                .contentShape(Rectangle())
+                .onTapGesture { model.open(.title(w)) }
             }
         }
         .padding(.horizontal, K.gutter)

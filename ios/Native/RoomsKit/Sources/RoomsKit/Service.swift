@@ -20,6 +20,12 @@ public struct Snapshot: Sendable {
     public var roomMembers: [RoomMember]
     public var topLists: [TopList]
     public var topItems: [TopListItem]
+    /// your scores on seasons and episodes, kept apart from the rest (myParts in index.html)
+    public var myParts: [Entry] = []
+    /// episodes you've ticked off
+    public var seen: Set<String> = []
+    /// your Up next list, once there is one
+    public var upNextListId: String?
 
     public init(me: Profile, people: [String: Profile] = [:], works: [String: Work] = [:], mine: [Entry] = [], feed: [Entry] = [],
                 nows: [Now] = [], upNext: [ListItem] = [], themeLists: [ThemeList] = [], themeItems: [ThemeListItem] = [],
@@ -34,6 +40,22 @@ public struct Snapshot: Sendable {
     public func person(_ id: String) -> Profile? { id == me.id ? me : people[id] }
     /// what you're on now
     public var myNow: Now? { nows.filter { $0.userId == me.id }.max { ($0.updatedAt ?? "") < ($1.updatedAt ?? "") } }
+    /// what you're partway through, by work
+    public func myNow(_ workId: String) -> Now? { nows.first { $0.userId == me.id && $0.workId == workId } }
+    public func inUpNext(_ workId: String) -> Bool { upNext.contains { $0.workId == workId } }
+    /// your latest entry on a work
+    public func myEntry(_ workId: String) -> Entry? { (PartID.isPart(workId) ? myParts : mine).first { $0.workId == workId } }
+    public func logged(_ workId: String) -> Bool { myEntry(workId) != nil }
+    /// what your people are on now, newest first
+    public var theirNows: [Now] { nows.filter { $0.userId != me.id }.sorted { ($0.updatedAt ?? "") > ($1.updatedAt ?? "") } }
+
+    /// seasons and episodes go to myParts, so your journal and ranks are whole things only
+    public mutating func splitParts() {
+        let all = mine + myParts
+        mine = all.filter { !PartID.isPart($0.workId) }
+        myParts = all.filter { PartID.isPart($0.workId) }
+    }
+
     public func items(of list: ThemeList) -> [ThemeListItem] {
         themeItems.filter { $0.listId == list.id }.sorted { ($0.position ?? .max, $0.addedAt ?? "") < ($1.position ?? .max, $1.addedAt ?? "") }
     }
@@ -59,6 +81,26 @@ public protocol RoomsService: Sendable {
     func profile(id: String) async throws -> Profile?
     func claimHandle(userId: String, handle: String) async throws -> Profile
     func snapshot(for me: Profile) async throws -> Snapshot
+
+    // MARK: logging
+
+    /// where titles come from
+    var catalog: Catalog { get }
+    /// the full work saved to works, ready to be logged or listed (ensureWork). A season or
+    /// an episode goes in after the things it belongs to, so pass those as `parents`.
+    func ensureWork(_ w: Work, parents: [Work]) async throws -> Work
+    /// every entry on a work you're allowed to see, yours and your people's, newest first
+    func entries(forWork id: String) async throws -> [Entry]
+    /// insert, or update `editId`; gives back the saved entry
+    func save(_ draft: EntryDraft, userId: String, editId: String?) async throws -> Entry
+    func deleteEntry(id: String) async throws
+    /// on or off your Up next; gives back the list's id
+    @discardableResult func setUpNext(_ workId: String, on: Bool, userId: String, listId: String?) async throws -> String
+    /// start something, or say where you're up to. `started` is false the first time.
+    func startNow(_ workId: String, at: String?, userId: String, started: Bool) async throws
+    func stopNow(_ workId: String, userId: String) async throws
+    /// tick an episode off, or untick it
+    func setSeen(_ workId: String, on: Bool, userId: String) async throws
 }
 
 public enum RoomsError: LocalizedError, Equatable {

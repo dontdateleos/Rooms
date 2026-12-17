@@ -1,0 +1,69 @@
+import SwiftUI
+import RoomsKit
+
+/// The sheet search and title pages live in: one NavigationStack, so a title opens from
+/// search, and a title from another title's "More like this", with a back button.
+struct FrontSheet: View {
+    @Environment(AppModel.self) private var model
+    var start: Front
+    @State private var path = NavigationPath()
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationStack(path: $path) {
+            Group {
+                switch start {
+                case .search: SearchView()
+                case .title(let w): TitlePage(hit: w)
+                }
+            }
+            .navigationDestination(for: Work.self) { TitlePage(hit: $0) }
+        }
+        .tint(.white)
+        .presentationDragIndicator(.visible)
+        .presentationBackground(K.ground)
+        .overlay { ToastView(bottom: 24) }
+        .sheet(item: $model.logging) { t in
+            LogSheet(target: t)
+        }
+    }
+}
+
+/// A poster dropping into Library once the sheets are down: it's in your journal now.
+struct FlightView: View {
+    @Environment(AppModel.self) private var model
+    @State private var flying: Work?
+    @State private var landed = false
+
+    var body: some View {
+        GeometryReader { g in
+            if let w = flying {
+                Poster(work: w, width: 120)
+                    .shadow(color: .black.opacity(0.5), radius: 18, y: 8)
+                    .scaleEffect(landed ? 0.16 : 1)
+                    .opacity(landed ? 0.2 : 1)
+                    .rotationEffect(.degrees(landed ? 8 : 0))
+                    .position(landed ? CGPoint(x: g.size.width * 7 / 8, y: g.size.height - 24)
+                                     : CGPoint(x: g.size.width / 2, y: g.size.height * 0.42))
+                    .allowsHitTesting(false)
+            }
+        }
+        .ignoresSafeArea()
+        .onChange(of: model.front) { _, now in if now == nil { fly() } }
+        .onChange(of: model.flight) { _, _ in if model.front == nil { fly() } }
+    }
+
+    private func fly() {
+        guard let w = model.flight else { return }
+        model.flight = nil
+        landed = false
+        flying = w
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(380))
+            withAnimation(.easeIn(duration: 0.55)) { landed = true }
+            try? await Task.sleep(for: .milliseconds(560))
+            Haptics.tap()
+            flying = nil
+        }
+    }
+}

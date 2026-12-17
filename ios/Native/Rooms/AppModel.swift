@@ -20,6 +20,13 @@ final class AppModel {
     var tab: Tab = .home
     var showingYou = false
     var loadError: String?
+    /// the sheet that search and title pages live in
+    var front: Front?
+    /// the log sheet, over the front sheet
+    var logging: LogTarget?
+    var toast: Toast?
+    /// a poster on its way to Library once the sheets are down
+    var flight: Work?
 
     init(launch: Launch) {
         self.launch = launch
@@ -34,6 +41,26 @@ final class AppModel {
         case .lists: tab = .lists
         case .library: tab = .library
         case .you: showingYou = true
+        default: break
+        }
+    }
+
+    /// the screens CI photographs that open over the tabs
+    func openLaunchScreen() {
+        guard let screen = launch.screen, let snap = snapshot else { return }
+        func work(_ id: String) -> Work? { snap.work(id) }
+        // the log sheet goes up once the title's sheet is up
+        func later(_ t: LogTarget) {
+            Task { @MainActor in try? await Task.sleep(for: .seconds(1)); self.logging = t }
+        }
+        switch screen {
+        case .search: front = .search
+        case .title: front = work("film:1").map(Front.title)
+        case .titletv: front = work("tv:1").map(Front.title)
+        case .titlenew: front = work("film:4").map(Front.title)
+        case .watching: front = work("tv:2").map(Front.title)
+        case .log: if let w = work("film:4") { front = .title(w); later(LogTarget(work: w)) }
+        case .logged: if let w = work("film:7") { front = .title(w); later(LogTarget(work: w, edit: snap.myEntry(w.id))) }
         default: break
         }
     }
@@ -53,6 +80,7 @@ final class AppModel {
             guard let me = try await service.profile(id: userId) else { phase = .claim(userId: userId); return }
             await load(me)
             phase = .ready
+            openLaunchScreen()
         } catch {
             loadError = RoomsError.plain(error)
             phase = .signedOut

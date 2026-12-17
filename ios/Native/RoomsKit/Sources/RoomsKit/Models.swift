@@ -197,6 +197,9 @@ public struct Now: Codable, Hashable, Sendable {
     public var at: String?
     public var updatedAt: String?
     public var work: Work?
+    public init(userId: String, workId: String, startedOn: String? = nil, at: String? = nil, updatedAt: String? = nil, work: Work? = nil) {
+        self.userId = userId; self.workId = workId; self.startedOn = startedOn; self.at = at; self.updatedAt = updatedAt; self.work = work
+    }
     enum CodingKeys: String, CodingKey { case userId = "user_id", workId = "work_id", startedOn = "started_on", at, updatedAt = "updated_at", work = "works" }
 }
 
@@ -215,6 +218,9 @@ public struct ListItem: Codable, Hashable, Sendable {
     public var addedAt: String?
     public var position: Int?
     public var work: Work?
+    public init(listId: String, workId: String, addedAt: String? = nil, position: Int? = nil, work: Work? = nil) {
+        self.listId = listId; self.workId = workId; self.addedAt = addedAt; self.position = position; self.work = work
+    }
     enum CodingKeys: String, CodingKey { case listId = "list_id", workId = "work_id", addedAt = "added_at", position, work = "works" }
 }
 

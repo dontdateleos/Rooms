@@ -37,6 +37,11 @@ struct Shell: View {
         .sheet(isPresented: $model.showingYou) {
             YouView().presentationDragIndicator(.visible).presentationBackground(K.ground)
         }
+        .sheet(item: $model.front) { f in
+            FrontSheet(start: f)
+        }
+        .overlay { if model.front == nil { ToastView(bottom: 70) } }
+        .overlay { FlightView() }
     }
 }
 
@@ -78,8 +83,7 @@ struct TabHeader: View {
             Text(title).font(K.display).foregroundStyle(K.text)
             Spacer()
             Button {
-                Haptics.tap()
-                // the log flow arrives in phase 2
+                model.open(.search)
             } label: {
                 Image(systemName: "plus").font(.system(size: 17, weight: .bold)).foregroundStyle(.black)
                     .frame(width: 34, height: 34).background(Circle().fill(.white))

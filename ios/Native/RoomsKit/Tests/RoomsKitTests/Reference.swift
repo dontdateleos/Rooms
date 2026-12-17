@@ -42,4 +42,33 @@ enum Reference {
         ("hitchcock", false, false),
         ("dickens", false, false)
     ]
+    /// agreement(scores)
+    static let agreement: [(scores: [Int], answer: Int?)] = [
+        ([], nil),
+        ([8], nil),
+        ([8,8], 100),
+        ([2,10], 0),
+        ([6,7,8], 83),
+        ([10,9,10,4], 56),
+        ([1,10,1,10,5], 10),
+        ([7,7,6,8,7,9], 83)
+    ]
+    /// progressOf({ at }, work)
+    static let progress: [(at: String, kind: String, length: Int, season: Int?, episode: Int?, percent: Int?, page: Int?, of: Int?, next: String?, none: Bool)] = [
+        ("S2 E4", "film", 120, 2, 4, nil, nil, nil, "S2 E5", false),
+        ("s1e10", "film", 120, 1, 10, nil, nil, nil, "S1 E11", false),
+        ("S 3  E 1", "film", 120, 3, 1, nil, nil, nil, "S3 E2", false),
+        ("40%", "film", 120, nil, nil, 40, nil, nil, nil, false),
+        ("120%", "film", 120, nil, nil, 100, nil, nil, nil, false),
+        ("p. 310 of 496", "book", 496, nil, nil, 63, 310, 496, nil, false),
+        ("12/48", "film", 120, nil, nil, 25, 12, 48, nil, false),
+        ("310", "book", 496, nil, nil, 63, 310, 496, nil, false),
+        ("page 100", "book", 496, nil, nil, 20, 100, 496, nil, false),
+        ("pg 50", "book", 496, nil, nil, 10, 50, 496, nil, false),
+        ("310", "film", 120, nil, nil, nil, nil, nil, nil, true),
+        ("halfway", "book", 496, nil, nil, nil, nil, nil, nil, true),
+        ("", "book", 496, nil, nil, nil, nil, nil, nil, true),
+        ("0 of 0", "book", 496, nil, nil, nil, nil, nil, nil, true),
+        ("p.248", "book", 496, nil, nil, 50, 248, 496, nil, false)
+    ]
 }

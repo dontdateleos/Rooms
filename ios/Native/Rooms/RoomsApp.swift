@@ -24,6 +24,8 @@ struct Launch {
 
     enum Screen: String, CaseIterable {
         case signin, claim, home, feed, lists, library, you, styles
+        // phase 2: logging
+        case search, title, titletv, titlenew, watching, log, logged
     }
 
     static var current: Launch {

@@ -174,6 +174,12 @@ enum Said {
         if s < 86400 * 35 { return "\(Int(s / 86400 / 7))w" }
         return d.formatted(.dateTime.month(.abbreviated).day())
     }
+    /// "Dec 3", or "Dec 3, 2025" from another year
+    static func day(_ day: String) -> String {
+        guard let d = Stamp.date(day) else { return "" }
+        let same = Calendar.current.component(.year, from: d) == Calendar.current.component(.year, from: Date())
+        return same ? d.formatted(.dateTime.month(.abbreviated).day()) : d.formatted(.dateTime.month(.abbreviated).day().year())
+    }
     /// "December 2026"
     static func month(_ day: String) -> String {
         guard let d = Stamp.date(day) else { return "" }

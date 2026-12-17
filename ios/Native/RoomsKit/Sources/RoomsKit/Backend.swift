@@ -92,6 +92,7 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         async let members: [RoomMember] = db.from("room_members").select("room_id,user_id,joined_at").eq("user_id", value: me.id).execute().value
         async let lists: [UserList] = db.from("lists").select("id,owner,name,created_at").eq("owner", value: me.id).order("created_at").limit(1).execute().value
         async let tops: [TopList] = db.from("top_lists").select("id,owner,name").eq("owner", value: me.id).execute().value
+        async let seen: [Seen] = db.from("seen").select("user_id,work_id").eq("user_id", value: me.id).execute().value
 
         var snap = Snapshot(me: me)
         snap.mine = try await mine
@@ -102,6 +103,8 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         let myRooms = (try? await members) ?? []
         let upNextList = (try? await lists)?.first
         snap.topLists = (try? await tops) ?? []
+        snap.seen = Set(((try? await seen) ?? []).map(\.workId))
+        snap.upNextListId = upNextList?.id
 
         async let upNext: [ListItem] = Self.items(db, of: upNextList)
         let listIds = snap.themeLists.map(\.id)
@@ -120,7 +123,75 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         snap.roomMembers = (try? await roomPeople) ?? []
         snap.topItems = (try? await topItems) ?? []
         snap.collect()
+        snap.splitParts()
         return snap
+    }
+}
+
+// MARK: logging
+
+extension SupabaseService {
+    public var catalog: Catalog { WorkerCatalog() }
+
+    public func ensureWork(_ w: Work, parents: [Work]) async throws -> Work {
+        if PartID.isPart(w.id) {
+            // the chain goes in from the top: an episode's foreign key points at its season
+            for it in parents + [w] { try await client.from("works").upsert(WorkRow(it)).execute() }
+            return w
+        }
+        let full = w.credits == nil ? await catalog.detail(w) : w
+        try await client.from("works").upsert(WorkRow(full)).execute()
+        return full
+    }
+
+    public func entries(forWork id: String) async throws -> [Entry] {
+        try await client.from("entries").select(Self.entrySelect).eq("work_id", value: id)
+            .order("created_at", ascending: false).limit(200).execute().value
+    }
+
+    public func save(_ draft: EntryDraft, userId: String, editId: String?) async throws -> Entry {
+        if let p = draft.problem { throw RoomsError.message(p) }
+        let row = EntryRow(draft: draft, userId: userId)
+        if let editId {
+            return try await client.from("entries").update(row).eq("id", value: editId).select(Self.entrySelect).single().execute().value
+        }
+        return try await client.from("entries").insert(row).select(Self.entrySelect).single().execute().value
+    }
+
+    public func deleteEntry(id: String) async throws {
+        try await client.from("entries").delete().eq("id", value: id).execute()
+    }
+
+    @discardableResult
+    public func setUpNext(_ workId: String, on: Bool, userId: String, listId: String?) async throws -> String {
+        var id = listId
+        if id == nil {
+            let have: [UserList] = try await client.from("lists").select("id,owner,name,created_at").eq("owner", value: userId)
+                .order("created_at").limit(1).execute().value
+            id = have.first?.id
+        }
+        if id == nil {
+            let made: UserList = try await client.from("lists").insert(["owner": userId, "name": "the shelf"]).select("id,owner,name,created_at").single().execute().value
+            id = made.id
+        }
+        guard let list = id else { throw RoomsError.message("Couldn't find Up next.") }
+        if on { try await client.from("list_items").upsert(["list_id": list, "work_id": workId]).execute() }
+        else { try await client.from("list_items").delete().eq("list_id", value: list).eq("work_id", value: workId).execute() }
+        return list
+    }
+
+    public func startNow(_ workId: String, at: String?, userId: String, started: Bool) async throws {
+        let row = NowRow(user_id: userId, work_id: workId, at: at, updated_at: Stamp.now(), started_on: started ? nil : Stamp.today())
+        try await client.from("nows").upsert(row).execute()
+    }
+
+    public func stopNow(_ workId: String, userId: String) async throws {
+        try await client.from("nows").delete().eq("user_id", value: userId).eq("work_id", value: workId).execute()
+    }
+
+    public func setSeen(_ workId: String, on: Bool, userId: String) async throws {
+        if on { try await client.from("seen").upsert(["user_id": userId, "work_id": workId]).execute() }
+        else { try await client.from("seen").delete().eq("user_id", value: userId).eq("work_id", value: workId).execute() }
     }
 }
 
