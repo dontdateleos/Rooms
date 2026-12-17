@@ -58,7 +58,7 @@ struct FlightView: View {
                     .scaleEffect(landed ? 0.16 : 1)
                     .opacity(landed ? 0.2 : 1)
                     .rotationEffect(.degrees(landed ? 8 : 0))
-                    .position(landed ? CGPoint(x: g.size.width * 7 / 8, y: g.size.height - 24)
+                    .position(landed ? CGPoint(x: 22 + (g.size.width - 44) * 0.9, y: g.size.height - 70)
                                      : CGPoint(x: g.size.width / 2, y: g.size.height * 0.42))
                     .allowsHitTesting(false)
             }
@@ -80,6 +80,7 @@ struct FlightView: View {
             try? await Task.sleep(for: .milliseconds(560))
             Haptics.tap()
             flying = nil
+            model.landed += 1
         }
     }
 }

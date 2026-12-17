@@ -77,11 +77,16 @@ them as `4½★`, never `4.5★` (`starNum`).
 
 Forced dark. Backgrounds `#000`, cards `#1c1c1e`, raised `#2c2c2e`, hairlines
 `#2c2c2e`/`#3a3a3c` at 0.5pt. Text white, secondary `#8e8e93`, tertiary `#636366`.
-Accent orange `#FF5702`, "you'd likely" yellow `#FFD60A`. System font (SF Pro).
+Accent orange `#FC4B01`, "you'd likely" yellow `#FFD60A`. System font (SF Pro).
 Titles 28–34 bold, section heads 20 bold, rows 16 semibold over 13 regular grey.
 White pill buttons with black text for the main action. Haptics on taps that change
 something. Motion: poster opens into its page, logged flies to Library with a +1, E7 rolls
 to E8, faces deal in, tabs slide; everything respects Reduce Motion.
+The web's keyframes are played by `Rooms/Views/Motion.swift` (same poses, same timings):
+characters rise out of their box, breathe, blink (eye spots from `BLOB_EYES`, generated into
+`BlobEyes.swift`), hop, wiggle, squish, peek and boing when poked; stars pop in and land;
+tabs pop and bounce again; Library says +1; toasts squish; hearts pop and burst; Home's
+headline slams in; a tab's page rises as you switch to it. CI's shots keep characters still.
 
 ## How to build it here (no Xcode in the session)
 

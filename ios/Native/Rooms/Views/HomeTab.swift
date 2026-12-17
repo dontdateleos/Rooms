@@ -47,9 +47,11 @@ struct HomeTab: View {
 /// "Thursday", then how much is on the go and up next, as big as the page will take
 struct HomeHero: View {
     /// one line of the headline: the word fills the width, whatever its length (fitWord)
-    static func big(_ s: String, _ c: Color) -> some View {
+    /// a headline line; the second one slams in just after the first (wordSlam in index.html)
+    static func big(_ s: String, _ c: Color, line: Int = 0) -> some View {
         Text(s).font(.system(size: 52, weight: .bold)).tracking(-1.6).foregroundStyle(c)
             .lineLimit(1).minimumScaleFactor(0.55).frame(height: 56, alignment: .leading)
+            .modifier(Intro(frames: Moves.slam, duration: 0.5, delay: 0.05 + Double(line) * 0.12, anchor: .leading))
     }
 
     var start: StartState?
@@ -63,12 +65,12 @@ struct HomeHero: View {
                 Text("Welcome, \(handle)").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.secondary)
                     .padding(.bottom, 6)
                 Self.big("Two things to start.", K.text)
-                Self.big("\(start.done) of 2 done.", K.secondary)
+                Self.big("\(start.done) of 2 done.", K.secondary, line: 1)
             } else {
                 Text(Date().formatted(.dateTime.weekday(.wide))).font(.system(size: 17, weight: .semibold)).foregroundStyle(K.secondary)
                     .padding(.bottom, 6)
                 Self.big(onTheGo > 0 ? "\(onTheGo) on the go." : "Nothing on the go.", K.text)
-                if upNext > 0 { Self.big("\(upNext) up next.", K.secondary) }
+                if upNext > 0 { Self.big("\(upNext) up next.", K.secondary, line: 1) }
             }
         }
         .padding(.horizontal, K.gutter)
@@ -284,6 +286,8 @@ struct AskStars: View {
                     .foregroundStyle(fill[i] > 0 ? K.orange : K.tertiary)
                     .frame(width: size, height: size)
                     .scaleEffect(fill[i] > 0 && !busy ? 1.04 : 1)
+                    .modifier(Land(on: fill[i] > 0))
+                    .modifier(Intro(frames: Moves.starIn, duration: 0.36, delay: 0.15 + Double(i) * 0.06))
             }
         }
         .opacity(busy ? 0.5 : 1)

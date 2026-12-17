@@ -52,7 +52,9 @@ struct Shell: View {
 /// one tab: its big title with + and you on the right, then its content
 struct TabScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var calm
     var tab: Tab
+    @State private var riseT = 1.0
 
     var body: some View {
         ScrollViewReader { reader in
@@ -72,11 +74,16 @@ struct TabScreen: View {
                 }
             }
             .padding(.bottom, 32)
+            .modifier(Play(t: riseT, frames: Moves.rise12))
         }
         .scrollIndicators(.hidden)
         .contentMargins(.bottom, TabBar.height + 12, for: .scrollContent)
         .refreshable { await model.load() }
         .background(K.ground)
+        .onChange(of: model.tab) { was, now in
+            guard now == tab, was != tab, !calm else { return }
+            withAnimation(.linear(duration: 0.34)) { riseT += 1 }
+        }
         .task {
             // CI's shots of For you and of what's under Up next scroll down to them
             let to: String? = tab == .home && model.launch.screen == .foryou ? "foryou"
@@ -154,6 +161,10 @@ struct BellButton: View {
 struct TabBar: View {
     static let height: CGFloat = 64
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var pops: [Tab: Double] = [:]
+    @State private var again: Set<Tab> = []
+    @State private var plusT = 0.0
 
     var body: some View {
         HStack(spacing: 0) {
@@ -178,14 +189,39 @@ struct TabBar: View {
         .background { bar }
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
+        .onChange(of: model.landed) { _, _ in
+            guard !calm else { return }
+            pop(.library, again: false)
+            withAnimation(.linear(duration: 1.3)) { plusT += 1 }
+        }
+    }
+
+    private func pop(_ t: Tab, again a: Bool) {
+        guard !calm else { return }
+        if a { again.insert(t) } else { again.remove(t) }
+        withAnimation(.linear(duration: a ? 0.45 : 0.32)) { pops[t, default: 1] += 1 }
     }
 
     private func item(_ t: Tab) -> some View {
         let on = model.tab == t
-        return Button { model.tab = t } label: {
+        return Button {
+            pop(t, again: on)
+            model.tab = t
+        } label: {
             VStack(spacing: 3) {
                 Image(systemName: t.symbol).font(.system(size: 19, weight: .medium)).symbolVariant(on ? .fill : .none)
                     .frame(height: 24)
+                    .modifier(Play(t: pops[t] ?? 1, frames: again.contains(t) ? Moves.tabAgain : Moves.tabPop, anchor: UnitPoint(x: 0.5, y: 0.9)))
+                    .overlay(alignment: .top) {
+                        if t == .library {
+                            Text("+1").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(Capsule().fill(K.orange))
+                                .modifier(Play(t: plusT, frames: Moves.tabPlus))
+                                .offset(y: -14)
+                                .allowsHitTesting(false)
+                        }
+                    }
                 Text(t.label).font(.system(size: 11, weight: .medium))
             }
             .foregroundStyle(on ? K.orange : K.text)

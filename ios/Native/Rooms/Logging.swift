@@ -267,6 +267,7 @@ struct ToastView: View {
                 .padding(.horizontal, 20).frame(height: 46)
                 .background(Capsule().fill(.white))
                 .shadow(color: .black.opacity(0.4), radius: 16, y: 6)
+                .modifier(Intro(frames: Moves.squish, duration: 0.45, anchor: .bottom))
                 .padding(.bottom, bottom)
                 .transition(calm ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 .id(t.id)

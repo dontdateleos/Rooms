@@ -285,6 +285,8 @@ struct StarDrag: View {
                     .font(.system(size: size - 6, weight: .semibold))
                     .foregroundStyle(fill[i] > 0 ? K.orange : K.tertiary)
                     .frame(width: size, height: size)
+                    .modifier(Land(on: fill[i] > 0))
+                    .modifier(Intro(frames: Moves.starIn, duration: 0.36, delay: 0.12 + Double(i) * 0.06))
             }
         }
         .contentShape(Rectangle())

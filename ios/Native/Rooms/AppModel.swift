@@ -28,6 +28,8 @@ final class AppModel {
     var toast: Toast?
     /// a poster on its way to Library once the sheets are down
     var flight: Work?
+    /// counts posters that have landed on Library, so its tab can pop and show +1
+    var landed = 0
     /// Rooms' own lists' titles, found once and kept on the phone (rsHits)
     var curatedFound: [String: Work] = CuratedStore.load()
     /// what Home's "Finished it?" was told not yet about, and when (P.staleSnooze)
@@ -54,6 +56,8 @@ final class AppModel {
             service = SupabaseService()
         }
         services = ServiceWatch(demo: (service as? DemoService)?.data)
+        // CI's screenshots: nobody blinks or hops mid-shot
+        if launch.screen != nil { Life.shared.still = true }
         switch launch.screen {
         case .feed, .feedroom, .room, .newroom:
             tab = .feed

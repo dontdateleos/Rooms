@@ -112,10 +112,17 @@ struct Still: View {
 }
 
 /// Somebody's character: the blob standing in its coloured box, top and sides out over the
-/// edge above half way (blobSVG and BLOB_BOX in index.html).
+/// edge above half way (blobSVG and BLOB_BOX in index.html). Alive, as the web's are: the box
+/// pops up and the character rises out of it, breathes from its feet, blinks, now and then
+/// hops, wiggles, squishes or peeks (Life), and boings when you poke it. Still under Reduce Motion.
 struct CharacterView: View {
     var character: Blob
     var size: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var mover = Mover()
+    @State private var boxT = 0.0
+    @State private var riseT = 0.0
+    @State private var breathT = 0.0
 
     init(_ p: Profile?, size: CGFloat) {
         self.character = p.map { Blob($0) } ?? Blob(profileId: nil, handle: "?", avatar: nil)
@@ -123,23 +130,56 @@ struct CharacterView: View {
     }
     init(character: Blob, size: CGFloat) { self.character = character; self.size = size }
 
+    private var alive: Bool { !calm && size >= 20 }
+
     var body: some View {
         let k = size / 100
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 22 * k, style: .continuous)
                 .fill(Color(hexString: character.boxHex))
                 .frame(width: 84 * k, height: 78 * k)
+                .modifier(Play(t: mover.giveT, frames: Moves.give, unit: size, anchor: .bottom))
+                .modifier(Play(t: boxT, frames: Moves.inflate, unit: size, anchor: .bottom))
                 .offset(x: 8 * k, y: 22 * k)
             if let img = CharacterImages.image(character.imageName) {
-                Image(uiImage: img).resizable().interpolation(.high)
-                    .frame(width: 90 * k, height: 90 * k)
-                    .padding(.leading, 5 * k).padding(.top, 10 * k)
-                    .frame(width: size, height: size, alignment: .topLeading)
-                    .mask(alignment: .topLeading) { BlobBox().frame(width: size, height: size) }
+                ZStack(alignment: .topLeading) {
+                    Image(uiImage: img).resizable().interpolation(.high)
+                    if let eyes = Eyes.of(character) {
+                        Lids(eyes: eyes, k: k, t: mover.blinkT, twice: mover.twice)
+                    }
+                }
+                .frame(width: 90 * k, height: 90 * k)
+                .modifier(Play(t: mover.moveT, frames: mover.move.frames, unit: size, anchor: .bottom))
+                .modifier(Play(t: breathT, frames: Moves.breathe, unit: size, anchor: .bottom))
+                .modifier(Play(t: riseT, frames: Moves.rise, unit: size, anchor: .bottom))
+                .padding(.leading, 5 * k).padding(.top, 10 * k)
+                .frame(width: size, height: size, alignment: .topLeading)
+                .mask(alignment: .topLeading) { BlobBox().frame(width: size, height: size) }
             }
         }
         .frame(width: size, height: size, alignment: .topLeading)
+        .simultaneousGesture(TapGesture().onEnded { if alive { mover.play(.boing) } })
+        .onAppear(perform: wake)
+        .onDisappear {
+            Life.shared.drop(mover)
+            // a value set with no animation is what stops a repeating one
+            var off = Transaction(); off.disablesAnimations = true
+            withTransaction(off) { breathT = 0 }
+        }
         .accessibilityHidden(true)
+    }
+
+    private func wake() {
+        guard alive else { boxT = 1; riseT = 1; return }
+        Life.shared.add(mover)
+        if riseT == 0 {
+            withAnimation(.linear(duration: 0.7)) { boxT = 1 }
+            withAnimation(.linear(duration: 0.9).delay(0.11)) { riseT = 1 }
+        }
+        // breathing only where it shows: at a small size it's under a pixel
+        if size >= 34 {
+            withAnimation(.linear(duration: 2.8).repeatForever(autoreverses: false).delay(1 + Double.random(in: 0..<2))) { breathT += 1 }
+        }
     }
 }
 

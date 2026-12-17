@@ -324,7 +324,9 @@ struct ReactButton: View {
     @Environment(AppModel.self) private var model
     var entry: Entry
     @State private var tray = false
-    @State private var pop = false
+    @State private var popT = 1.0
+    @State private var burstT = 1.0
+    @Environment(\.accessibilityReduceMotion) private var calm
 
     var body: some View {
         let mineR = entry.reactions?.first { $0.userId == model.me?.id }
@@ -332,8 +334,9 @@ struct ReactButton: View {
         Image(systemName: k.map(ReactionSymbol.symbol) ?? "heart")
             .font(.system(size: 20, weight: .semibold))
             .foregroundStyle(k.map(ReactionSymbol.colour) ?? K.secondary)
+            .modifier(Play(t: popT, frames: Moves.heartPop))
             .frame(width: 40, height: 40)
-            .scaleEffect(pop ? 1.3 : 1)
+            .overlay { HeartBurst(t: burstT, colour: ReactionSymbol.colour(k ?? "like")) }
             .contentShape(Rectangle())
             .onTapGesture { act("like") }
             .onLongPressGesture(minimumDuration: 0.35) { Haptics.tap(); tray = true }
@@ -362,12 +365,13 @@ struct ReactButton: View {
     }
 
     private func act(_ r: String) {
-        withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { pop = true }
-        Task {
-            await model.react(entry, kind: r)
-            try? await Task.sleep(for: .milliseconds(220))
-            withAnimation { pop = false }
+        let had = entry.reactions?.first { $0.userId == model.me?.id }.map(ReactionKind.kind)
+        if !calm {
+            withAnimation(.linear(duration: 0.42)) { popT += 1 }
+            // a new heart or face bursts; taking one back doesn't
+            if had != r { withAnimation(.linear(duration: 0.7)) { burstT += 1 } }
         }
+        Task { await model.react(entry, kind: r) }
     }
 }
 
