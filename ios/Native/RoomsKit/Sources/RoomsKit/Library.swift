@@ -71,6 +71,7 @@ public enum Library {
         /// "2026-12"
         public var id: String
         public var entries: [Entry]
+        public init(id: String, entries: [Entry]) { self.id = id; self.entries = entries }
     }
 
     /// every log of a whole thing, newest first, by month; a search reads title and maker

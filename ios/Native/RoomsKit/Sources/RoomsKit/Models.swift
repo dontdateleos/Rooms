@@ -23,13 +23,16 @@ public enum Kind: String, Codable, CaseIterable, Sendable {
 public struct Avatar: Codable, Hashable, Sendable {
     public var blob: String?
     public var tbg: Int?
-    public init(blob: String? = nil, tbg: Int? = nil) { self.blob = blob; self.tbg = tbg }
+    /// false once you've picked it yourself
+    public var auto: Bool?
+    public init(blob: String? = nil, tbg: Int? = nil, auto: Bool? = nil) { self.blob = blob; self.tbg = tbg; self.auto = auto }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         blob = try? c.decodeIfPresent(String.self, forKey: .blob)
         // tbg has been written as a number; anything else means "not picked"
         tbg = (try? c.decodeIfPresent(Int.self, forKey: .tbg)) ?? nil
+        auto = (try? c.decodeIfPresent(Bool.self, forKey: .auto)) ?? nil
     }
 }
 
@@ -285,6 +288,7 @@ public struct ThemeListLike: Codable, Hashable, Sendable {
 public struct Follow: Codable, Hashable, Sendable {
     public var follower: String
     public var followee: String
+    public init(follower: String, followee: String) { self.follower = follower; self.followee = followee }
 }
 
 public struct Room: Codable, Hashable, Identifiable, Sendable {

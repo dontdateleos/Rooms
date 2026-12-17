@@ -144,6 +144,58 @@ extension DemoService {
     public func savePush(token: String) async throws {}
 
     @discardableResult
+    // MARK: You and other people
+
+    public func updateProfile(userId: String, handle: String, bio: String?, avatar: Avatar?) async throws -> Profile {
+        let h = handle.lowercased().trimmingCharacters(in: .whitespaces)
+        if let p = NameFilter.handleProblem(h) { throw RoomsError.message(p) }
+        if let b = bio, let p = People.bioProblem(b) { throw RoomsError.message(p) }
+        return try change { d in
+            if d.profiles.contains(where: { $0.handle.lowercased() == h && $0.id != userId }) { throw RoomsError.message("Someone already has that one.") }
+            d.me.handle = h
+            let b = bio?.trimmingCharacters(in: .whitespacesAndNewlines)
+            d.me.bio = b?.isEmpty == false ? b : nil
+            if let avatar { d.me.avatar = avatar }
+            return d.me
+        }
+    }
+
+    public func profilePage(id: String) async throws -> ProfilePage {
+        let d = data
+        guard let p = id == d.me.id ? d.me : d.profiles.first(where: { $0.id == id }) else { throw RoomsError.message("Couldn't find them.") }
+        let s = d.snapshot()
+        let es = (id == d.me.id ? s.mine : s.feed.filter { $0.userId == id }).filter { !PartID.isPart($0.workId) && $0.context?["before"]?.bool != true }
+        let ls = d.themeLists.filter { $0.owner == id }
+        let four = d.topLists.first { $0.owner == id && $0.name == "all time" }.map { t in
+            d.topListItems.filter { $0.topListId == t.id }.sorted { $0.rank < $1.rank }.map(\.workId) } ?? []
+        return ProfilePage(profile: p, entries: es, lists: ls, listItems: d.themeListItems.filter { i in ls.contains { $0.id == i.listId } }, four: four)
+    }
+
+    public func setFollow(_ id: String, on: Bool, userId: String) async throws {
+        change { d in
+            d.follows.removeAll { $0.follower == userId && $0.followee == id }
+            if on { d.follows.append(Follow(follower: userId, followee: id)) }
+        }
+    }
+
+    public func block(_ id: String, userId: String) async throws {
+        change { d in
+            if !d.blocks.contains(id) { d.blocks.append(id) }
+            d.follows.removeAll { ($0.follower == userId && $0.followee == id) || ($0.follower == id && $0.followee == userId) }
+        }
+    }
+
+    public func unblock(_ id: String, userId: String) async throws { change { d in d.blocks.removeAll { $0 == id } } }
+
+    public func blocked(userId: String) async throws -> [Profile] {
+        let d = data
+        return d.blocks.compactMap { b in d.profiles.first { $0.id == b } }
+    }
+
+    public func report(user id: String, reason: String, note: String?, userId: String) async throws {}
+    public func deleteMe() async throws {}
+    public func dropPush(token: String) async throws {}
+
     public func saveRank(_ kind: Kind, items: [String], userId: String, listId: String?) async throws -> String {
         change { d in
             let id = listId ?? d.topLists.first { $0.owner == userId && $0.name == Rank.listName(kind) }?.id ?? "rank-\(kind.rawValue)"
@@ -280,6 +332,8 @@ public struct DemoData: Sendable {
     /// lists saved: the same two ids as a like
     public var themeListSaves: [ThemeListLike] = []
     public var follows: [Follow]
+    /// who you've blocked
+    public var blocks: [String] = []
     /// where things stream: work id → services
     public var providers: [String: [String]]
 
@@ -351,7 +405,7 @@ public struct DemoData: Sendable {
         everyone[me.id] = me
         let mine = entries.filter { $0.userId == me.id }.map { dressed($0, works: w, people: everyone) }
             .sorted { ($0.ratedOn, $0.createdAt ?? "") > ($1.ratedOn, $1.createdAt ?? "") }
-        let feed = entries.filter { $0.userId != me.id }.map { dressed($0, works: w, people: everyone) }
+        let feed = entries.filter { $0.userId != me.id && !blocks.contains($0.userId) }.map { dressed($0, works: w, people: everyone) }
             .sorted { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
         let upNextId = lists.first { $0.owner == me.id }?.id
         let upNext = listItems.filter { $0.listId == upNextId }.map { i in var i = i; i.work = w[i.workId]; return i }

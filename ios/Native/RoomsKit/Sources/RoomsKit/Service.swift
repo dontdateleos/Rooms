@@ -134,10 +134,28 @@ public protocol RoomsService: Sendable {
     /// Up next in the order you put it (saveOrder)
     func arrangeUpNext(listId: String, order: [String]) async throws
 
+    // MARK: You and other people
+
+    /// your handle (claim_handle when it changes), bio and character
+    func updateProfile(userId: String, handle: String, bio: String?, avatar: Avatar?) async throws -> Profile
+    /// someone's page: their entries, lists and four
+    func profilePage(id: String) async throws -> ProfilePage
+    func setFollow(_ id: String, on: Bool, userId: String) async throws
+    /// block_them: you stop seeing each other, and any follow between you goes
+    func block(_ id: String, userId: String) async throws
+    func unblock(_ id: String, userId: String) async throws
+    /// who you've blocked
+    func blocked(userId: String) async throws -> [Profile]
+    func report(user id: String, reason: String, note: String?, userId: String) async throws
+    /// close your account for good (delete_me)
+    func deleteMe() async throws
+
     // MARK: the phone
 
     /// this phone's push address, so the worker can reach it (push_save)
     func savePush(token: String) async throws
+    /// stop pushing to this phone (pushOff)
+    func dropPush(token: String) async throws
 }
 
 extension RoomsService {

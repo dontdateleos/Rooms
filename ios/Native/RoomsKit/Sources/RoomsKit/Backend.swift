@@ -285,6 +285,84 @@ extension SupabaseService {
         try await client.rpc("push_save", params: ["p_endpoint": "apns:" + token, "p_p256dh": "-", "p_auth": "-"]).execute()
     }
 
+    public func dropPush(token: String) async throws {
+        try await client.from("push_subs").delete().eq("endpoint", value: "apns:" + token).execute()
+    }
+
+    // MARK: You and other people
+
+    public func updateProfile(userId: String, handle: String, bio: String?, avatar: Avatar?) async throws -> Profile {
+        let h = handle.lowercased().trimmingCharacters(in: .whitespaces)
+        if let p = NameFilter.handleProblem(h) { throw RoomsError.message(p) }
+        if let b = bio, let p = People.bioProblem(b) { throw RoomsError.message(p) }
+        guard let was = try await profile(id: userId) else { throw RoomsError.message("Couldn't find you. Try again.") }
+        if h != was.handle.lowercased() {
+            struct Holder: Decodable { var owner: String }
+            let held: [Holder] = (try? await client.from("handles").select("owner").eq("handle", value: h).limit(1).execute().value) ?? []
+            if let o = held.first?.owner, o.lowercased() != userId.lowercased() { throw RoomsError.message("Someone already has that one.") }
+            try await client.rpc("claim_handle", params: ["want": h]).execute()
+        }
+        struct Row: Encodable { var bio: String?; var avatar: Avatar?
+            func encode(to e: Encoder) throws {
+                var c = e.container(keyedBy: K.self)
+                try c.encode(bio, forKey: .bio)  // null clears it
+                if let avatar { try c.encode(avatar, forKey: .avatar) }
+            }
+            enum K: String, CodingKey { case bio, avatar }
+        }
+        let b = bio?.trimmingCharacters(in: .whitespacesAndNewlines)
+        try await client.from("profiles").update(Row(bio: b?.isEmpty == false ? b : nil, avatar: avatar)).eq("id", value: userId).execute()
+        guard let me = try await profile(id: userId) else { throw RoomsError.message("Couldn't save that. Try again.") }
+        return me
+    }
+
+    public func profilePage(id: String) async throws -> ProfilePage {
+        guard let p = try await profile(id: id) else { throw RoomsError.message("Couldn't find them.") }
+        async let es: [Entry] = client.from("entries").select(Self.entrySelect).eq("user_id", value: id).eq("part", value: false)
+            .order("created_at", ascending: false).limit(200).execute().value
+        async let ls: [ThemeList] = client.from("theme_lists").select("*").eq("owner", value: id).order("updated_at", ascending: false).limit(30).execute().value
+        async let tops: [TopList] = client.from("top_lists").select("id,owner,name").eq("owner", value: id).eq("name", value: "all time").limit(1).execute().value
+        var page = ProfilePage(profile: p, entries: (try? await es) ?? [], lists: (try? await ls) ?? [])
+        if !page.lists.isEmpty {
+            page.listItems = (try? await client.from("theme_list_items").select("*").in("list_id", values: page.lists.map(\.id)).execute().value) ?? []
+        }
+        if let t = (try? await tops)?.first {
+            let items: [TopListItem] = (try? await client.from("top_list_items").select("top_list_id,work_id,rank").eq("top_list_id", value: t.id).order("rank").execute().value) ?? []
+            page.four = items.map(\.workId)
+        }
+        page.entries = page.entries.filter { $0.context?["before"]?.bool != true }
+        return page
+    }
+
+    public func setFollow(_ id: String, on: Bool, userId: String) async throws {
+        if on { try await client.from("follows").insert(Follow(follower: userId, followee: id)).execute() }
+        else { try await client.from("follows").delete().eq("follower", value: userId).eq("followee", value: id).execute() }
+    }
+
+    public func block(_ id: String, userId: String) async throws {
+        try await client.rpc("block_them", params: ["target": id]).execute()
+    }
+
+    public func unblock(_ id: String, userId: String) async throws {
+        try await client.from("blocks").delete().eq("blocker", value: userId).eq("blocked", value: id).execute()
+    }
+
+    public func blocked(userId: String) async throws -> [Profile] {
+        struct Row: Decodable { var blocked: String }
+        let rows: [Row] = try await client.from("blocks").select("blocked").eq("blocker", value: userId).execute().value
+        guard !rows.isEmpty else { return [] }
+        return try await client.from("profiles").select("id,handle,bio,avatar").in("id", values: rows.map(\.blocked)).execute().value
+    }
+
+    public func report(user id: String, reason: String, note: String?, userId: String) async throws {
+        struct Row: Encodable { var reporter: String; var about_user: String; var reason: String; var note: String? }
+        try await client.from("reports").insert(Row(reporter: userId, about_user: id, reason: reason, note: note)).execute()
+    }
+
+    public func deleteMe() async throws {
+        try await client.rpc("delete_me").execute()
+    }
+
     public func newList(title: String, first: String?, userId: String) async throws -> ThemeList {
         if let p = Self.listProblem(title) { throw RoomsError.message(p) }
         struct Row: Encodable { var owner: String; var title: String; var note: String?; var ranked = false; var open = false }

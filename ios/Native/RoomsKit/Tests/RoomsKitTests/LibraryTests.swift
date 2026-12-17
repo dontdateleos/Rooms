@@ -104,3 +104,53 @@ final class LibraryTests: XCTestCase {
         XCTAssertNil(SharedLink.read(url: "", text: " ", title: ""))
     }
 }
+
+final class PeopleTests: XCTestCase {
+    private func e(_ u: String, _ w: String, _ s: Int, _ d: String = "2026-01-01") -> Entry {
+        Entry(id: u + w + d, userId: u, workId: w, ratedOn: d, score: s)
+    }
+
+    func testMatchRatesAndMeet() {
+        let mine = [e("me", "film:1", 9), e("me", "film:2", 4), e("me", "film:3", 8), e("me", "film:4", 2)]
+        let theirs = [e("u", "film:1", 9), e("u", "film:2", 3), e("u", "film:3", 8), e("u", "film:4", 8), e("u", "film:5", 10)]
+        XCTAssertNil(People.match(mine: Array(mine.prefix(2)), theirs: theirs))
+        let m = People.match(mine: mine, theirs: theirs)
+        XCTAssertNotNil(m)
+        XCTAssert((0...99).contains(m!))
+        let r = People.rates(theirs)!
+        XCTAssertEqual(r.count, 5)
+        XCTAssertEqual(r.mode, 8)
+        XCTAssertEqual(r.bins.reduce(0, +), 5)
+        let meet = People.meet(mine: mine, theirs: theirs)
+        XCTAssertEqual(meet.map(\.label), ["Agree most", "Disagree most", "They loved, you haven't"])
+        XCTAssertEqual(meet[0].workId, "film:1")
+        XCTAssertEqual(meet[1].workId, "film:4")
+        XCTAssertEqual(meet[2].workId, "film:5")
+        XCTAssertEqual(People.desk(theirs), "Film critic")
+        XCTAssertEqual(People.desk(Array(theirs.prefix(2))), "Cub reporter")
+    }
+
+    func testDemoProfileFollowBlock() async throws {
+        let demo = try demo()
+        let me = demo.data.me
+        let page = try await demo.profilePage(id: "u-mo")
+        XCTAssertEqual(page.profile.id, "u-mo")
+        XCTAssertFalse(page.entries.isEmpty)
+        XCTAssert(page.entries.allSatisfy { $0.userId == "u-mo" })
+        try await demo.setFollow("u-pip", on: true, userId: me.id)
+        XCTAssert(People.following(demo.data.snapshot(), "u-pip"))
+        try await demo.block("u-pip", userId: me.id)
+        XCTAssertFalse(People.following(demo.data.snapshot(), "u-pip"))
+        XCTAssertFalse(demo.data.snapshot().feed.contains { $0.userId == "u-pip" })
+        let blocked = try await demo.blocked(userId: me.id)
+        XCTAssertEqual(blocked.map(\.id), ["u-pip"])
+        try await demo.unblock("u-pip", userId: me.id)
+        let none = try await demo.blocked(userId: me.id)
+        XCTAssert(none.isEmpty)
+        let saved = try await demo.updateProfile(userId: me.id, handle: "jordy", bio: "hi", avatar: Avatar(blob: "2-3", tbg: 1, auto: false))
+        XCTAssertEqual(saved.handle, "jordy")
+        XCTAssertEqual(saved.avatar?.blob, "2-3")
+        do { _ = try await demo.updateProfile(userId: me.id, handle: "mo", bio: nil, avatar: nil); XCTFail() } catch {}
+        do { _ = try await demo.updateProfile(userId: me.id, handle: "No Spaces", bio: nil, avatar: nil); XCTFail() } catch {}
+    }
+}
