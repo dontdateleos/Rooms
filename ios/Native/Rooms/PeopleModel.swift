@@ -116,3 +116,56 @@ extension AppModel {
         }
     }
 }
+
+// MARK: rooms (create_room, join_room, leave_room, inviteLink in index.html)
+
+extension AppModel {
+    /// you can be in three
+    static let roomLimit = 3
+
+    /// opens it and shows its feed; gives the problem if it didn't
+    func createRoom(_ name: String) async -> String? {
+        guard (snapshot?.rooms.count ?? 0) < Self.roomLimit else { return "Leave a room to open another. You can be in up to three rooms." }
+        do {
+            let r = try await service.createRoom(name: name)
+            UserDefaults.standard.set(r.id, forKey: "feedRoom")
+            await load()
+            Haptics.done(); say("\(r.name) is open")
+            return nil
+        } catch { Haptics.nope(); return RoomsError.plain(error) }
+    }
+
+    func joinRoom(_ code: String) async -> String? {
+        let c = code.trimmingCharacters(in: .whitespaces)
+        let rooms = snapshot?.rooms ?? []
+        if rooms.count >= Self.roomLimit && !rooms.contains(where: { ($0.code ?? "").lowercased() == c.lowercased() }) {
+            return "Leave a room to join another. You can be in up to three rooms."
+        }
+        do {
+            let r = try await service.joinRoom(code: c)
+            UserDefaults.standard.set(r.id, forKey: "feedRoom")
+            await load()
+            Haptics.done(); say("You're in \(snapshot?.rooms.first { $0.id == r.id }?.name ?? r.name)")
+            return nil
+        } catch { Haptics.nope(); let m = RoomsError.plain(error); return m.isEmpty ? "That code didn't work" : m }
+    }
+
+    func leaveRoom(_ r: Room) async {
+        do {
+            try await service.leaveRoom(r.id)
+            if UserDefaults.standard.string(forKey: "feedRoom") == r.id { UserDefaults.standard.set("", forKey: "feedRoom") }
+            say("You left \(r.name)")
+            await load()
+        } catch { Haptics.nope(); say(RoomsError.plain(error)) }
+    }
+
+    /// the link that brings someone in, through the worker so a chat shows the room and who
+    /// sent it (inviteLink)
+    func inviteLink(_ r: Room) -> URL? {
+        guard let code = r.code, let me else { return nil }
+        let b = Blob(me)
+        var c = URLComponents(string: "https://rooms.jordandf1.workers.dev/i/\(code)/Rooms/")
+        c?.queryItems = [URLQueryItem(name: "by", value: me.handle), URLQueryItem(name: "av", value: "\(b.colourway)-\(b.getup)-\(b.box)")]
+        return c?.url
+    }
+}

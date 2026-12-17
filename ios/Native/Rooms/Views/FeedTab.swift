@@ -9,22 +9,27 @@ struct FeedTab: View {
     @Environment(AppModel.self) private var model
     var snap: Snapshot
     @AppStorage("feedRoom") private var room = ""
+    @State private var adding = false
+    @State private var opened: Room?
 
     var body: some View {
         let roomId = snap.rooms.contains { $0.id == room } ? room : nil
         let rows = Feed.rows(Feed.entries(snap, room: roomId))
         VStack(alignment: .leading, spacing: 16) {
-            if !snap.rooms.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        Chip(text: "Friends", on: roomId == nil) { pick("") }
-                        ForEach(snap.rooms) { r in Chip(text: r.name, on: roomId == r.id) { pick(r.id) } }
-                    }
-                    .padding(.horizontal, K.gutter)
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    Chip(text: "Friends", on: roomId == nil) { pick("") }
+                    ForEach(snap.rooms) { r in Chip(text: r.name, on: roomId == r.id) { pick(r.id) } }
+                    AddChip(text: "+ Room") { Haptics.tap(); adding = true }
                 }
-                .scrollIndicators(.hidden)
+                .padding(.horizontal, K.gutter)
             }
-            if let roomId, let r = snap.rooms.first(where: { $0.id == roomId }) { RoomStrip(room: r, snap: snap) }
+            .scrollIndicators(.hidden)
+            if let roomId, let r = snap.rooms.first(where: { $0.id == roomId }) {
+                Button { Haptics.tap(); opened = r } label: { RoomStrip(room: r, snap: snap) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens the room")
+            }
             if rows.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("It's quiet in here").font(K.section).foregroundStyle(K.text)
@@ -44,6 +49,26 @@ struct FeedTab: View {
             }
             .padding(.horizontal, K.gutter)
         }
+        .sheet(isPresented: $adding) { NewRoomSheet() }
+        .sheet(item: $opened) { r in
+            NavigationStack {
+                RoomSheet(room: r)
+                    .navigationDestination(for: PersonRef.self) { PersonPage(id: $0.id) }
+                    .navigationDestination(for: Work.self) { TitlePage(hit: $0) }
+                    .navigationDestination(for: ListRef.self) { ListPage(listId: $0.id) }
+            }
+            .tint(.white)
+            .presentationDragIndicator(.visible)
+            .presentationBackground(K.ground)
+        }
+        .onAppear {
+            // CI's shots of a room and of + Room
+            switch model.launch.screen {
+            case .room: opened = snap.rooms.first { $0.id == "r1" }
+            case .newroom: adding = true
+            default: break
+            }
+        }
     }
 
     private func pick(_ id: String) {
@@ -62,7 +87,11 @@ private struct RoomStrip: View {
             ForEach(ids, id: \.self) { CharacterView(snap.person($0), size: 30) }
             Text(Feed.list(ids.map { $0 == snap.me.id ? "you" : snap.person($0)?.handle ?? "someone" }, max: 4))
                 .font(K.sub).foregroundStyle(K.secondary).padding(.leading, 18).lineLimit(1)
+            Spacer(minLength: 8)
+            Text("Room").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(K.tertiary)
         }
+        .contentShape(Rectangle())
         .padding(.horizontal, K.gutter)
     }
 }

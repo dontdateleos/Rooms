@@ -107,7 +107,8 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
   For you; mo's list, yours, and Rooms' own "Scary, but good"; + New list), and from
   phase 5 `journal journallist ranked rankask settings character profile` (`library` is
   Up next; the Journal as a grid and as a list; your film order; Sharpen's first
-  question; Settings; the character picker; mo's page). The PNGs are an artifact,
+  question; Settings; the character picker; mo's page), and from phase 6 `room newroom
+  findpeople` (The Pit's room sheet; + Room; "cas" in search finding cass). The PNGs are an artifact,
   and each is also printed into the log as base64 between `SHOT <name>` markers.
 - **Unit tests:** `swift test --package-path ios/Native/RoomsKit` (the `RoomsKitTests`
   target). RoomsKit has no SwiftUI in it, so it also builds and tests on Linux.
@@ -151,6 +152,12 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
   (`apns:` + hex, as the Capacitor app did). Not ported: daily clue reminders, episode
   alerts, the newsletter, public page, backdrop, password change, Save the card,
   followers and following lists, marks.
+- **Rooms and people (phase 6, option A for both):** rooms live in the Feed: "+ Room"
+  after your rooms opens one (`create_room`) or joins with a code (`join_room`), three at
+  most; the room's faces open the room (who's in it, the code, Send the link through the
+  worker's `/i/` page, Copy the code, Leave via `leave_room`, which closes it if you're the
+  last). The one search finds people too (`find_people`), up to three above the titles,
+  with Follow. The invite link opens the web app until the native app has universal links.
 - **Names:** the character type is `Blob` (as `blobOf` in index.html), because `Character`
   would shadow Swift's own.
 - **TestFlight:** `.github/workflows/testflight.yml` archives `ios/App/App.xcodeproj`

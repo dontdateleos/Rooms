@@ -150,6 +150,17 @@ public protocol RoomsService: Sendable {
     /// close your account for good (delete_me)
     func deleteMe() async throws
 
+    // MARK: rooms
+
+    /// a new room with you in it (create_room)
+    func createRoom(name: String) async throws -> Room
+    /// into a room by its code (join_room)
+    func joinRoom(code: String) async throws -> Room
+    /// out of a room; the last one out closes it (leave_room)
+    func leaveRoom(_ roomId: String) async throws
+    /// anybody by their handle, closest first (find_people)
+    func findPeople(_ query: String) async throws -> [Profile]
+
     // MARK: the phone
 
     /// this phone's push address, so the worker can reach it (push_save)
@@ -165,6 +176,15 @@ extension RoomsService {
         if t.isEmpty { return "Say something first." }
         if t.count > 600 { return "That's a bit long. Keep it under 600." }
         if NameFilter.willNotPost(t) { return "That word doesn't go up here. Say it another way." }
+        return nil
+    }
+
+    /// what a room's name has to pass
+    public static func roomProblem(_ name: String) -> String? {
+        let t = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty { return "It needs a name" }
+        if t.count > 40 { return "Keep it under 40." }
+        if NameFilter.willNotName(t) { return NameFilter.refusal }
         return nil
     }
 

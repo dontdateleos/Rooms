@@ -144,6 +144,53 @@ extension DemoService {
     public func savePush(token: String) async throws {}
 
     @discardableResult
+    // MARK: rooms
+
+    public func createRoom(name: String) async throws -> Room {
+        if let p = Self.roomProblem(name) { throw RoomsError.message(p) }
+        return change { d in
+            let r = Room(id: "room-\(d.rooms.count + 1)", name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+                         code: String(UUID().uuidString.prefix(6)).uppercased())
+            d.rooms.append(r)
+            d.roomMembers.append(RoomMember(roomId: r.id, userId: d.me.id, joinedAt: Stamp.now()))
+            return r
+        }
+    }
+
+    public func joinRoom(code: String) async throws -> Room {
+        try change { d in
+            guard let r = d.rooms.first(where: { ($0.code ?? "").lowercased() == code.trimmingCharacters(in: .whitespaces).lowercased() }) else {
+                throw RoomsError.message("No room has that code.")
+            }
+            if !d.roomMembers.contains(where: { $0.roomId == r.id && $0.userId == d.me.id }) {
+                d.roomMembers.append(RoomMember(roomId: r.id, userId: d.me.id, joinedAt: Stamp.now()))
+            }
+            return r
+        }
+    }
+
+    public func leaveRoom(_ roomId: String) async throws {
+        change { d in
+            d.roomMembers.removeAll { $0.roomId == roomId && $0.userId == d.me.id }
+            if !d.roomMembers.contains(where: { $0.roomId == roomId }) { d.rooms.removeAll { $0.id == roomId } }
+        }
+    }
+
+    public func findPeople(_ query: String) async throws -> [Profile] {
+        let t = query.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "@", with: "").lowercased()
+        guard t.count >= 2 else { return [] }
+        let d = data
+        return d.profiles.filter { $0.id != d.me.id && !d.blocks.contains($0.id) }
+            .compactMap { p -> (Profile, Int)? in
+                let h = p.handle.lowercased()
+                if h == t { return (p, 0) }
+                if h.hasPrefix(t) { return (p, 10 + h.count - t.count) }
+                if let r = h.range(of: t) { return (p, 30 + h.distance(from: h.startIndex, to: r.lowerBound)) }
+                return nil
+            }
+            .sorted { ($0.1, $0.0.handle) < ($1.1, $1.0.handle) }.prefix(20).map(\.0)
+    }
+
     // MARK: You and other people
 
     public func updateProfile(userId: String, handle: String, bio: String?, avatar: Avatar?) async throws -> Profile {
@@ -412,9 +459,10 @@ public struct DemoData: Sendable {
             .sorted { ($0.addedAt ?? "") > ($1.addedAt ?? "") }
         let nowsDressed = nows.map { n in var n = n; n.work = w[n.workId]; return n }
         var people = everyone; people[me.id] = nil
+        let myRoomIds = Set(roomMembers.filter { $0.userId == me.id }.map(\.roomId))
         var snap = Snapshot(me: me, people: people, works: w, mine: mine, feed: feed, nows: nowsDressed, upNext: upNext,
                         themeLists: themeLists.sorted { ($0.updatedAt ?? "") > ($1.updatedAt ?? "") }, themeItems: themeListItems,
-                        themeLikes: themeListLikes, follows: follows, rooms: rooms, roomMembers: roomMembers,
+                        themeLikes: themeListLikes, follows: follows, rooms: rooms.filter { myRoomIds.contains($0.id) }, roomMembers: roomMembers.filter { myRoomIds.contains($0.roomId) },
                         topLists: topLists, topItems: topListItems)
         snap.seen = Set(seen.filter { $0.userId == me.id }.map(\.workId))
         snap.upNextListId = upNextId

@@ -296,12 +296,14 @@ public struct Room: Codable, Hashable, Identifiable, Sendable {
     public var name: String
     public var code: String?
     public var colour: String?
+    public init(id: String, name: String, code: String? = nil, colour: String? = nil) { self.id = id; self.name = name; self.code = code; self.colour = colour }
 }
 
 public struct RoomMember: Codable, Hashable, Sendable {
     public var roomId: String
     public var userId: String
     public var joinedAt: String?
+    public init(roomId: String, userId: String, joinedAt: String? = nil) { self.roomId = roomId; self.userId = userId; self.joinedAt = joinedAt }
     enum CodingKeys: String, CodingKey { case roomId = "room_id", userId = "user_id", joinedAt = "joined_at" }
 }
 

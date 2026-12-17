@@ -48,10 +48,10 @@ final class AppModel {
             service = SupabaseService()
         }
         switch launch.screen {
-        case .feed, .feedroom:
+        case .feed, .feedroom, .room, .newroom:
             tab = .feed
             // the demo's room is The Pit (r1); the plain feed shot is Friends
-            UserDefaults.standard.set(launch.screen == .feedroom ? "r1" : "", forKey: "feedRoom")
+            UserDefaults.standard.set(launch.screen == .feedroom || launch.screen == .room ? "r1" : "", forKey: "feedRoom")
         case .lists, .newlist: tab = .lists
         case .homenow:
             // the ask is put off, so Home leads with what you're on
@@ -80,6 +80,7 @@ final class AppModel {
         func entry(_ id: String) -> Entry? { snap.feed.first { $0.id == id } ?? snap.mine.first { $0.id == id } }
         switch screen {
         case .search: front = .search
+        case .findpeople: searchPrefill = "cas"; front = .search
         case .you: front = .you
         case .settings: front = .you
         case .character: front = .you; Task { @MainActor in try? await Task.sleep(for: .seconds(0.8)); self.picking = true }

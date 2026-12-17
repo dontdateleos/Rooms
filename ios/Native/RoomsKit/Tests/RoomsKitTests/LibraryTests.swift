@@ -154,3 +154,22 @@ final class PeopleTests: XCTestCase {
         do { _ = try await demo.updateProfile(userId: me.id, handle: "No Spaces", bio: nil, avatar: nil); XCTFail() } catch {}
     }
 }
+
+final class RoomsTests: XCTestCase {
+    func testDemoRoomsAndFindPeople() async throws {
+        let demo = try demo()
+        let before = demo.data.snapshot().rooms.count
+        let r = try await demo.createRoom(name: "Sunday club")
+        XCTAssertEqual(demo.data.snapshot().rooms.count, before + 1)
+        XCTAssert(demo.data.snapshot().members(of: r.id) == [demo.data.me.id])
+        try await demo.leaveRoom(r.id)
+        XCTAssertEqual(demo.data.snapshot().rooms.count, before)
+        do { _ = try await demo.joinRoom(code: r.code ?? ""); XCTFail("closed when the last one left") } catch {}
+        do { _ = try await demo.createRoom(name: "  "); XCTFail() } catch {}
+        let found = try await demo.findPeople("@mo")
+        XCTAssertEqual(found.first?.handle, "mo")
+        XCTAssertFalse(found.contains { $0.id == demo.data.me.id })
+        let none = try await demo.findPeople("m")
+        XCTAssert(none.isEmpty)
+    }
+}

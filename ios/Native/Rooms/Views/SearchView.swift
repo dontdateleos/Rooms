@@ -12,6 +12,8 @@ struct SearchView: View {
     @State private var result = SearchResult()
     @State private var searching = false
     @State private var searched = ""
+    /// handles like what was typed (find_people)
+    @State private var people: [Profile] = []
     @FocusState private var focused: Bool
 
     private var kinds: [Kind] { kindsRaw.split(separator: ",").compactMap { Kind(rawValue: String($0)) } }
@@ -47,6 +49,9 @@ struct SearchView: View {
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    if !people.isEmpty {
+                        Group_(title: "People") { ForEach(people.prefix(3)) { PersonHitRow(person: $0) } }
+                    }
                     let local = known
                     if !local.isEmpty {
                         Group_(title: "Yours") { ForEach(local) { HitRow(work: $0) } }
@@ -65,7 +70,7 @@ struct SearchView: View {
                         Text(result.failed.isEmpty ? "Nothing called that." : "Couldn't reach \(result.failed.map(\.plural).joined(separator: " or ")). Try again.")
                             .font(K.body).foregroundStyle(K.secondary).padding(K.gutter)
                     } else if term.trimmingCharacters(in: .whitespaces).count < 2 {
-                        Text("Type a title, or who made it.").font(K.body).foregroundStyle(K.secondary).padding(K.gutter)
+                        Text("Type a title, who made it, or someone's handle.").font(K.body).foregroundStyle(K.secondary).padding(K.gutter)
                     }
                 }
                 .padding(.bottom, 40)
@@ -102,13 +107,16 @@ struct SearchView: View {
 
     private func search() async {
         let t = term.trimmingCharacters(in: .whitespaces)
-        guard t.count >= 2 else { result = SearchResult(); searched = ""; return }
+        guard t.count >= 2 else { result = SearchResult(); searched = ""; people = []; return }
         try? await Task.sleep(for: .milliseconds(320))
         guard !Task.isCancelled else { return }
         searching = true
+        async let ps = try? model.service.findPeople(t)
         let r = await model.catalog.search(t, kinds: kinds)
+        let found = await ps ?? []
         guard !Task.isCancelled else { return }
         result = r; searched = t; searching = false
+        people = found.filter { $0.id != model.me?.id }
     }
 }
 
@@ -193,5 +201,43 @@ struct Chip: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// somebody whose handle is like what was typed: their page, and Follow
+struct PersonHitRow: View {
+    @Environment(AppModel.self) private var model
+    var person: Profile
+
+    var body: some View {
+        HStack(spacing: 12) {
+            NavigationLink(value: PersonRef(id: person.id)) {
+                HStack(spacing: 12) {
+                    CharacterView(person, size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(person.handle).font(K.row).foregroundStyle(K.text)
+                        if let sub { Text(sub).font(K.sub).foregroundStyle(K.secondary).lineLimit(1) }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            let on = model.following(person.id)
+            Button(on ? "Following" : "Follow") { Task { await model.setFollow(person.id, on: !on) } }
+                .font(.system(size: 14, weight: .semibold)).foregroundStyle(on ? K.text : .black)
+                .padding(.horizontal, 14).frame(height: 32)
+                .background(Capsule().fill(on ? K.raised : .white))
+                .buttonStyle(.plain)
+        }
+        .padding(.horizontal, K.gutter).padding(.vertical, 8)
+    }
+
+    /// the room you share, else what they say about themselves
+    private var sub: String? {
+        guard let s = model.snapshot else { return person.bio }
+        let shared = s.rooms.first { r in s.roomMembers.contains { $0.roomId == r.id && $0.userId == person.id } }
+        if let shared { return "In \(shared.name)" }
+        return person.bio.flatMap { $0.isEmpty ? nil : $0 }
     }
 }

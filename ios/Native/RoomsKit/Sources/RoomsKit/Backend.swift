@@ -289,6 +289,30 @@ extension SupabaseService {
         try await client.from("push_subs").delete().eq("endpoint", value: "apns:" + token).execute()
     }
 
+    // MARK: rooms
+
+    public func createRoom(name: String) async throws -> Room {
+        if let p = Self.roomProblem(name) { throw RoomsError.message(p) }
+        return try await client.rpc("create_room", params: ["p_name": name.trimmingCharacters(in: .whitespacesAndNewlines)]).execute().value
+    }
+
+    public func joinRoom(code: String) async throws -> Room {
+        let c = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !c.isEmpty else { throw RoomsError.message("Put the code in first.") }
+        return try await client.rpc("join_room", params: ["p_code": c]).execute().value
+    }
+
+    public func leaveRoom(_ roomId: String) async throws {
+        try await client.rpc("leave_room", params: ["p_room_id": roomId]).execute()
+    }
+
+    public func findPeople(_ query: String) async throws -> [Profile] {
+        let t = query.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "@", with: "")
+        guard t.count >= 2 else { return [] }
+        struct Args: Encodable { var p_q: String; var p_limit: Int }
+        return try await client.rpc("find_people", params: Args(p_q: t, p_limit: 20)).execute().value
+    }
+
     // MARK: You and other people
 
     public func updateProfile(userId: String, handle: String, bio: String?, avatar: Avatar?) async throws -> Profile {
