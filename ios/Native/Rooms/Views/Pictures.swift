@@ -73,6 +73,18 @@ struct Poster: View {
     }
 }
 
+/// a cover that takes the width it's offered (grids), at 2:3
+struct FlexPoster: View {
+    var work: Work?
+    var body: some View {
+        Color.clear.aspectRatio(2 / 3, contentMode: .fit)
+            .overlay { WebImage(url: work?.coverURL) { DrawnCover(work: work) } }
+            .clipShape(RoundedRectangle(cornerRadius: K.posterRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: K.posterRadius, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+            .accessibilityLabel(work?.title ?? "")
+    }
+}
+
 struct DrawnCover: View {
     var work: Work?
     var body: some View {

@@ -30,8 +30,9 @@ struct NowCard: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            Still(work: work)
-                .frame(maxWidth: .infinity).frame(height: 230).clipped()
+            // the still fills a fixed box; it never decides the card's width
+            Color.clear.frame(maxWidth: .infinity).frame(height: 230)
+                .overlay { Still(work: work) }.clipped()
             LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 4) {
                 Text("ON NOW").font(K.caption).tracking(0.6).foregroundStyle(.white.opacity(0.7))
@@ -193,7 +194,7 @@ struct PosterGrid: View {
         LazyVGrid(columns: cols, alignment: .leading, spacing: 16) {
             ForEach(works) { w in
                 VStack(alignment: .leading, spacing: 5) {
-                    GeometryReader { g in Poster(work: w, width: g.size.width) }.aspectRatio(2 / 3, contentMode: .fit)
+                    FlexPoster(work: w)
                     if let s = scores[w.id] { ScoreText(score: s, size: 13, colour: K.secondary) }
                 }
             }

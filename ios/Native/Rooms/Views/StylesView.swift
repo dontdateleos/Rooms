@@ -51,8 +51,8 @@ struct StylesView: View {
                 }
 
                 HStack(spacing: 10) {
-                    ForEach((snap?.mine ?? []).prefix(4)) { e in Poster(work: e.work, width: 74) }
-                    Poster(work: Work(id: "film:x", kind: .film, title: "A drawn cover"), width: 74)
+                    ForEach((snap?.mine ?? []).prefix(3)) { e in FlexPoster(work: e.work) }
+                    FlexPoster(work: Work(id: "film:x", kind: .film, title: "A drawn cover"))
                 }
 
                 VStack(alignment: .leading, spacing: 0) {
