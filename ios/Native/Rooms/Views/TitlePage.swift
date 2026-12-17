@@ -699,18 +699,24 @@ struct LinkedPosterRow: View {
 
 struct Details: View {
     var work: Work
-    var body: some View {
+
+    static func rows(_ work: Work) -> [(String, String)] {
         let c = work.credits
-        let rows: [(String, String)] = [
-            (work.kind.creatorLabel, work.creator ?? ""),
-            ("Written by", work.kind == .book ? "" : c?["writer"]?.string ?? ""),
-            ("Shot by", c?["dp"]?.string ?? ""),
-            ("Music", c?["composer"]?.string ?? ""),
-            ("With", c?["cast"]?.string ?? ""),
-            ("Studio", work.kind == .game ? "" : c?["studio"]?.string ?? ""),
-            ("Length", work.length.map { $0 > 0 ? "\($0) \(work.kind.unit)" : "" } ?? ""),
-            ("Out", work.release.flatMap { Stamp.date($0) }.map { $0.formatted(.dateTime.day().month(.wide).year()) } ?? ""),
-        ].filter { !$0.1.isEmpty && !($0.0 == "Written by" && $0.1 == work.creator) }
+        func credit(_ k: String) -> String { c?[k]?.string ?? "" }
+        var out: [(String, String)] = []
+        out.append((work.kind.creatorLabel, work.creator ?? ""))
+        let writer = work.kind == .book ? "" : credit("writer")
+        if writer != work.creator { out.append(("Written by", writer)) }
+        out.append(("Shot by", credit("dp")))
+        out.append(("Music", credit("composer")))
+        out.append(("With", credit("cast")))
+        if work.kind != .game { out.append(("Studio", credit("studio"))) }
+        if let l = work.length, l > 0 { out.append(("Length", "\(l) \(work.kind.unit)")) }
+        if let d = Stamp.date(work.release) { out.append(("Out", d.formatted(.dateTime.day().month(.wide).year()))) }
+        return out.filter { !$0.1.isEmpty }
+    }
+    var body: some View {
+        let rows = Self.rows(work)
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHead("Details")
