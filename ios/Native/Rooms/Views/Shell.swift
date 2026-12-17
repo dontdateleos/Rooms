@@ -15,8 +15,10 @@ struct Shell: View {
         let item = UITabBarItemAppearance()
         item.normal.iconColor = UIColor(red: 0.39, green: 0.39, blue: 0.40, alpha: 1)
         item.normal.titleTextAttributes = [.foregroundColor: UIColor(red: 0.39, green: 0.39, blue: 0.40, alpha: 1)]
-        item.selected.iconColor = .white
-        item.selected.titleTextAttributes = [.foregroundColor: UIColor.white]
+        // the tab you're on is in the app's orange, as the web app's nav is
+        let orange = UIColor(red: 1, green: 0x57 / 255, blue: 0x02 / 255, alpha: 1)
+        item.selected.iconColor = orange
+        item.selected.titleTextAttributes = [.foregroundColor: orange]
         a.stackedLayoutAppearance = item
         a.inlineLayoutAppearance = item
         a.compactInlineLayoutAppearance = item
@@ -33,6 +35,7 @@ struct Shell: View {
                     .tag(tab)
             }
         }
+        .tint(K.orange)
         .onChange(of: model.tab) { _, _ in Haptics.tap() }
         .sheet(item: $model.front) { f in
             FrontSheet(start: f)
