@@ -108,7 +108,7 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
   phase 5 `journal journallist ranked rankask settings character profile` (`library` is
   Up next; the Journal as a grid and as a list; your film order; Sharpen's first
   question; Settings; the character picker; mo's page), and from phase 6 `room newroom
-  findpeople` (The Pit's room sheet; + Room; "cas" in search finding cass). The PNGs are an artifact,
+  findpeople`, `bell`, `upnextmore` (The Pit's room sheet; + Room; "cas" in search finding cass). The PNGs are an artifact,
   and each is also printed into the log as base64 between `SHOT <name>` markers.
 - **Unit tests:** `swift test --package-path ios/Native/RoomsKit` (the `RoomsKitTests`
   target). RoomsKit has no SwiftUI in it, so it also builds and tests on Linux.
@@ -158,6 +158,17 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
   worker's `/i/` page, Copy the code, Leave via `leave_room`, which closes it if you're the
   last). The one search finds people too (`find_people`), up to three above the titles,
   with Follow. The invite link opens the web app until the native app has universal links.
+- **Parity pass (phase 6, after the first TestFlight build):** the Feed's posts lead with
+  the title's wide still again, name and score inside it (`stillHTML`; a book, or anything
+  without a still, is its cover on a blurred copy of itself; older titles' stills are
+  fetched once, `findBackdrop`). Home's headline is as big as the web app's. The bell
+  (`openNotes`): new follows with Follow back, faces on what you wrote, friends finishing
+  something on your Up next; the last month, what's new since you last looked lit and
+  counted on the bell. Under Up next: This week on TV (`nextEpisodes`) and Next in a
+  series you've started (`paintSeriesNext`). You opens on the big card in your colour
+  (`youhero`). Still to do: Heads up (`arrivedHTML`), which needs "your services" in
+  Settings first, and the "on Netflix" lines and service filter that go with it. Not
+  ported: the separate Find button (+ already finds people as well as titles).
 - **Names:** the character type is `Blob` (as `blobOf` in index.html), because `Character`
   would shadow Swift's own.
 - **TestFlight:** `.github/workflows/testflight.yml` archives `ios/App/App.xcodeproj`
