@@ -97,10 +97,18 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
 - **Screenshots:** `.github/workflows/native.yml` (separate from `ios.yml`, which keeps
   building the Capacitor app untouched) runs the RoomsKit tests, builds for the simulator
   and launches `-demo -screen <name>` for every screen: `signin claim home feed lists
-  library you styles` (`styles` is the Keynote look on one page). The PNGs are an artifact,
+  library you styles` (`styles` is the Keynote look on one page), and from phase 2
+  `search title titletv titlenew watching log logged` (search for "mann"; Heat, The Wire
+  and The Insider's pages; The Leftovers while you're on it; the log sheet on The Insider,
+  and changing your log of Past Lives). The PNGs are an artifact,
   and each is also printed into the log as base64 between `SHOT <name>` markers.
 - **Unit tests:** `swift test --package-path ios/Native/RoomsKit` (the `RoomsKitTests`
   target). RoomsKit has no SwiftUI in it, so it also builds and tests on Linux.
+- **Logging in RoomsKit:** `Catalog` is where titles come from (`WorkerCatalog` live,
+  `DemoCatalog` offline over demo.json); `RoomsService` does the writes (`ensureWork`
+  with a part's show and season saved first, `save`, `deleteEntry`, `setUpNext`,
+  `startNow`/`stopNow`, `setSeen`) in both the live and demo services. Seasons and
+  episodes you've rated are kept apart in `Snapshot.myParts`, as `myParts` in index.html.
 - **Names:** the character type is `Blob` (as `blobOf` in index.html), because `Character`
   would shadow Swift's own.
 - **TestFlight:** `.github/workflows/testflight.yml` archives `ios/App/App.xcodeproj`
