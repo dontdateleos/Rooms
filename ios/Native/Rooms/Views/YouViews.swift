@@ -47,25 +47,47 @@ struct YouPage: View {
         }
     }
 
+    /// who you are, in your colour (youhero in index.html): your handle huge behind your
+    /// character standing big, then the handle and what you say about yourself
     private func cover(_ s: Snapshot) -> some View {
-        VStack(spacing: 6) {
-            CharacterView(s.me, size: 128)
-            Text(s.me.handle).font(K.title).foregroundStyle(K.text).padding(.top, 8)
-            Text(RoomsKit.People.desk(s.mine)).font(K.sub).foregroundStyle(K.secondary)
+        let c = Blob(s.me)
+        let ink = Color(hex: 0x151320)
+        return VStack(spacing: 4) {
+            ZStack {
+                Text(s.me.handle).font(.system(size: 140, weight: .black)).tracking(-6)
+                    .foregroundStyle(.white.opacity(0.45))
+                    .lineLimit(1).minimumScaleFactor(0.3)
+                    .frame(maxWidth: .infinity)
+                    .offset(y: -34)
+                if let img = CharacterImages.image(c.imageName) {
+                    Image(uiImage: img).resizable().interpolation(.high).scaledToFit()
+                        .frame(width: 210, height: 210)
+                        .shadow(color: .black.opacity(0.25), radius: 14, y: 10)
+                        .offset(y: 16)
+                } else {
+                    CharacterView(character: c, size: 160)
+                }
+            }
+            .frame(height: 230)
+            Text(s.me.handle).font(.system(size: 26, weight: .heavy)).foregroundStyle(ink)
+            Text(RoomsKit.People.desk(s.mine)).font(K.sub).foregroundStyle(ink.opacity(0.6))
             if let bio = s.me.bio, !bio.isEmpty {
-                Text(bio).font(K.body).foregroundStyle(K.text).multilineTextAlignment(.center).padding(.top, 4)
+                Text(bio).font(K.body).foregroundStyle(ink.opacity(0.8)).multilineTextAlignment(.center).padding(.top, 2)
             }
         }
+        .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 22)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, K.gutter)
+        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color(hexString: c.boxHex)))
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay(alignment: .topTrailing) {
             NavigationLink(value: YouStop.settings) {
-                Image(systemName: "gearshape.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.text)
-                    .frame(width: 38, height: 38).background(Circle().fill(K.card))
+                Image(systemName: "gearshape").font(.system(size: 17, weight: .semibold)).foregroundStyle(ink)
+                    .frame(width: 38, height: 38).background(Circle().fill(ink.opacity(0.1)))
             }
             .accessibilityLabel("Settings")
-            .padding(.trailing, K.gutter)
+            .padding(12)
         }
+        .padding(.horizontal, K.gutter)
     }
 
     private func counts(_ s: Snapshot) -> some View {
