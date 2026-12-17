@@ -101,7 +101,10 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
   `search title titletv titlenew watching log logged` (search for "mann"; Heat, The Wire
   and The Insider's pages; The Leftovers while you're on it; the log sheet on The Insider,
   and changing your log of Past Lives), and from phase 3 `feedroom entry` (The Pit's feed;
-  your Zone of Interest log opened from its face, with rue's heart and the replies). The PNGs are an artifact,
+  your Zone of Interest log opened from its face, with rue's heart and the replies), and
+  from phase 4 `homenow foryou list listmine curated newlist` (`home` itself shows the
+  ask-once card for The Leftovers; `homenow` has it put off so Home leads with the still;
+  For you; mo's list, yours, and Rooms' own "Scary, but good"; + New list). The PNGs are an artifact,
   and each is also printed into the log as base64 between `SHOT <name>` markers.
 - **Unit tests:** `swift test --package-path ios/Native/RoomsKit` (the `RoomsKitTests`
   target). RoomsKit has no SwiftUI in it, so it also builds and tests on Linux.
@@ -116,6 +119,17 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
   includes you. Reactions are one row per person per entry (`react`, nil takes it back).
   A face in the web app wears the reaction's expression; the native characters are
   pictures, so they carry a small mark instead (heart, smile, gasp, tear).
+- **Home and Lists in RoomsKit (`Picks.swift`):** `Picks.room` is `roomPicks` (each
+  member's latest score, giving up counts as two stars at most, `corr` similarity, a guess
+  for everyone who hasn't seen it, the room's number leaning on the least happy person),
+  checked against index.html's own answers over the demo (`Reference.roomPicks`).
+  `Picks.home` is `homePicks`; `Stale.now` is `staleNow` (the snooze is kept on the
+  phone); `Lists.pool`, `recs`, `whys` are `listsPool`, `listRecs`, `listWhys`;
+  `Curated.all` is `ROOMS_STACKS`, found once by name and year and kept on the phone.
+  `Snapshot.taste` holds every room member's whole-thing scores (live: one query of up
+  to 5000, as `roomPicks` does). Not ported: "Popular this week" from TMDB, Open Library
+  and IGDB at the bottom of Home, reordering, the list editor (end date, who can add),
+  Share, Report, Make a post and "Watch it with the room" on a list's page.
 - **Names:** the character type is `Blob` (as `blobOf` in index.html), because `Character`
   would shadow Swift's own.
 - **TestFlight:** `.github/workflows/testflight.yml` archives `ios/App/App.xcodeproj`
