@@ -15,6 +15,7 @@ struct FrontSheet: View {
                 switch start {
                 case .search: SearchView()
                 case .title(let w): TitlePage(hit: w)
+                case .entry(let e): EntryView(entry: e)
                 }
             }
             .navigationDestination(for: Work.self) { TitlePage(hit: $0) }

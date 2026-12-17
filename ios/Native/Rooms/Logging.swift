@@ -5,8 +5,10 @@ import RoomsKit
 enum Front: Identifiable, Equatable {
     case search
     case title(Work)
+    /// one person's log, from a face in the Feed
+    case entry(Entry)
     var id: String {
-        switch self { case .search: "search"; case .title(let w): "title:" + w.id }
+        switch self { case .search: "search"; case .title(let w): "title:" + w.id; case .entry(let e): "entry:" + e.id }
     }
 }
 
@@ -33,6 +35,13 @@ extension AppModel {
     var catalog: Catalog { service.catalog }
 
     func open(_ front: Front) { Haptics.tap(); self.front = front }
+
+    /// the log sheet, over its title's page if nothing's open yet
+    func openLog(_ t: LogTarget) {
+        guard front == nil else { logging = t; return }
+        front = .title(t.work)
+        Task { @MainActor in try? await Task.sleep(for: .seconds(0.6)); logging = t }
+    }
 
     func say(_ text: String, undo: (@MainActor () async -> Void)? = nil) {
         let t = Toast(text: text, undo: undo)
@@ -164,6 +173,63 @@ extension AppModel {
             await load()
             say("Deleted")
         } catch { oops(error, "Couldn't delete that") }
+    }
+}
+
+// MARK: the Feed: reactions and replies
+
+extension AppModel {
+    /// change one entry wherever the snapshot holds it
+    private func editEntry(_ id: String, _ f: (inout Entry) -> Void) {
+        guard var s = snapshot else { return }
+        if let i = s.feed.firstIndex(where: { $0.id == id }) { f(&s.feed[i]) }
+        if let i = s.mine.firstIndex(where: { $0.id == id }) { f(&s.mine[i]) }
+        snapshot = s
+    }
+
+    /// a heart, or a face; the same one again takes it back
+    func react(_ e: Entry, kind: String) async {
+        guard let me else { return }
+        let cur = e.reactions?.first { $0.userId == me.id }
+        let off = cur.map(ReactionKind.kind) == kind
+        Haptics.tap()
+        editEntry(e.id) { x in
+            x.reactions = (x.reactions ?? []).filter { $0.userId != me.id }
+            if !off { x.reactions?.append(Reaction(entryId: e.id, userId: me.id, kind: kind == "like" ? nil : kind)) }
+        }
+        do { try await service.react(entryId: e.id, kind: off ? nil : kind, userId: me.id) }
+        catch {
+            editEntry(e.id) { x in x.reactions = e.reactions }
+            Haptics.nope(); say("Couldn't react to that")
+        }
+    }
+
+    /// true once it's gone
+    func reply(_ e: Entry, body: String) async -> Bool {
+        guard let me else { return false }
+        if let p = SupabaseService.replyProblem(body) { Haptics.nope(); say(p); return false }
+        do {
+            var r = try await service.reply(entryId: e.id, body: body, userId: me.id)
+            r.profile = r.profile ?? me
+            editEntry(e.id) { x in x.replies = (x.replies ?? []) + [r] }
+            Haptics.done()
+            return true
+        } catch {
+            Haptics.nope(); say(RoomsError.plain(error))
+            return false
+        }
+    }
+
+    func deleteReply(_ r: Reply, on e: Entry) async {
+        editEntry(e.id) { x in x.replies?.removeAll { $0.id == r.id } }
+        do { try await service.deleteReply(id: r.id); say("Taken back") }
+        catch { editEntry(e.id) { x in x.replies = e.replies }; say("Couldn't take it back") }
+    }
+
+    /// what to call somebody: you, or their handle
+    func name(_ id: String) -> String? {
+        if id == me?.id { return "you" }
+        return snapshot?.person(id)?.handle
     }
 }
 

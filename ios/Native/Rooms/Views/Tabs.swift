@@ -74,54 +74,7 @@ struct PosterRow: View {
     }
 }
 
-// MARK: Feed
-
-struct FeedTab: View {
-    var snap: Snapshot
-
-    var body: some View {
-        LazyVStack(spacing: 12) {
-            ForEach(snap.feed.filter { $0.part != true }.prefix(30)) { e in
-                EntryCard(entry: e, work: e.work ?? snap.work(e.workId), person: e.profile ?? snap.person(e.userId))
-            }
-        }
-        .padding(.horizontal, K.gutter)
-    }
-}
-
-/// one person's entry: who, the cover, the score once, what they said
-struct EntryCard: View {
-    @Environment(AppModel.self) private var model
-    var entry: Entry
-    var work: Work?
-    var person: Profile?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                CharacterView(person, size: 32)
-                Text(person?.handle ?? "").font(K.row).foregroundStyle(K.text)
-                Spacer()
-                Text(Said.ago(entry.createdAt)).font(K.sub).foregroundStyle(K.tertiary)
-            }
-            HStack(alignment: .top, spacing: 14) {
-                Poster(work: work, width: 64)
-                    .onTapGesture { if let work { model.open(.title(work)) } }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(work?.title ?? "").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
-                    Text([work?.kind.label, work?.year].compactMap { $0 }.joined(separator: " · ")).font(K.sub).foregroundStyle(K.secondary)
-                    ScoreText(score: entry.score, size: 17).padding(.top, 4)
-                }
-                Spacer(minLength: 0)
-            }
-            if let note = entry.note, !note.isEmpty {
-                Text(note.replacingOccurrences(of: "||", with: "")).font(.system(size: 15)).foregroundStyle(K.text.opacity(0.9))
-                    .lineLimit(4)
-            }
-        }
-        .card()
-    }
-}
+// Feed is in FeedTab.swift.
 
 // MARK: Lists
 

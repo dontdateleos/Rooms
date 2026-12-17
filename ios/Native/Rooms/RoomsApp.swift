@@ -26,6 +26,8 @@ struct Launch {
         case signin, claim, home, feed, lists, library, you, styles
         // phase 2: logging
         case search, title, titletv, titlenew, watching, log, logged
+        // phase 3: the Feed
+        case feedroom, entry
     }
 
     static var current: Launch {

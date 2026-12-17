@@ -37,7 +37,10 @@ final class AppModel {
             service = SupabaseService()
         }
         switch launch.screen {
-        case .feed: tab = .feed
+        case .feed, .feedroom:
+            tab = .feed
+            // the demo's room is The Pit (r1); the plain feed shot is Friends
+            UserDefaults.standard.set(launch.screen == .feedroom ? "r1" : "", forKey: "feedRoom")
         case .lists: tab = .lists
         case .library: tab = .library
         case .you: showingYou = true
@@ -53,6 +56,7 @@ final class AppModel {
         func later(_ t: LogTarget) {
             Task { @MainActor in try? await Task.sleep(for: .seconds(1)); self.logging = t }
         }
+        func entry(_ id: String) -> Entry? { snap.feed.first { $0.id == id } ?? snap.mine.first { $0.id == id } }
         switch screen {
         case .search: front = .search
         case .title: front = work("film:1").map(Front.title)
@@ -61,6 +65,7 @@ final class AppModel {
         case .watching: front = work("tv:2").map(Front.title)
         case .log: if let w = work("film:4") { front = .title(w); later(LogTarget(work: w)) }
         case .logged: if let w = work("film:7") { front = .title(w); later(LogTarget(work: w, edit: snap.myEntry(w.id))) }
+        case .entry: front = entry("e9").map(Front.entry)
         default: break
         }
     }

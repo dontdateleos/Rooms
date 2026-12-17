@@ -285,13 +285,14 @@ struct YourLog: View {
 struct NoteText: View {
     var note: String
     @Binding var shown: Bool
+    var font: Font = .system(size: 15)
     var body: some View {
         let runs = Spoiler.runs(note)
         runs.reduce(Text("")) { t, r in
             t + (r.1 && !shown ? Text(String(repeating: "▇", count: max(3, min(r.0.count, 24)))).foregroundColor(K.raised)
                                : Text(r.0).foregroundColor(K.text.opacity(0.9)))
         }
-        .font(.system(size: 15))
+        .font(font)
         .onTapGesture { if Spoiler.hasOne(note) { withAnimation { shown.toggle() } } }
         .accessibilityLabel(shown || !Spoiler.hasOne(note) ? Spoiler.plain(note) : "Has a spoiler. Tap to show.")
     }

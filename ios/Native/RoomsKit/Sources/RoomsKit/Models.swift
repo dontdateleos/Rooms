@@ -137,6 +137,9 @@ public struct Reaction: Codable, Hashable, Sendable {
     public var userId: String
     public var kind: String?
     public var createdAt: String?
+    public init(entryId: String, userId: String, kind: String? = nil, createdAt: String? = nil) {
+        self.entryId = entryId; self.userId = userId; self.kind = kind; self.createdAt = createdAt
+    }
     enum CodingKeys: String, CodingKey { case entryId = "entry_id", userId = "user_id", kind, createdAt = "created_at" }
 }
 
@@ -147,6 +150,9 @@ public struct Reply: Codable, Hashable, Identifiable, Sendable {
     public var body: String
     public var createdAt: String?
     public var profile: Profile?
+    public init(id: String, entryId: String?, userId: String, body: String, createdAt: String? = nil, profile: Profile? = nil) {
+        self.id = id; self.entryId = entryId; self.userId = userId; self.body = body; self.createdAt = createdAt; self.profile = profile
+    }
     enum CodingKeys: String, CodingKey { case id, entryId = "entry_id", userId = "user_id", body, createdAt = "created_at", profile = "profiles" }
 }
 

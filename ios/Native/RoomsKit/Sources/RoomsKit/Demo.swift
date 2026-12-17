@@ -117,6 +117,31 @@ public final class DemoService: RoomsService, @unchecked Sendable {
     }
 }
 
+extension DemoService {
+    public func react(entryId: String, kind: String?, userId: String) async throws {
+        change { d in
+            d.reactions.removeAll { $0.entryId == entryId && $0.userId == userId }
+            if let kind { d.reactions.append(Reaction(entryId: entryId, userId: userId, kind: kind == "like" ? nil : kind, createdAt: Stamp.now())) }
+        }
+    }
+
+    public func reply(entryId: String, body: String, userId: String) async throws -> Reply {
+        if let p = Self.replyProblem(body) { throw RoomsError.message(p) }
+        let me = data.me
+        return change { d in
+            let r = Reply(id: "r-\(UUID().uuidString.prefix(8).lowercased())", entryId: entryId, userId: userId,
+                          body: body.trimmingCharacters(in: .whitespacesAndNewlines), createdAt: Stamp.now(),
+                          profile: userId == me.id ? me : d.profiles.first { $0.id == userId })
+            d.replies.append(r)
+            return r
+        }
+    }
+
+    public func deleteReply(id: String) async throws {
+        change { d in d.replies.removeAll { $0.id == id } }
+    }
+}
+
 /// The demo's catalog: what demo.json holds, searched by title and by who made it, offline.
 public struct DemoCatalog: Catalog {
     public let data: DemoData

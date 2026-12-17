@@ -195,6 +195,40 @@ extension SupabaseService {
     }
 }
 
+// MARK: the Feed
+
+extension SupabaseService {
+    struct ReactionRow: Encodable {
+        var entry_id: String; var user_id: String; var kind: String?
+        func encode(to encoder: Encoder) throws {
+            enum K: String, CodingKey { case entry_id, user_id, kind }
+            var c = encoder.container(keyedBy: K.self)
+            try c.encode(entry_id, forKey: .entry_id); try c.encode(user_id, forKey: .user_id); try c.encode(kind, forKey: .kind)
+        }
+    }
+
+    public func react(entryId: String, kind: String?, userId: String) async throws {
+        guard let kind else {
+            try await client.from("reactions").delete().eq("entry_id", value: entryId).eq("user_id", value: userId).execute()
+            return
+        }
+        // one row per person per entry, so a change of face is an upsert, never a delete
+        // that a failed insert could leave behind
+        try await client.from("reactions").upsert(ReactionRow(entry_id: entryId, user_id: userId, kind: kind == "like" ? nil : kind),
+                                                  onConflict: "entry_id,user_id").execute()
+    }
+
+    public func reply(entryId: String, body: String, userId: String) async throws -> Reply {
+        if let p = Self.replyProblem(body) { throw RoomsError.message(p) }
+        return try await client.from("replies").insert(["entry_id": entryId, "user_id": userId, "body": body.trimmingCharacters(in: .whitespacesAndNewlines)])
+            .select("id,entry_id,user_id,body,created_at,profiles(id,handle,avatar)").single().execute().value
+    }
+
+    public func deleteReply(id: String) async throws {
+        try await client.from("replies").delete().eq("id", value: id).execute()
+    }
+}
+
 extension SupabaseService {
     static func items(_ db: SupabaseClient, of list: UserList?) async throws -> [ListItem] {
         guard let list else { return [] }

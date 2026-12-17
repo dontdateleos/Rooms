@@ -101,6 +101,24 @@ public protocol RoomsService: Sendable {
     func stopNow(_ workId: String, userId: String) async throws
     /// tick an episode off, or untick it
     func setSeen(_ workId: String, on: Bool, userId: String) async throws
+
+    // MARK: the Feed
+
+    /// your one reaction to an entry: "like", "laugh", "wow" or "cry"; nil takes it back
+    func react(entryId: String, kind: String?, userId: String) async throws
+    func reply(entryId: String, body: String, userId: String) async throws -> Reply
+    func deleteReply(id: String) async throws
+}
+
+extension RoomsService {
+    /// what a reply has to pass before it goes
+    public static func replyProblem(_ body: String) -> String? {
+        let t = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty { return "Say something first." }
+        if t.count > 600 { return "That's a bit long. Keep it under 600." }
+        if NameFilter.willNotPost(t) { return "That word doesn't go up here. Say it another way." }
+        return nil
+    }
 }
 
 public enum RoomsError: LocalizedError, Equatable {
