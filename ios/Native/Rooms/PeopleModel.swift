@@ -32,7 +32,7 @@ extension AppModel {
         if let p = await saveProfile(handle: me.handle, bio: me.bio ?? "", avatar: a) { say(p) } else { say("Looking good") }
     }
 
-    func following(_ id: String) -> Bool { snapshot.map { People.following($0, id) } ?? false }
+    func following(_ id: String) -> Bool { snapshot.map { RoomsKit.People.following($0, id) } ?? false }
 
     func setFollow(_ id: String, on: Bool) async {
         guard let me else { return }

@@ -51,7 +51,7 @@ struct YouPage: View {
         VStack(spacing: 6) {
             CharacterView(s.me, size: 128)
             Text(s.me.handle).font(K.title).foregroundStyle(K.text).padding(.top, 8)
-            Text(People.desk(s.mine)).font(K.sub).foregroundStyle(K.secondary)
+            Text(RoomsKit.People.desk(s.mine)).font(K.sub).foregroundStyle(K.secondary)
             if let bio = s.me.bio, !bio.isEmpty {
                 Text(bio).font(K.body).foregroundStyle(K.text).multilineTextAlignment(.center).padding(.top, 4)
             }
@@ -69,7 +69,7 @@ struct YouPage: View {
     }
 
     private func counts(_ s: Snapshot) -> some View {
-        let t = People.tally(s.mine)
+        let t = RoomsKit.People.tally(s.mine)
         let order: [Kind] = [.film, .tv, .game, .book]
         return HStack(spacing: 0) {
             ForEach(order, id: \.self) { k in
@@ -85,7 +85,7 @@ struct YouPage: View {
     }
 
     @ViewBuilder private func favourites(_ s: Snapshot) -> some View {
-        let favs = People.favourites(s).compactMap { model.work($0) }
+        let favs = RoomsKit.People.favourites(s).compactMap { model.work($0) }
         if !favs.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHead("Favourites")
@@ -388,12 +388,12 @@ struct PersonPage: View {
     }
 
     private func content(_ p: ProfilePage, _ s: Snapshot) -> some View {
-        let match = People.match(mine: s.mine, theirs: p.entries)
+        let match = RoomsKit.People.match(mine: s.mine, theirs: p.entries)
         return VStack(alignment: .leading, spacing: 26) {
             VStack(spacing: 6) {
                 CharacterView(p.profile, size: 120)
                 Text(p.profile.handle).font(K.title).foregroundStyle(K.text).padding(.top, 8)
-                Text("\(People.desk(p.entries)) · \(p.entries.count) \(p.entries.count == 1 ? "review" : "reviews")")
+                Text("\(RoomsKit.People.desk(p.entries)) · \(p.entries.count) \(p.entries.count == 1 ? "review" : "reviews")")
                     .font(K.sub).foregroundStyle(K.secondary)
                 if let bio = p.profile.bio, !bio.isEmpty {
                     Text(bio).font(K.body).foregroundStyle(K.text).multilineTextAlignment(.center).padding(.top, 2)
@@ -407,7 +407,7 @@ struct PersonPage: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, K.gutter)
-            if let r = People.rates(p.entries) { RatesCard(rates: r, who: p.profile.handle) }
+            if let r = RoomsKit.People.rates(p.entries) { RatesCard(rates: r, who: p.profile.handle) }
             meet(p, s)
             four(p)
             theirLists(p, s)
@@ -426,7 +426,7 @@ struct PersonPage: View {
 
     private func tally(_ p: ProfilePage) -> some View {
         HStack(spacing: 14) {
-            ForEach(People.tally(p.entries), id: \.self) { t in
+            ForEach(RoomsKit.People.tally(p.entries), id: \.self) { t in
                 HStack(spacing: 4) {
                     Text("\(t.count)").font(.system(size: 15, weight: .bold)).foregroundStyle(K.text)
                     Text((t.count == 1 ? (t.kind == .tv ? "show" : t.kind.label) : t.kind.plural).lowercased()).font(K.sub).foregroundStyle(K.secondary)
@@ -449,7 +449,7 @@ struct PersonPage: View {
     }
 
     @ViewBuilder private func meet(_ p: ProfilePage, _ s: Snapshot) -> some View {
-        let rows = p.profile.id == s.me.id ? [] : People.meet(mine: s.mine, theirs: p.entries)
+        let rows = p.profile.id == s.me.id ? [] : RoomsKit.People.meet(mine: s.mine, theirs: p.entries)
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHead("You and \(p.profile.handle)")
@@ -479,7 +479,7 @@ struct PersonPage: View {
         }
     }
 
-    private func meetScores(_ m: People.Meet, who: String) -> String {
+    private func meetScores(_ m: RoomsKit.People.Meet, who: String) -> String {
         guard let mine = m.mine else { return Score.label(m.theirs) }
         return mine == m.theirs ? "both \(Score.label(mine))" : "you \(Score.label(mine))\n\(who) \(Score.label(m.theirs))"
     }
@@ -528,7 +528,7 @@ struct PersonPage: View {
 
 /// a bar for each half star, their usual score picked out (pt-hist)
 struct RatesCard: View {
-    var rates: People.Rates
+    var rates: RoomsKit.People.Rates
     var who: String
 
     var body: some View {

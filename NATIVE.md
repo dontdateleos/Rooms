@@ -104,7 +104,10 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
   your Zone of Interest log opened from its face, with rue's heart and the replies), and
   from phase 4 `homenow foryou list listmine curated newlist` (`home` itself shows the
   ask-once card for The Leftovers; `homenow` has it put off so Home leads with the still;
-  For you; mo's list, yours, and Rooms' own "Scary, but good"; + New list). The PNGs are an artifact,
+  For you; mo's list, yours, and Rooms' own "Scary, but good"; + New list), and from
+  phase 5 `journal journallist ranked rankask settings character profile` (`library` is
+  Up next; the Journal as a grid and as a list; your film order; Sharpen's first
+  question; Settings; the character picker; mo's page). The PNGs are an artifact,
   and each is also printed into the log as base64 between `SHOT <name>` markers.
 - **Unit tests:** `swift test --package-path ios/Native/RoomsKit` (the `RoomsKitTests`
   target). RoomsKit has no SwiftUI in it, so it also builds and tests on Linux.
@@ -130,6 +133,24 @@ to E8, faces deal in, tabs slide; everything respects Reduce Motion.
   to 5000, as `roomPicks` does). Not ported: "Popular this week" from TMDB, Open Library
   and IGDB at the bottom of Home, reordering, the list editor (end date, who can add),
   Share, Report, Make a post and "Watch it with the room" on a list's page.
+- **Library and You in RoomsKit:** `Library.upNext` is your list plus anything you're
+  on that isn't on it, in your order once you've moved one; `Library.journal` groups whole
+  things by month. `Rank` is `ensureMyRank`/`rankInsert`/`sharpenRank`: a `top_lists` row
+  called `rank:film` and so on, seeded from your scores; placing asks only against things
+  with the same stars, four questions at most; Sharpen asks ten neighbour pairs, closest
+  scores first, and remembers answered pairs on the phone. Sharpen is broken in the web
+  app and works here. `People` has the match (the same `corr` as For you, so a person's
+  "72% match" agrees with Home), how someone rates, and where you meet. `SharedLink.read`
+  turns a shared TMDB link into the title, and Letterboxd, Goodreads, Steam, Backloggd or
+  plain words into a search.
+- **The phone's own bits:** the widget (`RoomsWidget`), the share extension
+  (`RoomsShare`) and `Shared/RoomsShared.swift` are copied in from `ios/App` (the
+  Capacitor ones stay as they are until the switch). `NativeBits.swift` writes the widget's
+  snapshot, starts, updates and ends the Live Activity, takes Lock Screen "Watched" ticks
+  and shared links when the app comes forward, and saves the APNs token with `push_save`
+  (`apns:` + hex, as the Capacitor app did). Not ported: daily clue reminders, episode
+  alerts, the newsletter, public page, backdrop, password change, Save the card,
+  followers and following lists, marks.
 - **Names:** the character type is `Blob` (as `blobOf` in index.html), because `Character`
   would shadow Swift's own.
 - **TestFlight:** `.github/workflows/testflight.yml` archives `ios/App/App.xcodeproj`
