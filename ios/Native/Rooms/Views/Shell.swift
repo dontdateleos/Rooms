@@ -1,9 +1,9 @@
 import SwiftUI
 import RoomsKit
 
-/// Four tabs (Home · Feed · Lists · Library), with + (log something) and your character top
-/// right on every one. The tabs here are the foundation's first pass: the real screens come
-/// in phases 2 to 5 (NATIVE.md).
+/// Four tabs (Home · Feed · Lists · Library) in our own bar, with the orange + (log something)
+/// in the middle of it so logging is under your thumb on every tab. Bell and your character
+/// stay top right.
 struct Shell: View {
     @Environment(AppModel.self) private var model
 
@@ -31,11 +31,12 @@ struct Shell: View {
         TabView(selection: $model.tab) {
             ForEach(Tab.allCases) { tab in
                 TabScreen(tab: tab)
-                    .tabItem { Label(tab.label, systemImage: tab.symbol) }
+                    .toolbar(.hidden, for: .tabBar)
                     .tag(tab)
             }
         }
         .tint(K.orange)
+        .overlay(alignment: .bottom) { TabBar() }
         .onChange(of: model.tab) { _, _ in Haptics.tap() }
         .sheet(item: $model.front) { f in
             FrontSheet(start: f)
@@ -43,7 +44,7 @@ struct Shell: View {
         .sheet(item: $model.ranking) { a in
             RankAskSheet(ask: a).presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.ground)
         }
-        .overlay { if model.front == nil { ToastView(bottom: 70) } }
+        .overlay { if model.front == nil { ToastView(bottom: 96) } }
         .overlay { FlightView() }
     }
 }
@@ -73,6 +74,7 @@ struct TabScreen: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
+        .contentMargins(.bottom, TabBar.height + 12, for: .scrollContent)
         .refreshable { await model.load() }
         .background(K.ground)
         .task {
@@ -95,13 +97,17 @@ struct TabHeader: View {
         HStack(alignment: .center, spacing: 14) {
             if !title.isEmpty { Text(title).font(K.display).foregroundStyle(K.text) }
             Spacer()
-            Button {
-                model.open(.search)
-            } label: {
-                Image(systemName: "plus").font(.system(size: 17, weight: .bold)).foregroundStyle(.black)
-                    .frame(width: 34, height: 34).background(Circle().fill(.white))
+            if title == Tab.feed.label {
+                // finding your people lives where your people are
+                Button {
+                    model.peopleSearch = true
+                    model.open(.search)
+                } label: {
+                    Image(systemName: "person.badge.plus").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
+                        .frame(width: 34, height: 34).background(Circle().fill(K.raised))
+                }
+                .accessibilityLabel("Find people")
             }
-            .accessibilityLabel("Log something")
             BellButton()
             Button { model.open(.you) } label: { CharacterView(model.me, size: 38) }
                 .accessibilityLabel("You")
@@ -140,5 +146,73 @@ struct BellButton: View {
             withAnimation(.spring(response: 0.18, dampingFraction: 0.2)) { jolt = true }
             Task { @MainActor in try? await Task.sleep(for: .milliseconds(240)); withAnimation(.spring) { jolt = false } }
         }
+    }
+}
+
+/// The bottom bar: Home · Feed · + · Lists · Library. The + is an action, not a page, so it
+/// opens search and the tab you were on stays put.
+struct TabBar: View {
+    static let height: CGFloat = 64
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 0) {
+            item(.home)
+            item(.feed)
+            Button {
+                Haptics.tap()
+                model.open(.search)
+            } label: {
+                Image(systemName: "plus").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 54, height: 54).background(Circle().fill(K.orange))
+                    .shadow(color: K.orange.opacity(0.35), radius: 8, y: 3)
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
+            .accessibilityLabel("Log something")
+            item(.lists)
+            item(.library)
+        }
+        .padding(.horizontal, 6)
+        .frame(height: Self.height)
+        .background { bar }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 4)
+    }
+
+    private func item(_ t: Tab) -> some View {
+        let on = model.tab == t
+        return Button { model.tab = t } label: {
+            VStack(spacing: 3) {
+                Image(systemName: t.symbol).font(.system(size: 19, weight: .medium)).symbolVariant(on ? .fill : .none)
+                    .frame(height: 24)
+                Text(t.label).font(.system(size: 11, weight: .medium))
+            }
+            .foregroundStyle(on ? K.orange : K.text)
+            .frame(maxWidth: .infinity).frame(height: 54)
+            .background { if on { Capsule().fill(.white.opacity(0.09)) } }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(t.label)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+
+    @ViewBuilder private var bar: some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26, *) {
+            Color.clear.glassEffect(.regular.tint(K.raised.opacity(0.6)), in: Capsule())
+        } else {
+            plain
+        }
+        #else
+        plain
+        #endif
+    }
+
+    private var plain: some View {
+        Capsule().fill(.ultraThinMaterial)
+            .overlay(Capsule().fill(K.raised.opacity(0.7)))
+            .overlay(Capsule().stroke(.white.opacity(0.12)))
     }
 }

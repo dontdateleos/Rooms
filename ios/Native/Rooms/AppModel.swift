@@ -34,6 +34,8 @@ final class AppModel {
     var snoozed: [String: Double] = [:]
     /// words to search for, from something shared to Rooms
     var searchPrefill: String?
+    /// search was opened from Feed's find-people button
+    var peopleSearch = false
     /// "Which do you like more?", while Ranked is asking
     var ranking: RankAsk?
     /// the character picker, over You

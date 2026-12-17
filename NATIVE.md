@@ -16,8 +16,10 @@ app replaces it. Written 17 Dec 2026, from the code as of commit 373837e.
 
 ## What the app is (pillars look)
 
-Four tabs: **Home · Feed · Lists · Library**, plus **You** from the avatar top right and
-**+** (log something) top left of it. Forced dark ("Keynote" look).
+Four tabs: **Home · Feed · Lists · Library** in a bottom bar with the orange **+** (log
+something) in its middle (the owner chose this over a top-right +, December 2026), **You**
+from the avatar top right, the bell beside it, and find people top right on Feed. Forced
+dark ("Keynote" look).
 
 | Screen | What it does | Where it is in `index.html` (search for) |
 |---|---|---|

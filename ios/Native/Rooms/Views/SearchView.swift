@@ -15,6 +15,7 @@ struct SearchView: View {
     /// handles like what was typed (find_people)
     @State private var people: [Profile] = []
     @FocusState private var focused: Bool
+    @State private var forPeople = false
 
     private var kinds: [Kind] { kindsRaw.split(separator: ",").compactMap { Kind(rawValue: String($0)) } }
 
@@ -23,7 +24,7 @@ struct SearchView: View {
             HStack(spacing: 10) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(K.secondary)
-                    TextField("", text: $term, prompt: Text("Films, shows, books, games").foregroundStyle(K.tertiary))
+                    TextField("", text: $term, prompt: Text(forPeople ? "Someone's handle" : "Films, shows, books, games").foregroundStyle(K.tertiary))
                         .font(K.body).foregroundStyle(K.text).tint(K.orange)
                         .focused($focused).submitLabel(.search).autocorrectionDisabled()
                     if !term.isEmpty {
@@ -81,6 +82,7 @@ struct SearchView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task(id: term + "|" + kindsRaw) { await search() }
         .onAppear {
+            if model.peopleSearch { forPeople = true; model.peopleSearch = false }
             if let words = model.searchPrefill { term = words; model.searchPrefill = nil }
             else if model.launch.screen == .search, term.isEmpty { term = "mann" } else { focused = true }
         }
