@@ -112,7 +112,10 @@ public enum People {
 
     /// your number one of each kind, in your rank order (Favourites on You)
     public static func favourites(_ s: Snapshot) -> [String] {
-        Kind.allCases.compactMap { Library.ranked(s, kind: $0).placed.first }
+        Kind.allCases.compactMap { k in
+            let r = Library.ranked(s, kind: k)
+            return r.placed.first ?? r.unplaced.first
+        }
     }
 
     /// what's wrong with a bio, if anything

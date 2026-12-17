@@ -75,7 +75,7 @@ jobs:
             xcrun simctl launch "$DEV" com.touringgroup.rooms -demo -screen "$s" >/dev/null
             sleep 7
             xcrun simctl io "$DEV" screenshot "shots/$s.png" >/dev/null 2>&1
-            sips -Z 1400 -s format jpeg -s formatOptions 72 "shots/$s.png" --out "shots/$s.jpg" >/dev/null
+            sips -Z 1000 -s format jpeg -s formatOptions 55 "shots/$s.png" --out "shots/$s.jpg" >/dev/null
             echo "----- SHOT $s BEGIN -----"; base64 -i "shots/$s.jpg" | fold -w 120; echo "----- SHOT $s END -----"
           done
           # did it crash on any of them?
