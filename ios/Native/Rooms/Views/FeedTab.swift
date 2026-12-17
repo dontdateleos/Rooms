@@ -32,6 +32,7 @@ struct FeedTab: View {
             }
             if rows.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
+                    EmptyFace().padding(.bottom, 8)
                     Text("It's quiet in here").font(K.section).foregroundStyle(K.text)
                     Text(roomId == nil ? "When your people log something, it shows up here." : "When someone in the room logs something, it shows up here.")
                         .font(K.body).foregroundStyle(K.secondary)
@@ -46,6 +47,7 @@ struct FeedTab: View {
                     case .card(let e): FeedCard(entry: e)
                     }
                 }
+                if !rows.isEmpty { CaughtUp() }
             }
             .padding(.horizontal, K.gutter)
         }
@@ -118,6 +120,7 @@ struct GroupCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 14) {
                 Poster(work: show ?? first.work, width: 58, radius: 6)
+                    .modifier(Drift(seed: group.workId))
                     .onTapGesture { if let w = show ?? first.work { model.open(.title(w)) } }
                 VStack(alignment: .leading, spacing: 10) {
                     Button { if let w = show ?? first.work { model.open(.title(w)) } } label: {

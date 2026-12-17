@@ -78,6 +78,7 @@ struct ShelfEmpty: View {
     var go: () -> Void = {}
     var body: some View {
         VStack(spacing: 10) {
+            EmptyFace().padding(.bottom, 6)
             Text(title).font(K.section).foregroundStyle(K.text)
             Text(text).font(K.body).foregroundStyle(K.secondary).multilineTextAlignment(.center)
             if let action { Button(action, action: go).buttonStyle(PillButtonStyle(wide: false)).padding(.top, 8) }
@@ -136,7 +137,11 @@ struct UpNextShelf: View {
                 if editing { dock(all) }
                 grid(rows, today: today)
                 if rows.isEmpty {
-                    Text("Nothing here with these filters.").font(K.sub).foregroundStyle(K.secondary).padding(.horizontal, K.gutter)
+                    VStack(spacing: 10) {
+                        EmptyFace(size: 52)
+                        Text("Nothing here with these filters.").font(K.sub).foregroundStyle(K.secondary)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
                 }
             }
             if !editing { UpNextMoreView(snap: snap).padding(.top, 14).id("upnextmore") }

@@ -21,6 +21,8 @@ enum Front: Identifiable, Equatable {
         case .you: "you"; case .person(let id): "person:" + id; case .notes: "notes"
         }
     }
+    /// a title page grows out of its poster
+    var zoomID: String? { if case .title(let w) = self { return w.id }; return nil }
 }
 
 /// What the log sheet is logging: a work, and your entry on it when you're changing one.

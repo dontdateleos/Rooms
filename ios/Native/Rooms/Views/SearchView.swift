@@ -70,8 +70,12 @@ struct SearchView: View {
                     if searching && result.hits.isEmpty {
                         ProgressView().tint(K.secondary).frame(maxWidth: .infinity).padding(.top, 30)
                     } else if !searched.isEmpty && local.isEmpty && result.hits.isEmpty && result.person == nil && people.isEmpty {
-                        Text(result.failed.isEmpty ? "Nothing called that." : "Couldn't reach \(result.failed.map(\.plural).joined(separator: " or ")). Try again.")
-                            .font(K.body).foregroundStyle(K.secondary).padding(K.gutter)
+                        VStack(spacing: 12) {
+                            EmptyFace(size: 56)
+                            Text(result.failed.isEmpty ? "Nothing called that." : "Couldn't reach \(result.failed.map(\.plural).joined(separator: " or ")). Try again.")
+                                .font(K.body).foregroundStyle(K.secondary).multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity).padding(K.gutter).padding(.top, 20)
                     } else if term.trimmingCharacters(in: .whitespaces).count < 2 {
                         Text("Type a title, who made it, or someone's handle.").font(K.body).foregroundStyle(K.secondary).padding(K.gutter)
                     }

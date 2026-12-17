@@ -6,6 +6,7 @@ import RoomsKit
 /// stay top right.
 struct Shell: View {
     @Environment(AppModel.self) private var model
+    @Namespace private var zoom
 
     init() {
         let a = UITabBarAppearance()
@@ -24,6 +25,8 @@ struct Shell: View {
         a.compactInlineLayoutAppearance = item
         UITabBar.appearance().standardAppearance = a
         UITabBar.appearance().scrollEdgeAppearance = a
+        // pulling down shows your character instead of the spinner (PullFace)
+        UIRefreshControl.appearance().tintColor = .clear
     }
 
     var body: some View {
@@ -36,10 +39,12 @@ struct Shell: View {
             }
         }
         .tint(K.orange)
+        .environment(\.zoomSpace, zoom)
         .overlay(alignment: .bottom) { TabBar() }
         .onChange(of: model.tab) { _, _ in Haptics.tap() }
         .sheet(item: $model.front) { f in
             FrontSheet(start: f)
+                .modifier(ZoomIn(id: f.zoomID, ns: zoom))
         }
         .sheet(item: $model.ranking) { a in
             RankAskSheet(ask: a).presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.ground)
@@ -55,6 +60,7 @@ struct TabScreen: View {
     @Environment(\.accessibilityReduceMotion) private var calm
     var tab: Tab
     @State private var riseT = 1.0
+    @State private var pull = Pull()
 
     var body: some View {
         ScrollViewReader { reader in
@@ -75,10 +81,25 @@ struct TabScreen: View {
             }
             .padding(.bottom, 32)
             .modifier(Play(t: riseT, frames: Moves.rise12))
+            .background {
+                GeometryReader { g in Color.clear.preference(key: PullKey.self, value: g.frame(in: .named("pull")).minY) }
+            }
         }
+        .coordinateSpace(.named("pull"))
+        .onPreferenceChange(PullKey.self) { v in
+            let rest = pull.rest ?? v
+            if pull.rest == nil { pull.rest = v }
+            let by = max(0, v - rest)
+            if abs(by - pull.by) > 0.5 || (by == 0 && pull.by != 0) { pull.by = by }
+        }
+        .overlay(alignment: .top) { if !calm { PullFace(pull: pull) } }
         .scrollIndicators(.hidden)
         .contentMargins(.bottom, TabBar.height + 12, for: .scrollContent)
-        .refreshable { await model.load() }
+        .refreshable {
+            pull.busy = true
+            await model.load()
+            pull.busy = false
+        }
         .background(K.ground)
         .onChange(of: model.tab) { was, now in
             guard now == tab, was != tab, !calm else { return }

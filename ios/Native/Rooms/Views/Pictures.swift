@@ -69,6 +69,7 @@ struct Poster: View {
             .frame(width: width, height: width * 1.5)
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+            .modifier(ZoomSource(id: work?.id))
             .accessibilityLabel(work?.title ?? "")
     }
 }
@@ -81,6 +82,7 @@ struct FlexPoster: View {
             .overlay { WebImage(url: work?.coverURL) { DrawnCover(work: work) } }
             .clipShape(RoundedRectangle(cornerRadius: K.posterRadius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: K.posterRadius, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+            .modifier(ZoomSource(id: work?.id))
             .accessibilityLabel(work?.title ?? "")
     }
 }
@@ -272,6 +274,7 @@ struct FeedLead: View {
                         HStack(alignment: .top, spacing: 13) {
                             Poster(work: work, width: h / 1.5, radius: 4)
                                 .shadow(color: .black.opacity(0.55), radius: 14, y: 10)
+                                .modifier(Drift(seed: work?.id ?? ""))
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(work?.title ?? "").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
                                     .lineLimit(3).multilineTextAlignment(.leading)

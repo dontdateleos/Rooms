@@ -92,6 +92,11 @@ hops, PRINT RUN rises, then it swells away; CI's `splash` shot holds its end); y
 the log sheet answers your stars; the toast carries your face, hopping for good news and
 shaking for bad; chips pop; Up next tiles, search hits and the bell's rows deal in; Up next
 tiles wobble while you move them; You's counts count up.
+And: a title page grows out of the poster you tapped and shrinks back into it (iOS 18's zoom;
+iOS 17 slides up as before); pulling a tab down brings your character into the gap, it boings
+when you've pulled far enough and hops while it reloads (the spinner is hidden); posters in
+the Feed drift a couple of points, three times; empty places show your character dozing (bob,
+floating z's, a peek now and then); the Feed ends with it waving: you're all caught up.
 
 ## How to build it here (no Xcode in the session)
 

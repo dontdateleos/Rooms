@@ -332,3 +332,173 @@ struct HeartBurst: View, Animatable {
         }
     }
 }
+
+// MARK: a poster opening into its page
+
+private struct ZoomSpaceKey: EnvironmentKey { static let defaultValue: Namespace.ID? = nil }
+extension EnvironmentValues {
+    /// where posters on the tabs are found from, so a title page can grow out of the one you tapped
+    var zoomSpace: Namespace.ID? {
+        get { self[ZoomSpaceKey.self] }
+        set { self[ZoomSpaceKey.self] = newValue }
+    }
+}
+
+/// marks a poster as the one its title page zooms out of (iOS 18 and later)
+struct ZoomSource: ViewModifier {
+    var id: String?
+    @Environment(\.zoomSpace) private var ns
+    func body(content: Content) -> some View {
+        if let ns, let id {
+            if #available(iOS 18, *) { content.matchedTransitionSource(id: id, in: ns) } else { content }
+        } else {
+            content
+        }
+    }
+}
+
+/// the page side: grows out of its poster, and shrinks back into it when it goes
+struct ZoomIn: ViewModifier {
+    var id: String?
+    var ns: Namespace.ID
+    func body(content: Content) -> some View {
+        if let id {
+            if #available(iOS 18, *) { content.navigationTransition(.zoom(sourceID: id, in: ns)) } else { content }
+        } else {
+            content
+        }
+    }
+}
+
+// MARK: posters drifting
+
+/// a poster in the Feed drifting up a couple of points and back, each on its own beat, three
+/// times and then still (liveFloat in index.html)
+struct Drift: ViewModifier {
+    var seed: String
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var up = false
+    func body(content: Content) -> some View {
+        content
+            .offset(y: up ? -2 : 0)
+            .onAppear {
+                guard !calm, !Life.shared.still else { return }
+                let beat = [3.6, 4.05, 3.3][abs(seed.hashValue) % 3]
+                withAnimation(.easeInOut(duration: beat).repeatCount(6, autoreverses: true).delay(Double(abs(seed.hashValue) % 10) / 10)) { up = true }
+            }
+    }
+}
+
+// MARK: empty places
+
+/// two z's floating up off a sleeping character, one after the other (doorZ, zzFloat)
+struct Zs: View, Animatable {
+    var t: Double
+    var animatableData: Double {
+        get { t }
+        set { t = newValue }
+    }
+    var body: some View {
+        ZStack {
+            ForEach(0..<2, id: \.self) { i in
+                let f = (t + Double(i) * 0.5).truncatingRemainder(dividingBy: 1)
+                Text("z").font(.system(size: 11 + CGFloat(i) * 4, weight: .heavy, design: .rounded))
+                    .foregroundStyle(K.secondary)
+                    .offset(x: 10 * f + CGFloat(i) * 4, y: -22 * f)
+                    .opacity(f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// your character, dozing where there's nothing yet: it bobs, z's float off it, and now and
+/// then it peeks about to see if anything's come (the empty door in index.html)
+struct EmptyFace: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var calm
+    var size: CGFloat = 64
+    @State private var bob = false
+    @State private var zT = 0.0
+    @State private var cue = 0
+
+    var body: some View {
+        CharacterView(model.me, size: size, cue: cue, cueMove: .peek)
+            .offset(y: bob ? -size * 0.04 : 0)
+            .overlay(alignment: .topTrailing) { if !calm { Zs(t: zT).offset(x: 4, y: size * 0.1) } }
+            .task {
+                guard !calm, !Life.shared.still else { return }
+                withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) { bob = true }
+                withAnimation(.linear(duration: 3.2).repeatForever(autoreverses: false)) { zT = 1 }
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(4.5))
+                    cue += 1
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// the bottom of the Feed: your character pops up and waves, you're all caught up (endUp, guyWave)
+struct CaughtUp: View {
+    @Environment(AppModel.self) private var model
+    @State private var cue = 0
+    var body: some View {
+        VStack(spacing: 8) {
+            CharacterView(model.me, size: 52, cue: cue, cueMove: .wig)
+            Text("You're all caught up").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 26)
+        .task {
+            try? await Task.sleep(for: .milliseconds(900))
+            cue += 1
+        }
+    }
+}
+
+// MARK: pulling down to refresh
+
+@MainActor @Observable final class Pull {
+    var by: CGFloat = 0
+    var busy = false
+    /// where the top sits at rest, taken from the first reading
+    var rest: CGFloat?
+}
+
+struct PullKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+/// your character in the gap as you pull a tab down: it rises into it, boings when you've
+/// pulled far enough, and hops while the tab reloads (pavHop, ptReady, pavBounce)
+struct PullFace: View {
+    @Environment(AppModel.self) private var model
+    var pull: Pull
+    @State private var cue = 0
+    @State private var ready = false
+    private let far: CGFloat = 70
+
+    var body: some View {
+        let shown = pull.busy ? max(pull.by, 56) : pull.by
+        if shown > 6 {
+            CharacterView(model.me, size: 40, cue: cue, cueMove: ready && !pull.busy ? .boing : .hop)
+                .scaleEffect(min(1, 0.4 + 0.6 * shown / far))
+                .frame(height: shown, alignment: .center)
+                .frame(maxWidth: .infinity)
+                .allowsHitTesting(false)
+                .onChange(of: pull.by >= far) { _, now in
+                    if now && !ready { ready = true; cue += 1; Haptics.tap() }
+                    if !now && !pull.busy { ready = false }
+                }
+                .task(id: pull.busy) {
+                    guard pull.busy else { ready = false; return }
+                    while !Task.isCancelled && pull.busy {
+                        cue += 1
+                        try? await Task.sleep(for: .milliseconds(760))
+                    }
+                }
+        }
+    }
+}

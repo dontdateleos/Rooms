@@ -17,9 +17,13 @@ struct NotesPage: View {
                 Text("What happened").font(K.display).foregroundStyle(K.text)
                     .padding(.horizontal, K.gutter).padding(.top, 18).padding(.bottom, 14)
                 if ns.isEmpty {
-                    Text("Nothing yet. When somebody follows you, answers something you wrote, or finishes a thing on your Up next, it lands here.")
-                        .font(K.body).foregroundStyle(K.secondary)
-                        .padding(.horizontal, K.gutter)
+                    VStack(spacing: 14) {
+                        EmptyFace()
+                        Text("Nothing yet. When somebody follows you, answers something you wrote, or finishes a thing on your Up next, it lands here.")
+                            .font(K.body).foregroundStyle(K.secondary).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, K.gutter).padding(.top, 20)
                 } else {
                     ForEach(Array(ns.enumerated()), id: \.element.id) { i, n in
                         VStack(spacing: 0) {

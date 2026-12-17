@@ -28,6 +28,8 @@ struct FrontSheet: View {
             .navigationDestination(for: YouStop.self) { _ in SettingsPage() }
         }
         .tint(.white)
+        // posters in here aren't what a page zooms out of
+        .environment(\.zoomSpace, nil)
         .task {
             // CI's shot of settings goes there from You
             guard start == .you, model.launch.screen == .settings else { return }
