@@ -16,7 +16,7 @@ struct Shell: View {
         item.normal.iconColor = UIColor(red: 0.39, green: 0.39, blue: 0.40, alpha: 1)
         item.normal.titleTextAttributes = [.foregroundColor: UIColor(red: 0.39, green: 0.39, blue: 0.40, alpha: 1)]
         // the tab you're on is in the app's orange, as the web app's nav is
-        let orange = UIColor(red: 1, green: 0x57 / 255, blue: 0x02 / 255, alpha: 1)
+        let orange = UIColor(red: 0xFC / 255, green: 0x4B / 255, blue: 0x01 / 255, alpha: 1)
         item.selected.iconColor = orange
         item.selected.titleTextAttributes = [.foregroundColor: orange]
         a.stackedLayoutAppearance = item
