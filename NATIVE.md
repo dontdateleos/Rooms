@@ -1,0 +1,126 @@
+# Rooms in Swift
+
+The plan for moving Rooms from the Capacitor web app (`index.html`) to a native SwiftUI
+app. The web app stays the reference for how everything should behave until the Swift
+app replaces it. Written 17 Dec 2026, from the code as of commit 373837e.
+
+## Decisions (change them here if they change)
+
+| | Decision |
+|---|---|
+| Scope | The pillars only. Every screen must make one of three things easier: logging, seeing what your people are logging, or finding the next thing. Anything `PILLARS_ONLY` switches off in `index.html` is not ported. |
+| Web and PWA | Frozen once the Swift app ships: it keeps running for anyone on it, bug fixes only, no new features. |
+| Release | Same App Store listing, same bundle id (`com.touringgroup.rooms`), shipped as an update. Accounts, entries and lists carry over because the backend doesn't change. |
+| Backend | Unchanged. Supabase for data and auth, the Cloudflare worker for posters, search and push. No schema changes unless a screen truly needs one. |
+| App Review | Never submitted without the owner's explicit OK. TestFlight is fine. |
+
+## What the app is (pillars look)
+
+Four tabs: **Home · Feed · Lists · Library**, plus **You** from the avatar top right and
+**+** (log something) top left of it. Forced dark ("Keynote" look).
+
+| Screen | What it does | Where it is in `index.html` (search for) |
+|---|---|---|
+| Home | What you're on as a big still card with "Watched E7" for shows; the ask-once "Finished X?" card that rates with a drag; Up next row; **For you** (titles your people loved, who and how close, what you'd likely give it, list reasons, + Up next) | `function renderHome`, `heroNowHTML`, `askHTML`, `wireAsk`, `homePicks`, `paintForYou`, `listWhys` |
+| Feed | Your people's entries **grouped by title** (faces and scores dealt in), big single cards with the score once, quotes; filter by room | `renderFeed`/`#tab-people`, `feedGroups`, `groupHTML`, `slipHTML`, `dealFaces` |
+| Lists | Recommended for you (scored from your ratings, friends, likes), From your people, Yours, Popular; search; + New list. A list page shows seen x of y, your score or + Up next, "Add N unseen to Up next" | `renderListsTab`, `listsPool`, `listRecs`, `lrowHTML`, `lrecHTML`, `openThemeList`, `openCurated`, `ROOMS_STACKS` (Rooms' own lists, defined in code) |
+| Library | Three views: **Up next** (your queue), **Journal** (everything you've logged, by month, grid or list), **Ranked** (your order per kind, drag the grip to move, hold to re-place, "Sharpen" to compare pairs) | `renderShelf`, `renderArchive`, `rankRowHTML`, `wireGrips`, `rankInsert`, `rankCache` |
+| Title page | Sheet: poster opens into it, still, plot, numbers (you, your people, logged it, agree), Watched it / Up next / Watching / More, your people's scores (hidden until you rate), where to watch, In lists, More like this, series, episodes for TV; slim bar once scrolled | `async function openWork`, `paintLike`, `likeFallback`, `paintInLists`, `paintSeries`, `paintEps5`, `sheetBar` |
+| Log sheet | Stars by drag (half stars, stored 1–10), optional note, Save appears once rated, "Still watching it" / "Not now"; logged flies to Library | `function openLog` |
+| You | Character and username, counts, favourites, your lists, settings | `renderYou`/`#ytChange`, `openProfile` (friends' profiles use the same) |
+| Search / add | One search over films and TV (TMDB), books (Open Library), games (IGDB) through the worker | `const SOURCES`, `doSearch`, `ensureWork` |
+| Sign in | Email + password, or a one-time code by email | `function renderAuth`, `sb.auth.*` |
+| Characters | 48 avatar images in `icons/blob/c{character}-{outfit}.webp` on a coloured square; `profiles.avatar` jsonb holds the choice | `const avatar`, `markSVG`, `AV_TONE` |
+
+Scores are half stars stored as integers 1–10 (10 = five stars). The pillars look shows
+them as `4½★`, never `4.5★` (`starNum`).
+
+## Backend facts
+
+- Supabase project: `https://caaxycmobhssxclrakim.supabase.co`. The anon key is in
+  `index.html` (search `createClient`); it's public by design, row level security does
+  the guarding. The service key is only in GitHub secrets and never goes in the app.
+- Worker: `https://rooms.jordandf1.workers.dev` (`worker.js`). Routes the app uses:
+  `/3/...` TMDB, `/igdb/...` IGDB, `/ol/...` Open Library, `/wd/series` Wikidata series,
+  `/push/key`, `/push/send`, share pages `/c/ /s/ /u/ /i/`. Native push already goes
+  through APNs in the worker (`apnsSend`); the app saves its token (`apnsSave` in
+  `index.html`).
+- Pillar tables: `profiles` (handle, bio, avatar jsonb, covers, backdrop, public_page),
+  `works` (id like `film:123`, kind film/tv/book/game, title, year, cover, creator,
+  length, meta jsonb, credits jsonb, release, parent_id for seasons/episodes),
+  `entries` (user_id, work_id, rated_on, score 1–10, note, loved[], breakdown, context
+  jsonb, private, room_only, part), `nows` (what you're on), `lists` + `list_items`
+  (Up next is your list), `theme_lists` + `theme_list_items` + `theme_list_likes` +
+  `theme_list_saves` (Lists), `follows`, `rooms` + `room_members`, `reactions`,
+  `replies`, `seen`, `blocks`, `push_subs`. Full definitions: `schema.sql`.
+- The entry select the app uses everywhere: search `const ENTRY_SEL`.
+- RPCs the pillars need: `claim_handle`, `find_people`, `join_room`, `create_room`,
+  `leave_room`, `block_them`, `delete_me`, `push_save`, `weekly_trends`.
+
+## What's already native (keep, move into the new app)
+
+`ios/App/` (about 900 lines of Swift):
+- `RoomsWidget/` Home Screen widget and the Lock Screen Live Activity ("Watched E7"
+  button), `Look.swift` holds their styling.
+- `RoomsShare/` share extension: share a link from another app to log it.
+- `App/RoomsShared.swift` the App Group (`group.rooms.shared`) handoff between the app,
+  widget and extension. `App/RoomsNative.swift` is the Capacitor bridge
+  (`takeShared`, `takeTicks`, `setWidget`, `startActivity`, `endActivity`); in Swift
+  these become plain calls.
+
+## Look (Keynote)
+
+Forced dark. Backgrounds `#000`, cards `#1c1c1e`, raised `#2c2c2e`, hairlines
+`#2c2c2e`/`#3a3a3c` at 0.5pt. Text white, secondary `#8e8e93`, tertiary `#636366`.
+Accent orange `#FF5702`, "you'd likely" yellow `#FFD60A`. System font (SF Pro).
+Titles 28–34 bold, section heads 20 bold, rows 16 semibold over 13 regular grey.
+White pill buttons with black text for the main action. Haptics on taps that change
+something. Motion: poster opens into its page, logged flies to Library with a +1, E7 rolls
+to E8, faces deal in, tabs slide; everything respects Reduce Motion.
+
+## How to build it here (no Xcode in the session)
+
+- **Project as code:** an XcodeGen `project.yml` in `ios/Native/`, generated on CI
+  (`brew install xcodegen`). Never hand-edit a `.pbxproj` from Linux.
+- **Targets:** `Rooms` (app, iOS 17+, SwiftUI, Observation), `RoomsWidget`, `RoomsShare`,
+  `RoomsKitTests`. Shared code (models, API, scoring, formatting) in a local Swift
+  package `RoomsKit` so its logic can be unit tested.
+- **Dependencies:** `supabase-swift` only. Images through `AsyncImage` plus a small disk
+  cache. No UI libraries.
+- **Demo mode:** a `-demo` launch argument that loads seeded people, entries and lists
+  from JSON (ported from `demo.js`) with no network. It's how CI screenshots real screens.
+- **Screenshots:** extend `.github/workflows/ios.yml` (it already builds for the
+  simulator and screenshots the launch) to launch `-demo -screen <name>` for every screen
+  and upload the PNGs as an artifact, so each change is checked by eye.
+- **TestFlight:** `.github/workflows/testflight.yml` archives `ios/App/App.xcodeproj`
+  scheme `App` with manual signing and the App Store Connect key in secrets. Point it at
+  the native project when the Swift app is ready for testers (same bundle id, so testers
+  get it as the next build while the App Store keeps the current version).
+- **Before every push:** the build and unit tests pass on CI, screenshots reviewed.
+
+## Phases
+
+Each phase ends with screenshots sent to the owner before moving on.
+
+1. **Foundation.** `ios/Native/` with project.yml, RoomsKit (models for the pillar
+   tables, Supabase client, worker client, score formatting), Keynote styles, tab bar,
+   sign in, demo mode, the screenshot workflow.
+2. **Logging.** Search and add, the title page, the log sheet, Watching / Up next.
+3. **Feed.** Grouped by title, single cards, faces and scores, reactions and replies,
+   room filter.
+4. **Home and Lists.** What you're on, the ask-once card, For you (port the scoring from
+   `roomPicks`/`paintForYou`), the Lists tab and list pages.
+5. **Library and You.** Up next, Journal, Ranked with drag and Sharpen, You, friends'
+   profiles, settings, push (APNs token to `push_save`), widget, Live Activity and share
+   extension moved in.
+6. **Switch.** TestFlight builds come from the native project; the owner uses it; parity
+   check against this list; then, with the owner's OK only, App Review.
+
+## Rules carried over
+
+- Commit messages end with the two attribution lines the session gives; no model names
+  in commits or code.
+- Never put the owner's email, the Supabase service key, `.p8` keys or passwords in the
+  repo or in chat.
+- Sentence case in the UI. Features switched off behind flags, never deleted.
+- Show visual options before building anything new that wasn't already agreed.
