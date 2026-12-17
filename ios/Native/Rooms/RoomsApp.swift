@@ -34,7 +34,7 @@ struct Launch {
         // phase 4: Home and Lists
         case homenow, foryou, list, listmine, curated, newlist
         // phase 5: Library and You
-        case journal, journallist, ranked, rankask
+        case journal, journallist, ranked, rankask, settings, character, profile
     }
 
     static var current: Launch {

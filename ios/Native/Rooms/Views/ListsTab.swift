@@ -155,27 +155,34 @@ struct ListRowView: View {
     var list: ListCard
     var snap: Snapshot
     var extra: String?
+    /// inside a sheet's own stack: pushed there rather than opening a new sheet
+    var push = false
 
     var body: some View {
+        if push {
+            NavigationLink(value: ListRef(id: list.id)) { row }.buttonStyle(.plain)
+        } else {
+            Button { model.open(.list(list.id)) } label: { row }.buttonStyle(.plain)
+        }
+    }
+
+    private var row: some View {
         let n = list.items.count, seen = list.seen(snap)
         let bit = extra ?? (seen > 0 ? "seen \(seen) of \(n)" : "\(n) \(n == 1 ? "thing" : "things")")
-        Button { model.open(.list(list.id)) } label: {
-            HStack(spacing: 16) {
-                ListFan(list: list, width: 44)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(list.title).font(K.row).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
-                    HStack(spacing: 6) {
-                        if !list.curated && list.owner != snap.me.id { CharacterView(snap.person(list.owner), size: 20) }
-                        Text("\(list.by(snap)) · \(bit)").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
-                    }
+        return HStack(spacing: 16) {
+            ListFan(list: list, width: 44)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(list.title).font(K.row).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
+                HStack(spacing: 6) {
+                    if !list.curated && list.owner != snap.me.id { CharacterView(snap.person(list.owner), size: 20) }
+                    Text("\(list.by(snap)) · \(bit)").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
             }
-            .padding(.horizontal, K.gutter).padding(.vertical, 10)
-            .contentShape(Rectangle())
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, K.gutter).padding(.vertical, 10)
+        .contentShape(Rectangle())
     }
 }
 

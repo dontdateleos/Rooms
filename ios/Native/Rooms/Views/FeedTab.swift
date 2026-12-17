@@ -472,7 +472,11 @@ struct EntryView: View {
                     Spacer(minLength: 0)
                 }
                 HStack(spacing: 12) {
-                    CharacterView(e.profile ?? model.snapshot?.person(e.userId), size: 44)
+                    NavigationLink(value: PersonRef(id: e.userId)) {
+                        CharacterView(e.profile ?? model.snapshot?.person(e.userId), size: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(e.profile?.handle ?? "Their") page")
                     ScoreText(score: e.score, size: 30)
                     Spacer()
                     if !mine { ReactButton(entry: e) }

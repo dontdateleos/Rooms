@@ -17,12 +17,22 @@ struct FrontSheet: View {
                 case .title(let w): TitlePage(hit: w)
                 case .entry(let e): EntryView(entry: e)
                 case .list(let id): ListPage(listId: id)
+                case .you: YouPage()
+                case .person(let id): PersonPage(id: id)
                 }
             }
             .navigationDestination(for: Work.self) { TitlePage(hit: $0) }
             .navigationDestination(for: ListRef.self) { ListPage(listId: $0.id) }
+            .navigationDestination(for: PersonRef.self) { PersonPage(id: $0.id) }
+            .navigationDestination(for: YouStop.self) { _ in SettingsPage() }
         }
         .tint(.white)
+        .task {
+            // CI's shot of settings goes there from You
+            guard start == .you, model.launch.screen == .settings else { return }
+            try? await Task.sleep(for: .seconds(0.6))
+            path.append(YouStop.settings)
+        }
         .presentationDragIndicator(.visible)
         .presentationBackground(K.ground)
         .overlay { ToastView(bottom: 24) }

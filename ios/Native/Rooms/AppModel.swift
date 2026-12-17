@@ -18,7 +18,6 @@ final class AppModel {
     var phase: Phase = .starting
     var snapshot: Snapshot?
     var tab: Tab = .home
-    var showingYou = false
     var loadError: String?
     /// the sheet that search and title pages live in
     var front: Front?
@@ -35,6 +34,8 @@ final class AppModel {
     var searchPrefill: String?
     /// "Which do you like more?", while Ranked is asking
     var ranking: RankAsk?
+    /// the character picker, over You
+    var picking = false
     /// the last thing the widget was given, so it isn't redrawn for nothing
     @ObservationIgnored var lastWidget: Data?
 
@@ -63,7 +64,6 @@ final class AppModel {
             UserDefaults.standard.set(launch.screen != .journallist, forKey: "journalGrid")
             UserDefaults.standard.set("film", forKey: "rankKind")
             UserDefaults.standard.removeObject(forKey: "sharpened.film")
-        case .you: showingYou = true
         default: break
         }
         snoozed = UserDefaults.standard.dictionary(forKey: "staleSnooze") as? [String: Double] ?? [:]
@@ -80,6 +80,10 @@ final class AppModel {
         func entry(_ id: String) -> Entry? { snap.feed.first { $0.id == id } ?? snap.mine.first { $0.id == id } }
         switch screen {
         case .search: front = .search
+        case .you: front = .you
+        case .settings: front = .you
+        case .character: front = .you; Task { @MainActor in try? await Task.sleep(for: .seconds(0.8)); self.picking = true }
+        case .profile: front = .person("u-mo")
         case .title: front = work("film:1").map(Front.title)
         case .titletv: front = work("tv:1").map(Front.title)
         case .titlenew: front = work("film:4").map(Front.title)
@@ -140,7 +144,7 @@ final class AppModel {
     func signOut() async {
         await service.signOut()
         snapshot = nil
-        showingYou = false
+        front = nil
         tab = .home
         phase = .signedOut
     }

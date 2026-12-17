@@ -456,16 +456,16 @@ struct RankedShelf: View {
 
     var body: some View {
         let r = Library.ranked(snap, kind: kind)
-        let kinds = Kind.allCases.map { k in (kind: k, n: Rank.seed(snap, kind: k).count) }
-        VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 16) {
             if snap.mine.isEmpty && snap.myParts.isEmpty {
                 ShelfEmpty(title: "Nothing finished yet",
                            text: "Log something and it stands here, with its own cover on it. Up next is what you mean to get to; this is what you've finished.",
                            action: "Log something") { model.open(.search) }
             } else {
                 ChipRow {
-                    ForEach(kinds, id: \.kind) { item in
-                        Chip(text: item.n > 0 ? "\(item.kind.plural) · \(item.n)" : item.kind.plural, on: kind == item.kind) { kind = item.kind; Haptics.tap() }
+                    ForEach(Kind.allCases, id: \.self) { k in
+                        let n = Rank.seed(snap, kind: k).count
+                        Chip(text: n > 0 ? "\(k.plural) · \(n)" : k.plural, on: kind == k) { kind = k; Haptics.tap() }
                     }
                 }
                 if r.placed.isEmpty && r.unplaced.isEmpty {

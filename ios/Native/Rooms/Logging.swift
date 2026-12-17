@@ -9,9 +9,14 @@ enum Front: Identifiable, Equatable {
     case entry(Entry)
     /// a list's page, by id: one somebody made, or one of Rooms' own
     case list(String)
+    /// your own page
+    case you
+    /// somebody else's page
+    case person(String)
     var id: String {
         switch self {
         case .search: "search"; case .title(let w): "title:" + w.id; case .entry(let e): "entry:" + e.id; case .list(let id): "list:" + id
+        case .you: "you"; case .person(let id): "person:" + id
         }
     }
 }

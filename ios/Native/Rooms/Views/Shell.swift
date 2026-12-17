@@ -34,9 +34,6 @@ struct Shell: View {
             }
         }
         .onChange(of: model.tab) { _, _ in Haptics.tap() }
-        .sheet(isPresented: $model.showingYou) {
-            YouView().presentationDragIndicator(.visible).presentationBackground(K.ground)
-        }
         .sheet(item: $model.front) { f in
             FrontSheet(start: f)
         }
@@ -100,7 +97,7 @@ struct TabHeader: View {
                     .frame(width: 34, height: 34).background(Circle().fill(.white))
             }
             .accessibilityLabel("Log something")
-            Button { model.showingYou = true } label: { CharacterView(model.me, size: 38) }
+            Button { model.open(.you) } label: { CharacterView(model.me, size: 38) }
                 .accessibilityLabel("You")
         }
         .padding(.horizontal, K.gutter)

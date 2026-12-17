@@ -57,13 +57,14 @@ public enum People {
         switch t[0].kind { case .film: return "Film critic"; case .tv: return "TV correspondent"; case .book: return "Books editor"; case .game: return "Games desk" }
     }
 
+    public struct KindCount: Sendable, Hashable { public var kind: Kind; public var count: Int }
     /// how many of each kind, most first
-    public static func tally(_ es: [Entry]) -> [(kind: Kind, count: Int)] {
+    public static func tally(_ es: [Entry]) -> [KindCount] {
         var seen = Set<String>(), n: [Kind: Int] = [:]
         for e in es where !PartID.isPart(e.workId) && seen.insert(e.workId).inserted {
             n[e.work?.kind ?? Kind(id: e.workId), default: 0] += 1
         }
-        return Kind.allCases.compactMap { k in n[k].map { (k, $0) } }.sorted { $0.count > $1.count }
+        return Kind.allCases.compactMap { k in n[k].map { KindCount(kind: k, count: $0) } }.sorted { $0.count > $1.count }
     }
 
     /// a bar for each half star, and the one they give most
