@@ -153,11 +153,21 @@ extension AppModel {
     /// save from the log sheet; after a new log it leaves Up next and what you're on, and
     /// the toast can take it back
     @discardableResult
-    func saveLog(_ draft: EntryDraft, work: Work, parents: [Work], edit: Entry?) async throws -> Entry {
+    /// nil when there was no signal: it's kept on the phone and goes when you're back (Outbox)
+    @discardableResult
+    func saveLog(_ draft: EntryDraft, work: Work, parents: [Work], edit: Entry?) async throws -> Entry? {
         guard let me else { throw RoomsError.message("Sign in first.") }
-        let saved = try await service.ensureWork(work, parents: parents)
-        var d = draft; d.workId = saved.id
-        let entry = try await service.save(d, userId: me.id, editId: edit?.id)
+        let saved: Work, entry: Entry
+        do {
+            saved = try await service.ensureWork(work, parents: parents)
+            var d = draft; d.workId = saved.id
+            entry = try await service.save(d, userId: me.id, editId: edit?.id)
+        } catch where edit == nil && !service.isDemo && outbox.isOffline(error) {
+            withAnimation { outbox.add(PendingLog(draft: draft, work: work, parents: parents)) }
+            Haptics.done()
+            say("Saved on your phone · it'll send when you're back online")
+            return nil
+        }
         Haptics.done()
         if edit == nil {
             let wasUpNext = snapshot?.inUpNext(saved.id) == true

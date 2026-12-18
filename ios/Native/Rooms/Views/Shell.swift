@@ -56,6 +56,7 @@ struct Shell: View {
             }
             .presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.ground)
         }
+        .overlay(alignment: .bottom) { WaitingNote().padding(.bottom, TabBar.height + 26) }
         .overlay { if model.front == nil { ToastView(bottom: 96) } }
         .overlay { FlightView() }
     }

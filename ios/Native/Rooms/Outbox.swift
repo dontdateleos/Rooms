@@ -1,0 +1,114 @@
+import Foundation
+import Network
+import SwiftUI
+import RoomsKit
+
+/// Logs made with no signal: kept on the phone and sent once you're connected again, instead
+/// of failing. Lives in UserDefaults, so a log waiting survives the app being closed.
+struct PendingLog: Codable, Identifiable {
+    var id = UUID()
+    var draft: EntryDraft
+    var work: Work
+    var parents: [Work]
+    var at = Date()
+}
+
+@MainActor @Observable final class Outbox {
+    private static let key = "outbox"
+    private(set) var waiting: [PendingLog]
+    /// the demo's are never kept, so CI's shots don't leak into each other
+    @ObservationIgnored private let keep: Bool
+    /// is there a way out to the internet right now (NWPathMonitor's answer)
+    private(set) var online = true
+    @ObservationIgnored private let monitor = NWPathMonitor()
+    /// called when the connection comes back, to send what's waiting
+    @ObservationIgnored var cameBack: (() -> Void)?
+
+    init(keep: Bool = true) {
+        self.keep = keep
+        waiting = keep ? Outbox.read() : []
+        monitor.pathUpdateHandler = { [weak self] p in
+            Task { @MainActor in
+                guard let self else { return }
+                let was = self.online
+                self.online = p.status == .satisfied
+                if self.online && !was { self.cameBack?() }
+            }
+        }
+        monitor.start(queue: .main)
+    }
+
+    func add(_ p: PendingLog) { waiting.append(p); save() }
+    func drop(_ id: UUID) { waiting.removeAll { $0.id == id }; save() }
+
+    /// did this fail for want of a connection? (not for something the server said no to)
+    func isOffline(_ e: Error) -> Bool {
+        if !online { return true }
+        var err: Error? = e
+        while let x = err as NSError? {
+            if x.domain == NSURLErrorDomain, Outbox.noLine.contains(x.code) { return true }
+            err = x.userInfo[NSUnderlyingErrorKey] as? Error
+        }
+        let m = RoomsError.plain(e).lowercased()
+        return m.contains("offline") || m.contains("network connection")
+    }
+    private static let noLine: Set<Int> = [NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorTimedOut,
+                                           NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost, NSURLErrorDataNotAllowed,
+                                           NSURLErrorInternationalRoamingOff, NSURLErrorDNSLookupFailed]
+
+    private func save() {
+        guard keep else { return }
+        if let d = try? JSONEncoder().encode(waiting) { UserDefaults.standard.set(d, forKey: Self.key) }
+    }
+    private static func read() -> [PendingLog] {
+        guard let d = UserDefaults.standard.data(forKey: key) else { return [] }
+        return (try? JSONDecoder().decode([PendingLog].self, from: d)) ?? []
+    }
+}
+
+extension AppModel {
+    /// sends what's waiting, oldest first; stops at the first that can't go yet
+    func sendWaiting() async {
+        guard let me, !outbox.waiting.isEmpty, !sending else { return }
+        sending = true
+        defer { sending = false }
+        var sent = 0
+        for p in outbox.waiting {
+            do {
+                let saved = try await service.ensureWork(p.work, parents: p.parents)
+                var d = p.draft; d.workId = saved.id
+                _ = try await service.save(d, userId: me.id, editId: nil)
+                if snapshot?.inUpNext(saved.id) == true { try? await service.setUpNext(saved.id, on: false, userId: me.id, listId: snapshot?.upNextListId) }
+                if snapshot?.myNow(saved.id) != nil { try? await service.stopNow(saved.id, userId: me.id) }
+                outbox.drop(p.id); sent += 1
+            } catch {
+                if outbox.isOffline(error) { break }
+                // the server said no: it isn't going to change its mind, so it isn't kept
+                outbox.drop(p.id)
+                Haptics.nope()
+                say("Couldn't send your log of \(p.work.title)")
+            }
+        }
+        if sent > 0 {
+            await load()
+            say(sent == 1 ? "Sent your log" : "Sent \(sent) logs")
+        }
+    }
+}
+
+/// the small orange note over the tab bar while logs are waiting to go
+struct WaitingNote: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        let n = model.outbox.waiting.count
+        if n > 0 {
+            Label(n == 1 ? "1 log waiting to send" : "\(n) logs waiting to send", systemImage: "icloud.slash")
+                .font(.system(size: 12.5, weight: .bold)).foregroundStyle(K.orange)
+                .padding(.horizontal, 12).frame(height: 28)
+                .background(Capsule().fill(K.orange.opacity(0.14)))
+                .background(Capsule().fill(.black.opacity(0.6)))
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .accessibilityLabel("\(n) waiting to send when you're back online")
+        }
+    }
+}

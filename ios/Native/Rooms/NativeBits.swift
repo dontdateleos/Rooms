@@ -88,6 +88,7 @@ extension AppModel {
     /// back in the app: the Lock Screen's Watched taps, and anything shared to Rooms
     func cameForward() async {
         guard phase == .ready, !service.isDemo else { return }
+        await sendWaiting()
         let ticks = TickQueue.take()
         var moved = 0
         for t in ticks {

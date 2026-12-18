@@ -46,11 +46,15 @@ final class AppModel {
     var noteMark: String = UserDefaults.standard.string(forKey: "noteSeen") ?? ""
     /// when you last opened the Feed: your people's logs after it light the dot on the Feed tab
     var feedMark: Date = Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "feedSeen"))
+    /// logs made with no signal, waiting to go
+    let outbox: Outbox
+    @ObservationIgnored var sending = false
     /// the last thing the widget was given, so it isn't redrawn for nothing
     @ObservationIgnored var lastWidget: Data?
 
     init(launch: Launch) {
         self.launch = launch
+        outbox = Outbox(keep: !launch.demo)
         if launch.demo, let url = Bundle.main.url(forResource: "demo", withExtension: "json"),
            let data = try? Data(contentsOf: url), let demo = try? DemoService(json: data) {
             service = demo
@@ -79,6 +83,7 @@ final class AppModel {
             UserDefaults.standard.removeObject(forKey: "sharpened.film")
         default: break
         }
+        outbox.cameBack = { [weak self] in Task { await self?.sendWaiting() } }
         snoozed = UserDefaults.standard.dictionary(forKey: "staleSnooze") as? [String: Double] ?? [:]
         // the bell starts from the moment you first arrive, not with a pile of history; the
         // demo starts three days back so it has news
@@ -136,6 +141,8 @@ final class AppModel {
         case .curated: front = .list("rooms:scary")
         case .rankask: Task { @MainActor in try? await Task.sleep(for: .seconds(1.5)); await self.sharpen(.film) }
         // the second question of a run stays up (it used to close the sheet)
+        // a log waiting for signal (the demo's outbox isn't kept)
+        case .waiting: if let w = work("film:4") { outbox.add(PendingLog(draft: EntryDraft(workId: w.id, ratedOn: Stamp.today(), score: 8), work: w, parents: [])) }
         // Slow Horses had an episode yesterday: on Up next it wears "New episode"
         case .library: if let w = work("tv:3") { Task { await self.setUpNext(w, on: true, quiet: true) } }
         // a book in the lead, which has no wide still

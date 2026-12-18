@@ -127,7 +127,7 @@ public enum Agreement {
 }
 
 /// What gets written to entries when you log something.
-public struct EntryDraft: Sendable, Equatable {
+public struct EntryDraft: Codable, Sendable, Equatable {
     public var workId: String
     public var ratedOn: String
     public var score: Int
