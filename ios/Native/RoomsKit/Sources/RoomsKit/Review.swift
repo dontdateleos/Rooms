@@ -110,7 +110,8 @@ public enum Review {
         for e in mine { if let k = kindOf(e.workId) { byKind[k, default: 0] += 1 } }
         let top = mine.filter { !$0.gaveUp }.sorted { ($0.score, $0.ratedOn) > ($1.score, $1.ratedOn) }.prefix(5)
         let gave = mine.filter(\.gaveUp).sorted { $0.ratedOn > $1.ratedOn }
-        let shark = sharks(inYear.filter { $0.userId == me }, period: y).first
+        // the best season can be from before the year; only the fall has to be in it
+        let shark = sharks(entries.filter { $0.userId == me }, period: y).first
         let room = latest(inYear.filter { members.contains($0.userId) })
         let worst = picks(room).filter { $0.scores.count >= 2 && $0.average <= 5 }
             .min { ($0.average, -$0.scores.count, $0.workId) < ($1.average, -$1.scores.count, $1.workId) }
@@ -151,7 +152,7 @@ public enum Review {
             .max(by: { (spread($0), $0.scores.count, $1.workId) < (spread($1), $1.scores.count, $0.workId) }) {
             out.append(Award(kind: .argued, workId: a.workId, scores: a.scores))
         }
-        if let s = sharks(inMonth, period: month).first {
+        if let s = sharks(entries.filter { members.contains($0.userId) }, period: month).first {
             out.append(Award(kind: .shark, workId: s.show, scores: [:], shark: s))
         }
         let quits = Dictionary(grouping: latest(inMonth).filter(\.gaveUp), by: \.workId)
