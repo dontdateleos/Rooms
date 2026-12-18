@@ -173,8 +173,21 @@ extension AppModel {
         let b = Blob(p)
         let key = b.imageName + b.boxHex
         if let d = cache[key] { return d }
-        let r = ImageRenderer(content: CharacterView(p, size: 28).frame(width: 28, height: 28))
+        // the badge drawn still (CharacterView's moving parts don't render off screen)
+        let size: CGFloat = 28, w = size * 0.882, pad = w * CharacterImages.edgePad
+        guard let img = CharacterImages.edged(b.imageName) else { return nil }
+        let art = ZStack(alignment: .topLeading) {
+            Circle().fill(Color(hexString: b.boxHex)).frame(width: size, height: size)
+            Image(uiImage: img).resizable().interpolation(.high)
+                .frame(width: w + pad * 2, height: w + pad * 2)
+                .offset(x: size * 0.059 - pad, y: size * 0.1 - pad)
+                .frame(width: size, height: size, alignment: .topLeading)
+                .mask(alignment: .topLeading) { BadgeCut().frame(width: size, height: size) }
+        }
+        .frame(width: size, height: size, alignment: .topLeading)
+        let r = ImageRenderer(content: art)
         r.scale = 3
+        r.isOpaque = false
         guard let d = r.uiImage?.pngData() else { return nil }
         cache[key] = d
         return d
