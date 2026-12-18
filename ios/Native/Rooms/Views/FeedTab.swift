@@ -31,6 +31,9 @@ struct FeedTab: View {
                 Button { Haptics.tap(); opened = r } label: { RoomStrip(room: r, snap: snap) }
                     .buttonStyle(.plain)
                     .accessibilityHint("Opens the room")
+                // last month's awards, through the first week (CI's shot shows this month's)
+                let month = model.launch.screen == .awards ? String(Stamp.today().prefix(7)) : Review.awardsMonth(today: Stamp.today())
+                if let month { AwardsRow(snap: snap, room: r, month: month) }
             }
             if rows.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {

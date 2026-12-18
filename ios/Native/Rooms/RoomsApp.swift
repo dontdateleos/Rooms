@@ -50,7 +50,7 @@ struct Launch {
         // phase 5: Library and You
         case journal, journallist, ranked, rankask, rankask2, homebook, waiting, settings, character, profile
         // phase 6: rooms and finding people
-        case room, newroom, findpeople, widgets
+        case room, newroom, findpeople, widgets, awards, yearstory, yearshark
         // phase 6: the parity pass
         case bell, upnextmore
         // the opening, held at its end

@@ -1,0 +1,335 @@
+import SwiftUI
+import RoomsKit
+
+/// the shark's fin, the mark for a show that fell off
+struct FinShape: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.maxY))
+        p.addQuadCurve(to: CGPoint(x: r.minX + r.width * 0.52, y: r.minY),
+                       control: CGPoint(x: r.minX + r.width * 0.4, y: r.minY + r.height * 0.55))
+        p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.maxY),
+                       control: CGPoint(x: r.minX + r.width * 0.62, y: r.minY + r.height * 0.7))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// "S1 4½★ → S3 2★"
+func sharkLine(_ s: Review.Shark) -> String {
+    "S\(s.peakSeason) \(Score.label(s.peak)) → S\(s.fellSeason) \(Score.label(s.low))"
+}
+
+// MARK: your year in review
+
+/// Your year as full-screen slides: swipe or tap through them (as Wrapped was on the web).
+/// One of them is the show that jumped the shark for you, and one is your room's worst.
+struct YearStoryView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    var year: String
+    var startAt: Slide.Name? = nil
+    @State private var page = 0
+
+    struct Slide: Identifiable {
+        enum Name: String { case intro, numbers, top, shark, worst, gaveUp, outro }
+        var name: Name
+        var colour: Color
+        var id: String { name.rawValue }
+    }
+
+    var body: some View {
+        if let s = model.snapshot {
+            let room = s.rooms.first
+            let y = Review.year(year, me: s.me.id, entries: s.mine + s.feed,
+                                members: Set(room.map { s.members(of: $0.id) } ?? [s.me.id])) { s.work($0)?.kind }
+            let slides = slides(y, room: room)
+            ZStack(alignment: .top) {
+                (slides.indices.contains(page) ? slides[page].colour : .black).ignoresSafeArea()
+                    .animation(.easeInOut(duration: 0.3), value: page)
+                TabView(selection: $page) {
+                    ForEach(slides.indices, id: \.self) { i in
+                        slide(slides[i].name, y, s, room: room)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .padding(.horizontal, 26).padding(.top, 70).padding(.bottom, 40)
+                            .contentShape(Rectangle())
+                            // a tap on the right goes on, on the left goes back; a swipe works too
+                            .gesture(SpatialTapGesture().onEnded { t in
+                                step(t.location.x > 130 ? 1 : -1, of: slides.count)
+                            })
+                            .tag(i)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .ignoresSafeArea(edges: .bottom)
+                VStack(spacing: 14) {
+                    HStack(spacing: 4) {
+                        ForEach(slides.indices, id: \.self) { i in
+                            Capsule().fill(.white.opacity(i <= page ? 1 : 0.3)).frame(height: 3)
+                        }
+                    }
+                    HStack {
+                        Text("YOUR \(year)").font(.system(size: 12, weight: .bold)).tracking(0.8).foregroundStyle(.white.opacity(0.75))
+                        Spacer()
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                                .frame(width: 34, height: 34).background(Circle().fill(.white.opacity(0.18)))
+                        }
+                        .accessibilityLabel("Close")
+                    }
+                }
+                .padding(.horizontal, 18).padding(.top, 8)
+            }
+            .preferredColorScheme(.dark)
+            .onAppear {
+                if let n = startAt, let i = slides.firstIndex(where: { $0.name == n }) { page = i }
+            }
+        }
+    }
+
+    private func step(_ d: Int, of n: Int) {
+        let next = page + d
+        guard next >= 0 else { return }
+        guard next < n else { dismiss(); return }
+        Haptics.tap()
+        withAnimation(.easeInOut(duration: 0.3)) { page = next }
+    }
+
+    private func slides(_ y: Review.Year, room: Room?) -> [Slide] {
+        var out = [Slide(name: .intro, colour: Color(hexString: "#0022E3"))]
+        if y.finished > 0 {
+            out.append(Slide(name: .numbers, colour: Color(hexString: "#C8430B")))
+            out.append(Slide(name: .top, colour: Color(hexString: "#4F0D45")))
+        }
+        if y.shark != nil { out.append(Slide(name: .shark, colour: Color(hexString: "#0B2A4A"))) }
+        if y.roomWorst != nil, room != nil { out.append(Slide(name: .worst, colour: Color(hexString: "#710527"))) }
+        if !y.gaveUp.isEmpty { out.append(Slide(name: .gaveUp, colour: Color(hexString: "#013D4E"))) }
+        out.append(Slide(name: .outro, colour: Color(hexString: "#151320")))
+        return out
+    }
+
+    private func big(_ t: String, _ size: CGFloat = 40) -> some View {
+        Text(t).font(.system(size: size, weight: .black)).tracking(-1).foregroundStyle(.white)
+            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
+    }
+
+    private func small(_ t: String) -> some View {
+        Text(t).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
+    }
+
+    @ViewBuilder
+    private func slide(_ n: Slide.Name, _ y: Review.Year, _ s: Snapshot, room: Room?) -> some View {
+        switch n {
+        case .intro:
+            VStack(spacing: 22) {
+                Spacer()
+                CharacterView(s.me, size: 170)
+                big(y.finished == 0 ? "Your \(year)" : "\(y.finished) things\nfinished", 46)
+                small(y.finished == 0 ? "Log what you finish and your year fills in here." : "Swipe or tap to see your year.")
+                Spacer()
+            }
+        case .numbers:
+            VStack(alignment: .leading, spacing: 18) {
+                Spacer()
+                Text("What you finished").font(.system(size: 18, weight: .bold)).foregroundStyle(.white.opacity(0.8))
+                ForEach(Kind.allCases, id: \.self) { k in
+                    HStack(alignment: .firstTextBaseline, spacing: 14) {
+                        Text("\(y.byKind[k] ?? 0)").font(.system(size: 64, weight: .black)).foregroundStyle(.white).monospacedDigit()
+                        Text(k.plural).font(.system(size: 22, weight: .bold)).foregroundStyle(.white.opacity(0.75))
+                    }
+                }
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        case .top:
+            VStack(alignment: .leading, spacing: 14) {
+                Spacer()
+                big("Your best of \(year)", 34).frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
+                ForEach(y.top.indices, id: \.self) { i in
+                    let e = y.top[i]
+                    let w = s.work(e.workId) ?? e.work
+                    HStack(spacing: 14) {
+                        Text("\(i + 1)").font(.system(size: 26, weight: .black)).foregroundStyle(.white.opacity(0.5)).frame(width: 24)
+                        Poster(work: w, width: 46, radius: 5)
+                        Text(w?.title ?? "").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).lineLimit(2)
+                        Spacer(minLength: 6)
+                        Text(Score.label(e.score)).font(.system(size: 16, weight: .bold)).foregroundStyle(Color(hexString: "#FFD60A"))
+                    }
+                }
+                Spacer()
+            }
+        case .shark:
+            if let sh = y.shark {
+                let w = s.work(sh.show)
+                VStack(spacing: 18) {
+                    Spacer()
+                    FinShape().fill(K.orange).frame(width: 100, height: 84)
+                    big("It jumped\nthe shark", 44)
+                    HStack(spacing: 14) {
+                        Poster(work: w, width: 76, radius: 7)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(w?.title ?? "").font(.system(size: 20, weight: .heavy)).foregroundStyle(.white).lineLimit(2)
+                            Text(sharkLine(sh)).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
+                        }
+                    }
+                    .padding(.top, 6)
+                    Spacer()
+                }
+            }
+        case .worst:
+            if let p = y.roomWorst, let room {
+                let w = s.work(p.workId)
+                VStack(spacing: 18) {
+                    Spacer()
+                    Text("\(room.name)'s worst of \(year)").font(.system(size: 15, weight: .bold)).tracking(0.5)
+                        .textCase(.uppercase).foregroundStyle(.white.opacity(0.75))
+                    Poster(work: w, width: 150, radius: 10).shadow(color: .black.opacity(0.4), radius: 18, y: 12)
+                    big(w?.title ?? "", 32)
+                    small(String(format: "%@ average", Score.label(Int(p.average.rounded()))))
+                    HStack(spacing: 14) {
+                        ForEach(p.scores.sorted { $0.key < $1.key }, id: \.key) { item in
+                            VStack(spacing: 4) {
+                                CharacterView(s.person(item.key), size: 40)
+                                Text(Score.label(item.value)).font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                            }
+                        }
+                    }
+                    Spacer()
+                }
+            }
+        case .gaveUp:
+            VStack(spacing: 18) {
+                Spacer()
+                big(y.gaveUp.count == 1 ? "You walked away\nfrom one" : "You walked away\nfrom \(y.gaveUp.count)", 38)
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(90), spacing: 12), count: 3), spacing: 12) {
+                    ForEach(y.gaveUp.prefix(6)) { e in Poster(work: s.work(e.workId) ?? e.work, width: 90, radius: 7) }
+                }
+                small("Life's too short.")
+                Spacer()
+            }
+        case .outro:
+            VStack(spacing: 22) {
+                Spacer()
+                CharacterView(s.me, size: 120)
+                big("That was \(year)", 40)
+                small("See you next year.")
+                Button { dismiss() } label: {
+                    Text("Done").font(.system(size: 17, weight: .bold)).foregroundStyle(.black)
+                        .frame(maxWidth: .infinity).frame(height: 52).background(Capsule().fill(.white))
+                }
+                .buttonStyle(.plain).padding(.top, 10)
+                Spacer()
+            }
+        }
+    }
+}
+
+// MARK: your room's month in awards
+
+/// On the 1st, through the first week, each room gets last month's awards at the top of its
+/// Feed: Best, Most argued, Jumped the shark and Gave up, a card each to swipe across.
+struct AwardsRow: View {
+    @Environment(AppModel.self) private var model
+    var snap: Snapshot
+    var room: Room
+    var month: String
+
+    private var monthName: String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM"
+        let out = DateFormatter(); out.dateFormat = "MMMM"
+        return f.date(from: month).map(out.string) ?? month
+    }
+
+    var body: some View {
+        let aw = Review.awards(month: month, entries: snap.mine + snap.feed, members: Set(snap.members(of: room.id)))
+        if !aw.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(room.name) · \(monthName)").font(K.caption).textCase(.uppercase).tracking(0.5).foregroundStyle(K.secondary)
+                    Text("The month's awards").font(.system(size: 22, weight: .bold)).foregroundStyle(K.text)
+                }
+                .padding(.horizontal, K.gutter)
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 12) {
+                        ForEach(aw, id: \.kind) { a in
+                            AwardCard(award: a, snap: snap)
+                                .containerRelativeFrame(.horizontal) { w, _ in w * 0.8 }
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.viewAligned)
+                .contentMargins(.horizontal, K.gutter, for: .scrollContent)
+                .scrollIndicators(.hidden)
+            }
+        }
+    }
+}
+
+private struct AwardCard: View {
+    @Environment(AppModel.self) private var model
+    var award: Review.Award
+    var snap: Snapshot
+
+    private var label: (text: String, colour: Color) {
+        switch award.kind {
+        case .best: return ("Best", Color(hexString: "#FFD60A"))
+        case .argued: return ("Most argued", Color(hexString: "#91C6F8"))
+        case .shark: return ("Jumped the shark", K.orange)
+        case .gaveUp: return ("Gave up", K.secondary)
+        }
+    }
+
+    private func name(_ id: String) -> String { id == snap.me.id ? "you" : snap.person(id)?.handle ?? "someone" }
+
+    private var line: String {
+        let vs = award.scores.values
+        switch award.kind {
+        case .best:
+            let avg = Int((Double(vs.reduce(0, +)) / Double(max(1, vs.count))).rounded())
+            return vs.count == 1 ? "\(Score.label(avg)) from \(name(award.scores.keys.first!))" : "\(Score.label(avg)) from \(vs.count) of you"
+        case .argued: return "\(Score.label(vs.max() ?? 0)) to \(Score.label(vs.min() ?? 0))"
+        case .shark: return award.shark.map(sharkLine) ?? ""
+        case .gaveUp: return award.quit.count == 1 ? "\(name(award.quit[0]).capitalized(with: nil)) stopped" : "\(award.quit.count) of you stopped"
+        }
+    }
+
+    private var faces: [(id: String, score: Int?)] {
+        switch award.kind {
+        case .best, .argued: return award.scores.sorted { $0.value > $1.value }.map { ($0.key, $0.value) }
+        case .shark: return (award.shark?.who ?? []).map { ($0, nil) }
+        case .gaveUp: return award.quit.map { ($0, nil) }
+        }
+    }
+
+    var body: some View {
+        let w = snap.work(award.workId)
+        let hi = award.kind == .shark
+        Button { if let w { model.open(.title(w)) } } label: {
+            HStack(alignment: .top, spacing: 14) {
+                Poster(work: w, width: 70, radius: 7)
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 5) {
+                        if hi { FinShape().fill(label.colour).frame(width: 13, height: 11) }
+                        Text(label.text).font(.system(size: 11.5, weight: .heavy)).tracking(0.6).textCase(.uppercase)
+                            .foregroundStyle(label.colour)
+                    }
+                    Text(w?.title ?? "").font(.system(size: 17, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    Text(line).font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
+                    Spacer(minLength: 2)
+                    HStack(spacing: -6) {
+                        ForEach(faces.prefix(5), id: \.id) { f in CharacterView(snap.person(f.id), size: 28) }
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .frame(height: 132, alignment: .top)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(hi ? K.orange.opacity(0.14) : K.card))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(hi ? K.orange : .clear, lineWidth: 1.5))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}

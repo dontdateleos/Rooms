@@ -24,6 +24,19 @@ struct YouPage: View {
                     counts(s)
                     Button("Change your character") { model.picking = true }
                         .buttonStyle(.greyPill).padding(.horizontal, K.gutter)
+                    if let y = Review.storyYear(today: Stamp.today()) {
+                        Button { Haptics.tap(); model.yearStoryAt = nil; model.yearStory = y } label: {
+                            HStack(spacing: 12) {
+                                FinShape().fill(K.orange).frame(width: 22, height: 18)
+                                Text("Your \(y) in review").font(K.row).foregroundStyle(K.text)
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
+                            }
+                            .padding(16)
+                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+                        }
+                        .buttonStyle(.plain).padding(.horizontal, K.gutter)
+                    }
                     favourites(s)
                     lists(s)
                     if model.service.isDemo {

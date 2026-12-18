@@ -56,6 +56,9 @@ struct Shell: View {
             }
             .presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.ground)
         }
+        .fullScreenCover(isPresented: Binding(get: { model.yearStory != nil }, set: { if !$0 { model.yearStory = nil } })) {
+            if let y = model.yearStory { YearStoryView(year: y, startAt: model.yearStoryAt) }
+        }
         .overlay(alignment: .bottom) { WaitingNote().padding(.bottom, TabBar.height + 26) }
         .overlay { if model.front == nil { ToastView(bottom: 96) } }
         .overlay { FlightView() }

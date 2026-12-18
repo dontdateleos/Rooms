@@ -127,6 +127,15 @@ what your people logged this week; the widget shows people's badges and an orang
 and the Lock Screen's Watched button is orange. A step taken on the widget or the Lock Screen is
 kept on the phone at once and sent by the app (straight away if it's running, else when it opens).
 
+Jumped the shark (the owner picked B and C, and asked that they swipe): a show "jumps the
+shark" for someone when a later season scores 1½★ or more under its best earlier season
+(season logs, or the average of that season's episode logs). Your year in review opens from
+You in December and January: full-screen slides you swipe or tap through (you, what you
+finished, your best five, the show that jumped the shark for you, your room's worst of the
+year, what you walked away from, the end). Each room's monthly awards (Best, Most argued,
+Jumped the shark, Gave up) sit at the top of its Feed for the first week of the next month,
+as a row of cards you swipe across.
+
 ## How to build it here (no Xcode in the session)
 
 - **Project as code:** an XcodeGen `project.yml` in `ios/Native/`, generated on CI

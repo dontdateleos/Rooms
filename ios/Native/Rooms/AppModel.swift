@@ -42,6 +42,9 @@ final class AppModel {
     var ranking: RankAsk?
     /// the character picker, over You
     var picking = false
+    /// the year in review that's open, and the slide it opened on (CI's shots)
+    var yearStory: String?
+    var yearStoryAt: YearStoryView.Slide.Name?
     /// when you last opened the bell; what came after it counts on the bell (P.noteSeen)
     var noteMark: String = UserDefaults.standard.string(forKey: "noteSeen") ?? ""
     /// when you last opened the Feed: your people's logs after it light the dot on the Feed tab
@@ -65,10 +68,10 @@ final class AppModel {
         // CI's screenshots: nobody blinks or hops mid-shot
         if launch.screen != nil { Life.shared.still = true }
         switch launch.screen {
-        case .feed, .feedroom, .room, .newroom:
+        case .feed, .feedroom, .room, .newroom, .awards:
             tab = .feed
             // the demo's room is The Pit (r1); the plain feed shot is Friends
-            UserDefaults.standard.set(launch.screen == .feedroom || launch.screen == .room ? "r1" : "", forKey: "feedRoom")
+            UserDefaults.standard.set(launch.screen == .feed || launch.screen == .newroom ? "" : "r1", forKey: "feedRoom")
         case .lists, .newlist: tab = .lists
         case .homenow, .homebook:
             // the ask is put off, so Home leads with what you're on
@@ -153,6 +156,14 @@ final class AppModel {
                 try? await self.service.startNow("book:4", at: "p. 120 of 502", userId: me.id, started: true)
                 await self.load()
             }
+        // a show that fell off in season 3, for the year in review and the room's awards
+        case .awards: Task { @MainActor in await self.seedSeasons() }
+        case .yearstory, .yearshark:
+            Task { @MainActor in
+                await self.seedSeasons()
+                self.yearStoryAt = screen == .yearshark ? .shark : nil
+                self.yearStory = Review.storyYear(today: Stamp.today()) ?? String(Stamp.today().prefix(4))
+            }
         case .rankask2:
             Task { @MainActor in try? await Task.sleep(for: .seconds(1.5)); await self.sharpen(.film) }
             Task { @MainActor in try? await Task.sleep(for: .seconds(3.5)); self.ranking?.answer(.first) }
@@ -161,6 +172,18 @@ final class AppModel {
     }
 
     var me: Profile? { snapshot?.me }
+
+    /// the demo's Slow Horses, logged a season at a time, falling off in season 3
+    func seedSeasons() async {
+        guard service.isDemo, let show = work("tv:3") else { return }
+        let logs: [(String, Int, Int)] = [("me", 1, 9), ("me", 2, 8), ("me", 3, 4), ("u-mo", 1, 9), ("u-mo", 2, 9), ("u-mo", 3, 4), ("u-rue", 1, 10), ("u-rue", 3, 5)]
+        for (u, n, score) in logs {
+            let season = Work(id: "tv:3:s\(n)", kind: .tv, title: "Season \(n)")
+            _ = try? await service.ensureWork(season, parents: [show])
+            _ = try? await service.save(EntryDraft(workId: season.id, ratedOn: Stamp.today(), score: score), userId: u, editId: nil)
+        }
+        await load()
+    }
 
     func start() async {
         if launch.screen == .signin { phase = .signedOut; return }

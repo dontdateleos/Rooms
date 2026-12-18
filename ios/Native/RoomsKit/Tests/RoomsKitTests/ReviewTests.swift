@@ -1,0 +1,62 @@
+import XCTest
+@testable import RoomsKit
+
+private func e(_ user: String, _ work: String, _ score: Int, _ on: String, quit: Bool = false) -> Entry {
+    var x = Entry(id: user + work + on, userId: user, workId: work, ratedOn: on, score: score)
+    if quit { x.context = .object(["done": .string("Walked out")]) }
+    return x
+}
+
+final class ReviewTests: XCTestCase {
+    func testJumpingTheShark() {
+        let es = [
+            e("me", "tv:3:s1", 9, "2026-10-01"), e("me", "tv:3:s2", 8, "2026-11-01"), e("me", "tv:3:s3", 4, "2026-12-02"),
+            // mo's season 3 is episodes, which average to 4
+            e("mo", "tv:3:s1", 10, "2026-10-03"), e("mo", "tv:3:s3e1", 5, "2026-12-03"), e("mo", "tv:3:s3e2", 3, "2026-12-04"),
+            // a small dip isn't a jump
+            e("me", "tv:1:s1", 8, "2026-11-01"), e("me", "tv:1:s2", 7, "2026-12-01"),
+        ]
+        let s = Review.sharks(es)
+        XCTAssertEqual(s.count, 1)
+        XCTAssertEqual(s[0].show, "tv:3")
+        XCTAssertEqual(s[0].fellSeason, 3)
+        XCTAssertEqual(s[0].who, ["me", "mo"])
+        XCTAssertEqual(s[0].peakSeason, 1)
+        XCTAssertTrue(Review.sharks(es, period: "2026-11").isEmpty)
+    }
+
+    func testTheYear() {
+        let es = [
+            e("me", "film:1", 10, "2026-03-01"), e("me", "film:2", 6, "2026-04-01"), e("me", "book:1", 9, "2026-05-01"),
+            e("me", "film:3", 3, "2026-06-01", quit: true), e("me", "film:9", 10, "2025-06-01"),
+            e("mo", "film:2", 3, "2026-04-02"), e("rue", "film:2", 4, "2026-04-03"), e("me", "film:2", 4, "2026-07-01"),
+        ]
+        let y = Review.year("2026", me: "me", entries: es, members: ["me", "mo", "rue"]) { $0.hasPrefix("book") ? .book : .film }
+        XCTAssertEqual(y.finished, 4)
+        XCTAssertEqual(y.byKind[.film], 3)
+        XCTAssertEqual(y.top.map(\.workId), ["film:1", "book:1", "film:2"])
+        XCTAssertEqual(y.gaveUp.map(\.workId), ["film:3"])
+        XCTAssertEqual(y.roomWorst?.workId, "film:2")
+        XCTAssertEqual(y.roomWorst?.scores.count, 3)
+    }
+
+    func testTheMonthsAwards() {
+        let ms: Set<String> = ["a", "b", "c"]
+        let es = [
+            e("a", "film:1", 9, "2026-11-02"), e("b", "film:1", 10, "2026-11-03"),
+            e("a", "film:2", 10, "2026-11-04"), e("b", "film:2", 3, "2026-11-05"),
+            e("a", "film:3", 2, "2026-11-06", quit: true), e("c", "film:3", 3, "2026-11-07", quit: true),
+            e("c", "tv:3:s1", 9, "2026-10-01"), e("c", "tv:3:s2", 4, "2026-11-08"),
+            e("z", "film:9", 10, "2026-11-08"), e("a", "film:8", 10, "2026-12-01"),
+        ]
+        let aw = Review.awards(month: "2026-11", entries: es, members: ms)
+        XCTAssertEqual(aw.map(\.kind), [.best, .argued, .shark, .gaveUp])
+        XCTAssertEqual(aw.map(\.workId), ["film:1", "film:2", "tv:3", "film:3"])
+        XCTAssertEqual(aw[3].quit, ["a", "c"])
+        XCTAssertEqual(Review.awardsMonth(today: "2027-01-03"), "2026-12")
+        XCTAssertNil(Review.awardsMonth(today: "2026-12-18"))
+        XCTAssertEqual(Review.storyYear(today: "2026-12-18"), "2026")
+        XCTAssertEqual(Review.storyYear(today: "2027-01-10"), "2026")
+        XCTAssertNil(Review.storyYear(today: "2027-02-01"))
+    }
+}

@@ -1,0 +1,180 @@
+import Foundation
+
+/// Your year in review, and each room's month in awards: the sums behind the slides and the
+/// Feed's award cards, kept here so they can be tested.
+public enum Review {
+    /// a fall this big (in half stars) from a show's best season counts as jumping the shark
+    public static let sharkDrop = 3
+
+    // MARK: jumping the shark
+
+    public struct Shark: Equatable, Sendable {
+        public var show: String
+        /// the season it was best at, and the season it fell at
+        public var peakSeason: Int
+        public var fellSeason: Int
+        /// half stars, averaged over `who`
+        public var peak: Int
+        public var low: Int
+        public var who: [String]
+    }
+
+    /// each person's score for each season of each show: the season's own log, else the
+    /// average of their logs of its episodes
+    static func seasons(_ es: [Entry]) -> [String: [String: [Int: (score: Int, on: String)]]] {
+        var own: [String: [String: [Int: (Int, String)]]] = [:]
+        var eps: [String: [String: [Int: [(Int, String)]]]] = [:]
+        for e in es.sorted(by: { $0.ratedOn < $1.ratedOn }) {
+            guard let p = PartID(e.workId) else { continue }
+            if p.isEpisode { eps[e.userId, default: [:]][p.show, default: [:]][p.season, default: []].append((e.score, e.ratedOn)) }
+            else { own[e.userId, default: [:]][p.show, default: [:]][p.season] = (e.score, e.ratedOn) }
+        }
+        var out: [String: [String: [Int: (score: Int, on: String)]]] = [:]
+        for (u, shows) in eps {
+            for (show, ss) in shows {
+                for (s, list) in ss {
+                    let avg = Int((Double(list.map { $0.0 }.reduce(0, +)) / Double(list.count)).rounded())
+                    out[u, default: [:]][show, default: [:]][s] = (avg, list.map { $0.1 }.max() ?? "")
+                }
+            }
+        }
+        for (u, shows) in own { for (show, ss) in shows { for (s, v) in ss { out[u, default: [:]][show, default: [:]][s] = (v.0, v.1) } } }
+        return out
+    }
+
+    /// shows that fell off for someone, the fall logged in `period` ("2026" or "2026-11", nil
+    /// for any time); one per show, with everyone it fell off for, most people first
+    public static func sharks(_ es: [Entry], period: String? = nil) -> [Shark] {
+        var falls: [String: [(user: String, peakSeason: Int, fellSeason: Int, peak: Int, low: Int)]] = [:]
+        for (u, shows) in seasons(es) {
+            for (show, ss) in shows {
+                let order = ss.keys.sorted()
+                var best = Int.min, bestSeason = 0
+                for s in order {
+                    let v = ss[s]!
+                    if best != Int.min, best - v.score >= sharkDrop {
+                        if period.map({ v.on.hasPrefix($0) }) ?? true {
+                            falls[show, default: []].append((u, bestSeason, s, best, v.score))
+                        }
+                        break
+                    }
+                    if v.score > best { best = v.score; bestSeason = s }
+                }
+            }
+        }
+        return falls.map { show, fs in
+            // the season most of them fell at
+            let fell = Dictionary(grouping: fs, by: { $0.fellSeason }).max { a, b in (a.value.count, -a.key) < (b.value.count, -b.key) }!.value
+            func avg(_ xs: [Int]) -> Int { Int((Double(xs.reduce(0, +)) / Double(xs.count)).rounded()) }
+            return Shark(show: show, peakSeason: fell.map { $0.peakSeason }.min() ?? 1, fellSeason: fell[0].fellSeason,
+                         peak: avg(fell.map { $0.peak }), low: avg(fell.map { $0.low }), who: fell.map { $0.user }.sorted())
+        }
+        .sorted { ($0.who.count, $0.peak - $0.low, $1.show) > ($1.who.count, $1.peak - $1.low, $0.show) }
+    }
+
+    // MARK: the year
+
+    public struct Pick: Equatable, Sendable {
+        public var workId: String
+        /// each person's score, half stars
+        public var scores: [String: Int]
+        public var average: Double { Double(scores.values.reduce(0, +)) / Double(max(1, scores.count)) }
+    }
+
+    public struct Year: Equatable, Sendable {
+        public var year: String
+        public var finished: Int
+        public var byKind: [Kind: Int]
+        /// your five best, best first
+        public var top: [Entry]
+        public var shark: Shark?
+        public var gaveUp: [Entry]
+        /// the room's lowest average, of things at least two of you logged
+        public var roomWorst: Pick?
+    }
+
+    /// whole works only, your latest log of each
+    static func latest(_ es: [Entry]) -> [Entry] {
+        var by: [String: Entry] = [:]
+        for e in es where !PartID.isPart(e.workId) && e.part != true {
+            let k = e.userId + "|" + e.workId
+            if (by[k]?.ratedOn ?? "") <= e.ratedOn { by[k] = e }
+        }
+        return Array(by.values)
+    }
+
+    public static func year(_ y: String, me: String, entries: [Entry], members: Set<String>, kindOf: (String) -> Kind?) -> Year {
+        let inYear = entries.filter { $0.ratedOn.hasPrefix(y) }
+        let mine = latest(inYear.filter { $0.userId == me })
+        var byKind: [Kind: Int] = [:]
+        for e in mine { if let k = kindOf(e.workId) { byKind[k, default: 0] += 1 } }
+        let top = mine.filter { !$0.gaveUp }.sorted { ($0.score, $0.ratedOn) > ($1.score, $1.ratedOn) }.prefix(5)
+        let gave = mine.filter(\.gaveUp).sorted { $0.ratedOn > $1.ratedOn }
+        let shark = sharks(inYear.filter { $0.userId == me }, period: y).first
+        let room = latest(inYear.filter { members.contains($0.userId) })
+        let worst = picks(room).filter { $0.scores.count >= 2 && $0.average <= 5 }
+            .min { ($0.average, -$0.scores.count, $0.workId) < ($1.average, -$1.scores.count, $1.workId) }
+        return Year(year: y, finished: mine.count, byKind: byKind, top: Array(top), shark: shark, gaveUp: gave, roomWorst: worst)
+    }
+
+    static func picks(_ latest: [Entry]) -> [Pick] {
+        Dictionary(grouping: latest, by: \.workId).map { id, es in
+            Pick(workId: id, scores: Dictionary(es.map { ($0.userId, $0.tasteScore) }, uniquingKeysWith: { a, _ in a }))
+        }
+    }
+
+    // MARK: the room's month
+
+    public struct Award: Equatable, Sendable {
+        public enum Kind: String, Sendable { case best, argued, shark, gaveUp }
+        public var kind: Kind
+        public var workId: String
+        public var scores: [String: Int]
+        /// for the shark: the fall
+        public var shark: Shark?
+        /// for giving up: who did
+        public var quit: [String] = []
+    }
+
+    /// Best, Most argued, Jumped the shark and Gave up, for one room's month ("2026-11");
+    /// any that nothing earned is left out
+    public static func awards(month: String, entries: [Entry], members: Set<String>) -> [Award] {
+        let inMonth = entries.filter { $0.ratedOn.hasPrefix(month) && members.contains($0.userId) }
+        let ps = picks(latest(inMonth))
+        var out: [Award] = []
+        let shared = ps.filter { $0.scores.count >= 2 }
+        let best = shared.max { ($0.average, $0.scores.count, $1.workId) < ($1.average, $1.scores.count, $0.workId) }
+            ?? ps.filter { ($0.scores.values.first ?? 0) >= 8 }.max { ($0.average, $1.workId) < ($1.average, $0.workId) }
+        if let best, best.average >= 7 { out.append(Award(kind: .best, workId: best.workId, scores: best.scores)) }
+        func spread(_ p: Pick) -> Int { (p.scores.values.max() ?? 0) - (p.scores.values.min() ?? 0) }
+        if let a = shared.filter({ spread($0) >= 4 && $0.workId != best?.workId })
+            .max(by: { (spread($0), $0.scores.count, $1.workId) < (spread($1), $1.scores.count, $0.workId) }) {
+            out.append(Award(kind: .argued, workId: a.workId, scores: a.scores))
+        }
+        if let s = sharks(inMonth, period: month).first {
+            out.append(Award(kind: .shark, workId: s.show, scores: [:], shark: s))
+        }
+        let quits = Dictionary(grouping: latest(inMonth).filter(\.gaveUp), by: \.workId)
+        if let q = quits.max(by: { ($0.value.count, $1.key) < ($1.value.count, $0.key) }) {
+            out.append(Award(kind: .gaveUp, workId: q.key, scores: [:], quit: q.value.map(\.userId).sorted()))
+        }
+        return out
+    }
+
+    /// the month the Feed shows awards for: last month, through the first week of this one
+    public static func awardsMonth(today: String) -> String? {
+        let parts = today.prefix(10).split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, parts[2] <= 7 else { return nil }
+        let (y, m) = parts[1] == 1 ? (parts[0] - 1, 12) : (parts[0], parts[1] - 1)
+        return String(format: "%04d-%02d", y, m)
+    }
+
+    /// the year in review on offer: December's own year, and last year through January
+    public static func storyYear(today: String) -> String? {
+        let parts = today.prefix(10).split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        if parts[1] == 12 { return String(parts[0]) }
+        if parts[1] == 1 { return String(parts[0] - 1) }
+        return nil
+    }
+}
