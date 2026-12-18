@@ -22,8 +22,8 @@ struct FanMark: Shape {
         let o = CGPoint(x: box.minX, y: box.maxY)
         let far = (w + h) * 2
         func pt(_ deg: Double) -> CGPoint {
-            let a = deg * .pi / 180
-            return CGPoint(x: o.x + far * cos(a), y: o.y - far * sin(a))
+            let a = CGFloat(deg * Double.pi / 180)
+            return CGPoint(x: o.x + far * CoreGraphics.cos(a), y: o.y - far * CoreGraphics.sin(a))
         }
         var p = Path()
         for (i, b) in Self.bands.enumerated() {
