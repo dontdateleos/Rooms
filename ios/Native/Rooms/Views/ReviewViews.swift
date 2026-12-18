@@ -81,8 +81,11 @@ struct YearStoryView: View {
                 .padding(.horizontal, 18).padding(.top, 8)
             }
             .preferredColorScheme(.dark)
-            .onAppear {
-                if let n = startAt, let i = slides.firstIndex(where: { $0.name == n }) { page = i }
+            .task {
+                // the pages settle on the first one as they appear, so move once they have
+                guard let n = startAt, let i = slides.firstIndex(where: { $0.name == n }) else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+                page = i
             }
         }
     }
