@@ -60,3 +60,23 @@ final class ReviewTests: XCTestCase {
         XCTAssertNil(Review.storyYear(today: "2027-02-01"))
     }
 }
+
+final class ReviewDemoTests: XCTestCase {
+    /// the demo's Slow Horses seasons, saved the way the app's CI screens save them
+    func testDemoSeasonsMakeAShark() async throws {
+        let u = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../Rooms/Resources/demo.json").standardized
+        let demo = try DemoService(json: Data(contentsOf: u))
+        let me = demo.data.me.id
+        let show = try XCTUnwrap(demo.data.works.first { $0.id == "tv:3" })
+        for (user, n, score) in [(me, 1, 9), (me, 2, 8), (me, 3, 4), ("u-mo", 1, 9)] {
+            let season = Work(id: "tv:3:s\(n)", kind: .tv, title: "Season \(n)")
+            _ = try await demo.ensureWork(season, parents: [show])
+            _ = try await demo.save(EntryDraft(workId: season.id, ratedOn: Stamp.today(), score: score), userId: user, editId: nil)
+        }
+        let s = try await demo.snapshot(for: demo.data.me)
+        let mine = s.mine.filter { $0.workId.hasPrefix("tv:3:s") }
+        XCTAssertEqual(mine.count, 3, "my seasons: \(mine.map(\.workId)) me=\(me)")
+        let y = Review.year(String(Stamp.today().prefix(4)), me: me, entries: s.mine + s.feed, members: [me]) { s.work($0)?.kind }
+        XCTAssertEqual(y.shark?.show, "tv:3")
+    }
+}
