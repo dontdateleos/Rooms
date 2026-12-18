@@ -126,7 +126,7 @@ struct Poke: ViewModifier {
 /// The four sizes a face comes in, and no others (the owner's call): small for stacks, the bell
 /// and replies, row for posts, comments and people, card for the log sheet and room members,
 /// big for someone's page and the year in review. Below small the clay turns into a dot.
-enum Face {
+enum FaceSize {
     static let small: CGFloat = 24
     static let row: CGFloat = 36
     static let card: CGFloat = 56

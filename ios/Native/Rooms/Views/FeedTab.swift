@@ -95,7 +95,7 @@ private struct RoomStrip: View {
     var body: some View {
         let ids = snap.roomMembers.filter { $0.roomId == room.id }.sorted { ($0.joinedAt ?? "") < ($1.joinedAt ?? "") }.map(\.userId)
         HStack(spacing: 10) {
-            HStack(spacing: -8) { ForEach(ids, id: \.self) { CharacterView(snap.person($0), size: Face.small) } }
+            HStack(spacing: -8) { ForEach(ids, id: \.self) { CharacterView(snap.person($0), size: FaceSize.small) } }
             Text(Feed.list(ids.map { $0 == snap.me.id ? "you" : snap.person($0)?.handle ?? "someone" }, max: 4))
                 .font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
             Spacer(minLength: 8)
@@ -177,7 +177,7 @@ private struct Face: View {
     var body: some View {
         Button { model.open(.entry(entry)) } label: {
             VStack(spacing: 4) {
-                CharacterView(entry.profile ?? model.snapshot?.person(entry.userId), size: Face.row)
+                CharacterView(entry.profile ?? model.snapshot?.person(entry.userId), size: FaceSize.row)
                 Text(shown > 0 ? Score.label(shown) : " ").font(.system(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
             }
         }
@@ -207,7 +207,7 @@ struct LogLine: View {
         let verbs = Set(entries.compactMap { $0.work?.kind.verb.lowercased() })
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                CharacterView(e.profile ?? model.snapshot?.person(e.userId), size: Face.row)
+                CharacterView(e.profile ?? model.snapshot?.person(e.userId), size: FaceSize.row)
                 (Text(model.name(e.userId) ?? "someone").bold().foregroundColor(K.text)
                  + Text(" \(verbs.count == 1 ? verbs.first! : "logged")").foregroundColor(K.text)
                  + Text(" · \(Said.ago(e.createdAt))").foregroundColor(K.tertiary))
@@ -246,7 +246,7 @@ struct FeedCard: View {
         let note = e.note ?? ""
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                CharacterView(e.profile ?? model.snapshot?.person(e.userId), size: Face.row)
+                CharacterView(e.profile ?? model.snapshot?.person(e.userId), size: FaceSize.row)
                 Text(mine ? "you" : e.profile?.handle ?? "someone").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text)
                 Text(Said.ago(e.createdAt)).font(.system(size: 14)).foregroundStyle(K.tertiary)
                 Spacer()
@@ -404,7 +404,7 @@ struct ReactedFaces: View {
         let rs = (entry.reactions ?? []).prefix(3)
         HStack(spacing: -6) {
             ForEach(Array(rs.enumerated()), id: \.offset) { _, r in
-                CharacterView(model.snapshot?.person(r.userId), size: Face.small)
+                CharacterView(model.snapshot?.person(r.userId), size: FaceSize.small)
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: ReactionSymbol.symbol(ReactionKind.kind(r)))
                             .font(.system(size: 8, weight: .bold)).foregroundStyle(ReactionSymbol.colour(ReactionKind.kind(r)))
@@ -476,7 +476,7 @@ private struct ReplyRow: View {
     var body: some View {
         let mine = reply.userId == model.me?.id
         HStack(alignment: .top, spacing: 8) {
-            CharacterView(reply.profile ?? model.snapshot?.person(reply.userId), size: Face.small)
+            CharacterView(reply.profile ?? model.snapshot?.person(reply.userId), size: FaceSize.small)
             (Text(mine ? "you" : reply.profile?.handle ?? "someone").bold() + Text(" ") + Text(Spoiler.hasOne(reply.body) && !shown ? Feed.noteText(reply.body) : Spoiler.plain(reply.body)))
                 .font(.system(size: 14)).foregroundStyle(K.text.opacity(0.9))
                 .onTapGesture { if Spoiler.hasOne(reply.body) { shown.toggle() } }
@@ -513,7 +513,7 @@ struct EntryView: View {
                 }
                 HStack(spacing: 12) {
                     NavigationLink(value: PersonRef(id: e.userId)) {
-                        CharacterView(e.profile ?? model.snapshot?.person(e.userId), size: Face.row)
+                        CharacterView(e.profile ?? model.snapshot?.person(e.userId), size: FaceSize.row)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(e.profile?.handle ?? "Their") page")

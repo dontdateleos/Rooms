@@ -67,9 +67,9 @@ struct RoomSheet: View {
                 Text(room.name).font(K.title).foregroundStyle(K.text).padding(.top, 28)
                 HStack(spacing: 10) {
                     ForEach(ids, id: \.self) { id in
-                        if id == s?.me.id { CharacterView(s?.me, size: Face.card) }
+                        if id == s?.me.id { CharacterView(s?.me, size: FaceSize.card) }
                         else {
-                            NavigationLink(value: PersonRef(id: id)) { CharacterView(s?.person(id), size: Face.card) }.buttonStyle(.plain)
+                            NavigationLink(value: PersonRef(id: id)) { CharacterView(s?.person(id), size: FaceSize.card) }.buttonStyle(.plain)
                         }
                     }
                 }

@@ -238,7 +238,7 @@ struct PersonHitRow: View {
         HStack(spacing: 12) {
             NavigationLink(value: PersonRef(id: person.id)) {
                 HStack(spacing: 12) {
-                    CharacterView(person, size: Face.row)
+                    CharacterView(person, size: FaceSize.row)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(person.handle).font(K.row).foregroundStyle(K.text)
                         if let sub { Text(sub).font(K.sub).foregroundStyle(K.secondary).lineLimit(1) }
@@ -313,7 +313,7 @@ private struct SearchIdeasView: View {
                                             .overlay(alignment: .bottomLeading) {
                                                 HStack(spacing: -8) {
                                                     ForEach(p.who.prefix(3), id: \.self) { id in
-                                                        CharacterView(s.person(id), size: Face.small)
+                                                        CharacterView(s.person(id), size: FaceSize.small)
                                                     }
                                                 }
                                                 .padding(6)

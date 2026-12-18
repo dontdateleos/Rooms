@@ -72,7 +72,7 @@ struct YouPage: View {
                     .lineLimit(1).minimumScaleFactor(0.3)
                     .frame(maxWidth: .infinity)
                     .offset(y: -34)
-                CharacterView(character: c, size: Face.big, poke: true)
+                CharacterView(character: c, size: FaceSize.big, poke: true)
                     .shadow(color: .black.opacity(0.3), radius: 16, y: 10)
                     .offset(y: 16)
             }
@@ -173,7 +173,7 @@ struct CharacterPicker: View {
                     .font(.system(size: 15, weight: .bold)).foregroundStyle(K.orange)
             }
             .padding(.top, 18)
-            CharacterView(character: blob, size: Face.big, poke: true).id(blob.head)
+            CharacterView(character: blob, size: FaceSize.big, poke: true).id(blob.head)
             Text(blob.headName).font(K.sub).foregroundStyle(K.secondary)
             ScrollView {
                 LazyVGrid(columns: cols, spacing: 14) {
@@ -181,7 +181,7 @@ struct CharacterPicker: View {
                         let on = blob.head == i
                         Button { start = Blob.of(head: i); Haptics.tap() } label: {
                             VStack(spacing: 6) {
-                                CharacterView(character: Blob.of(head: i), size: Face.card)
+                                CharacterView(character: Blob.of(head: i), size: FaceSize.card)
                                     .overlay(Circle().strokeBorder(on ? .white : .clear, lineWidth: 3).padding(-4))
                                 Text(Blob.heads[i]).font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(on ? K.text : K.secondary).lineLimit(1)
@@ -257,7 +257,7 @@ struct SettingsPage: View {
                         VStack(spacing: 0) {
                             ForEach(blocked) { p in
                                 HStack(spacing: 12) {
-                                    CharacterView(p, size: Face.row)
+                                    CharacterView(p, size: FaceSize.row)
                                     Text(p.handle).font(K.row).foregroundStyle(K.text)
                                     Spacer()
                                     Button("Unblock") { Task { await model.unblock(p.id); await loadBlocked() } }.buttonStyle(.quiet)
@@ -389,7 +389,7 @@ struct PersonPage: View {
         let match = RoomsKit.People.match(mine: s.mine, theirs: p.entries)
         return VStack(alignment: .leading, spacing: 26) {
             VStack(spacing: 6) {
-                CharacterView(p.profile, size: Face.big, poke: true)
+                CharacterView(p.profile, size: FaceSize.big, poke: true)
                 Text(p.profile.handle).font(K.title).foregroundStyle(K.text).padding(.top, 8)
                 Text("\(RoomsKit.People.desk(p.entries)) · \(p.entries.count) \(p.entries.count == 1 ? "review" : "reviews")")
                     .font(K.sub).foregroundStyle(K.secondary)

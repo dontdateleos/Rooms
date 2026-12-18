@@ -321,7 +321,7 @@ struct UpNextCell: View {
             HStack(spacing: 6) {
                 ForEach(es, id: \.id) { e in
                     HStack(spacing: 3) {
-                        CharacterView(e.profile ?? snap.person(e.userId), size: Face.small)
+                        CharacterView(e.profile ?? snap.person(e.userId), size: FaceSize.small)
                         Text(Score.label(e.score)).font(.system(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(K.secondary)
                     }
                 }

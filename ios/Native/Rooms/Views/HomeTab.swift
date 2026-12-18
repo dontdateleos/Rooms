@@ -524,7 +524,7 @@ struct PersonNowCard: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             HStack(spacing: 8) {
-                CharacterView(snap.person(now.userId), size: Face.row)
+                CharacterView(snap.person(now.userId), size: FaceSize.row)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(w?.title ?? "").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                     Text([snap.person(now.userId)?.handle ?? "someone", whereAt].compactMap { $0 }.joined(separator: " · "))
@@ -631,7 +631,7 @@ struct ForYouRow: View {
         if let c = pick.closest(me: snap.me.id) {
             let others = pick.others(me: snap.me.id)
             HStack(spacing: 7) {
-                CharacterView(snap.person(c.id), size: Face.small)
+                CharacterView(snap.person(c.id), size: FaceSize.small)
                 (Text(snap.person(c.id)?.handle ?? "someone").bold() + Text(" loved it")
                  + Text(others > 0 ? " +\(others)" : "").foregroundColor(K.secondary)
                  + Text(c.match >= 55 ? " · \(c.match)% match" : ""))
@@ -648,7 +648,7 @@ struct ListReason: View {
     var snap: Snapshot
     var body: some View {
         HStack(spacing: 7) {
-            if let list, !list.curated, list.owner != snap.me.id { CharacterView(snap.person(list.owner), size: Face.small) }
+            if let list, !list.curated, list.owner != snap.me.id { CharacterView(snap.person(list.owner), size: FaceSize.small) }
             else { Image(systemName: "list.bullet").font(.system(size: 11, weight: .bold)).foregroundStyle(K.secondary).frame(width: 22) }
             Text(text).font(.system(size: 14)).foregroundStyle(K.secondary).lineLimit(2)
         }

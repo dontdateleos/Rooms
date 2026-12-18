@@ -126,7 +126,7 @@ struct YearStoryView: View {
         case .intro:
             VStack(spacing: 22) {
                 Spacer()
-                CharacterView(s.me, size: Face.big)
+                CharacterView(s.me, size: FaceSize.big)
                 big(y.finished == 0 ? "Your \(year)" : "\(y.finished) things\nfinished", 46)
                 small(y.finished == 0 ? "Log what you finish and your year fills in here." : "Swipe or tap to see your year.")
                 Spacer()
@@ -192,7 +192,7 @@ struct YearStoryView: View {
                     HStack(spacing: 14) {
                         ForEach(p.scores.sorted { $0.key < $1.key }, id: \.key) { item in
                             VStack(spacing: 4) {
-                                CharacterView(s.person(item.key), size: Face.row)
+                                CharacterView(s.person(item.key), size: FaceSize.row)
                                 Text(Score.label(item.value)).font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
                             }
                         }
@@ -213,7 +213,7 @@ struct YearStoryView: View {
         case .outro:
             VStack(spacing: 22) {
                 Spacer()
-                CharacterView(s.me, size: Face.big)
+                CharacterView(s.me, size: FaceSize.big)
                 big("That was \(year)", 40)
                 small("See you next year.")
                 Button { dismiss() } label: {
@@ -322,7 +322,7 @@ private struct AwardCard: View {
                     Text(line).font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                     Spacer(minLength: 2)
                     HStack(spacing: -6) {
-                        ForEach(faces.prefix(5), id: \.id) { f in CharacterView(snap.person(f.id), size: Face.small) }
+                        ForEach(faces.prefix(5), id: \.id) { f in CharacterView(snap.person(f.id), size: FaceSize.small) }
                     }
                 }
                 Spacer(minLength: 0)

@@ -148,7 +148,7 @@ struct TabHeader: View {
                 .accessibilityLabel("Find people")
             }
             BellButton()
-            Button { model.open(.you) } label: { CharacterView(model.me, size: Face.row) }
+            Button { model.open(.you) } label: { CharacterView(model.me, size: FaceSize.row) }
                 .accessibilityLabel("You")
         }
         .padding(.horizontal, K.gutter)
