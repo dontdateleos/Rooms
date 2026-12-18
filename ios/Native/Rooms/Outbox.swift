@@ -103,10 +103,10 @@ struct WaitingNote: View {
         let n = model.outbox.waiting.count
         if n > 0 {
             Label(n == 1 ? "1 log waiting to send" : "\(n) logs waiting to send", systemImage: "icloud.slash")
-                .font(.system(size: 12.5, weight: .bold)).foregroundStyle(K.orange)
+                .font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white)
                 .padding(.horizontal, 12).frame(height: 28)
-                .background(Capsule().fill(K.orange.opacity(0.14)))
-                .background(Capsule().fill(.black.opacity(0.6)))
+                .background(Capsule().fill(K.orange))
+                .shadow(color: .black.opacity(0.45), radius: 8, y: 3)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .accessibilityLabel("\(n) waiting to send when you're back online")
         }

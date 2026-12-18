@@ -57,16 +57,23 @@ struct TilePoster: View {
     let title: String
     let images: [String: UIImage]
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            if let u = url, let im = images[u] {
-                Image(uiImage: im).resizable().aspectRatio(contentMode: .fill)
-            } else {
-                Look.kind(kind)
-                Text(title).font(.system(size: 8, weight: .heavy)).foregroundColor(Color(hex: "#151320"))
-                    .lineLimit(2).padding(4)
+        // the frame given decides the size; a cover fills it and is cut to it
+        Color.clear
+            .overlay {
+                if let u = url, let im = images[u] {
+                    Image(uiImage: im).resizable().aspectRatio(contentMode: .fill)
+                } else {
+                    Look.kind(kind)
+                }
             }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay(alignment: .bottomLeading) {
+                if url.flatMap({ images[$0] }) == nil {
+                    Text(title).font(.system(size: 8, weight: .heavy)).foregroundColor(Color(hex: "#151320"))
+                        .lineLimit(2).padding(4)
+                }
+            }
+            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 }
 
@@ -89,8 +96,9 @@ struct StepButton: View {
     var body: some View {
         if let s = NextStep.after(on.at, kind: on.kind) {
             Button(intent: WatchedIntent(key: on.key, at: s.at)) {
-                Text(s.label).font(.system(size: 13, weight: .heavy)).foregroundColor(.white).lineLimit(1)
-                    .padding(.horizontal, 12).frame(height: 30)
+                Text(s.label).font(.system(size: 13, weight: .heavy)).foregroundColor(.white)
+                    .lineLimit(1).minimumScaleFactor(0.8).fixedSize(horizontal: !wide, vertical: false)
+                    .padding(.horizontal, 10).frame(height: 30)
                     .frame(maxWidth: wide ? .infinity : nil)
                     .background(Capsule().fill(Look.orange))
             }
