@@ -68,7 +68,7 @@ enum Tab: String, CaseIterable, Identifiable {
     case home, feed, lists, library
     var id: String { rawValue }
     var label: String {
-        switch self { case .home: "Home"; case .feed: "Feed"; case .lists: "Lists"; case .library: "Library" }
+        switch self { case .home: "Home"; case .feed: "Feed"; case .lists: "Runs"; case .library: "Library" }
     }
     var symbol: String {
         switch self {

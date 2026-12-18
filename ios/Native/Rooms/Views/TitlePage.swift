@@ -673,7 +673,7 @@ struct InLists: View {
             if !lists.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     let ppl = lists.filter { friends.contains($0.owner) }.count
-                    SectionHead(title: "In lists") { if ppl > 0 { Text("\(ppl) from your people").font(K.sub).foregroundStyle(K.secondary) } }
+                    SectionHead(title: "In runs") { if ppl > 0 { Text("\(ppl) from your people").font(K.sub).foregroundStyle(K.secondary) } }
                     VStack(spacing: 0) {
                         ForEach(lists) { l in
                             NavigationLink(value: ListRef(id: l.id)) { InListRow(list: l, snap: snap) }.buttonStyle(.plain)

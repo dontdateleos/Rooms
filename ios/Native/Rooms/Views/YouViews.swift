@@ -50,7 +50,7 @@ struct YouPage: View {
             .background(K.ground)
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $model.picking) { CharacterPicker(start: Blob(s.me)) }
-            .alert("A new list", isPresented: $naming) {
+            .alert("A new run", isPresented: $naming) {
                 TextField("Two hours or less", text: $newTitle)
                 Button("Make it") { Task { _ = await model.newList(newTitle) } }
                 Button("Cancel", role: .cancel) {}
@@ -141,8 +141,8 @@ struct YouPage: View {
     private func lists(_ s: Snapshot) -> some View {
         let mine = s.themeLists.filter { $0.owner == s.me.id }.map { ListCard($0, in: s) }
         return VStack(alignment: .leading, spacing: 8) {
-            SectionHead(title: "Your lists") {
-                Button("+ New list") { newTitle = ""; naming = true }.buttonStyle(.quiet)
+            SectionHead(title: "Your runs") {
+                Button("+ New run") { newTitle = ""; naming = true }.buttonStyle(.quiet)
             }
             if mine.isEmpty {
                 Text("Nothing yet.").font(K.sub).foregroundStyle(K.secondary).padding(.horizontal, K.gutter)
@@ -272,7 +272,7 @@ struct SettingsPage: View {
                     Button("Log out") { Task { await model.logOut() } }.buttonStyle(.greyPill)
                 }
                 group("Close your account") {
-                    Text("Everything you've logged, your lists and your rooms go, and it can't be undone. Type your handle to be sure.")
+                    Text("Everything you've logged, your runs and your rooms go, and it can't be undone. Type your handle to be sure.")
                         .font(K.sub).foregroundStyle(K.secondary)
                     TextField("", text: $closing, prompt: Text(model.me?.handle ?? "").foregroundColor(K.tertiary))
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keynoteField()
@@ -500,7 +500,7 @@ struct PersonPage: View {
 
     private func theirLists(_ p: ProfilePage, _ s: Snapshot) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHead("\(p.profile.handle)'s lists")
+            SectionHead("\(p.profile.handle)'s runs")
             if p.lists.isEmpty {
                 Text("Nothing yet.").font(K.sub).foregroundStyle(K.secondary).padding(.horizontal, K.gutter)
             }

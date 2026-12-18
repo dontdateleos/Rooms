@@ -20,7 +20,7 @@ struct ListsTab: View {
             HStack(spacing: 10) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(K.secondary)
-                    TextField("", text: $query, prompt: Text("Search lists or titles").foregroundStyle(K.tertiary))
+                    TextField("", text: $query, prompt: Text("Search runs or titles").foregroundStyle(K.tertiary))
                         .font(K.body).foregroundStyle(K.text).tint(K.orange).autocorrectionDisabled().submitLabel(.search)
                     if !query.isEmpty {
                         Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(K.tertiary) }
@@ -28,20 +28,20 @@ struct ListsTab: View {
                 }
                 .padding(.horizontal, 14).frame(height: 44)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(K.card))
-                Button("+ New list") { newTitle = ""; naming = true }
+                Button("+ New run") { newTitle = ""; naming = true }
                     .buttonStyle(UpNextChipStyle(on: false)).fixedSize()
             }
             .padding(.horizontal, K.gutter)
 
             if !query.trimmingCharacters(in: .whitespaces).isEmpty {
                 let hits = pool.filter { Lists.matches($0, query, in: snap) }
-                if hits.isEmpty { Text("No lists like that yet.").font(K.sub).foregroundStyle(K.secondary).padding(.horizontal, K.gutter) }
+                if hits.isEmpty { Text("No runs like that yet.").font(K.sub).foregroundStyle(K.secondary).padding(.horizontal, K.gutter) }
                 else { ListRows(lists: hits, snap: snap) }
             } else {
                 Sections(pool: pool, snap: snap) { newTitle = ""; naming = true }
             }
         }
-        .alert("A new list", isPresented: $naming) {
+        .alert("A new run", isPresented: $naming) {
             TextField("Two hours or less", text: $newTitle)
             Button("Make it") { Task { if let l = await model.newList(newTitle) { model.open(.list(l.id)) } } }
             Button("Cancel", role: .cancel) {}
@@ -88,7 +88,7 @@ private struct Sections: View {
             VStack(alignment: .leading, spacing: 6) {
                 SectionHead(title: "Yours") { if !mine.isEmpty { Text("\(mine.count)").font(K.sub).foregroundStyle(K.secondary) } }
                 if mine.isEmpty {
-                    Button("+ Make your first list", action: make)
+                    Button("+ Make your first run", action: make)
                         .font(K.row).foregroundStyle(K.text)
                         .frame(maxWidth: .infinity, minHeight: 64)
                         .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous)
@@ -234,7 +234,7 @@ struct ListPage: View {
         if let s = model.snapshot, let l = model.list(listId) {
             page(l, s)
         } else {
-            Text("That list isn't there any more").font(K.body).foregroundStyle(K.secondary)
+            Text("That run isn't there any more").font(K.body).foregroundStyle(K.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -269,7 +269,7 @@ struct ListPage: View {
                         .buttonStyle(PillButtonStyle()).disabled(busy)
                     }
                     if l.curated {
-                        Button("Save it to my lists") {
+                        Button("Save it to my runs") {
                             busy = true
                             Task { if let t = await model.saveCurated(l) { model.front = .list(t.id) }; busy = false }
                         }
@@ -371,7 +371,7 @@ struct ListHead: View {
 
     private func byLine(owner: Bool, n: Int) -> String {
         let l = list
-        var bits = [l.curated ? "Picked by Print Run" : owner ? "Your list" : "By \(snap.person(l.owner)?.handle ?? "someone")",
+        var bits = [l.curated ? "Picked by Print Run" : owner ? "Your run" : "By \(snap.person(l.owner)?.handle ?? "someone")",
                     "\(n) \(n == 1 ? "thing" : "things")"]
         if l.ranked { bits.append("in order") }
         if l.open { bits.append("the room can add") }

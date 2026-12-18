@@ -18,8 +18,10 @@ app replaces it. Written 17 Dec 2026, from the code as of commit 373837e.
 
 The app is called **Print Run** on the phone (home screen, share sheet, widget, copy); the
 code, targets and bundle ids keep the Rooms name, and rooms are still the group feature.
+Lists are called **runs** wherever you read them (the owner's call, after Print Run); the code
+still says lists.
 
-Four tabs: **Home · Feed · Lists · Library** in a bottom bar with the orange **+** (log
+Four tabs: **Home · Feed · Runs · Library** in a bottom bar with the orange **+** (log
 something) in its middle (the owner chose this over a top-right +, December 2026), **You**
 from the avatar top right, the bell beside it, and find people top right on Feed. Forced
 dark ("Keynote" look).

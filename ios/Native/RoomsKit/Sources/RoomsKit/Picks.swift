@@ -318,8 +318,8 @@ public enum Lists {
             for id in ids where !s.logged(id) {
                 let r: ListWhy?
                 if seen >= 2 { r = ListWhy(listId: l.id, text: "Next in \(l.title) · you've seen \(seen) of \(ids.count)", next: true, rank: 3 + Double(seen) / Double(ids.count)) }
-                else if friends.contains(l.owner) { r = ListWhy(listId: l.id, text: "In \(by) list \(l.title)", next: false, rank: 2) }
-                else if l.owner == s.me.id { r = ListWhy(listId: l.id, text: "On your list \(l.title)", next: false, rank: 1.5) }
+                else if friends.contains(l.owner) { r = ListWhy(listId: l.id, text: "In \(by) run \(l.title)", next: false, rank: 2) }
+                else if l.owner == s.me.id { r = ListWhy(listId: l.id, text: "On your run \(l.title)", next: false, rank: 1.5) }
                 else { r = nil }
                 if let r, (why[id]?.rank ?? -1) < r.rank { why[id] = r }
             }

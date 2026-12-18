@@ -1,7 +1,7 @@
 import SwiftUI
 import RoomsKit
 
-/// a list's page, pushed from a title's "In lists"
+/// a list's page, pushed from a title's "In runs"
 struct ListRef: Hashable { var id: String }
 
 /// Rooms' own lists' titles, kept on the phone once found (P.rsHits in index.html)
@@ -162,7 +162,7 @@ extension AppModel {
             }
             Haptics.done()
             await load()
-            say("Saved to your lists")
+            say("Saved to your runs")
             return t
         } catch { Haptics.nope(); say("Couldn't save it"); return nil }
     }
