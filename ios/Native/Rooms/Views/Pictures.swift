@@ -123,12 +123,9 @@ struct Poke: ViewModifier {
     }
 }
 
-/// Somebody's character. Small (under 100pt) it's a badge: a circle in their colour, the
-/// character sat in it and out over the top with a white edge. On your page and someone's page
-/// it stands in its coloured box, top and sides out over the edge above half way (blobSVG and
-/// BLOB_BOX in index.html). Alive, as the web's are: the box
-/// pops up and the character rises out of it, breathes from its feet, blinks, now and then
-/// hops, wiggles, squishes or peeks (Life), and boings when you poke it. Still under Reduce Motion.
+/// Somebody's character: their clay head in its own coloured circle, at every size. Alive:
+/// it pops in, now and then hops, wiggles or squishes (Life), and boings when you poke it.
+/// Still under Reduce Motion.
 struct CharacterView: View {
     var character: Blob
     var size: CGFloat
@@ -152,11 +149,8 @@ struct CharacterView: View {
 
     private var alive: Bool { !calm && size >= 20 }
 
-    /// the small ones (everywhere but your page and someone's page) wear the badge
-    private var badge: Bool { size < 100 }
-
     var body: some View {
-        Group { if badge { badgeBody } else { standing } }
+        headBody
         .modifier(Poke(on: poke && alive) { mover.play(.boing) })
         .onAppear(perform: wake)
         .onChange(of: cue) { _, _ in if alive { mover.play(cueMove) } }
@@ -169,68 +163,20 @@ struct CharacterView: View {
         .accessibilityHidden(true)
     }
 
-    /// A plain circle in their box colour with the whole character sat in it: below half way
-    /// it's kept inside the circle, above it the character comes out over the edge with a white
-    /// sticker edge round just that part (no ring on the circle). Every picture the same size.
-    private var badgeBody: some View {
-        let w = size * 0.882                       // the character's picture
-        let pad = w * CharacterImages.edgePad      // the white edge round it
-        return ZStack(alignment: .topLeading) {
-            Circle()
-                .fill(Color(hexString: character.boxHex))
-                .frame(width: size, height: size)
-                .modifier(Play(t: mover.giveT, frames: Moves.give, unit: size, anchor: .bottom))
-                .modifier(Play(t: boxT, frames: Moves.inflate, unit: size, anchor: .bottom))
-            if let img = CharacterImages.edged(character.imageName) {
-                ZStack(alignment: .topLeading) {
-                    Image(uiImage: img).resizable().interpolation(.high)
-                        .frame(width: w + pad * 2, height: w + pad * 2)
-                    if let eyes = Eyes.of(character) {
-                        Lids(eyes: eyes, k: w / 90, t: mover.blinkT, twice: mover.twice)
-                            .offset(x: pad, y: pad)
-                    }
-                }
-                .frame(width: w + pad * 2, height: w + pad * 2, alignment: .topLeading)
-                .modifier(Play(t: mover.moveT, frames: mover.move.frames, unit: size, anchor: .bottom))
-                .modifier(Play(t: breathT, frames: Moves.breathe, unit: size, anchor: .bottom))
-                .modifier(Play(t: riseT, frames: Moves.rise, unit: size, anchor: .bottom))
-                .offset(x: size * 0.059 - pad, y: size * 0.1 - pad)
-                .frame(width: size, height: size, alignment: .topLeading)
-                .mask(alignment: .topLeading) { BadgeCut().frame(width: size, height: size) }
+    /// their clay head in its own coloured circle; it pops in, hops, squishes and boings
+    private var headBody: some View {
+        Group {
+            if let img = CharacterImages.head(character.head) {
+                Image(uiImage: img).resizable().interpolation(.high)
+            } else {
+                Circle().fill(Color(hexString: character.headHex))
             }
         }
-        .frame(width: size, height: size, alignment: .topLeading)
-        .compositingGroup()
-        .shadow(color: .black.opacity(size >= 24 ? 0.4 : 0), radius: size * 0.05, y: size * 0.035)
-    }
-
-    /// your page and someone's page: the character standing in its box (BLOB_BOX)
-    private var standing: some View {
-        let k = size / 100
-        return ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 22 * k, style: .continuous)
-                .fill(Color(hexString: character.boxHex))
-                .frame(width: 84 * k, height: 78 * k)
-                .modifier(Play(t: mover.giveT, frames: Moves.give, unit: size, anchor: .bottom))
-                .modifier(Play(t: boxT, frames: Moves.inflate, unit: size, anchor: .bottom))
-                .offset(x: 8 * k, y: 22 * k)
-            if let img = CharacterImages.image(character.imageName) {
-                ZStack(alignment: .topLeading) {
-                    Image(uiImage: img).resizable().interpolation(.high)
-                    if let eyes = Eyes.of(character) {
-                        Lids(eyes: eyes, k: k, t: mover.blinkT, twice: mover.twice)
-                    }
-                }
-                .frame(width: 90 * k, height: 90 * k)
-                .modifier(Play(t: mover.moveT, frames: mover.move.frames, unit: size, anchor: .bottom))
-                .modifier(Play(t: breathT, frames: Moves.breathe, unit: size, anchor: .bottom))
-                .modifier(Play(t: riseT, frames: Moves.rise, unit: size, anchor: .bottom))
-                .padding(.leading, 5 * k).padding(.top, 10 * k)
-                .frame(width: size, height: size, alignment: .topLeading)
-                .mask(alignment: .topLeading) { BlobBox().frame(width: size, height: size) }
-            }
-        }
-        .frame(width: size, height: size, alignment: .topLeading)
+        .frame(width: size, height: size)
+        .modifier(Play(t: mover.moveT, frames: mover.move.frames, unit: size, anchor: .bottom))
+        .modifier(Play(t: mover.giveT, frames: Moves.give, unit: size, anchor: .bottom))
+        .modifier(Play(t: boxT, frames: Moves.inflate, unit: size, anchor: .bottom))
+        .shadow(color: .black.opacity(size >= 24 ? 0.35 : 0), radius: size * 0.05, y: size * 0.03)
     }
 
     private func wake() {
@@ -239,10 +185,6 @@ struct CharacterView: View {
         if riseT == 0 {
             withAnimation(.linear(duration: 0.7)) { boxT = 1 }
             withAnimation(.linear(duration: 0.9).delay(0.11)) { riseT = 1 }
-        }
-        // breathing only where it shows: at a small size it's under a pixel
-        if size >= 34 {
-            withAnimation(.linear(duration: 2.8).repeatForever(autoreverses: false).delay(1 + Double.random(in: 0..<2))) { breathT += 1 }
         }
     }
 }
@@ -270,9 +212,17 @@ struct BadgeCut: Shape {
     }
 }
 
-/// the 48 character pictures, from the web app's own icons/blob folder (copied in by project.yml)
+/// the 48 character pictures, from the web app's own icons/blob folder (copied in by project.yml),
+/// and the eight clay heads that now stand in for them (Resources/Heads)
 enum CharacterImages {
     private static let cache = NSCache<NSString, UIImage>()
+    static func head(_ i: Int) -> UIImage? {
+        let name = "head\(i)"
+        if let img = cache.object(forKey: name as NSString) { return img }
+        guard let path = Bundle.main.path(forResource: name, ofType: "png"), let img = UIImage(contentsOfFile: path) else { return nil }
+        cache.setObject(img, forKey: name as NSString)
+        return img
+    }
     static func image(_ name: String) -> UIImage? {
         if let i = cache.object(forKey: name as NSString) { return i }
         guard let path = Bundle.main.path(forResource: name, ofType: "webp", inDirectory: "blob"),

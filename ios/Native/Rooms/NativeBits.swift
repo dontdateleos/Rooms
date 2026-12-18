@@ -171,20 +171,11 @@ extension AppModel {
     static func png(_ p: Profile?) -> Data? {
         guard let p else { return nil }
         let b = Blob(p)
-        let key = b.imageName + b.boxHex
+        let key = "head\(b.head)"
         if let d = cache[key] { return d }
-        // the badge drawn still (CharacterView's moving parts don't render off screen)
-        let size: CGFloat = 28, w = size * 0.882, pad = w * CharacterImages.edgePad
-        guard let img = CharacterImages.edged(b.imageName) else { return nil }
-        let art = ZStack(alignment: .topLeading) {
-            Circle().fill(Color(hexString: b.boxHex)).frame(width: size, height: size)
-            Image(uiImage: img).resizable().interpolation(.high)
-                .frame(width: w + pad * 2, height: w + pad * 2)
-                .offset(x: size * 0.059 - pad, y: size * 0.1 - pad)
-                .frame(width: size, height: size, alignment: .topLeading)
-                .mask(alignment: .topLeading) { BadgeCut().frame(width: size, height: size) }
-        }
-        .frame(width: size, height: size, alignment: .topLeading)
+        let size: CGFloat = 28
+        guard let img = CharacterImages.head(b.head) else { return nil }
+        let art = Image(uiImage: img).resizable().interpolation(.high).frame(width: size, height: size)
         let r = ImageRenderer(content: art)
         r.scale = 3
         r.isOpaque = false

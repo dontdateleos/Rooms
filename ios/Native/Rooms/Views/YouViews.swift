@@ -51,7 +51,7 @@ struct YouPage: View {
     /// character standing big, then the handle and what you say about yourself
     private func cover(_ s: Snapshot) -> some View {
         let c = Blob(s.me)
-        let ink = Color(hex: 0x151320)
+        let ink = c.headIsLight ? Color(hex: 0x151320) : .white
         return VStack(spacing: 4) {
             ZStack {
                 Text(s.me.handle).font(.system(size: 140, weight: .black)).tracking(-6)
@@ -59,14 +59,9 @@ struct YouPage: View {
                     .lineLimit(1).minimumScaleFactor(0.3)
                     .frame(maxWidth: .infinity)
                     .offset(y: -34)
-                if let img = CharacterImages.image(c.imageName) {
-                    Image(uiImage: img).resizable().interpolation(.high).scaledToFit()
-                        .frame(width: 210, height: 210)
-                        .shadow(color: .black.opacity(0.25), radius: 14, y: 10)
-                        .offset(y: 16)
-                } else {
-                    CharacterView(character: c, size: 160, poke: true)
-                }
+                CharacterView(character: c, size: 180, poke: true)
+                    .shadow(color: .black.opacity(0.3), radius: 16, y: 10)
+                    .offset(y: 16)
             }
             .frame(height: 230)
             Text(s.me.handle).font(.system(size: 26, weight: .heavy)).foregroundStyle(ink)
@@ -77,7 +72,7 @@ struct YouPage: View {
         }
         .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 22)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color(hexString: c.boxHex)))
+        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color(hexString: c.headHex)))
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay(alignment: .topTrailing) {
             NavigationLink(value: YouStop.settings) {
@@ -177,11 +172,7 @@ struct CharacterPicker: View {
                 .accessibilityLabel("Shuffle")
                 .offset(x: 40)
             }
-            Text("\(Blob.colourways[blob.colourway]) · \(blob.name)").font(K.sub).foregroundStyle(K.secondary)
-            Picker("", selection: $part) {
-                ForEach(Part.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
+            Text(blob.headName).font(K.sub).foregroundStyle(K.secondary)
             ScrollView {
                 LazyVGrid(columns: cols, spacing: 14) { options }
             }
@@ -196,8 +187,8 @@ struct CharacterPicker: View {
     @ViewBuilder private var options: some View {
         switch part {
         case .character:
-            ForEach(Blob.colourways.indices, id: \.self) { i in
-                option(on: blob.colourway == i, label: Blob.colourways[i]) {
+            ForEach(Blob.heads.indices, id: \.self) { i in
+                option(on: blob.head == i, label: Blob.heads[i]) {
                     CharacterView(character: Blob(colourway: i, getup: blob.getup, box: blob.box), size: 64)
                 } pick: { start.colourway = i }
             }
@@ -231,7 +222,7 @@ struct CharacterPicker: View {
 
     private func shuffle() {
         Haptics.tap()
-        start = Blob(colourway: Int.random(in: 0..<Blob.colourways.count), getup: Blob.keep.randomElement() ?? 0,
+        start = Blob(colourway: Int.random(in: 0..<Blob.heads.count), getup: Blob.keep.randomElement() ?? 0,
                      box: Int.random(in: 0..<Blob.boxes.count))
     }
 }

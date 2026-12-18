@@ -108,12 +108,12 @@ iOS 17 slides up as before); pulling a tab down brings your character into the g
 when you've pulled far enough and hops while it reloads (the spinner is hidden); posters in
 the Feed drift a couple of points, three times; empty places show your character dozing (bob,
 floating z's, a peek now and then); the Feed ends with it waving: you're all caught up.
-Characters under 100pt (the Feed, reactions, lists, your face top right) wear a badge, the
-owner's pick from four mock-ups: a plain circle in their box colour, every picture the same
-size sat in it, kept inside the circle below half way and out over the top above, with a white
-sticker edge only round the part that comes out. Your page and someone's page keep the
-character standing in its box. Characters only boing when poked where they stand alone: a tap
-on a face inside a button opens what the button opens.
+Characters are now the owner's eight clay heads (Moon, Block, Arch, Quiff, Drop, Bob, Bloom,
+Stack), each in its own coloured circle, at every size (Rooms/Resources/Heads, cut from the
+owner's picture). One head per colourway, so everyone keeps the head their colourway gives
+them and the web app's saved picks still map; picking a head saves its colourway. Your page's
+cover takes the head's colour. Heads pop in, hop and boing when poked where they stand alone:
+a tap on a face inside a button opens what the button opens.
 
 The twelve extras the owner said yes to (orange for what's new, and logging from anywhere):
 a dot on the Feed tab and a NEW line in the Feed since you last looked; the Home hero's meter in

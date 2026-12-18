@@ -39,6 +39,18 @@ public struct Blob: Hashable, Sendable {  // "Character" would shadow Swift's ow
     public var name: String { Blob.getups[getup] }
     public var boxHex: String { Blob.boxes[box].hex }
 
+    /// The clay heads (the owner's set of eight) stand in for the characters: one per
+    /// colourway, so everyone keeps the one their colourway gives them and the web app's saved
+    /// picks still mean something. Picking a head picks its colourway.
+    public static let heads = ["Moon", "Block", "Arch", "Quiff", "Drop", "Bob", "Bloom", "Stack"]
+    /// each head's own background, for the things drawn round it (your page's cover)
+    public static let headHexes = ["#0022E3", "#F9DBB9", "#481142", "#0C3A1E", "#DD4F0A", "#014F5C", "#670A22", "#FC9C6D"]
+    public var head: Int { colourway % Blob.heads.count }
+    public var headName: String { Blob.heads[head] }
+    public var headHex: String { Blob.headHexes[head] }
+    /// whether the head's background is light enough for dark writing on it
+    public var headIsLight: Bool { [1, 7].contains(head) }
+
     static func blobOf(_ blob: String?, seed: Int) -> (Int, Int) {
         if let blob {
             let parts = blob.split(separator: "-", omittingEmptySubsequences: false)
