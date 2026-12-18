@@ -245,6 +245,15 @@ struct TabBar: View {
                 Image(systemName: t.symbol).font(.system(size: 19, weight: .medium)).symbolVariant(on ? .fill : .none)
                     .frame(height: 24)
                     .modifier(Play(t: pops[t] ?? 1, frames: again.contains(t) ? Moves.tabAgain : Moves.tabPop, anchor: UnitPoint(x: 0.5, y: 0.9)))
+                    .overlay(alignment: .topTrailing) {
+                        if t == .feed && model.tab != .feed && model.feedDot {
+                            Circle().fill(K.orange).frame(width: 9, height: 9)
+                                .overlay(Circle().strokeBorder(Color(white: 0.17), lineWidth: 2))
+                                .offset(x: 6, y: -1)
+                                .transition(.scale.combined(with: .opacity))
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .overlay(alignment: .top) {
                         if t == .library {
                             Text("+1").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
@@ -263,7 +272,7 @@ struct TabBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(t.label)
+        .accessibilityLabel(t == .feed && !on && model.feedDot ? "Feed, new from your people" : t.label)
         .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 

@@ -44,6 +44,8 @@ final class AppModel {
     var picking = false
     /// when you last opened the bell; what came after it counts on the bell (P.noteSeen)
     var noteMark: String = UserDefaults.standard.string(forKey: "noteSeen") ?? ""
+    /// when you last opened the Feed: your people's logs after it light the dot on the Feed tab
+    var feedMark: Date = Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "feedSeen"))
     /// the last thing the widget was given, so it isn't redrawn for nothing
     @ObservationIgnored var lastWidget: Data?
 
@@ -82,6 +84,9 @@ final class AppModel {
         // demo starts three days back so it has news
         if launch.demo { noteMark = Stamp.iso(Date().addingTimeInterval(-3 * 86400)) }
         else if noteMark.isEmpty { noteMark = Stamp.iso(Date()); UserDefaults.standard.set(noteMark, forKey: "noteSeen") }
+        // the Feed likewise; the demo's starts a day and a half back, so the dot and the line show
+        if launch.demo { feedMark = Date().addingTimeInterval(-36 * 3600) }
+        else if UserDefaults.standard.object(forKey: "feedSeen") == nil { feedSeen() }
     }
 
     var notes: [Note] { snapshot.map { Notes.list($0) } ?? [] }
@@ -90,6 +95,16 @@ final class AppModel {
     func notesSeen() {
         noteMark = Stamp.iso(Date())
         UserDefaults.standard.set(noteMark, forKey: "noteSeen")
+    }
+
+    /// the Feed tab's dot: something from your people since you last looked
+    var feedDot: Bool {
+        guard let s = snapshot else { return false }
+        return Feed.fresh(Feed.entries(s), me: s.me.id, since: feedMark)
+    }
+    func feedSeen() {
+        feedMark = Date()
+        UserDefaults.standard.set(feedMark.timeIntervalSince1970, forKey: "feedSeen")
     }
 
     /// the screens CI photographs that open over the tabs
@@ -121,6 +136,8 @@ final class AppModel {
         case .curated: front = .list("rooms:scary")
         case .rankask: Task { @MainActor in try? await Task.sleep(for: .seconds(1.5)); await self.sharpen(.film) }
         // the second question of a run stays up (it used to close the sheet)
+        // Slow Horses had an episode yesterday: on Up next it wears "New episode"
+        case .library: if let w = work("tv:3") { Task { await self.setUpNext(w, on: true, quiet: true) } }
         // a book in the lead, which has no wide still
         case .homebook:
             Task { @MainActor in

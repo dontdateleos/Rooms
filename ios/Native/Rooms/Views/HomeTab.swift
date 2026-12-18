@@ -339,7 +339,7 @@ struct HeroNow: View {
                         Spacer(minLength: 12)
                         action(next: next, short: short)
                     }
-                    if let p = pr?.percent { Meter(fraction: Double(p) / 100, colour: .white) }
+                    if let p = pr?.percent { Meter(fraction: Double(p) / 100, colour: K.orange) }
                 }
                 .padding(16)
             } else {
@@ -360,7 +360,7 @@ struct HeroNow: View {
                         Spacer(minLength: 0)
                     }
                     HStack(alignment: .center, spacing: 14) {
-                        if let p = pr?.percent { Meter(fraction: Double(p) / 100, colour: .white) } else { Spacer(minLength: 0) }
+                        if let p = pr?.percent { Meter(fraction: Double(p) / 100, colour: K.orange) } else { Spacer(minLength: 0) }
                         action(next: next, short: short)
                     }
                 }

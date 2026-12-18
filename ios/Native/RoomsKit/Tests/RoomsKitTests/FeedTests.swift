@@ -13,6 +13,26 @@ private func e(_ id: String, _ user: String, _ work: String, _ score: Int = 8, n
 }
 
 final class FeedTests: XCTestCase {
+    func testWhatsNewSinceYouLooked() {
+        let es = [
+            e("1", "rue", "film:1", note: "Yes.", at: "2026-12-16T10:00:00.120Z"),
+            e("2", "me", "film:2", note: "Mine.", at: "2026-12-16T09:30:00Z"),
+            e("3", "ali", "film:3", note: "Old.", at: "2026-12-15T09:00:00Z"),
+            e("4", "mo", "film:4", note: "Older.", at: "2026-12-14T09:00:00+00:00"),
+        ]
+        let mark = Feed.when("2026-12-16T00:00:00Z")!
+        XCTAssertTrue(Feed.fresh(es, me: "me", since: mark))
+        // only your own log is new: no dot
+        XCTAssertFalse(Feed.fresh(Array(es.dropFirst()), me: "me", since: mark))
+        let rows = Feed.rows(es)
+        // rue's is new, yours doesn't count, so the line goes above yours
+        XCTAssertEqual(Feed.newLine(rows, me: "me", since: mark), 1)
+        // everything seen, or everything new: no line
+        XCTAssertNil(Feed.newLine(rows, me: "me", since: Feed.when("2026-12-17T00:00:00Z")!))
+        XCTAssertNil(Feed.newLine(Array(rows.prefix(1)), me: "me", since: mark))
+        XCTAssertNotNil(Feed.when("2026-12-14T09:00:00+00:00"))
+    }
+
     func testGroupsLinesAndCards() {
         let es = [
             e("1", "rue", "film:1", 10, note: "Yes.", at: "2026-12-16T10:00:00Z"),

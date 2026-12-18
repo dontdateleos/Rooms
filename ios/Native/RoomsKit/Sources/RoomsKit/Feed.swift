@@ -162,3 +162,40 @@ public enum Feed {
         return "\(when) \(who) gave it \(Score.label(was)). \(mine ? "You now say" : (e.profile?.handle ?? "They") + " now says") \(Score.label(e.score))."
     }
 }
+
+// MARK: what's new since you last looked (the Feed tab's dot and the "New" line)
+
+extension FeedRow {
+    /// everyone's logs in the row
+    public var entries: [Entry] {
+        switch self {
+        case .group(let g): g.entries
+        case .line(let es): es
+        case .card(let e): [e]
+        }
+    }
+}
+
+extension Feed {
+    /// a stamp as Supabase or we wrote it, with or without fractions of a second
+    public static func when(_ s: String?) -> Date? {
+        guard let s, !s.isEmpty else { return nil }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: s) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        return f.date(from: s)
+    }
+
+    /// has one of your people logged something after `mark`? (your own logs don't count)
+    public static func fresh(_ es: [Entry], me: String, since mark: Date) -> Bool {
+        es.contains { $0.userId != me && (when($0.createdAt) ?? .distantPast) > mark }
+    }
+
+    /// where the "New" line goes: above the first row with nothing in it after `mark`, and only
+    /// when there are new rows above it and seen ones below (all new or all seen: no line)
+    public static func newLine(_ rows: [FeedRow], me: String, since mark: Date) -> Int? {
+        guard let i = rows.firstIndex(where: { !fresh($0.entries, me: me, since: mark) }), i > 0 else { return nil }
+        return i
+    }
+}

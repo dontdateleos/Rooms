@@ -448,6 +448,13 @@ struct CaughtUp: View {
     var body: some View {
         VStack(spacing: 8) {
             CharacterView(model.me, size: 52, cue: cue, cueMove: .wig, poke: true)
+                .overlay(alignment: .topTrailing) {
+                    Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+                        .frame(width: 22, height: 22).background(Circle().fill(K.orange))
+                        .overlay(Circle().strokeBorder(K.ground, lineWidth: 2.5))
+                        .modifier(Land(on: cue > 0, frames: Moves.chipPop))
+                        .offset(x: 10, y: -4)
+                }
             Text("You're all caught up").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.secondary)
         }
         .frame(maxWidth: .infinity)

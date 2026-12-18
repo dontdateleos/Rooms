@@ -11,6 +11,8 @@ struct FeedTab: View {
     @AppStorage("feedRoom") private var room = ""
     @State private var adding = false
     @State private var opened: Room?
+    /// where you'd got to last time, held while you're here (the mark moves on as you arrive)
+    @State private var lastLook: Date?
 
     var body: some View {
         let roomId = snap.rooms.contains { $0.id == room } ? room : nil
@@ -39,8 +41,10 @@ struct FeedTab: View {
                 }
                 .padding(.horizontal, K.gutter).padding(.top, 20)
             }
+            let line = lastLook.flatMap { Feed.newLine(rows, me: snap.me.id, since: $0) }
             LazyVStack(spacing: 12) {
-                ForEach(rows) { row in
+                ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
+                    if i == line { NewLine() }
                     switch row {
                     case .group(let g): GroupCard(group: g)
                     case .line(let es): LogLine(entries: es)
@@ -64,6 +68,8 @@ struct FeedTab: View {
             .presentationBackground(K.ground)
         }
         .onAppear {
+            lastLook = model.feedMark
+            model.feedSeen()
             // CI's shots of a room and of + Room
             switch model.launch.screen {
             case .room: opened = snap.rooms.first { $0.id == "r1" }
@@ -549,5 +555,19 @@ struct EntryView: View {
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .topLeading) { BackButton().padding(.leading, 14).padding(.top, 6) }
+    }
+}
+
+/// a thin orange line where the posts you haven't seen end and the ones you have begin
+struct NewLine: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Rectangle().fill(K.orange).frame(width: 18, height: 1.5)
+            Text("NEW").font(.system(size: 12, weight: .heavy)).tracking(0.6).foregroundStyle(K.orange)
+            Rectangle().fill(K.orange).frame(height: 1.5)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Above here is new since you last looked")
     }
 }

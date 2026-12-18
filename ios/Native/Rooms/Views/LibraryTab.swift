@@ -257,6 +257,8 @@ struct UpNextCell: View {
     var remove: () -> Void
 
     private var soon: Bool { (work.release ?? "") > today }
+    @State private var lastAir: String?
+    private var fresh: String? { soon ? nil : FreshTag.of(work, lastAir: lastAir, today: today) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -268,6 +270,10 @@ struct UpNextCell: View {
             friends
         }
         .contentShape(Rectangle())
+        .task(id: work.id) {
+            // a show's latest episode, for "New episode" (asked once a day, as This week on TV is)
+            if work.kind == .tv { lastAir = await AiringMemory.shared.airing(work, catalog: model.catalog, today: today)?.last?.air }
+        }
     }
 
     @ViewBuilder private var corner: some View {
@@ -278,6 +284,9 @@ struct UpNextCell: View {
             }
             .accessibilityLabel("Take it out of Up next")
             .padding(6)
+        } else if let fresh {
+            Text(fresh).font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                .padding(.horizontal, 7).frame(height: 20).background(Capsule().fill(K.orange)).padding(6)
         } else if soon {
             Text("Soon").font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
                 .padding(.horizontal, 7).frame(height: 20).background(Capsule().fill(K.orange)).padding(6)

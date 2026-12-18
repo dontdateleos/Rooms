@@ -11,6 +11,18 @@ private func entry(_ id: String, _ work: String, _ score: Int, on: String = "202
 }
 
 final class LibraryTests: XCTestCase {
+    func testFreshTagOnUpNext() {
+        let show = Work(id: "tv:9", kind: .tv, title: "Show")
+        XCTAssertEqual(FreshTag.of(show, lastAir: "2026-12-16", today: "2026-12-18"), "New episode")
+        XCTAssertNil(FreshTag.of(show, lastAir: "2026-12-01", today: "2026-12-18"))
+        XCTAssertNil(FreshTag.of(show, lastAir: "2026-12-20", today: "2026-12-18"))   // still to come
+        var film = Work(id: "film:9", kind: .film, title: "Film"); film.release = "2026-12-10"
+        XCTAssertEqual(FreshTag.of(film, lastAir: nil, today: "2026-12-18"), "Out now")
+        film.release = "2026-11-01"
+        XCTAssertNil(FreshTag.of(film, lastAir: nil, today: "2026-12-18"))
+        XCTAssertEqual(FreshTag.days(from: "2026-12-31", to: "2027-01-02T09:00:00Z"), 2)
+    }
+
     func testSeedIsByScoreThenNewest() {
         var s = Snapshot(me: Profile(id: "me", handle: "me"))
         s.mine = [entry("1", "film:1", 8, on: "2026-01-01"), entry("2", "film:2", 10), entry("3", "film:3", 8, on: "2026-06-01"), entry("4", "book:1", 9)]

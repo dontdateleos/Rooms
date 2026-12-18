@@ -92,6 +92,11 @@ The mark is the owner's square fan (`Shared/FanMark.swift`, measured off their a
 cream on black, and the widget and Live Activity draw the same `LogoTile`.
 The bar's + (search, to log) sits in the middle of the tab bar as an orange pill the same
 shape and size as the selected tab's highlight (the owner's call).
+Orange also marks what's new for you: a dot on the Feed tab when your people have logged
+since you last opened it (`feedSeen`), a NEW line in the Feed where the unseen posts end,
+the progress bar on Home's lead, a "New episode" or "Out now" tag on Up next covers
+(`FreshTag`: an episode in the last week, a release in the last fortnight) and a tick on
+"You're all caught up".
 Also: the opening (`Splash.swift`: on black the fan's bands spread out of the corner one after
 another like a hand of cards, the mark settles, PRINT and RUN rise under it as the lockup, then
 it swells away; CI's `splash` shot holds its end); your face on
