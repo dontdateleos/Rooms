@@ -32,46 +32,6 @@ extension Color {
     }
 }
 
-/// the mark, on the app's 100 grid: the arch's corner (round ends) and the dot under it
-struct RoomsMark: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: 0, y: 86))
-        p.addLine(to: CGPoint(x: 0, y: 56))
-        p.addArc(tangent1End: CGPoint(x: 0, y: 0), tangent2End: CGPoint(x: 56, y: 0), radius: 56)
-        p.addLine(to: CGPoint(x: 86, y: 0))
-        p.addArc(tangent1End: CGPoint(x: 100, y: 0), tangent2End: CGPoint(x: 100, y: 14), radius: 14)
-        p.addArc(tangent1End: CGPoint(x: 100, y: 28), tangent2End: CGPoint(x: 86, y: 28), radius: 14)
-        p.addLine(to: CGPoint(x: 56, y: 28))
-        p.addArc(tangent1End: CGPoint(x: 28, y: 28), tangent2End: CGPoint(x: 28, y: 56), radius: 28)
-        p.addLine(to: CGPoint(x: 28, y: 86))
-        p.addArc(tangent1End: CGPoint(x: 28, y: 100), tangent2End: CGPoint(x: 14, y: 100), radius: 14)
-        p.addArc(tangent1End: CGPoint(x: 0, y: 100), tangent2End: CGPoint(x: 0, y: 86), radius: 14)
-        p.closeSubpath()
-        p.addEllipse(in: CGRect(x: 48, y: 48, width: 28, height: 28))
-        // the app draws it in a 104 box (-2...102), so it sits just inside the tile's edges
-        let k = min(r.width, r.height) / 104
-        return p.applying(CGAffineTransform(translationX: r.minX + 2 * k, y: r.minY + 2 * k).scaledBy(x: k, y: k))
-    }
-}
-
-/// the app icon: the white mark on the orange tile at 70%, clear of the rounded corners
-struct LogoTile: View {
-    var body: some View {
-        GeometryReader { g in
-            let s = min(g.size.width, g.size.height)
-            ZStack {
-                Look.orange
-                RoomsMark().fill(Color.white)
-                    .frame(width: s * 0.728, height: s * 0.728)
-            }
-            .frame(width: s, height: s)
-            .clipShape(RoundedRectangle(cornerRadius: s * 0.2237, style: .continuous))
-        }
-        .aspectRatio(1, contentMode: .fit)
-    }
-}
-
 extension View {
     /// iOS 17 wants the widget's background declared; older systems just paint it
     @ViewBuilder func widgetGround(_ c: Color) -> some View {

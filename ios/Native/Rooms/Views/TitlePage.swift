@@ -31,7 +31,7 @@ struct TitlePage: View {
                 VStack(alignment: .leading, spacing: 26) {
                     actions(mine: mine)
                     if let mine { YourLog(entry: mine, work: w) }
-                    Numbers(mine: mine, theirs: theirs)
+                    Numbers(mine: mine, theirs: theirs, work: w)
                     if let now = snap?.myNow(w.id) { WatchingCard(work: w, now: now) }
                     if !theirs.isEmpty || !watchingNow.isEmpty { People(entries: theirs, watching: watchingNow, rated: mine != nil, work: w) }
                     if w.kind == .tv && !w.isPart { Episodes(show: w) }
@@ -222,8 +222,12 @@ struct SlimBar: View {
             Poster(work: work, width: 26, radius: 4)
             Text(work.title).font(K.row).foregroundStyle(K.text).lineLimit(1)
             Spacer()
-            if let mine { ScoreText(score: mine.score, size: 15) }
-            else {
+            if let mine {
+                // your old stars: tap them to rate it again
+                Button { model.logging = LogTarget(work: work, edit: mine) } label: { ScoreText(score: mine.score, size: 15) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Change your rating")
+            } else {
                 Button("\(work.kind.verb) it") { model.logging = LogTarget(work: work, edit: nil) }
                     .buttonStyle(PillButtonStyle(wide: false)).controlSize(.small)
                     .scaleEffect(0.8)
@@ -293,7 +297,8 @@ struct NoteText: View {
                                : Text(r.0).foregroundColor(K.text.opacity(0.9)))
         }
         .font(font)
-        .onTapGesture { if Spoiler.hasOne(note) { withAnimation { shown.toggle() } } }
+        // only a note with a spoiler takes the tap, so tapping a plain note still opens your log
+        .modifier(Poke(on: Spoiler.hasOne(note)) { withAnimation { shown.toggle() } })
         .accessibilityLabel(shown || !Spoiler.hasOne(note) ? Spoiler.plain(note) : "Has a spoiler. Tap to show.")
     }
 }
@@ -302,14 +307,22 @@ struct NoteText: View {
 
 /// you · your people · logged it · agree. Your people's two stay hushed until you rate it.
 struct Numbers: View {
+    @Environment(AppModel.self) private var model
     var mine: Entry?
     var theirs: [Entry]
+    var work: Work
 
     var body: some View {
         let scores = theirs.map(\.score)
         let agree = Agreement.of(scores + (mine.map { [$0.score] } ?? []))
         HStack(spacing: 0) {
-            cell(mine.map { Score.label($0.score) } ?? "–", "You", hushed: false)
+            // your stars open the log sheet: to rate it again, or for the first time
+            Button { Haptics.tap(); model.logging = LogTarget(work: work, edit: mine) } label: {
+                cell(mine.map { Score.label($0.score) } ?? "–", "You", hushed: false)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(mine == nil ? "Rate it" : "Change your rating")
             divider
             cell(Agreement.average(theirs).map { $0 + "★" } ?? "–", "Your people", hushed: mine == nil && !theirs.isEmpty)
             divider

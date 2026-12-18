@@ -87,8 +87,12 @@ characters rise out of their box, breathe, blink (eye spots from `BLOB_EYES`, ge
 `BlobEyes.swift`), hop, wiggle, squish, peek and boing when poked; stars pop in and land;
 tabs pop and bounce again; Library says +1; toasts squish; hearts pop and burst; Home's
 headline slams in; a tab's page rises as you switch to it. CI's shots keep characters still.
-Also: the opening (`Splash.swift`: the tile pops up, the r draws itself, the dot pops, the mark
-hops, PRINT RUN rises, then it swells away; CI's `splash` shot holds its end); your face on
+The mark is the owner's square fan (`Shared/FanMark.swift`, measured off their artwork: a block
+1.23 wide to 1 tall, three wedges fanning out of its bottom-left corner); the app icon is it in
+cream on black, and the widget and Live Activity draw the same `LogoTile`.
+Also: the opening (`Splash.swift`: on black the fan's bands spread out of the corner one after
+another like a hand of cards, the mark settles, PRINT and RUN rise under it as the lockup, then
+it swells away; CI's `splash` shot holds its end); your face on
 the log sheet answers your stars; the toast carries your face, hopping for good news and
 shaking for bad; chips pop; Up next tiles, search hits and the bell's rows deal in; Up next
 tiles wobble while you move them; You's counts count up.
