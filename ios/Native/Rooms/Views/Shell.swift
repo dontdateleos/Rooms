@@ -203,7 +203,9 @@ struct TabBar: View {
                 model.open(.search)
             } label: {
                 Image(systemName: "plus").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 54, height: 54).background(Circle().fill(K.orange))
+                    // a rounded square, to go with the square-fan mark (the owner's pick, C)
+                    .frame(width: 52, height: 52)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.orange))
                     .shadow(color: K.orange.opacity(0.35), radius: 8, y: 3)
             }
             .buttonStyle(.plain)
