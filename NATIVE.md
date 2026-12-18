@@ -97,6 +97,12 @@ iOS 17 slides up as before); pulling a tab down brings your character into the g
 when you've pulled far enough and hops while it reloads (the spinner is hidden); posters in
 the Feed drift a couple of points, three times; empty places show your character dozing (bob,
 floating z's, a peek now and then); the Feed ends with it waving: you're all caught up.
+Characters under 100pt (the Feed, reactions, lists, your face top right) wear a badge, the
+owner's pick from four mock-ups: a plain circle in their box colour, every picture the same
+size sat in it, kept inside the circle below half way and out over the top above, with a white
+sticker edge only round the part that comes out. Your page and someone's page keep the
+character standing in its box. Characters only boing when poked where they stand alone: a tap
+on a face inside a button opens what the button opens.
 
 ## How to build it here (no Xcode in the session)
 

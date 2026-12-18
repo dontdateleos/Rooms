@@ -123,8 +123,10 @@ struct Poke: ViewModifier {
     }
 }
 
-/// Somebody's character: the blob standing in its coloured box, top and sides out over the
-/// edge above half way (blobSVG and BLOB_BOX in index.html). Alive, as the web's are: the box
+/// Somebody's character. Small (under 100pt) it's a badge: a circle in their colour, the
+/// character sat in it and out over the top with a white edge. On your page and someone's page
+/// it stands in its coloured box, top and sides out over the edge above half way (blobSVG and
+/// BLOB_BOX in index.html). Alive, as the web's are: the box
 /// pops up and the character rises out of it, breathes from its feet, blinks, now and then
 /// hops, wiggles, squishes or peeks (Life), and boings when you poke it. Still under Reduce Motion.
 struct CharacterView: View {
@@ -150,9 +152,62 @@ struct CharacterView: View {
 
     private var alive: Bool { !calm && size >= 20 }
 
+    /// the small ones (everywhere but your page and someone's page) wear the badge
+    private var badge: Bool { size < 100 }
+
     var body: some View {
+        Group { if badge { badgeBody } else { standing } }
+        .modifier(Poke(on: poke && alive) { mover.play(.boing) })
+        .onAppear(perform: wake)
+        .onChange(of: cue) { _, _ in if alive { mover.play(cueMove) } }
+        .onDisappear {
+            Life.shared.drop(mover)
+            // a value set with no animation is what stops a repeating one
+            var off = Transaction(); off.disablesAnimations = true
+            withTransaction(off) { breathT = 0 }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// A plain circle in their box colour with the whole character sat in it: below half way
+    /// it's kept inside the circle, above it the character comes out over the edge with a white
+    /// sticker edge round just that part (no ring on the circle). Every picture the same size.
+    private var badgeBody: some View {
+        let w = size * 0.882                       // the character's picture
+        let pad = w * CharacterImages.edgePad      // the white edge round it
+        return ZStack(alignment: .topLeading) {
+            Circle()
+                .fill(Color(hexString: character.boxHex))
+                .frame(width: size, height: size)
+                .modifier(Play(t: mover.giveT, frames: Moves.give, unit: size, anchor: .bottom))
+                .modifier(Play(t: boxT, frames: Moves.inflate, unit: size, anchor: .bottom))
+            if let img = CharacterImages.edged(character.imageName) {
+                ZStack(alignment: .topLeading) {
+                    Image(uiImage: img).resizable().interpolation(.high)
+                        .frame(width: w + pad * 2, height: w + pad * 2)
+                    if let eyes = Eyes.of(character) {
+                        Lids(eyes: eyes, k: w / 90, t: mover.blinkT, twice: mover.twice)
+                            .offset(x: pad, y: pad)
+                    }
+                }
+                .frame(width: w + pad * 2, height: w + pad * 2, alignment: .topLeading)
+                .modifier(Play(t: mover.moveT, frames: mover.move.frames, unit: size, anchor: .bottom))
+                .modifier(Play(t: breathT, frames: Moves.breathe, unit: size, anchor: .bottom))
+                .modifier(Play(t: riseT, frames: Moves.rise, unit: size, anchor: .bottom))
+                .offset(x: size * 0.059 - pad, y: size * 0.1 - pad)
+                .frame(width: size, height: size, alignment: .topLeading)
+                .mask(alignment: .topLeading) { BadgeCut().frame(width: size, height: size) }
+            }
+        }
+        .frame(width: size, height: size, alignment: .topLeading)
+        .compositingGroup()
+        .shadow(color: .black.opacity(size >= 24 ? 0.4 : 0), radius: size * 0.05, y: size * 0.035)
+    }
+
+    /// your page and someone's page: the character standing in its box (BLOB_BOX)
+    private var standing: some View {
         let k = size / 100
-        ZStack(alignment: .topLeading) {
+        return ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 22 * k, style: .continuous)
                 .fill(Color(hexString: character.boxHex))
                 .frame(width: 84 * k, height: 78 * k)
@@ -176,16 +231,6 @@ struct CharacterView: View {
             }
         }
         .frame(width: size, height: size, alignment: .topLeading)
-        .modifier(Poke(on: poke && alive) { mover.play(.boing) })
-        .onAppear(perform: wake)
-        .onChange(of: cue) { _, _ in if alive { mover.play(cueMove) } }
-        .onDisappear {
-            Life.shared.drop(mover)
-            // a value set with no animation is what stops a repeating one
-            var off = Transaction(); off.disablesAnimations = true
-            withTransaction(off) { breathT = 0 }
-        }
-        .accessibilityHidden(true)
     }
 
     private func wake() {
@@ -216,6 +261,15 @@ struct BlobBox: Shape {
     }
 }
 
+/// the badge's cut: the circle, and everything above half way (where the character comes out)
+struct BadgeCut: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path(ellipseIn: r)
+        p.addRect(CGRect(x: r.minX - r.width * 0.3, y: r.minY - r.height * 0.4, width: r.width * 1.6, height: r.height * 0.9))
+        return p
+    }
+}
+
 /// the 48 character pictures, from the web app's own icons/blob folder (copied in by project.yml)
 enum CharacterImages {
     private static let cache = NSCache<NSString, UIImage>()
@@ -225,6 +279,32 @@ enum CharacterImages {
               let img = UIImage(contentsOfFile: path) else { return nil }
         cache.setObject(img, forKey: name as NSString)
         return img
+    }
+
+    /// how far the white edge reaches, as a share of the picture's width
+    static let edgePad: CGFloat = 0.05
+
+    /// the picture with a white sticker edge round it, padded by edgePad on every side;
+    /// made once per character: white copies of it nudged out in a circle, it on top
+    static func edged(_ name: String) -> UIImage? {
+        let key = (name + "+edge") as NSString
+        if let i = cache.object(forKey: key) { return i }
+        guard let img = image(name) else { return nil }
+        let side = img.size.width
+        let pad = side * edgePad, r = pad * 0.92
+        let out = CGSize(width: side + pad * 2, height: side + pad * 2)
+        let fmt = UIGraphicsImageRendererFormat.default(); fmt.scale = img.scale
+        let white = img.withTintColor(.white, renderingMode: .alwaysOriginal)
+        let edged = UIGraphicsImageRenderer(size: out, format: fmt).image { _ in
+            for i in 0..<24 {
+                let a = Double(i) / 24 * 2 * .pi
+                white.draw(in: CGRect(x: pad + r * cos(a), y: pad + r * sin(a), width: side, height: side))
+            }
+            white.draw(in: CGRect(x: pad, y: pad, width: side, height: side))
+            img.draw(in: CGRect(x: pad, y: pad, width: side, height: side))
+        }
+        cache.setObject(edged, forKey: key)
+        return edged
     }
 }
 
