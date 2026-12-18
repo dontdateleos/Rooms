@@ -90,7 +90,7 @@ final class AppModel {
         if launch.demo { noteMark = Stamp.iso(Date().addingTimeInterval(-3 * 86400)) }
         else if noteMark.isEmpty { noteMark = Stamp.iso(Date()); UserDefaults.standard.set(noteMark, forKey: "noteSeen") }
         // the Feed likewise; the demo's starts a day and a half back, so the dot and the line show
-        if launch.demo { feedMark = Date().addingTimeInterval(-36 * 3600) }
+        if launch.demo { feedMark = Date().addingTimeInterval(-6 * 3600) }
         else if UserDefaults.standard.object(forKey: "feedSeen") == nil { feedSeen() }
     }
 
