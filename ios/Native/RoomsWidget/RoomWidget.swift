@@ -28,7 +28,10 @@ struct RoomProvider: TimelineProvider {
         let snap = load()
         Task {
             var images: [String: UIImage] = [:]
-            let urls = ([snap?.tonightCover] + (snap?.logs.prefix(3).map { $0.cover } ?? []) + (snap?.on?.prefix(1).map { $0.cover } ?? [])).compactMap { $0 }
+            var wanted: [String?] = [snap?.tonightCover]
+            wanted += snap?.logs.prefix(3).map(\.cover) ?? []
+            wanted += snap?.on?.prefix(1).map(\.cover) ?? []
+            let urls: [String] = wanted.compactMap { $0 }
             for u in urls where images[u] == nil {
                 if let im = await fetch(u) { images[u] = im }
             }
