@@ -215,13 +215,15 @@ func subline(_ w: Work) -> String {
 struct Chip: View {
     var text: String
     var on: Bool
+    /// orange when off (a person, among the log sheet's reasons)
+    var tint = false
     var action: () -> Void
     var body: some View {
         Button(action: action) {
             Text(text).font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(on ? .black : K.text)
+                .foregroundStyle(on ? .black : tint ? K.orange : K.text)
                 .padding(.horizontal, 14).frame(height: 34)
-                .background(Capsule().fill(on ? .white : K.card))
+                .background(Capsule().fill(on ? .white : tint ? K.orange.opacity(0.16) : K.card))
                 .modifier(Land(on: on, frames: Moves.chipPop, duration: 0.32))
         }
         .buttonStyle(.plain)

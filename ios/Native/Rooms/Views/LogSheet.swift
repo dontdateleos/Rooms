@@ -1,9 +1,11 @@
 import SwiftUI
 import RoomsKit
 
-/// Logging something (openLog in index.html, the pillars version): drag across the stars,
-/// then, if you like, what you loved, who in particular, and a word about it. Save appears
-/// once it's rated. Changing a log also opens "When and how": the day, the ticks, who sees it.
+/// Logging something: drag across the stars and let go, and it's logged (Undo is right there).
+/// Under the stars, one set of bubbles whose question and words follow your score
+/// (`Reasons`), pick as many as you like, with the people who made it in the same set, and a
+/// word if you want. Everything you add is saved as you go: there's no Save button. Changing
+/// a log also opens "When and how": the day, the ticks, who sees it.
 struct LogSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -17,25 +19,36 @@ struct LogSheet: View {
     @State private var who: Who = .room
     @State private var other = ""
     @State private var addingOther = false
-    @State private var saving = false
     @State private var message: String?
     @State private var bounce = 0
     @State private var confirmDelete = false
+    /// the log this sheet made when you let go of the stars
+    @State private var logged: Entry?
+    /// no signal when you let go: the log waits on the phone, and the rest can't follow it
+    @State private var queued = false
+    @State private var saving = false
+    @State private var again = false
+    @State private var later: Task<Void, Never>?
+    @State private var gone = false
+    /// the edit's own values are in: changes from here on are yours
+    @State private var filled = false
     @FocusState private var noteFocused: Bool
 
     enum Who: String, CaseIterable { case all = "Everyone", room = "My rooms", me = "Just me" }
 
     private var w: Work { target.work }
     private var edit: Entry? { target.edit }
+    /// what a change is saved onto: the log made here, or the one being changed
+    private var current: Entry? { logged ?? edit }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 header
                 stars
-                if score > 0 {
-                    lovedPicker
-                    peoplePicker
+                if logged != nil || queued { loggedBar.transition(.move(edge: .top).combined(with: .opacity)) }
+                if score > 0 && !queued {
+                    reasons
                     noteBox
                 }
                 if edit != nil { whenAndHow }
@@ -46,6 +59,7 @@ struct LogSheet: View {
             .padding(.top, 26)
             .padding(.bottom, 30)
             .animation(.spring(duration: 0.35), value: score > 0)
+            .animation(.spring(duration: 0.35), value: logged?.id)
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
@@ -54,9 +68,16 @@ struct LogSheet: View {
         .presentationBackground(K.ground)
         .presentationDetents([.large])
         .onAppear(perform: fillFromEdit)
+        .onChange(of: loved) { _, _ in soon(0.5) }
+        .onChange(of: note) { _, _ in soon(1.2) }
+        .onChange(of: day) { _, _ in soon(0.3) }
+        .onChange(of: ctx) { _, _ in soon(0.3) }
+        .onChange(of: who) { _, _ in soon(0.3) }
+        .onDisappear(perform: leave)
         .confirmationDialog("Delete this log?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 guard let edit else { return }
+                gone = true
                 dismiss()
                 Task { await model.deleteLog(edit) }
             }
@@ -79,57 +100,67 @@ struct LogSheet: View {
     private var stars: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 16) {
-                StarDrag(score: $score) { bounce += 1 }
-                // your face answers the stars: loving it boings, middling wiggles, low squishes down
+                StarDrag(score: $score, changed: { bounce += 1 }, ended: { Task { await save() } })
+                // your face answers the stars: loving it blinks twice, middling glances, low blinks
                 CharacterView(model.me, size: FaceSize.card, cue: bounce, cueMove: score >= 8 ? .boing : score >= 5 ? .wig : .sq, poke: true)
                     .accessibilityHidden(true)
             }
-            Text(score == 0 ? "Press and drag across the stars" : Score.label(score))
+            Text(score == 0 ? "Press and drag across the stars. Let go and it's logged." : Score.label(score))
                 .font(score == 0 ? K.sub : .system(size: 15, weight: .bold))
                 .foregroundStyle(score == 0 ? K.secondary : K.text)
                 .monospacedDigit()
         }
     }
 
-    private var lovedPicker: some View {
-        let craft = w.kind.craft
-        let extra = loved.filter { !$0.hasPrefix("person:") && !craft.contains($0) }
+    /// logged the moment you let go, with Undo beside it
+    private var loggedBar: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
+                .frame(width: 28, height: 28).background(Circle().fill(K.orange))
+            Text(queued ? "Saved on your phone · sends when you're back online"
+                 : edit != nil ? "Saved · \(Score.label(score))" : "Logged · \(Score.label(score))")
+                .font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
+                .lineLimit(2).monospacedDigit()
+            Spacer(minLength: 0)
+            if saving { ProgressView().tint(K.secondary) }
+            else if logged != nil && edit == nil {
+                Button("Undo") { Task { await undo() } }
+                    .font(.system(size: 15, weight: .bold)).foregroundStyle(K.orange)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+    }
+
+    /// one set of bubbles: the reasons for this many stars, anything you picked before, and the
+    /// people who made it (orange). Pick as many as you like
+    private var reasons: some View {
+        let list = Reasons.of(score, kind: w.kind)
+        let extra = loved.filter { !$0.hasPrefix("person:") && !list.contains($0) }
+        let people = Array(peopleOf(w).prefix(5))
         return VStack(alignment: .leading, spacing: 10) {
-            Text("What did you love? pick one").font(K.row).foregroundStyle(K.text)
+            (Text(Reasons.question(score)).foregroundColor(K.text)
+             + Text("  pick any").font(K.sub).foregroundColor(K.tertiary))
+                .font(K.row)
+                .contentTransition(.opacity)
+                .animation(.easeOut(duration: 0.2), value: Reasons.band(score))
             Wrap(spacing: 8) {
-                ForEach(craft + extra, id: \.self) { c in
-                    Chip(text: c, on: loved.contains(c)) { pick(c) }
+                ForEach(list + extra, id: \.self) { c in
+                    Chip(text: c, on: loved.contains(c)) { toggle(c) }
+                }
+                ForEach(people, id: \.name) { p in
+                    let key = "person:" + p.name
+                    Chip(text: p.name, on: loved.contains(key), tint: true) { toggle(key) }
                 }
                 if addingOther {
-                    TextField("", text: $other, prompt: Text("Something else").foregroundStyle(K.tertiary))
+                    TextField("", text: $other, prompt: Text("Say it your way").foregroundStyle(K.tertiary))
                         .font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text).tint(K.orange)
                         .padding(.horizontal, 14).frame(width: 170, height: 34)
                         .background(Capsule().fill(K.card))
                         .submitLabel(.done)
                         .onSubmit(addOther)
                 } else {
-                    Chip(text: "+ Something else", on: false) { addingOther = true }
-                }
-            }
-        }
-    }
-
-    private var peoplePicker: some View {
-        let people = peopleOf(w)
-        return Group {
-            if !people.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Anyone in particular?").font(K.row).foregroundStyle(K.text)
-                    Wrap(spacing: 8) {
-                        ForEach(people, id: \.name) { p in
-                            let key = "person:" + p.name
-                            Chip(text: p.name, on: loved.contains(key)) {
-                                Haptics.tap()
-                                if loved.contains(key) { loved.removeAll { $0 == key } }
-                                else { loved.removeAll { $0.hasPrefix("person:") }; loved.append(key) }
-                            }
-                        }
-                    }
+                    Chip(text: "+ other", on: false) { addingOther = true }
                 }
             }
         }
@@ -192,23 +223,19 @@ struct LogSheet: View {
 
     private var footer: some View {
         VStack(spacing: 16) {
-            if score > 0 {
-                Button { Task { await save() } } label: {
-                    if saving { ProgressView().tint(.black) } else { Text(edit == nil ? "Save" : "Save changes") }
-                }
-                .buttonStyle(.pill)
-                .disabled(saving)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-            if edit == nil {
+            if logged != nil || queued || edit != nil {
+                Button("Done") { dismiss() }
+                    .buttonStyle(.pill)
+            } else {
                 HStack(spacing: 6) {
                     Button("Still \(w.kind.nowVerb.lowercased()) it") {
                         let work = w
+                        gone = true
                         dismiss()
                         Task { await model.startNow(work) }
                     }
                     Text("·").foregroundStyle(K.tertiary)
-                    Button("Not now") { dismiss() }
+                    Button("Not now") { gone = true; dismiss() }
                 }
                 .buttonStyle(.quiet)
                 .frame(maxWidth: .infinity)
@@ -227,15 +254,16 @@ struct LogSheet: View {
             if case .object(let o) = e.context { ctx = o }
             who = e.private == true ? .me : e.roomOnly == true ? .room : .all
         } else if model.launch.screen == .log {
-            // CI's picture of the sheet part way through
-            score = 8; loved = ["the acting"]
+            // CI's picture of the sheet part way through: logged, with a few bubbles picked
+            score = 8; loved = ["the acting", "kept me hooked", "person:Al Pacino"]
+            Task { await save() }
         }
+        Task { @MainActor in await Task.yield(); filled = true }
     }
 
-    private func pick(_ c: String) {
+    private func toggle(_ c: String) {
         Haptics.tap()
-        if loved.contains(c) { loved.removeAll { $0 == c } }
-        else { loved.removeAll { !$0.hasPrefix("person:") }; loved.append(c) }
+        if loved.contains(c) { loved.removeAll { $0 == c } } else { loved.append(c) }
     }
 
     private func addOther() {
@@ -243,11 +271,35 @@ struct LogSheet: View {
         addingOther = false; other = ""
         guard !t.isEmpty else { return }
         if NameFilter.willNotPost(t) { message = "That word doesn't go up here. Say it another way."; return }
-        pick(String(t.prefix(40)))
+        let c = String(t.prefix(40))
+        if !loved.contains(c) { loved.append(c) }
     }
 
-    private func save() async {
-        guard score > 0, !saving else { return }
+    /// a change saves itself a moment after you stop making it
+    private func soon(_ seconds: Double) {
+        guard filled, current != nil, !queued else { return }
+        later?.cancel()
+        later = Task {
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            await save()
+        }
+    }
+
+    /// whatever hasn't saved yet goes as the sheet closes; a new log flies to your Library
+    private func leave() {
+        guard !gone else { return }
+        gone = true
+        if later != nil || saving {
+            later?.cancel()
+            Task { await save(closing: true) }
+        }
+        if logged != nil && !PartID.isPart(w.id) { model.flight = logged?.work ?? w }
+    }
+
+    private func save(closing: Bool = false) async {
+        guard score > 0, !queued else { return }
+        if saving { again = true; return }
         message = nil
         var context = ctx
         if let e = edit, e.score != score { context["was"] = .number(Double(e.score)); context["fixed"] = .string(Stamp.today()) }
@@ -256,16 +308,26 @@ struct LogSheet: View {
                                note: note.trimmingCharacters(in: .whitespacesAndNewlines),
                                loved: loved, context: context, roomOnly: who == .room,
                                isPrivate: who == .me || wasPrivate ? who == .me : nil)
-        if let p = draft.problem { Haptics.nope(); message = p; return }
+        if let p = draft.problem { if !closing { Haptics.nope(); message = p }; return }
         saving = true
         do {
-            try await model.saveLog(draft, work: w, parents: target.parents, edit: edit)
-            dismiss()
+            let e = try await model.saveLog(draft, work: w, parents: target.parents, edit: current, quiet: true)
+            if let e { if edit == nil { logged = e } } else if current == nil { queued = true }
         } catch {
-            Haptics.nope()
-            message = RoomsError.plain(error)
+            if !closing { Haptics.nope(); message = RoomsError.plain(error) }
+            else { model.say("Couldn't save that change") }
         }
         saving = false
+        if again { again = false; await save(closing: closing) }
+    }
+
+    private func undo() async {
+        later?.cancel()
+        guard logged != nil else { return }
+        saving = true
+        await model.undoQuietLog()
+        saving = false
+        withAnimation { logged = nil; score = 0; loved = []; note = "" }
     }
 }
 
@@ -273,6 +335,8 @@ struct LogSheet: View {
 struct StarDrag: View {
     @Binding var score: Int
     var changed: () -> Void
+    /// your finger's come off: the score is chosen
+    var ended: () -> Void = {}
     private let size: CGFloat = 40
     private let gap: CGFloat = 6
 
@@ -293,7 +357,7 @@ struct StarDrag: View {
             let width = size * 5 + gap * 4
             let s = Score.fromFraction(Double(v.location.x / width))
             if s != score { score = s; Haptics.tap(); changed() }
-        })
+        }.onEnded { _ in ended() })
         .accessibilityElement()
         .accessibilityLabel("Rating")
         .accessibilityValue(score == 0 ? "Not rated" : "\(Score.stars(score)) stars")
@@ -303,6 +367,7 @@ struct StarDrag: View {
             case .decrement: score = max(1, score - 1)
             default: break
             }
+            ended()
         }
     }
 }

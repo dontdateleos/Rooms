@@ -122,6 +122,14 @@ inside a button opens what the button opens). Each head is drawn as a bare head 
 out) under its eyes alone, both made by `tools/head-eyes.py`; a blink squashes the eyes to a line
 at that head's eye line (`Blob.eyeLines`).
 
+The log sheet (the owner chose A and B): let go of the stars and it's logged, with Undo in a
+bar under them; no Save button, everything after saves itself a moment after you stop (Done,
+or swiping the sheet down, sends anything left and the poster flies to Library). Under the
+stars is one set of bubbles whose question and words follow the score (`Reasons`: a favourite,
+loved it, mixed, let down, went wrong; per kind, from what reviews and drop-off surveys keep
+naming), the people who made it in orange in the same set, and "+ other". Pick as many as you
+like. Picks show as plain words, not "Loved …".
+
 The twelve extras the owner said yes to (orange for what's new, and logging from anywhere):
 a dot on the Feed tab and a NEW line in the Feed since you last looked; the Home hero's meter in
 orange; "New episode" / "Out now" tags on Up next; an orange tick on "all caught up"; holding the

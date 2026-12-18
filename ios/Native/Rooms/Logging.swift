@@ -154,7 +154,9 @@ extension AppModel {
     /// the toast can take it back;
     /// nil when there was no signal: it's kept on the phone and goes when you're back (Outbox)
     @discardableResult
-    func saveLog(_ draft: EntryDraft, work: Work, parents: [Work], edit: Entry?) async throws -> Entry? {
+    /// `quiet`: the log sheet shows what happened itself (no toast, no flight); a new log's undo
+    /// is kept for `undoQuietLog`
+    func saveLog(_ draft: EntryDraft, work: Work, parents: [Work], edit: Entry?, quiet: Bool = false) async throws -> Entry? {
         guard let me else { throw RoomsError.message("Sign in first.") }
         let saved: Work, entry: Entry
         do {
@@ -174,8 +176,7 @@ extension AppModel {
             if wasUpNext { try? await service.setUpNext(saved.id, on: false, userId: me.id, listId: snapshot?.upNextListId) }
             if wasNow != nil { try? await service.stopNow(saved.id, userId: me.id) }
             await load()
-            if !PartID.isPart(saved.id) { flight = saved }
-            say(wasUpNext ? "Logged · out of Up next" : "Logged") { [weak self] in
+            let undo: @MainActor () async -> Void = { [weak self] in
                 guard let self else { return }
                 try? await self.service.deleteEntry(id: entry.id)
                 if wasUpNext { try? await self.service.setUpNext(saved.id, on: true, userId: me.id, listId: self.snapshot?.upNextListId) }
@@ -183,11 +184,24 @@ extension AppModel {
                 await self.load()
                 self.say("Taken back")
             }
+            if quiet {
+                quietUndo = undo
+            } else {
+                if !PartID.isPart(saved.id) { flight = saved }
+                say(wasUpNext ? "Logged · out of Up next" : "Logged", undo: undo)
+            }
         } else {
             await load()
-            say("Saved")
+            if !quiet { say("Saved") }
         }
         return entry
+    }
+
+    /// takes back the log the sheet made when you let go of the stars
+    func undoQuietLog() async {
+        guard let u = quietUndo else { return }
+        quietUndo = nil
+        await u()
     }
 
     func deleteLog(_ e: Entry) async {

@@ -28,6 +28,8 @@ final class AppModel {
     var toast: Toast?
     /// a poster on its way to Library once the sheets are down
     var flight: Work?
+    /// the undo for a log the sheet made quietly (LogSheet shows its own Undo)
+    var quietUndo: (@MainActor () async -> Void)?
     /// counts posters that have landed on Library, so its tab can pop and show +1
     var landed = 0
     /// Rooms' own lists' titles, found once and kept on the phone (rsHits)

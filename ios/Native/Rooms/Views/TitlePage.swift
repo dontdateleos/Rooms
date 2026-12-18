@@ -273,7 +273,7 @@ struct YourLog: View {
                 }
                 if let note = entry.note, !note.isEmpty { NoteText(note: note, shown: $shown) }
                 if let loved = entry.loved, !loved.isEmpty {
-                    Text("Loved " + loved.map { $0.hasPrefix("person:") ? String($0.dropFirst(7)) : $0 }.joined(separator: ", "))
+                    Text(loved.map { $0.hasPrefix("person:") ? String($0.dropFirst(7)) : $0 }.joined(separator: " · "))
                         .font(K.sub).foregroundStyle(K.secondary)
                 }
             }
