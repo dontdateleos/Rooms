@@ -90,8 +90,8 @@ headline slams in; a tab's page rises as you switch to it. CI's shots keep chara
 The mark is the owner's square fan (`Shared/FanMark.swift`, measured off their artwork: a block
 1.23 wide to 1 tall, three wedges fanning out of its bottom-left corner); the app icon is it in
 cream on black, and the widget and Live Activity draw the same `LogoTile`.
-The bar's + (search, to log) sits in the middle of the tab bar as an orange rounded square,
-to go with the square mark (the owner's pick of six).
+The bar's + (search, to log) sits in the middle of the tab bar as an orange pill the same
+shape and size as the selected tab's highlight (the owner's call).
 Also: the opening (`Splash.swift`: on black the fan's bands spread out of the corner one after
 another like a hand of cards, the mark settles, PRINT and RUN rise under it as the lockup, then
 it swells away; CI's `splash` shot holds its end); your face on
