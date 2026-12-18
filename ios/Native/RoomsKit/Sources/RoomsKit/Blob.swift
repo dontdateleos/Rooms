@@ -61,6 +61,11 @@ public struct Blob: Hashable, Sendable {  // "Character" would shadow Swift's ow
     public var headHex: String { Blob.headHexes[head] }
     /// whether the head's background is light enough for dark writing on it
     public var headIsLight: Bool { [1, 11, 15].contains(head) }
+    /// how far down each head's eyes sit (0 top, 1 bottom): where they close to when it blinks
+    /// (tools/head-eyes.py finds them)
+    public static let eyeLines = [0.369, 0.43, 0.632, 0.474, 0.33, 0.433, 0.4, 0.476,
+                                  0.427, 0.285, 0.422, 0.484, 0.348, 0.503, 0.608, 0.313]
+    public var eyeLine: Double { Blob.eyeLines[head] }
 
     static func blobOf(_ blob: String?, seed: Int) -> (Int, Int) {
         if let blob {

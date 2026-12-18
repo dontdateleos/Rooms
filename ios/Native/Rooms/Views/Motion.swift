@@ -21,14 +21,10 @@ struct Pose {
 typealias Frames = [(Double, Pose)]
 
 enum Moves {
-    // the characters (CHARACTERS, ALIVE in index.html)
-    static let inflate: Frames = [(0, Pose(s: 0.15, o: 0)), (0.15, Pose(s: 0.35)), (0.45, Pose(sx: 0.7, sy: 0.62)),
-                                  (0.6, Pose(sx: 1.1, sy: 1.06)), (0.78, Pose(sx: 0.97, sy: 1.02)), (1, Pose())]
-    static let rise: Frames = [(0, Pose(sx: 0.8, sy: 0.5, dy: 0.34, o: 0)), (0.12, Pose(sx: 0.82, sy: 0.65, dy: 0.24)),
-                               (0.42, Pose(sx: 0.9, sy: 1.12, dy: -0.07)), (0.62, Pose(sx: 1.1, sy: 0.9)),
-                               (0.8, Pose(sx: 0.97, sy: 1.04)), (1, Pose())]
-    static let breathe: Frames = [(0, Pose()), (0.35, Pose(sx: 1.035, sy: 0.965)), (0.7, Pose(sx: 0.975, sy: 1.035)), (1, Pose())]
-    static let give: Frames = [(0, Pose()), (0.58, Pose()), (0.68, Pose(sx: 1.04, sy: 0.93)), (0.84, Pose(sx: 0.99, sy: 1.02)), (1, Pose())]
+    // the characters' eyes: shut and open, or twice
+    static let blink: Frames = [(0, Pose()), (0.4, Pose(sy: 0.1)), (0.6, Pose(sy: 0.1)), (1, Pose())]
+    static let blink2: Frames = [(0, Pose()), (0.2, Pose(sy: 0.1)), (0.32, Pose(sy: 0.1)), (0.5, Pose()),
+                                 (0.7, Pose(sy: 0.1)), (0.82, Pose(sy: 0.1)), (1, Pose())]
 
     // the app around them
     static let starIn: Frames = [(0, Pose(s: 0.35, rot: -20, o: 0)), (1, Pose())]
@@ -172,51 +168,65 @@ struct Jiggle: ViewModifier {
 
 // MARK: the characters, alive
 
+/// What a character does when something happens to it. Only its eyes move now: the heads
+/// themselves stay still (the owner asked for small life, not bouncing).
 enum Move: CaseIterable {
     case hop, wig, sq, peek, boing, shake
-    var frames: Frames {
-        switch self {
-        case .hop: [(0, Pose()), (0.16, Pose(sx: 1.1, sy: 0.86)), (0.42, Pose(sx: 0.92, sy: 1.1, dy: -0.22)),
-                    (0.66, Pose(sx: 1.14, sy: 0.84)), (0.82, Pose(sx: 0.96, sy: 1.05)), (1, Pose())]
-        case .wig: [(0, Pose()), (0.15, Pose(rot: -7)), (0.35, Pose(rot: 6)), (0.55, Pose(rot: -4)), (0.75, Pose(rot: 2)), (1, Pose())]
-        case .sq: [(0, Pose()), (0.3, Pose(sx: 1.12, sy: 0.78, dy: 0.1)), (0.55, Pose(sx: 0.94, sy: 1.08, dy: -0.03)),
-                   (0.75, Pose(sx: 1.03, sy: 0.97)), (1, Pose())]
-        case .peek: [(0, Pose()), (0.22, Pose(dx: -0.09, rot: -9)), (0.48, Pose(dx: -0.09, rot: -9)),
-                     (0.62, Pose(dx: 0.07, rot: 7)), (0.8, Pose(dx: 0.07, rot: 7)), (1, Pose())]
-        case .boing: [(0, Pose()), (0.14, Pose(sx: 1.2, sy: 0.72)), (0.4, Pose(sx: 0.86, sy: 1.18, dy: -0.12)),
-                      (0.62, Pose(sx: 1.08, sy: 0.92)), (0.8, Pose(sx: 0.98, sy: 1.03)), (1, Pose())]
-        case .shake: [(0, Pose()), (0.2, Pose(dx: -0.1, rot: -6)), (0.5, Pose(dx: 0.09, rot: 5)), (0.8, Pose(dx: -0.04)), (1, Pose())]
-        }
-    }
-    var duration: Double {
-        switch self { case .hop: 0.72; case .wig: 1; case .sq: 1.1; case .peek: 1.2; case .boing: 0.75; case .shake: 0.5 }
-    }
 }
 
-/// one character's clocks: its move, its box giving under it, its blink
+/// one character's eyes: a blink clock, and where they're looking (-1 left, 0 ahead, 1 right)
 @MainActor @Observable final class Mover {
-    var move: Move = .hop
-    var moveT = 0.0
-    var giveT = 0.0
     var blinkT = 0.0
     var twice = false
+    var look = 0.0
+    private var back: Task<Void, Never>?
 
     func play(_ m: Move) {
-        move = m
-        withAnimation(.linear(duration: m.duration)) { moveT += 1 }
-        if m == .hop || m == .boing { withAnimation(.linear(duration: m == .hop ? 0.72 : 0.6)) { giveT += 1 } }
-        if m == .boing { blink(twice: false) }
+        switch m {
+        case .boing: blink(twice: true)
+        case .hop, .sq: blink(twice: false)
+        case .wig, .peek: glance()
+        case .shake: shake()
+        }
     }
 
     func blink(twice: Bool) {
         self.twice = twice
-        withAnimation(.linear(duration: twice ? 0.5 : 0.2)) { blinkT += 1 }
+        withAnimation(.linear(duration: twice ? 0.5 : 0.22)) { blinkT += 1 }
+    }
+
+    /// a look to one side, a beat, then back
+    func glance() {
+        let side: Double = look == 0 ? (Bool.random() ? 1 : -1) : -look
+        withAnimation(.easeOut(duration: 0.16)) { look = side }
+        settle(after: .milliseconds(Int.random(in: 900...1500)))
+    }
+
+    /// a quick no: left, right, ahead
+    func shake() {
+        back?.cancel()
+        back = Task { @MainActor [weak self] in
+            for side in [-1.0, 1, -1] {
+                withAnimation(.easeInOut(duration: 0.12)) { self?.look = side }
+                try? await Task.sleep(for: .milliseconds(130))
+            }
+            withAnimation(.easeInOut(duration: 0.2)) { self?.look = 0 }
+        }
+    }
+
+    private func settle(after d: Duration) {
+        back?.cancel()
+        back = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: d)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.24)) { self?.look = 0 }
+        }
     }
 }
 
-/// Every 0.9s, as the web app does: a couple of the characters on screen may blink (now and then
-/// twice), now and then one hops, and sometimes one wiggles, squishes down or peeks round.
-/// Never while the app's in the background, and not at all under Reduce Motion.
+/// Every 0.9s: maybe one of the characters on screen blinks (now and then twice), and once in
+/// a while one glances aside. Nothing else moves. Never while the app's in the background, and
+/// not at all under Reduce Motion.
 @MainActor final class Life {
     static let shared = Life()
     /// CI's screenshots want everyone still
@@ -240,274 +250,7 @@ enum Move: CaseIterable {
         guard !still, !movers.isEmpty, !UIAccessibility.isReduceMotionEnabled,
               UIApplication.shared.applicationState == .active else { return }
         let all = Array(movers.values)
-        for _ in 0..<min(2, all.count) where Double.random(in: 0..<1) < 0.55 {
-            all.randomElement()?.blink(twice: Double.random(in: 0..<1) < 0.2)
-        }
-        if Double.random(in: 0..<1) < 0.16 { all.randomElement()?.play(.hop) }
-        if Double.random(in: 0..<1) < 0.3 { all.randomElement()?.play([Move.wig, .sq, .peek].randomElement()!) }
-    }
-}
-
-/// the lid coming down over both eyes, and the little curve of a shut eye as it closes, drawn
-/// in the picture's own frame (90 wide, set 5 in and 10 down on the tile's 100 grid)
-struct Lids: View, Animatable {
-    var eyes: Eyes
-    var k: CGFloat
-    var t: Double
-    var twice: Bool
-
-    var animatableData: Double {
-        get { t }
-        set { t = newValue }
-    }
-
-    private static let once: Frames = [(0, Pose(sy: 0, o: 0)), (0.3, Pose(sy: 0.75, o: 0)), (0.4, Pose(sy: 1, o: 1)),
-                                       (0.6, Pose(sy: 1, o: 1)), (0.7, Pose(sy: 0.75, o: 0)), (1, Pose(sy: 0, o: 0))]
-    private static let double: Frames = [(0, Pose(sy: 0, o: 0)), (0.15, Pose(sy: 1, o: 1)), (0.22, Pose(sy: 1, o: 1)),
-                                         (0.4, Pose(sy: 0, o: 0)), (0.62, Pose(sy: 1, o: 1)), (0.72, Pose(sy: 1, o: 1)), (1, Pose(sy: 0, o: 0))]
-
-    var body: some View {
-        let p = Moves.at(twice ? Self.double : Self.once, t)
-        if p.sy > 0.01 {
-            let lid = Color(hexString: eyes.lid), eye = Color(hexString: eyes.eye)
-            let top = eyes.spots.map { $0.y - $0.ry * 1.14 }.min() ?? 50
-            ZStack(alignment: .topLeading) {
-                ForEach(Array(eyes.spots.enumerated()), id: \.offset) { _, e in
-                    Ellipse()
-                        .fill(EllipticalGradient(stops: [.init(color: lid, location: 0.8), .init(color: lid.opacity(0), location: 1)],
-                                                 center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
-                        .frame(width: e.rx * 2.36 * k, height: e.ry * 2.28 * k)
-                        .position(x: (e.x - 5) * k, y: (e.y - 10) * k)
-                }
-            }
-            .frame(width: 90 * k, height: 90 * k, alignment: .topLeading)
-            .scaleEffect(x: 1, y: p.sy, anchor: UnitPoint(x: 0.5, y: (top - 10) / 90))
-            .overlay {
-                Path { path in
-                    for e in eyes.spots {
-                        let y = (e.y - 10 + e.ry * 0.05) * k
-                        path.move(to: CGPoint(x: (e.x - 5 - e.rx * 0.62) * k, y: y))
-                        path.addQuadCurve(to: CGPoint(x: (e.x - 5 + e.rx * 0.62) * k, y: y),
-                                          control: CGPoint(x: (e.x - 5) * k, y: (e.y - 10 + e.ry * 0.5) * k))
-                    }
-                }
-                .stroke(eye, style: StrokeStyle(lineWidth: (eyes.spots.first?.rx ?? 4) * 0.34 * k, lineCap: .round))
-                .opacity(p.o)
-            }
-            .allowsHitTesting(false)
-        }
-    }
-}
-
-// MARK: a heart's burst
-
-/// a ring and a handful of small hearts flying out from a heart you've just tapped
-struct HeartBurst: View, Animatable {
-    var t: Double
-    var colour: Color
-
-    var animatableData: Double {
-        get { t }
-        set { t = newValue }
-    }
-
-    var body: some View {
-        let f = t - t.rounded(.down)
-        if t > 1, f > 0 {
-            let out = 1 - (1 - f) * (1 - f)
-            ZStack {
-                Circle().stroke(colour.opacity(0.45 * (1 - f)), lineWidth: 3)
-                    .frame(width: 22, height: 22)
-                    .scaleEffect(0.5 + 1.3 * out)
-                ForEach(0..<6, id: \.self) { i in
-                    let a = Double(i) / 6 * 2 * .pi - .pi / 2
-                    Image(systemName: "heart.fill").font(.system(size: 8 + CGFloat(i % 2) * 2, weight: .bold))
-                        .foregroundStyle(colour)
-                        .scaleEffect(0.6 + 0.4 * out)
-                        .offset(x: cos(a) * 24 * out, y: sin(a) * 24 * out - 6 * f)
-                        .opacity(1 - f * f)
-                }
-            }
-            .allowsHitTesting(false)
-        }
-    }
-}
-
-// MARK: a poster opening into its page
-
-private struct ZoomSpaceKey: EnvironmentKey { static let defaultValue: Namespace.ID? = nil }
-extension EnvironmentValues {
-    /// where posters on the tabs are found from, so a title page can grow out of the one you tapped
-    var zoomSpace: Namespace.ID? {
-        get { self[ZoomSpaceKey.self] }
-        set { self[ZoomSpaceKey.self] = newValue }
-    }
-}
-
-/// marks a poster as the one its title page zooms out of (iOS 18 and later)
-struct ZoomSource: ViewModifier {
-    var id: String?
-    @Environment(\.zoomSpace) private var ns
-    func body(content: Content) -> some View {
-        if let ns, let id {
-            if #available(iOS 18, *) { content.matchedTransitionSource(id: id, in: ns) } else { content }
-        } else {
-            content
-        }
-    }
-}
-
-/// the page side: grows out of its poster, and shrinks back into it when it goes
-struct ZoomIn: ViewModifier {
-    var id: String?
-    var ns: Namespace.ID
-    func body(content: Content) -> some View {
-        if let id {
-            if #available(iOS 18, *) { content.navigationTransition(.zoom(sourceID: id, in: ns)) } else { content }
-        } else {
-            content
-        }
-    }
-}
-
-// MARK: posters drifting
-
-/// a poster in the Feed drifting up a couple of points and back, each on its own beat, three
-/// times and then still (liveFloat in index.html)
-struct Drift: ViewModifier {
-    var seed: String
-    @Environment(\.accessibilityReduceMotion) private var calm
-    @State private var up = false
-    func body(content: Content) -> some View {
-        content
-            .offset(y: up ? -2 : 0)
-            .onAppear {
-                guard !calm, !Life.shared.still else { return }
-                let beat = [3.6, 4.05, 3.3][abs(seed.hashValue) % 3]
-                withAnimation(.easeInOut(duration: beat).repeatCount(6, autoreverses: true).delay(Double(abs(seed.hashValue) % 10) / 10)) { up = true }
-            }
-    }
-}
-
-// MARK: empty places
-
-/// two z's floating up off a sleeping character, one after the other (doorZ, zzFloat)
-struct Zs: View, Animatable {
-    var t: Double
-    var animatableData: Double {
-        get { t }
-        set { t = newValue }
-    }
-    var body: some View {
-        ZStack {
-            ForEach(0..<2, id: \.self) { i in
-                let f: Double = (t + Double(i) * 0.5).truncatingRemainder(dividingBy: 1)
-                let size: CGFloat = i == 0 ? 11 : 15
-                let fade: Double = f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85
-                Text("z").font(Font.system(size: size, weight: .heavy, design: .rounded))
-                    .foregroundStyle(K.secondary)
-                    .offset(x: CGFloat(10 * f) + CGFloat(i * 4), y: CGFloat(-22 * f))
-                    .opacity(fade)
-            }
-        }
-        .allowsHitTesting(false)
-    }
-}
-
-/// your character, dozing where there's nothing yet: it bobs, z's float off it, and now and
-/// then it peeks about to see if anything's come (the empty door in index.html)
-struct EmptyFace: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var calm
-    var size: CGFloat = 64
-    @State private var bob = false
-    @State private var zT = 0.0
-    @State private var cue = 0
-
-    var body: some View {
-        CharacterView(model.me, size: size, cue: cue, cueMove: .peek, poke: true)
-            .offset(y: bob ? -size * 0.04 : 0)
-            .overlay(alignment: .topTrailing) { if !calm { Zs(t: zT).offset(x: 4, y: size * 0.1) } }
-            .task {
-                guard !calm, !Life.shared.still else { return }
-                withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) { bob = true }
-                withAnimation(.linear(duration: 3.2).repeatForever(autoreverses: false)) { zT = 1 }
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .seconds(4.5))
-                    cue += 1
-                }
-            }
-            .accessibilityHidden(true)
-    }
-}
-
-/// the bottom of the Feed: your character pops up and waves, you're all caught up (endUp, guyWave)
-struct CaughtUp: View {
-    @Environment(AppModel.self) private var model
-    @State private var cue = 0
-    var body: some View {
-        VStack(spacing: 8) {
-            CharacterView(model.me, size: 52, cue: cue, cueMove: .wig, poke: true)
-                .overlay(alignment: .topTrailing) {
-                    Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
-                        .frame(width: 22, height: 22).background(Circle().fill(K.orange))
-                        .overlay(Circle().strokeBorder(K.ground, lineWidth: 2.5))
-                        .modifier(Land(on: cue > 0, frames: Moves.chipPop))
-                        .offset(x: 10, y: -4)
-                }
-            Text("You're all caught up").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 26)
-        .task {
-            try? await Task.sleep(for: .milliseconds(900))
-            cue += 1
-        }
-    }
-}
-
-// MARK: pulling down to refresh
-
-@MainActor @Observable final class Pull {
-    var by: CGFloat = 0
-    var busy = false
-    /// where the top sits at rest, taken from the first reading
-    var rest: CGFloat?
-}
-
-struct PullKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
-}
-
-/// your character in the gap as you pull a tab down: it rises into it, boings when you've
-/// pulled far enough, and hops while the tab reloads (pavHop, ptReady, pavBounce)
-struct PullFace: View {
-    @Environment(AppModel.self) private var model
-    var pull: Pull
-    @State private var cue = 0
-    @State private var ready = false
-    private let far: CGFloat = 70
-
-    var body: some View {
-        let shown = pull.busy ? max(pull.by, 56) : pull.by
-        if shown > 6 {
-            CharacterView(model.me, size: 40, cue: cue, cueMove: ready && !pull.busy ? .boing : .hop)
-                .scaleEffect(min(1, 0.4 + 0.6 * shown / far))
-                .frame(height: shown, alignment: .center)
-                .frame(maxWidth: .infinity)
-                .allowsHitTesting(false)
-                .onChange(of: pull.by >= far) { _, now in
-                    if now && !ready { ready = true; cue += 1; Haptics.tap() }
-                    if !now && !pull.busy { ready = false }
-                }
-                .task(id: pull.busy) {
-                    guard pull.busy else { ready = false; return }
-                    while !Task.isCancelled && pull.busy {
-                        cue += 1
-                        try? await Task.sleep(for: .milliseconds(760))
-                    }
-                }
-        }
+        if Double.random(in: 0..<1) < 0.45 { all.randomElement()?.blink(twice: Double.random(in: 0..<1) < 0.15) }
+        if Double.random(in: 0..<1) < 0.1 { all.randomElement()?.glance() }
     }
 }

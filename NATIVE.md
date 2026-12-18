@@ -83,8 +83,7 @@ White pill buttons with black text for the main action. Haptics on taps that cha
 something. Motion: poster opens into its page, logged flies to Library with a +1, E7 rolls
 to E8, faces deal in, tabs slide; everything respects Reduce Motion.
 The web's keyframes are played by `Rooms/Views/Motion.swift` (same poses, same timings):
-characters rise out of their box, breathe, blink (eye spots from `BLOB_EYES`, generated into
-`BlobEyes.swift`), hop, wiggle, squish, peek and boing when poked; stars pop in and land;
+characters' eyes blink and glance (see the heads below); stars pop in and land;
 tabs pop and bounce again; Library says +1; toasts squish; hearts pop and burst; Home's
 headline slams in; a tab's page rises as you switch to it. CI's shots keep characters still.
 The mark is the owner's square fan (`Shared/FanMark.swift`, measured off their artwork: a block
@@ -114,8 +113,12 @@ circle, at every size (Rooms/Resources/Heads, cut from the owner's picture). The
 else to pick: no colours, outfits or backgrounds. A head saves as the web app's
 "colourway-getup" (colourway = its place in a row of eight, the first or second simple outfit =
 which row), so everyone already has one and the web app's saves still parse. Your page's
-cover takes the head's colour. Heads pop in, hop and boing when poked where they stand alone:
-a tap on a face inside a button opens what the button opens.
+cover takes the head's colour. The heads stay still (the owner's call: small life, no
+bouncing). From 28pt up only their eyes move: now and then one blinks or glances aside, and they
+blink or look away to react (your stars, a poke where a face stands alone; a tap on a face
+inside a button opens what the button opens). Each head is drawn as a bare head (eyes painted
+out) under its eyes alone, both made by `tools/head-eyes.py`; a blink squashes the eyes to a line
+at that head's eye line (`Blob.eyeLines`).
 
 The twelve extras the owner said yes to (orange for what's new, and logging from anywhere):
 a dot on the Feed tab and a NEW line in the Feed since you last looked; the Home hero's meter in

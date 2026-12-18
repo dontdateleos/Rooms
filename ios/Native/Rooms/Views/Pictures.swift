@@ -123,23 +123,20 @@ struct Poke: ViewModifier {
     }
 }
 
-/// Somebody's character: their clay head in its own coloured circle, at every size. Alive:
-/// it pops in, now and then hops, wiggles or squishes (Life), and boings when you poke it.
-/// Still under Reduce Motion.
+/// Somebody's character: their clay head in its own coloured circle, at every size. The head
+/// stays still; from 28pt up its eyes are alive: now and then they blink or glance aside (Life),
+/// and they react to a cue or a poke. Still under Reduce Motion.
 struct CharacterView: View {
     var character: Blob
     var size: CGFloat
     /// bump it to play `cueMove` (a face reacting to something)
     var cue = 0
     var cueMove: Move = .hop
-    /// boings when you poke it. Only where it stands on its own: a tap on a character inside a
+    /// blinks when you poke it. Only where it stands on its own: a tap on a character inside a
     /// button (your face top right, someone's face in the Feed) must open what the button opens
     var poke = false
     @Environment(\.accessibilityReduceMotion) private var calm
     @State private var mover = Mover()
-    @State private var boxT = 0.0
-    @State private var riseT = 0.0
-    @State private var breathT = 0.0
 
     init(_ p: Profile?, size: CGFloat, cue: Int = 0, cueMove: Move = .hop, poke: Bool = false) {
         self.character = p.map { Blob($0) } ?? Blob(profileId: nil, handle: "?", avatar: nil)
@@ -147,45 +144,37 @@ struct CharacterView: View {
     }
     init(character: Blob, size: CGFloat, poke: Bool = false) { self.character = character; self.size = size; self.poke = poke }
 
-    private var alive: Bool { !calm && size >= 20 }
+    /// below this the eyes are a couple of pixels: not worth moving
+    private var alive: Bool { !calm && size >= 28 }
 
     var body: some View {
         headBody
         .modifier(Poke(on: poke && alive) { mover.play(.boing) })
-        .onAppear(perform: wake)
+        .onAppear { if alive { Life.shared.add(mover) } }
         .onChange(of: cue) { _, _ in if alive { mover.play(cueMove) } }
-        .onDisappear {
-            Life.shared.drop(mover)
-            // a value set with no animation is what stops a repeating one
-            var off = Transaction(); off.disablesAnimations = true
-            withTransaction(off) { breathT = 0 }
-        }
+        .onDisappear { Life.shared.drop(mover) }
         .accessibilityHidden(true)
     }
 
-    /// their clay head in its own coloured circle; it pops in, hops, squishes and boings
     private var headBody: some View {
         Group {
-            if let img = CharacterImages.head(character.head) {
+            if alive, let bare = CharacterImages.head(character.head, "bare"), let eyes = CharacterImages.head(character.head, "eyes") {
+                ZStack {
+                    Image(uiImage: bare).resizable().interpolation(.high)
+                    Image(uiImage: eyes).resizable().interpolation(.high)
+                        .modifier(Play(t: mover.blinkT, frames: mover.twice ? Moves.blink2 : Moves.blink,
+                                       anchor: UnitPoint(x: 0.5, y: character.eyeLine)))
+                        .offset(x: mover.look * size * 0.03)
+                }
+            } else if let img = CharacterImages.head(character.head) {
                 Image(uiImage: img).resizable().interpolation(.high)
             } else {
                 Circle().fill(Color(hexString: character.headHex))
             }
         }
         .frame(width: size, height: size)
-        .modifier(Play(t: mover.moveT, frames: mover.move.frames, unit: size, anchor: .bottom))
-        .modifier(Play(t: mover.giveT, frames: Moves.give, unit: size, anchor: .bottom))
-        .modifier(Play(t: boxT, frames: Moves.inflate, unit: size, anchor: .bottom))
+        .clipShape(Circle())
         .shadow(color: .black.opacity(size >= 24 ? 0.35 : 0), radius: size * 0.05, y: size * 0.03)
-    }
-
-    private func wake() {
-        guard alive else { boxT = 1; riseT = 1; return }
-        Life.shared.add(mover)
-        if riseT == 0 {
-            withAnimation(.linear(duration: 0.7)) { boxT = 1 }
-            withAnimation(.linear(duration: 0.9).delay(0.11)) { riseT = 1 }
-        }
     }
 }
 
@@ -216,8 +205,9 @@ struct BadgeCut: Shape {
 /// and the eight clay heads that now stand in for them (Resources/Heads)
 enum CharacterImages {
     private static let cache = NSCache<NSString, UIImage>()
-    static func head(_ i: Int) -> UIImage? {
-        let name = "head\(i)"
+    /// a head whole, or its "bare" (no eyes) or "eyes" layer
+    static func head(_ i: Int, _ layer: String? = nil) -> UIImage? {
+        let name = "head\(i)" + (layer.map { "-\($0)" } ?? "")
         if let img = cache.object(forKey: name as NSString) { return img }
         guard let path = Bundle.main.path(forResource: name, ofType: "png"), let img = UIImage(contentsOfFile: path) else { return nil }
         cache.setObject(img, forKey: name as NSString)
