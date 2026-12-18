@@ -145,12 +145,9 @@ struct CharacterPicker: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State var start: Blob
-    @State private var part: Part = .character
-
-    enum Part: String, CaseIterable { case character = "Character", outfit = "Outfit", background = "Background" }
 
     private var blob: Blob { start }
-    private let cols = Array(repeating: GridItem(.flexible(), spacing: 14), count: 4)
+    private let cols = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
 
     var body: some View {
         VStack(spacing: 18) {
@@ -163,18 +160,26 @@ struct CharacterPicker: View {
                     .font(.system(size: 15, weight: .bold)).foregroundStyle(K.orange)
             }
             .padding(.top, 18)
-            ZStack(alignment: .bottomTrailing) {
-                CharacterView(character: blob, size: 160, poke: true)
-                Button { shuffle() } label: {
-                    Image(systemName: "shuffle").font(.system(size: 15, weight: .bold)).foregroundStyle(.black)
-                        .frame(width: 40, height: 40).background(Circle().fill(.white))
-                }
-                .accessibilityLabel("Shuffle")
-                .offset(x: 40)
-            }
+            CharacterView(character: blob, size: 150, poke: true).id(blob.head)
             Text(blob.headName).font(K.sub).foregroundStyle(K.secondary)
             ScrollView {
-                LazyVGrid(columns: cols, spacing: 14) { options }
+                LazyVGrid(columns: cols, spacing: 14) {
+                    ForEach(Blob.heads.indices, id: \.self) { i in
+                        let on = blob.head == i
+                        Button { start = Blob.of(head: i); Haptics.tap() } label: {
+                            VStack(spacing: 6) {
+                                CharacterView(character: Blob.of(head: i), size: 68)
+                                    .overlay(Circle().strokeBorder(on ? .white : .clear, lineWidth: 3).padding(-4))
+                                Text(Blob.heads[i]).font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(on ? K.text : K.secondary).lineLimit(1)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Blob.heads[i])
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                .padding(.vertical, 6)
             }
             .scrollIndicators(.hidden)
         }
@@ -182,48 +187,6 @@ struct CharacterPicker: View {
         .background(K.ground)
         .presentationDragIndicator(.visible)
         .presentationBackground(K.ground)
-    }
-
-    @ViewBuilder private var options: some View {
-        switch part {
-        case .character:
-            ForEach(Blob.heads.indices, id: \.self) { i in
-                option(on: blob.head == i, label: Blob.heads[i]) {
-                    CharacterView(character: Blob(colourway: i, getup: blob.getup, box: blob.box), size: 64)
-                } pick: { start.colourway = i }
-            }
-        case .outfit:
-            ForEach(Blob.keep, id: \.self) { k in
-                option(on: blob.getup == k, label: Blob.getups[k]) {
-                    CharacterView(character: Blob(colourway: blob.colourway, getup: k, box: blob.box), size: 64)
-                } pick: { start.getup = k }
-            }
-        case .background:
-            ForEach(Blob.boxes.indices, id: \.self) { i in
-                option(on: blob.box == i, label: Blob.boxes[i].name) {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(hexString: Blob.boxes[i].hex)).frame(width: 56, height: 56)
-                } pick: { start.box = i }
-            }
-        }
-    }
-
-    private func option<C: View>(on: Bool, label: String, @ViewBuilder _ c: () -> C, pick: @escaping () -> Void) -> some View {
-        Button { pick(); Haptics.tap() } label: {
-            VStack(spacing: 6) {
-                c().frame(width: 72, height: 72)
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(on ? .white : .clear, lineWidth: 2))
-                Text(label).font(.system(size: 12, weight: .semibold)).foregroundStyle(on ? K.text : K.secondary).lineLimit(1)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private func shuffle() {
-        Haptics.tap()
-        start = Blob(colourway: Int.random(in: 0..<Blob.heads.count), getup: Blob.keep.randomElement() ?? 0,
-                     box: Int.random(in: 0..<Blob.boxes.count))
     }
 }
 

@@ -267,4 +267,15 @@ final class EyesTests: XCTestCase {
         XCTAssertNil(NextStep.after("502 of 502", kind: "book"))
         XCTAssertNil(NextStep.after("40%", kind: "film"))
     }
+
+    func testSixteenHeadsRoundTrip() {
+        for h in 0..<16 {
+            let b = Blob.of(head: h)
+            XCTAssertEqual(b.head, h)
+            // saved the way saveCharacter saves it, read back the way a profile is read
+            let back = Blob(profileId: "x", handle: "x", avatar: Avatar(blob: "\(b.colourway)-\(b.getup)", tbg: 0, auto: false))
+            XCTAssertEqual(back.head, h)
+        }
+        XCTAssertEqual(Blob.heads.count, Blob.headHexes.count)
+    }
 }

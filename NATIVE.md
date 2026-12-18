@@ -108,10 +108,12 @@ iOS 17 slides up as before); pulling a tab down brings your character into the g
 when you've pulled far enough and hops while it reloads (the spinner is hidden); posters in
 the Feed drift a couple of points, three times; empty places show your character dozing (bob,
 floating z's, a peek now and then); the Feed ends with it waving: you're all caught up.
-Characters are now the owner's eight clay heads (Moon, Block, Arch, Quiff, Drop, Bob, Bloom,
-Stack), each in its own coloured circle, at every size (Rooms/Resources/Heads, cut from the
-owner's picture). One head per colourway, so everyone keeps the head their colourway gives
-them and the web app's saved picks still map; picking a head saves its colourway. Your page's
+Characters are now the owner's sixteen clay heads (Moon, Block, Shroom, Swirl, Drop, Nose,
+Arch, Wave, Bob, Zigzag, Bloom, Spool, Coil, Quiff, Curl, Stack), each in its own coloured
+circle, at every size (Rooms/Resources/Heads, cut from the owner's picture). There's nothing
+else to pick: no colours, outfits or backgrounds. A head saves as the web app's
+"colourway-getup" (colourway = its place in a row of eight, the first or second simple outfit =
+which row), so everyone already has one and the web app's saves still parse. Your page's
 cover takes the head's colour. Heads pop in, hop and boing when poked where they stand alone:
 a tap on a face inside a button opens what the button opens.
 

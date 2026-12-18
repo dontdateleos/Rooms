@@ -39,17 +39,28 @@ public struct Blob: Hashable, Sendable {  // "Character" would shadow Swift's ow
     public var name: String { Blob.getups[getup] }
     public var boxHex: String { Blob.boxes[box].hex }
 
-    /// The clay heads (the owner's set of eight) stand in for the characters: one per
-    /// colourway, so everyone keeps the one their colourway gives them and the web app's saved
-    /// picks still mean something. Picking a head picks its colourway.
-    public static let heads = ["Moon", "Block", "Arch", "Quiff", "Drop", "Bob", "Bloom", "Stack"]
+    /// The clay heads (the owner's set of sixteen) are the characters now: nothing else to
+    /// pick. A head is kept in the same saved "colourway-getup" the web app reads: colourway
+    /// is the head's place in its row of eight, and the first or second simple outfit says
+    /// which row. So everyone already has a head, and the web app's saves still parse.
+    public static let heads = ["Moon", "Block", "Shroom", "Swirl", "Drop", "Nose", "Arch", "Wave",
+                               "Bob", "Zigzag", "Bloom", "Spool", "Coil", "Quiff", "Curl", "Stack"]
     /// each head's own background, for the things drawn round it (your page's cover)
-    public static let headHexes = ["#0022E3", "#F9DBB9", "#481142", "#0C3A1E", "#DD4F0A", "#014F5C", "#670A22", "#FC9C6D"]
-    public var head: Int { colourway % Blob.heads.count }
+    public static let headHexes = ["#001EE6", "#F7DCBD", "#153B16", "#040F45", "#E4510D", "#013D4E", "#4F0D45", "#4D053B",
+                                   "#014A5C", "#000BD8", "#710527", "#D97D02", "#B33211", "#04351D", "#7E042E", "#FEAB7E"]
+    public var head: Int {
+        let row = (Blob.keep.firstIndex(of: getup) ?? 0) % 2
+        return (colourway % 8) + 8 * row
+    }
+    /// the saved form of a head
+    public static func of(head h: Int) -> Blob {
+        let h = ((h % heads.count) + heads.count) % heads.count
+        return Blob(colourway: h % 8, getup: keep[h / 8], box: 0)
+    }
     public var headName: String { Blob.heads[head] }
     public var headHex: String { Blob.headHexes[head] }
     /// whether the head's background is light enough for dark writing on it
-    public var headIsLight: Bool { [1, 7].contains(head) }
+    public var headIsLight: Bool { [1, 11, 15].contains(head) }
 
     static func blobOf(_ blob: String?, seed: Int) -> (Int, Int) {
         if let blob {
