@@ -188,6 +188,8 @@ struct BellButton: View {
 /// opens search and the tab you were on stays put.
 struct TabBar: View {
     static let height: CGFloat = 64
+    /// the space either side of the + and the selected tab's pill, so they never touch
+    static let gap: CGFloat = 3
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var calm
     @State private var pops: [Tab: Double] = [:]
@@ -205,7 +207,7 @@ struct TabBar: View {
                 Image(systemName: "plus").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
                     // the same pill as the selected tab's highlight, filled orange
                     .frame(maxWidth: .infinity).frame(height: 54)
-                    .background(Capsule().fill(K.orange))
+                    .background(Capsule().fill(K.orange).padding(.horizontal, TabBar.gap))
                     .contentShape(Capsule())
                     .shadow(color: K.orange.opacity(0.35), radius: 8, y: 3)
             }
@@ -257,7 +259,7 @@ struct TabBar: View {
             }
             .foregroundStyle(on ? K.orange : K.text)
             .frame(maxWidth: .infinity).frame(height: 54)
-            .background { if on { Capsule().fill(.white.opacity(0.09)) } }
+            .background { if on { Capsule().fill(.white.opacity(0.09)).padding(.horizontal, TabBar.gap) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
