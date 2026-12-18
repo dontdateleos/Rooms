@@ -92,7 +92,7 @@ The mark is the owner's square fan (`Shared/FanMark.swift`, measured off their a
 1.23 wide to 1 tall, three wedges fanning out of its bottom-left corner); the app icon is it in
 cream on black, and the widget and Live Activity draw the same `LogoTile`.
 The bar's + (search, to log) sits in the middle of the tab bar as an orange pill the same
-shape and size as the selected tab's highlight (the owner's call).
+shape and size as the selected tab's highlight, flat in the app's orange with no glow (the owner's call).
 Orange also marks what's new for you: a dot on the Feed tab when your people have logged
 since you last opened it (`feedSeen`), a NEW line in the Feed where the unseen posts end,
 the progress bar on Home's lead, a "New episode" or "Out now" tag on Up next covers

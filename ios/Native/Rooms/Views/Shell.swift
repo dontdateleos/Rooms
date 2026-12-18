@@ -209,11 +209,11 @@ struct TabBar: View {
                 PlusMenu()
             } label: {
                 Image(systemName: "plus").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
-                    // the same pill as the selected tab's highlight, filled orange
+                    // the same pill as the selected tab's highlight, filled with the app's orange:
+                    // flat, no glow (the owner's call)
                     .frame(maxWidth: .infinity).frame(height: 54)
                     .background(Capsule().fill(K.orange).padding(.horizontal, TabBar.gap))
                     .contentShape(Capsule())
-                    .shadow(color: K.orange.opacity(0.35), radius: 8, y: 3)
             } primaryAction: {
                 Haptics.tap()
                 model.open(.search)
