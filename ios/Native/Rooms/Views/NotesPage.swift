@@ -60,7 +60,7 @@ private struct NoteRow: View {
         let work = note.workId.flatMap { s?.work($0) }
         HStack(alignment: .center, spacing: 12) {
             NavigationLink(value: PersonRef(id: note.personId)) {
-                CharacterView(person, size: 40)
+                CharacterView(person, size: Face.row)
             }
             .buttonStyle(.plain)
             Group {

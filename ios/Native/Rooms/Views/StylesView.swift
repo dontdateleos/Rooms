@@ -44,7 +44,7 @@ struct StylesView: View {
                 HStack(spacing: 12) {
                     ForEach(faces(snap)) { p in
                         VStack(spacing: 4) {
-                            CharacterView(p, size: 48)
+                            CharacterView(p, size: Face.card)
                             Text(p.handle).font(.system(size: 11)).foregroundStyle(K.secondary)
                         }
                     }

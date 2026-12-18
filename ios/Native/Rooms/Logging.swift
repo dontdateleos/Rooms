@@ -263,7 +263,7 @@ private struct ToastFace: View {
     var bad: Bool
     @State private var cue = 0
     var body: some View {
-        CharacterView(model.me, size: 30, cue: cue, cueMove: bad ? .shake : .hop)
+        CharacterView(model.me, size: Face.row, cue: cue, cueMove: bad ? .shake : .hop)
             .task {
                 try? await Task.sleep(for: .milliseconds(420))
                 cue += 1

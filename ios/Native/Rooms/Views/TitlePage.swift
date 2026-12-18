@@ -265,7 +265,7 @@ struct YourLog: View {
         Button { model.logging = LogTarget(work: work, edit: entry) } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    CharacterView(model.me, size: 30)
+                    CharacterView(model.me, size: Face.row)
                     Text("You").font(K.row).foregroundStyle(K.text)
                     ScoreText(score: entry.score, size: 16, colour: K.orange)
                     Spacer()
@@ -471,7 +471,7 @@ private struct PersonNowRow: View {
     var body: some View {
         let who = model.snapshot?.person(now.userId)
         HStack(spacing: 12) {
-            CharacterView(who, size: 34)
+            CharacterView(who, size: Face.row)
             VStack(alignment: .leading, spacing: 2) {
                 Text(who?.handle ?? "").font(K.row).foregroundStyle(K.text)
                 Text("\(work.kind.nowVerb) · \(now.at ?? "just started")").font(K.sub).foregroundStyle(K.orange)
@@ -489,7 +489,7 @@ private struct TheirRow: View {
     var body: some View {
         let who = entry.profile ?? model.snapshot?.person(entry.userId)
         HStack(alignment: .top, spacing: 12) {
-            CharacterView(who, size: 34)
+            CharacterView(who, size: Face.row)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(who?.handle ?? "").font(K.row).foregroundStyle(K.text)

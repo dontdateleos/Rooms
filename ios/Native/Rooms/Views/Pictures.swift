@@ -123,6 +123,16 @@ struct Poke: ViewModifier {
     }
 }
 
+/// The four sizes a face comes in, and no others (the owner's call): small for stacks, the bell
+/// and replies, row for posts, comments and people, card for the log sheet and room members,
+/// big for someone's page and the year in review. Below small the clay turns into a dot.
+enum Face {
+    static let small: CGFloat = 24
+    static let row: CGFloat = 36
+    static let card: CGFloat = 56
+    static let big: CGFloat = 120
+}
+
 /// Somebody's character: their clay head in its own coloured circle, at every size. The head
 /// stays still; from 28pt up its eyes are alive: now and then they blink or glance aside (Life),
 /// and they react to a cue or a poke. Still under Reduce Motion.

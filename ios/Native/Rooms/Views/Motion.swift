@@ -426,7 +426,7 @@ struct Zs: View, Animatable {
 struct EmptyFace: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var calm
-    var size: CGFloat = 64
+    var size: CGFloat = Face.card
     @State private var zT = 0.0
     @State private var cue = 0
 
@@ -451,7 +451,7 @@ struct CaughtUp: View {
     @State private var cue = 0
     var body: some View {
         VStack(spacing: 8) {
-            CharacterView(model.me, size: 52, cue: cue, cueMove: .wig, poke: true)
+            CharacterView(model.me, size: Face.card, cue: cue, cueMove: .wig, poke: true)
                 .overlay(alignment: .topTrailing) {
                     Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
                         .frame(width: 22, height: 22).background(Circle().fill(K.orange))
@@ -496,7 +496,7 @@ struct PullFace: View {
     var body: some View {
         let shown = pull.busy ? max(pull.by, 56) : pull.by
         if shown > 6 {
-            CharacterView(model.me, size: 40, cue: cue, cueMove: ready && !pull.busy ? .boing : .hop)
+            CharacterView(model.me, size: Face.row, cue: cue, cueMove: ready && !pull.busy ? .boing : .hop)
                 .scaleEffect(min(1, 0.4 + 0.6 * shown / far))
                 .frame(height: shown, alignment: .center)
                 .frame(maxWidth: .infinity)

@@ -138,7 +138,7 @@ struct UpNextShelf: View {
                 grid(rows, today: today)
                 if rows.isEmpty {
                     VStack(spacing: 10) {
-                        EmptyFace(size: 52)
+                        EmptyFace()
                         Text("Nothing here with these filters.").font(K.sub).foregroundStyle(K.secondary)
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -321,7 +321,7 @@ struct UpNextCell: View {
             HStack(spacing: 6) {
                 ForEach(es, id: \.id) { e in
                     HStack(spacing: 3) {
-                        CharacterView(e.profile ?? snap.person(e.userId), size: 16)
+                        CharacterView(e.profile ?? snap.person(e.userId), size: Face.small)
                         Text(Score.label(e.score)).font(.system(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(K.secondary)
                     }
                 }

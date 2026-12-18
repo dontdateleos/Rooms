@@ -73,7 +73,7 @@ struct SearchView: View {
                         ProgressView().tint(K.secondary).frame(maxWidth: .infinity).padding(.top, 30)
                     } else if !searched.isEmpty && local.isEmpty && result.hits.isEmpty && result.person == nil && people.isEmpty {
                         VStack(spacing: 12) {
-                            EmptyFace(size: 56)
+                            EmptyFace()
                             Text(result.failed.isEmpty ? "Nothing called that." : "Couldn't reach \(result.failed.map(\.plural).joined(separator: " or ")). Try again.")
                                 .font(K.body).foregroundStyle(K.secondary).multilineTextAlignment(.center)
                         }
@@ -238,7 +238,7 @@ struct PersonHitRow: View {
         HStack(spacing: 12) {
             NavigationLink(value: PersonRef(id: person.id)) {
                 HStack(spacing: 12) {
-                    CharacterView(person, size: 40)
+                    CharacterView(person, size: Face.row)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(person.handle).font(K.row).foregroundStyle(K.text)
                         if let sub { Text(sub).font(K.sub).foregroundStyle(K.secondary).lineLimit(1) }
@@ -313,7 +313,7 @@ private struct SearchIdeasView: View {
                                             .overlay(alignment: .bottomLeading) {
                                                 HStack(spacing: -8) {
                                                     ForEach(p.who.prefix(3), id: \.self) { id in
-                                                        CharacterView(s.person(id), size: 30)
+                                                        CharacterView(s.person(id), size: Face.small)
                                                     }
                                                 }
                                                 .padding(6)

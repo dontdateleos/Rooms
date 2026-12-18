@@ -174,7 +174,7 @@ struct ListRowView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(list.title).font(K.row).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
                 HStack(spacing: 6) {
-                    if !list.curated && list.owner != snap.me.id { CharacterView(snap.person(list.owner), size: 20) }
+                    if !list.curated && list.owner != snap.me.id { CharacterView(snap.person(list.owner), size: Face.small) }
                     Text("\(list.by(snap)) · \(bit)").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                 }
             }
@@ -201,7 +201,7 @@ struct RecCard: View {
                     Text(l.title).font(K.row).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
                         .frame(height: 42, alignment: .topLeading)
                     HStack(spacing: 6) {
-                        if !l.curated { CharacterView(snap.person(l.owner), size: 20) }
+                        if !l.curated { CharacterView(snap.person(l.owner), size: Face.small) }
                         Text(l.curated ? "picked by Print Run" : "by \(l.by(snap))").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                     }
                     Text(rec.why).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.likely).lineLimit(2)
