@@ -18,7 +18,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     env:
-      SCREENS: signin claim home feed lists library you styles search title titletv titlenew watching log logged feedroom entry homenow homebook foryou list listmine curated newlist journal journallist ranked rankask rankask2 settings character profile room newroom findpeople bell upnextmore splash waiting
+      SCREENS: signin claim home feed lists library you styles search searchideas title titletv titlenew watching log logged feedroom entry homenow homebook foryou list listmine curated newlist journal journallist ranked rankask rankask2 settings character profile room newroom findpeople bell upnextmore splash waiting widgets
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode on the runner

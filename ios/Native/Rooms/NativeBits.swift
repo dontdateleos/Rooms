@@ -19,6 +19,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         UserDefaults.standard.set(hex, forKey: "apnsToken")
         AppDelegate.token?(hex)
     }
+
+    /// our scene delegate gets the app icon's quick actions (QuickLog.swift)
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let c = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        c.delegateClass = SceneDelegate.self
+        return c
+    }
 }
 
 extension AppModel {
@@ -26,31 +34,42 @@ extension AppModel {
     func syncNative() {
         guard !service.isDemo, let s = snapshot else { return }
         widgetSync(s)
+        quickActions()
         liveTidy(s)
         for n in s.nows where n.userId == s.me.id && !PartID.isPart(n.workId) { liveNow(n, in: s) }
     }
 
     /// your room's newest logs and what's next, for the widget
     private func widgetSync(_ s: Snapshot) {
-        guard let room = s.rooms.first else { return }
+        guard let snap = widgetSnapshot(s) else { return }
+        var cmp = snap; cmp.updated = 0
+        guard let key = try? JSONEncoder().encode(cmp), key != lastWidget else { return }
+        lastWidget = key
+        if let d = try? JSONEncoder().encode(snap) { SharedStore.write(d) }
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// what the widget shows (also drawn by the widget preview screen)
+    func widgetSnapshot(_ s: Snapshot) -> RoomSnapshot? {
+        guard let room = s.rooms.first else { return nil }
         let ids = Set(s.members(of: room.id))
         let es = (s.mine + s.feed).filter { ids.contains($0.userId) && !PartID.isPart($0.workId) && $0.private != true }
             .sorted { ($0.createdAt ?? $0.ratedOn) > ($1.createdAt ?? $1.ratedOn) }
         let logs: [RoomSnapshot.Log] = es.prefix(4).compactMap { e in
             guard let w = e.work ?? s.work(e.workId) else { return nil }
             let who = e.userId == s.me.id ? "You" : s.person(e.userId)?.handle ?? "Someone"
-            return RoomSnapshot.Log(who: who, title: w.title, kind: w.kind.rawValue, stars: Double(e.score) / 2, cover: w.cover)
+            return RoomSnapshot.Log(who: who, title: w.title, kind: w.kind.rawValue, stars: Double(e.score) / 2, cover: w.cover,
+                                    face: Faces.png(s.person(e.userId)))
         }
         let today = Stamp.today()
         let next = s.myNow.flatMap { $0.work ?? s.work($0.workId) }
             ?? s.upNext.compactMap { $0.work ?? s.work($0.workId) }.first { !s.logged($0.id) && !(($0.release ?? "") > today) }
-        let snap = RoomSnapshot(room: room.name, colour: room.colour ?? "#F7B3CF", tonight: next?.title, tonightCover: next?.cover,
+        var snap = RoomSnapshot(room: room.name, colour: room.colour ?? "#F7B3CF", tonight: next?.title, tonightCover: next?.cover,
                                 logs: logs, updated: Date().timeIntervalSince1970 * 1000)
-        var cmp = snap; cmp.updated = 0
-        guard let key = try? JSONEncoder().encode(cmp), key != lastWidget else { return }
-        lastWidget = key
-        if let d = try? JSONEncoder().encode(snap) { SharedStore.write(d) }
-        WidgetCenter.shared.reloadAllTimelines()
+        snap.on = onTheGo.prefix(2).map { n, w in
+            RoomSnapshot.On(key: w.id, title: w.title, kind: w.kind.rawValue, verb: w.kind.nowVerb, at: n.at, cover: w.cover)
+        }
+        return snap
     }
 
     /// starts "Watching now" for something you're on, or moves the one showing on
@@ -97,6 +116,7 @@ extension AppModel {
         }
         if moved > 0 { say(moved == 1 ? "Up to \(ticks.last?.at ?? "")" : "\(moved) shows moved on") }
         await takeShared()
+        await takeQuick()
     }
 
     /// the newest thing shared to Rooms from another app opens to log
@@ -141,5 +161,22 @@ extension AppModel {
 
     private func savePush(_ tok: String) async {
         try? await service.savePush(token: tok)
+    }
+}
+
+/// people's badges drawn once as small PNGs, for the widget
+@MainActor enum Faces {
+    private static var cache: [String: Data] = [:]
+
+    static func png(_ p: Profile?) -> Data? {
+        guard let p else { return nil }
+        let b = Blob(p)
+        let key = b.imageName + b.boxHex
+        if let d = cache[key] { return d }
+        let r = ImageRenderer(content: CharacterView(p, size: 28).frame(width: 28, height: 28))
+        r.scale = 3
+        guard let d = r.uiImage?.pngData() else { return nil }
+        cache[key] = d
+        return d
     }
 }

@@ -151,8 +151,7 @@ extension AppModel {
     // MARK: logging
 
     /// save from the log sheet; after a new log it leaves Up next and what you're on, and
-    /// the toast can take it back
-    @discardableResult
+    /// the toast can take it back;
     /// nil when there was no signal: it's kept on the phone and goes when you're back (Outbox)
     @discardableResult
     func saveLog(_ draft: EntryDraft, work: Work, parents: [Work], edit: Entry?) async throws -> Entry? {

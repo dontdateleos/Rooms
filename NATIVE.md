@@ -115,6 +115,16 @@ sticker edge only round the part that comes out. Your page and someone's page ke
 character standing in its box. Characters only boing when poked where they stand alone: a tap
 on a face inside a button opens what the button opens.
 
+The twelve extras the owner said yes to (orange for what's new, and logging from anywhere):
+a dot on the Feed tab and a NEW line in the Feed since you last looked; the Home hero's meter in
+orange; "New episode" / "Out now" tags on Up next; an orange tick on "all caught up"; holding the
++ offers a step on with what you're on ("Watched E7", "+10 pages"), "Finished it" and search;
+the app icon's quick actions offer the same steps; a log made with no signal waits on the phone
+("1 log waiting to send") and goes when you're back; search starts with your recent searches and
+what your people logged this week; the widget shows people's badges and an orange step button,
+and the Lock Screen's Watched button is orange. A step taken on the widget or the Lock Screen is
+kept on the phone at once and sent by the app (straight away if it's running, else when it opens).
+
 ## How to build it here (no Xcode in the session)
 
 - **Project as code:** an XcodeGen `project.yml` in `ios/Native/`, generated on CI

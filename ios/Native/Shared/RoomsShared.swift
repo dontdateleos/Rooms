@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import WidgetKit
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
@@ -54,6 +55,17 @@ struct RoomSnapshot: Codable {
         var kind: String
         var stars: Double
         var cover: String?
+        /// their badge as a PNG: the widget has no characters of its own to draw
+        var face: Data? = nil
+    }
+    /// what you're on, newest first, for the widget's one-tap step
+    struct On: Codable {
+        var key: String
+        var title: String
+        var kind: String
+        var verb: String
+        var at: String?
+        var cover: String?
     }
     var room: String
     var colour: String
@@ -65,6 +77,7 @@ struct RoomSnapshot: Codable {
     var clue: String? = nil
     var clueNo: Int? = nil
     var clueDay: String? = nil
+    var on: [On]? = nil
 }
 
 #if canImport(ActivityKit)
@@ -105,11 +118,29 @@ enum TickQueue {
     }
 }
 
+/// One step on from the widget or the lock screen: kept on the phone at once (the widget
+/// shows it straight away), and sent by the app, straight away if it's running, else when it
+/// next opens.
+enum Step {
+    static let came = Notification.Name("stepTaken")
+
+    static func take(key: String, at: String) {
+        TickQueue.add(.init(key: key, at: at))
+        if let d = SharedStore.read(), var s = try? JSONDecoder().decode(RoomSnapshot.self, from: d),
+           let i = s.on?.firstIndex(where: { $0.key == key }) {
+            s.on?[i].at = at
+            if let out = try? JSONEncoder().encode(s) { SharedStore.write(out) }
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+        NotificationCenter.default.post(name: came, object: nil)
+    }
+}
+
 #if canImport(ActivityKit) && canImport(AppIntents)
-/// "Watched E7" on the lock screen: says so straight away, and the app saves it when it opens.
+/// "Watched E7" (or "+10 pages") on the lock screen and the widget: says so straight away, and the app saves it when it opens.
 @available(iOS 17.0, *)
 struct WatchedIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "Watched the next episode"
+    static let title: LocalizedStringResource = "Move on one step"
     @Parameter(title: "Show") var key: String
     @Parameter(title: "Up to") var at: String
 
@@ -117,7 +148,7 @@ struct WatchedIntent: LiveActivityIntent {
     init(key: String, at: String) { self.key = key; self.at = at }
 
     func perform() async throws -> some IntentResult {
-        TickQueue.add(.init(key: key, at: at))
+        Step.take(key: key, at: at)
         for a in Activity<NowAttributes>.activities where a.attributes.key == key {
             var s = a.content.state
             s.detail = at

@@ -16,9 +16,9 @@ struct WatchedButton: View {
             if let next = next, !next.isEmpty {
                 Button(intent: WatchedIntent(key: key, at: next)) {
                     Text(label)
-                    .font(.system(size: 14, weight: .bold)).foregroundColor(.black)
+                    .font(.system(size: 14, weight: .heavy)).foregroundColor(.white)
                     .padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(Capsule().fill(Color.white))
+                    .background(Capsule().fill(Look.orange))
                 }
                 .buttonStyle(.plain)
             }
@@ -41,7 +41,7 @@ struct NowLockView: View {
                 Text(attrs.verb.uppercased()).font(.system(size: 11, weight: .bold)).foregroundColor(Look.mute)
                 Text(attrs.title).font(.system(size: 17, weight: .heavy)).foregroundColor(Look.ink).lineLimit(1)
                 if state.progress >= 0 {
-                    ProgressView(value: min(1, max(0, state.progress))).tint(Color(hex: attrs.colour))
+                    ProgressView(value: min(1, max(0, state.progress))).tint(Look.orange)
                 }
                 HStack {
                     if !state.detail.isEmpty { Text(state.detail) }
@@ -83,7 +83,7 @@ struct NowLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(spacing: 12) {
                         if ctx.state.progress >= 0 {
-                            ProgressView(value: min(1, max(0, ctx.state.progress))).tint(Color(hex: ctx.attributes.colour))
+                            ProgressView(value: min(1, max(0, ctx.state.progress))).tint(Look.orange)
                         }
                         Spacer(minLength: 0)
                         WatchedButton(key: ctx.attributes.key, next: ctx.state.next)

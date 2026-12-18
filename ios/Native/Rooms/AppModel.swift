@@ -122,7 +122,7 @@ final class AppModel {
         }
         func entry(_ id: String) -> Entry? { snap.feed.first { $0.id == id } ?? snap.mine.first { $0.id == id } }
         switch screen {
-        case .search: front = .search
+        case .search, .searchideas: front = .search
         case .findpeople: searchPrefill = "cas"; front = .search
         case .bell: front = .notes
         case .you: front = .you
@@ -228,7 +228,7 @@ struct RootView: View {
                 ClaimView(userId: id)
                     .transition(.opacity)
             case .ready:
-                if model.launch.screen == .styles { StylesView() } else { Shell() }
+                if model.launch.screen == .styles { StylesView() } else if model.launch.screen == .widgets { WidgetGallery() } else { Shell() }
             }
         }
         .animation(.easeInOut(duration: 0.25), value: model.phase)

@@ -201,9 +201,9 @@ struct TabBar: View {
         HStack(spacing: 0) {
             item(.home)
             item(.feed)
-            Button {
-                Haptics.tap()
-                model.open(.search)
+            // a tap searches; holding it offers what you're on (QuickLog.swift)
+            Menu {
+                PlusMenu()
             } label: {
                 Image(systemName: "plus").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
                     // the same pill as the selected tab's highlight, filled orange
@@ -211,7 +211,11 @@ struct TabBar: View {
                     .background(Capsule().fill(K.orange).padding(.horizontal, TabBar.gap))
                     .contentShape(Capsule())
                     .shadow(color: K.orange.opacity(0.35), radius: 8, y: 3)
+            } primaryAction: {
+                Haptics.tap()
+                model.open(.search)
             }
+            .menuOrder(.fixed)
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity)
             .accessibilityLabel("Log something")

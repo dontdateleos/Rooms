@@ -66,9 +66,14 @@ targets:
       - path: RoomsWidget
         excludes: ["*.entitlements", "Info.plist"]
       - path: Shared
+      # the widget's "Watched E7" / "+10 pages" buttons work it out the same way the app does
+      - path: RoomsKit/Sources/RoomsKit/NextStep.swift
+        group: Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.rooms.widget
+        # Shared/ files see NextStep compiled in here rather than from RoomsKit
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET"
         PRODUCT_NAME: RoomsWidget
         INFOPLIST_FILE: RoomsWidget/Info.plist
         CODE_SIGN_ENTITLEMENTS: RoomsWidget/RoomsWidget.entitlements

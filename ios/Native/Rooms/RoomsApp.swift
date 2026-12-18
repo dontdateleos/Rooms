@@ -16,6 +16,9 @@ struct RoomsApp: App {
                 .modifier(CalmMotion())
                 .task { await model.start() }
                 .onChange(of: scenePhase) { _, now in if now == .active { Task { await model.cameForward() } } }
+                .onReceive(NotificationCenter.default.publisher(for: QuickAction.came)) { _ in Task { await model.takeQuick() } }
+                // a step taken on the widget or the lock screen while the app is running goes now
+                .onReceive(NotificationCenter.default.publisher(for: Step.came)) { _ in Task { await model.cameForward() } }
         }
     }
 }
@@ -39,7 +42,7 @@ struct Launch {
     enum Screen: String, CaseIterable {
         case signin, claim, home, feed, lists, library, you, styles
         // phase 2: logging
-        case search, title, titletv, titlenew, watching, log, logged
+        case search, searchideas, title, titletv, titlenew, watching, log, logged
         // phase 3: the Feed
         case feedroom, entry
         // phase 4: Home and Lists
@@ -47,7 +50,7 @@ struct Launch {
         // phase 5: Library and You
         case journal, journallist, ranked, rankask, rankask2, homebook, waiting, settings, character, profile
         // phase 6: rooms and finding people
-        case room, newroom, findpeople
+        case room, newroom, findpeople, widgets
         // phase 6: the parity pass
         case bell, upnextmore
         // the opening, held at its end

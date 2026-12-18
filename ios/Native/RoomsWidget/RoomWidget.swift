@@ -28,7 +28,7 @@ struct RoomProvider: TimelineProvider {
         let snap = load()
         Task {
             var images: [String: UIImage] = [:]
-            let urls = ([snap?.tonightCover] + (snap?.logs.prefix(3).map { $0.cover } ?? [])).compactMap { $0 }
+            let urls = ([snap?.tonightCover] + (snap?.logs.prefix(3).map { $0.cover } ?? []) + (snap?.on?.prefix(1).map { $0.cover } ?? [])).compactMap { $0 }
             for u in urls where images[u] == nil {
                 if let im = await fetch(u) { images[u] = im }
             }
@@ -53,130 +53,13 @@ struct RoomProvider: TimelineProvider {
     }
 }
 
-struct Poster: View {
-    let url: String?
-    let kind: String
-    let title: String
-    let images: [String: UIImage]
-    var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            if let u = url, let im = images[u] {
-                Image(uiImage: im).resizable().aspectRatio(contentMode: .fill)
-            } else {
-                Look.kind(kind)
-                Text(title).font(.system(size: 8, weight: .heavy)).foregroundColor(Color(hex: "#151320"))
-                    .lineLimit(2).padding(4)
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-    }
-}
-
-/// the puzzle line only counts on the day it was made for
-func todaysClue(_ s: RoomSnapshot) -> String? {
-    guard let c = s.clue, let d = s.clueDay else { return nil }
-    let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
-    return d == f.string(from: Date()) ? c : nil
-}
-
 struct RoomWidgetView: View {
     @Environment(\.widgetFamily) var family
     let entry: RoomEntry
 
     var body: some View {
-        Group {
-            if let s = entry.snap {
-                switch family {
-                case .accessoryRectangular: lockView(s)
-                case .systemMedium: mediumView(s)
-                default: smallView(s)
-                }
-            } else {
-                emptyView
-            }
-        }
-        .widgetGround(Look.ground)
-    }
-
-    var emptyView: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            LogoTile().frame(width: 30, height: 30)
-            Spacer(minLength: 0)
-            Text("Open Print Run to see your room here").font(.system(size: 13, weight: .bold)).foregroundColor(Look.ink)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    func header(_ s: RoomSnapshot) -> some View {
-        HStack(spacing: 6) {
-            LogoTile().frame(width: 16, height: 16)
-            Text(s.room).font(.system(size: 12, weight: .heavy)).foregroundColor(Look.ink).lineLimit(1)
-        }
-    }
-
-    func smallView(_ s: RoomSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            header(s)
-            if let l = s.logs.first {
-                HStack(alignment: .top, spacing: 8) {
-                    Poster(url: l.cover, kind: l.kind, title: l.title, images: entry.images).frame(width: 40, height: 60)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(l.who).font(.system(size: 11, weight: .bold)).foregroundColor(Look.mute).lineLimit(1)
-                        Text(l.title).font(.system(size: 13, weight: .heavy)).foregroundColor(Look.ink).lineLimit(2)
-                        Text(starText(l.stars)).font(.system(size: 10)).foregroundColor(Color(hex: "#FFE36B"))
-                    }
-                }
-            }
-            Spacer(minLength: 0)
-            if let c = todaysClue(s) {
-                Text("Five Clues · \(c)").font(.system(size: 11, weight: .semibold)).foregroundColor(Color(hex: "#8FD3FF")).lineLimit(2)
-            } else if let t = s.tonight {
-                Text("Tonight · \(t)").font(.system(size: 11, weight: .semibold)).foregroundColor(Look.mute).lineLimit(1)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    func mediumView(_ s: RoomSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                header(s)
-                Spacer()
-                if let t = s.tonight {
-                    Text("Tonight · \(t)").font(.system(size: 11, weight: .semibold)).foregroundColor(Look.mute).lineLimit(1)
-                }
-            }
-            HStack(alignment: .top, spacing: 10) {
-                ForEach(Array(s.logs.prefix(3).enumerated()), id: \.offset) { _, l in
-                    VStack(alignment: .leading, spacing: 3) {
-                        Poster(url: l.cover, kind: l.kind, title: l.title, images: entry.images).frame(height: 70)
-                        Text(l.who).font(.system(size: 10, weight: .bold)).foregroundColor(Look.mute).lineLimit(1)
-                        Text(l.title).font(.system(size: 11, weight: .heavy)).foregroundColor(Look.ink).lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            Spacer(minLength: 0)
-            if let c = todaysClue(s) {
-                HStack(spacing: 6) {
-                    Text(s.clueNo != nil ? "Five Clues #\(s.clueNo!)" : "Five Clues").font(.system(size: 11, weight: .heavy)).foregroundColor(Color(hex: "#151320"))
-                        .padding(.horizontal, 7).padding(.vertical, 2).background(Capsule().fill(Color(hex: "#8FD3FF")))
-                    Text(c).font(.system(size: 11, weight: .semibold)).foregroundColor(Look.ink).lineLimit(1)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    func lockView(_ s: RoomSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(s.room).font(.system(size: 12, weight: .heavy)).lineLimit(1)
-            if let l = s.logs.first {
-                Text("\(l.who) · \(l.title)").font(.system(size: 12)).lineLimit(1)
-            }
-            if let t = s.tonight { Text("Tonight · \(t)").font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        RoomFaces(snap: entry.snap, images: entry.images, family: family)
+            .widgetGround(Look.ground)
     }
 }
 
@@ -186,7 +69,7 @@ struct RoomWidget: Widget {
             RoomWidgetView(entry: entry)
         }
         .configurationDisplayName("Your room")
-        .description("What your room just logged, and tonight's pick.")
+        .description("What your room just logged, and a tap to move on with what you're on.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }

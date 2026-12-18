@@ -13,6 +13,23 @@ private func e(_ id: String, _ user: String, _ work: String, _ score: Int = 8, n
 }
 
 final class FeedTests: XCTestCase {
+    func testSearchIdeas() {
+        XCTAssertEqual(SearchIdeas.remember("heat", in: ["Heat", "dune"]), ["heat", "dune"])
+        XCTAssertEqual(SearchIdeas.remember("a", in: ["dune"]), ["dune"])
+        XCTAssertEqual(SearchIdeas.remember("g", in: []).count, 0)
+        XCTAssertEqual(SearchIdeas.remember("x7", in: (1...6).map { "t\($0)" }).count, SearchIdeas.keep)
+        let es = [
+            e("1", "rue", "film:1", at: "2026-12-17T10:00:00Z"),
+            e("2", "ali", "film:2", at: "2026-12-16T10:00:00Z"),
+            e("3", "rue", "film:2", at: "2026-12-15T10:00:00Z"),
+            e("4", "me", "film:3", at: "2026-12-17T11:00:00Z"),
+            e("5", "ali", "film:4", at: "2026-12-01T10:00:00Z"),
+        ]
+        let p = SearchIdeas.thisWeek(es, me: "me", today: "2026-12-18")
+        XCTAssertEqual(p.map(\.workId), ["film:2", "film:1"])
+        XCTAssertEqual(p.first?.who, ["ali", "rue"])
+    }
+
     func testWhatsNewSinceYouLooked() {
         let es = [
             e("1", "rue", "film:1", note: "Yes.", at: "2026-12-16T10:00:00.120Z"),

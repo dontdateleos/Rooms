@@ -258,4 +258,13 @@ final class EyesTests: XCTestCase {
         let e = Eyes.of(Blob(colourway: 0, getup: 0, box: 0))
         XCTAssertEqual(e?.spots.first, Eyes.Spot(x: 54.8, y: 60.5, rx: 5.3, ry: 8.3))
     }
+
+    func testNextStepMovesYouOn() {
+        XCTAssertEqual(NextStep.after("S1 E6", kind: "tv"), NextStep(label: "Watched E7", at: "S1 E7"))
+        XCTAssertEqual(NextStep.after(nil, kind: "tv"), NextStep(label: "Watched E1", at: "S1 E1"))
+        XCTAssertEqual(NextStep.after("p. 120 of 502", kind: "book"), NextStep(label: "+10 pages", at: "p. 130 of 502"))
+        XCTAssertEqual(NextStep.after("498 of 502", kind: "book")?.at, "p. 502 of 502")
+        XCTAssertNil(NextStep.after("502 of 502", kind: "book"))
+        XCTAssertNil(NextStep.after("40%", kind: "film"))
+    }
 }

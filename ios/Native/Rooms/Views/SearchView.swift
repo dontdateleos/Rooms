@@ -8,6 +8,8 @@ struct SearchView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @AppStorage("searchKinds") private var kindsRaw = "film,tv,book,game"
+    /// what you looked for lately, newest first, one per line
+    @AppStorage("recentSearches") private var recentRaw = ""
     @State private var term = ""
     @State private var result = SearchResult()
     @State private var searching = false
@@ -77,7 +79,11 @@ struct SearchView: View {
                         }
                         .frame(maxWidth: .infinity).padding(K.gutter).padding(.top, 20)
                     } else if term.trimmingCharacters(in: .whitespaces).count < 2 {
-                        Text("Type a title, who made it, or someone's handle.").font(K.body).foregroundStyle(K.secondary).padding(K.gutter)
+                        if forPeople {
+                            Text("Type a title, who made it, or someone's handle.").font(K.body).foregroundStyle(K.secondary).padding(K.gutter)
+                        } else {
+                            SearchIdeasView(recent: recent, pick: { term = $0 }, forget: { recentRaw = "" })
+                        }
                     }
                 }
                 .padding(.bottom, 40)
@@ -90,9 +96,19 @@ struct SearchView: View {
         .onAppear {
             if model.peopleSearch { forPeople = true; model.peopleSearch = false }
             if let words = model.searchPrefill { term = words; model.searchPrefill = nil }
-            else if model.launch.screen == .search, term.isEmpty { term = "mann" } else { focused = true }
+            else if model.launch.screen == .search, term.isEmpty { term = "mann" }
+            else if model.launch.screen == .searchideas { recentRaw = "le guin\nseverance\nheat" }
+            else { focused = true }
+        }
+        .onDisappear {
+            // only a search that found something is worth offering again
+            if !searched.isEmpty, !result.hits.isEmpty || !known.isEmpty {
+                recentRaw = SearchIdeas.remember(searched, in: recent).joined(separator: "\n")
+            }
         }
     }
+
+    private var recent: [String] { recentRaw.split(separator: "\n").map(String.init) }
 
     /// what you've logged, have on Up next or are on now, that matches
     private var known: [Work] {
@@ -248,5 +264,74 @@ struct PersonHitRow: View {
         let shared = s.rooms.first { r in s.roomMembers.contains { $0.roomId == r.id && $0.userId == person.id } }
         if let shared { return "In \(shared.name)" }
         return person.bio.flatMap { $0.isEmpty ? nil : $0 }
+    }
+}
+
+/// Before you type: what you looked for lately, and what your people logged this week.
+private struct SearchIdeasView: View {
+    @Environment(AppModel.self) private var model
+    var recent: [String]
+    var pick: (String) -> Void
+    var forget: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !recent.isEmpty {
+                HStack {
+                    Text("Recent").font(K.caption).textCase(.uppercase).tracking(0.5).foregroundStyle(K.secondary)
+                    Spacer()
+                    Button("Clear", action: forget).font(K.caption).foregroundStyle(K.tertiary).buttonStyle(.plain)
+                }
+                .padding(.horizontal, K.gutter).padding(.top, 18).padding(.bottom, 4)
+                ForEach(recent, id: \.self) { t in
+                    Button { Haptics.tap(); pick(t) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "clock.arrow.circlepath").foregroundStyle(K.tertiary)
+                            Text(t).font(K.row).foregroundStyle(K.text)
+                            Spacer()
+                            Image(systemName: "arrow.up.left").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
+                        }
+                        .padding(.horizontal, K.gutter).padding(.vertical, 10)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if let s = model.snapshot {
+                let picks = SearchIdeas.thisWeek(s.feed, me: s.me.id, today: Stamp.today())
+                    .compactMap { p in s.work(p.workId).map { (p, $0) } }
+                if !picks.isEmpty {
+                    Text("Your people this week").font(K.caption).textCase(.uppercase).tracking(0.5).foregroundStyle(K.secondary)
+                        .padding(.horizontal, K.gutter).padding(.top, 24).padding(.bottom, 10)
+                    ScrollView(.horizontal) {
+                        HStack(alignment: .top, spacing: 12) {
+                            ForEach(picks, id: \.0.workId) { item in
+                                let p = item.0, w = item.1
+                                NavigationLink(value: w) {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Poster(work: w, width: 96, radius: 6)
+                                            .overlay(alignment: .bottomLeading) {
+                                                HStack(spacing: -8) {
+                                                    ForEach(p.who.prefix(3), id: \.self) { id in
+                                                        CharacterView(s.person(id), size: 30)
+                                                    }
+                                                }
+                                                .padding(6)
+                                            }
+                                        Text(w.title).font(K.sub).foregroundStyle(K.text).lineLimit(2)
+                                            .multilineTextAlignment(.leading).frame(width: 96, alignment: .leading)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, K.gutter)
+                    }
+                    .scrollIndicators(.hidden)
+                }
+            }
+            Text("Type a title, who made it, or someone's handle.").font(K.sub).foregroundStyle(K.tertiary)
+                .padding(.horizontal, K.gutter).padding(.top, 24)
+        }
     }
 }
