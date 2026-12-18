@@ -51,6 +51,8 @@ struct Launch {
         case journal, journallist, ranked, rankask, rankask2, homebook, waiting, settings, character, profile
         // phase 6: rooms and finding people
         case room, newroom, findpeople, widgets, awards, yearstory, yearshark
+        // the bubbles, used more: a shark nudged, Me too from the Feed
+        case sharknudge, metoo
         // phase 6: the parity pass
         case bell, upnextmore
         // the opening, held at its end

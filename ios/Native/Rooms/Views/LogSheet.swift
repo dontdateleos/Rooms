@@ -32,6 +32,9 @@ struct LogSheet: View {
     @State private var gone = false
     /// the edit's own values are in: changes from here on are yours
     @State private var filled = false
+    /// "jumped the shark" was picked for you (and you haven't taken it off)
+    @State private var sharkAuto = false
+    @State private var sharkOff = false
     @FocusState private var noteFocused: Bool
 
     enum Who: String, CaseIterable { case all = "Everyone", room = "My rooms", me = "Just me" }
@@ -47,7 +50,7 @@ struct LogSheet: View {
                 header
                 stars
                 if logged != nil || queued { loggedBar.transition(.move(edge: .top).combined(with: .opacity)) }
-                if score > 0 && !queued {
+                if score > 0 {
                     reasons
                     noteBox
                 }
@@ -100,7 +103,7 @@ struct LogSheet: View {
     private var stars: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 16) {
-                StarDrag(score: $score, changed: { bounce += 1 }, ended: { Task { await save() } })
+                StarDrag(score: $score, changed: { bounce += 1 }, ended: released)
                 // your face answers the stars: loving it blinks twice, middling glances, low blinks
                 CharacterView(model.me, size: FaceSize.card, cue: bounce, cueMove: score >= 8 ? .boing : score >= 5 ? .wig : .sq, poke: true)
                     .accessibilityHidden(true)
@@ -115,10 +118,10 @@ struct LogSheet: View {
     /// logged the moment you let go, with Undo beside it
     private var loggedBar: some View {
         HStack(spacing: 12) {
-            Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
-                .frame(width: 28, height: 28).background(Circle().fill(K.orange))
-            Text(queued ? "Saved on your phone · sends when you're back online"
-                 : edit != nil ? "Saved · \(Score.label(score))" : "Logged · \(Score.label(score))")
+            Image(systemName: queued ? "hourglass" : "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
+                .frame(width: 28, height: 28).background(Circle().fill(queued ? K.raised : K.orange))
+            Text(queued ? "Waiting on your phone · sends when you're back online"
+                 : edit != nil ? "Saved · \(Score.label(score))" : "Logged · \(Score.label(score))" + withWho)
                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
                 .lineLimit(2).monospacedDigit()
             Spacer(minLength: 0)
@@ -135,7 +138,7 @@ struct LogSheet: View {
     /// one set of bubbles: the reasons for this many stars, anything you picked before, and the
     /// people who made it (orange). Pick as many as you like
     private var reasons: some View {
-        let list = Reasons.of(score, kind: w.kind)
+        let (list, usual) = Reasons.ordered(Reasons.of(score, kind: w.kind), mine: myLogs)
         let extra = loved.filter { !$0.hasPrefix("person:") && !list.contains($0) }
         let people = Array(peopleOf(w).prefix(5))
         return VStack(alignment: .leading, spacing: 10) {
@@ -146,7 +149,7 @@ struct LogSheet: View {
                 .animation(.easeOut(duration: 0.2), value: Reasons.band(score))
             Wrap(spacing: 8) {
                 ForEach(list + extra, id: \.self) { c in
-                    Chip(text: c, on: loved.contains(c)) { toggle(c) }
+                    Chip(text: c, on: loved.contains(c), dot: usual.contains(c)) { toggle(c) }
                 }
                 ForEach(people, id: \.name) { p in
                     let key = "person:" + p.name
@@ -163,7 +166,23 @@ struct LogSheet: View {
                     Chip(text: "+ other", on: false) { addingOther = true }
                 }
             }
+            if sharkAuto, let n = nudge {
+                Text("Down \(Score.label(n.score - score)) from Season \(n.season), so \u{201C}\(Reasons.shark)\u{201D} is picked for you. Tap it to take it off.")
+                    .font(K.sub).foregroundStyle(K.secondary)
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(K.card))
+            }
         }
+    }
+
+    /// everything you've logged, for your usual bubbles and the shark nudge
+    private var myLogs: [Entry] { (model.snapshot?.mine ?? []) + (model.snapshot?.myParts ?? []) }
+    private var nudge: (season: Int, score: Int)? {
+        Reasons.sharkNudge(workId: w.id, score: score, mine: myLogs.filter { $0.id != current?.id })
+    }
+    private var withWho: String {
+        guard let c = target.copy else { return "" }
+        return " with " + (model.name(c.userId) ?? "them")
     }
 
     private var noteBox: some View {
@@ -253,6 +272,15 @@ struct LogSheet: View {
             day = Stamp.date(e.ratedOn) ?? Date()
             if case .object(let o) = e.context { ctx = o }
             who = e.private == true ? .me : e.roomOnly == true ? .room : .all
+        } else if let c = target.copy {
+            // Me too: their stars and bubbles, logged at once; you just nudge them
+            score = c.score
+            loved = (c.loved ?? [])
+            ctx["with"] = .string(c.userId)
+            Task { await save() }
+        } else if model.launch.screen == .sharknudge {
+            score = 4
+            released()
         } else if model.launch.screen == .log {
             // CI's picture of the sheet part way through: logged, with a few bubbles picked
             score = 8; loved = ["the acting", "kept me hooked", "person:Al Pacino"]
@@ -263,6 +291,7 @@ struct LogSheet: View {
 
     private func toggle(_ c: String) {
         Haptics.tap()
+        if c == Reasons.shark && loved.contains(c) { sharkOff = true; sharkAuto = false }
         if loved.contains(c) { loved.removeAll { $0 == c } } else { loved.append(c) }
     }
 
@@ -275,9 +304,21 @@ struct LogSheet: View {
         if !loved.contains(c) { loved.append(c) }
     }
 
+    /// your finger's off the stars: pick "jumped the shark" for a season well below your best
+    /// one (or take it back off if the stars went back up), then save
+    private func released() {
+        if nudge != nil {
+            if !sharkOff && !loved.contains(Reasons.shark) { loved.append(Reasons.shark); sharkAuto = true }
+        } else if sharkAuto {
+            loved.removeAll { $0 == Reasons.shark }; sharkAuto = false
+        }
+        later?.cancel()
+        Task { await save() }
+    }
+
     /// a change saves itself a moment after you stop making it
     private func soon(_ seconds: Double) {
-        guard filled, current != nil, !queued else { return }
+        guard filled, current != nil || queued else { return }
         later?.cancel()
         later = Task {
             try? await Task.sleep(for: .seconds(seconds))
@@ -290,7 +331,7 @@ struct LogSheet: View {
     private func leave() {
         guard !gone else { return }
         gone = true
-        if later != nil || saving {
+        if later != nil || saving || queued {
             later?.cancel()
             Task { await save(closing: true) }
         }
@@ -298,7 +339,7 @@ struct LogSheet: View {
     }
 
     private func save(closing: Bool = false) async {
-        guard score > 0, !queued else { return }
+        guard score > 0 else { return }
         if saving { again = true; return }
         message = nil
         var context = ctx
@@ -309,6 +350,8 @@ struct LogSheet: View {
                                loved: loved, context: context, roomOnly: who == .room,
                                isPrivate: who == .me || wasPrivate ? who == .me : nil)
         if let p = draft.problem { if !closing { Haptics.nope(); message = p }; return }
+        // no signal when you logged it: what you add waits with it
+        if queued { model.outbox.update(work: w.id, draft: draft); return }
         saving = true
         do {
             let e = try await model.saveLog(draft, work: w, parents: target.parents, edit: current, quiet: true)

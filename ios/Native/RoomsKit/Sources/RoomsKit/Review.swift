@@ -162,12 +162,19 @@ public enum Review {
         return out
     }
 
-    /// the month the Feed shows awards for: last month, through the first week of this one
-    public static func awardsMonth(today: String) -> String? {
+    /// the month the Feed shows awards for: last month's, final, through the first week of this
+    /// one; after that this month's so far, with how many days are left of it
+    public static func awardsShown(today: String) -> (month: String, final: Bool, daysLeft: Int)? {
         let parts = today.prefix(10).split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3, parts[2] <= 7 else { return nil }
-        let (y, m) = parts[1] == 1 ? (parts[0] - 1, 12) : (parts[0], parts[1] - 1)
-        return String(format: "%04d-%02d", y, m)
+        guard parts.count == 3 else { return nil }
+        if parts[2] <= 7 {
+            let (y, m) = parts[1] == 1 ? (parts[0] - 1, 12) : (parts[0], parts[1] - 1)
+            return (String(format: "%04d-%02d", y, m), true, 0)
+        }
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
+        let first = cal.date(from: DateComponents(year: parts[0], month: parts[1], day: 1))!
+        let days = cal.range(of: .day, in: .month, for: first)?.count ?? 30
+        return (String(format: "%04d-%02d", parts[0], parts[1]), false, days - parts[2])
     }
 
     /// the year in review on offer: December's own year, and last year through January

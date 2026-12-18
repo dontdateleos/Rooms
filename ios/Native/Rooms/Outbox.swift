@@ -40,6 +40,13 @@ struct PendingLog: Codable, Identifiable {
 
     func add(_ p: PendingLog) { waiting.append(p); save() }
     func drop(_ id: UUID) { waiting.removeAll { $0.id == id }; save() }
+    /// what you added to a log after it went into the waiting list (bubbles, a word): it waits
+    /// with it and goes in the same send
+    func update(work id: String, draft: EntryDraft) {
+        guard let i = waiting.lastIndex(where: { $0.work.id == id }) else { return }
+        waiting[i].draft = draft
+        save()
+    }
 
     /// did this fail for want of a connection? (not for something the server said no to)
     func isOffline(_ e: Error) -> Bool {

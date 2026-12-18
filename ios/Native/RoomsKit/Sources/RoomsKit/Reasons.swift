@@ -58,3 +58,37 @@ public enum Reasons {
         }
     }
 }
+
+extension Reasons {
+    public static let shark = "jumped the shark"
+
+    /// your people's picks for one thing, most said first, then A to Z (people keep "person:")
+    public static func tally(_ entries: [Entry]) -> [(key: String, n: Int)] {
+        var n: [String: Int] = [:]
+        for e in entries { for k in Set(e.loved ?? []) { n[k, default: 0] += 1 } }
+        return n.map { (key: $0.key, n: $0.value) }.sorted { $0.n != $1.n ? $0.n > $1.n : $0.key < $1.key }
+    }
+
+    /// a list with the two reasons you pick most (twice or more) moved to the front: those are
+    /// `usual`, and get a dot. Nothing is dropped
+    public static func ordered(_ list: [String], mine: [Entry]) -> (list: [String], usual: Set<String>) {
+        var n: [String: Int] = [:]
+        for e in mine { for k in Set(e.loved ?? []) where list.contains(k) { n[k, default: 0] += 1 } }
+        let usual = list.filter { (n[$0] ?? 0) >= 2 }
+            .sorted { (n[$0] ?? 0) != (n[$1] ?? 0) ? (n[$0] ?? 0) > (n[$1] ?? 0) : list.firstIndex(of: $0)! < list.firstIndex(of: $1)! }
+            .prefix(2)
+        return (Array(usual) + list.filter { !usual.contains($0) }, Set(usual))
+    }
+
+    /// rating a season well below the best earlier season you logged of the same show: which
+    /// season that was and what you gave it (so "jumped the shark" can come already picked)
+    public static func sharkNudge(workId: String, score: Int, mine: [Entry]) -> (season: Int, score: Int)? {
+        guard let p = PartID(workId), !p.isEpisode, score > 0 else { return nil }
+        let best = mine.compactMap { e -> (Int, Int)? in
+            guard let q = PartID(e.workId), !q.isEpisode, q.show == p.show, q.season < p.season else { return nil }
+            return (q.season, e.score)
+        }.max { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0 > $1.0 }
+        guard let best, best.1 - score >= Review.sharkDrop else { return nil }
+        return (best.0, best.1)
+    }
+}

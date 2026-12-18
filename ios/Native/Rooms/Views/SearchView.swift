@@ -217,10 +217,12 @@ struct Chip: View {
     var on: Bool
     /// orange when off (a person, among the log sheet's reasons)
     var tint = false
+    /// a small orange dot before it: one of your usual reasons
+    var dot = false
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(text).font(.system(size: 14, weight: .semibold))
+            (dot ? Text("• ").foregroundColor(K.orange) + Text(text) : Text(text)).font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(on ? .black : tint ? K.orange : K.text)
                 .padding(.horizontal, 14).frame(height: 34)
                 .background(Capsule().fill(on ? .white : tint ? K.orange.opacity(0.16) : K.card))

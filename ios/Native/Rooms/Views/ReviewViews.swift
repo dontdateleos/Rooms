@@ -30,6 +30,7 @@ struct YearStoryView: View {
     var year: String
     var startAt: Slide.Name? = nil
     @State private var page = 0
+    @State private var sharing: ShareImage?
 
     struct Slide: Identifiable {
         enum Name: String { case intro, numbers, top, shark, worst, gaveUp, outro }
@@ -51,7 +52,7 @@ struct YearStoryView: View {
                     ForEach(slides.indices, id: \.self) { i in
                         slide(slides[i].name, y, s, room: room)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .padding(.horizontal, 26).padding(.top, 70).padding(.bottom, 40)
+                            .padding(.horizontal, 26).padding(.top, 70).padding(.bottom, 84)
                             .contentShape(Rectangle())
                             // a tap on the right goes on, on the left goes back; a swipe works too
                             .gesture(SpatialTapGesture().onEnded { t in
@@ -79,7 +80,27 @@ struct YearStoryView: View {
                     }
                 }
                 .padding(.horizontal, 18).padding(.top, 8)
+                // a picture of this slide, to send or post
+                if slides.indices.contains(page), slides[page].name != .outro {
+                    VStack {
+                        Spacer()
+                        Button {
+                            Haptics.tap()
+                            let sl = slides[page]
+                            let card = ShareFrame(colour: sl.colour, kicker: "MY \(year)") { slide(sl.name, y, s, room: room, forShare: true) }
+                            sharing = renderShare(card, model: model).map { ShareImage(image: $0) }
+                        } label: {
+                            Label("Share this", systemImage: "square.and.arrow.up")
+                                .font(.system(size: 16, weight: .bold)).foregroundStyle(.black)
+                                .frame(maxWidth: .infinity).frame(height: 50)
+                                .background(Capsule().fill(.white))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 26).padding(.bottom, 14)
+                    }
+                }
             }
+            .sheet(item: $sharing) { ActivitySheet(items: [$0.image]).presentationDetents([.medium, .large]) }
             .preferredColorScheme(.dark)
             .task {
                 // the pages settle on the first one as they appear, so move once they have
@@ -121,14 +142,14 @@ struct YearStoryView: View {
     }
 
     @ViewBuilder
-    private func slide(_ n: Slide.Name, _ y: Review.Year, _ s: Snapshot, room: Room?) -> some View {
+    private func slide(_ n: Slide.Name, _ y: Review.Year, _ s: Snapshot, room: Room?, forShare: Bool = false) -> some View {
         switch n {
         case .intro:
             VStack(spacing: 22) {
                 Spacer()
                 CharacterView(s.me, size: FaceSize.big)
                 big(y.finished == 0 ? "Your \(year)" : "\(y.finished) things\nfinished", 46)
-                small(y.finished == 0 ? "Log what you finish and your year fills in here." : "Swipe or tap to see your year.")
+                if !forShare { small(y.finished == 0 ? "Log what you finish and your year fills in here." : "Swipe or tap to see your year.") }
                 Spacer()
             }
         case .numbers:
@@ -236,11 +257,21 @@ struct AwardsRow: View {
     var snap: Snapshot
     var room: Room
     var month: String
+    /// false: this month's, so far
+    var final = true
+    var daysLeft = 0
+    @State private var sharing: ShareImage?
 
-    private var monthName: String {
+    private var monthName: String { Self.name(month) }
+    private static func name(_ m: String) -> String {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM"
         let out = DateFormatter(); out.dateFormat = "MMMM"
-        return f.date(from: month).map(out.string) ?? month
+        return f.date(from: m).map(out.string) ?? m
+    }
+    private var nextMonthName: String {
+        let p = month.split(separator: "-").compactMap { Int($0) }
+        guard p.count == 2 else { return "" }
+        return Self.name(String(format: "%04d-%02d", p[1] == 12 ? p[0] + 1 : p[0], p[1] == 12 ? 1 : p[1] + 1))
     }
 
     var body: some View {
@@ -248,14 +279,32 @@ struct AwardsRow: View {
         if !aw.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(room.name) · \(monthName)").font(K.caption).textCase(.uppercase).tracking(0.5).foregroundStyle(K.secondary)
+                    Text("\(room.name) · \(monthName)\(final ? "" : " so far")").font(K.caption).textCase(.uppercase).tracking(0.5).foregroundStyle(K.secondary)
                     Text("The month's awards").font(.system(size: 22, weight: .bold)).foregroundStyle(K.text)
                 }
                 .padding(.horizontal, K.gutter)
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 12) {
                         ForEach(aw, id: \.kind) { a in
-                            AwardCard(award: a, snap: snap)
+                            AwardCard(award: a, snap: snap, soFar: !final)
+                                .overlay(alignment: .topTrailing) {
+                                    Button {
+                                        Haptics.tap()
+                                        let card = ShareFrame(colour: Color(hexString: "#151320"), kicker: "\(room.name) · \(monthName)".uppercased()) {
+                                            VStack(alignment: .leading, spacing: 16) {
+                                                Text("The month's awards").font(.system(size: 30, weight: .black)).foregroundStyle(.white)
+                                                AwardCard(award: a, snap: snap, soFar: !final, sharing: true)
+                                            }
+                                        }
+                                        sharing = renderShare(card, model: model).map { ShareImage(image: $0) }
+                                    } label: {
+                                        Image(systemName: "square.and.arrow.up").font(.system(size: 13, weight: .bold)).foregroundStyle(K.secondary)
+                                            .frame(width: 30, height: 30).background(Circle().fill(K.raised))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .padding(10)
+                                    .accessibilityLabel("Share this award")
+                                }
                                 .containerRelativeFrame(.horizontal) { w, _ in w * 0.8 }
                         }
                     }
@@ -264,7 +313,13 @@ struct AwardsRow: View {
                 .scrollTargetBehavior(.viewAligned)
                 .contentMargins(.horizontal, K.gutter, for: .scrollContent)
                 .scrollIndicators(.hidden)
+                if !final {
+                    Text("\(daysLeft) \(daysLeft == 1 ? "day" : "days") to go · final on 1 \(nextMonthName)")
+                        .font(K.sub).foregroundStyle(K.tertiary)
+                        .padding(.horizontal, K.gutter)
+                }
             }
+            .sheet(item: $sharing) { ActivitySheet(items: [$0.image]).presentationDetents([.medium, .large]) }
         }
     }
 }
@@ -273,13 +328,17 @@ private struct AwardCard: View {
     @Environment(AppModel.self) private var model
     var award: Review.Award
     var snap: Snapshot
+    var soFar = false
+    /// drawn into a picture: no room left for the share button
+    var sharing = false
 
     private var label: (text: String, colour: Color) {
+        let more = soFar ? " so far" : ""
         switch award.kind {
-        case .best: return ("Best", Color(hexString: "#FFD60A"))
-        case .argued: return ("Most argued", Color(hexString: "#91C6F8"))
-        case .shark: return ("Jumped the shark", K.orange)
-        case .gaveUp: return ("Gave up", K.secondary)
+        case .best: return ("Best" + more, Color(hexString: "#FFD60A"))
+        case .argued: return ("Most argued" + more, Color(hexString: "#91C6F8"))
+        case .shark: return (soFar ? "Shark so far" : "Jumped the shark", K.orange)
+        case .gaveUp: return ("Gave up" + more, K.secondary)
         }
     }
 
@@ -335,4 +394,52 @@ private struct AwardCard: View {
         }
         .buttonStyle(.plain)
     }
+}
+
+// MARK: sending a card
+
+struct ShareImage: Identifiable {
+    let id = UUID()
+    let image: UIImage
+}
+
+/// the system's share sheet, for a picture
+struct ActivitySheet: UIViewControllerRepresentable {
+    var items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
+}
+
+/// a slide or an award as a picture to send: Stories-shaped, on its own colour, with the mark
+/// and the app's name at the foot
+struct ShareFrame<Content: View>: View {
+    var colour: Color
+    var kicker: String
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(kicker).font(.system(size: 12, weight: .bold)).tracking(0.8).foregroundStyle(.white.opacity(0.75))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 16)
+            content
+            Spacer(minLength: 16)
+            HStack(spacing: 8) {
+                FanMark().fill(.white).frame(width: 22, height: 18)
+                Text("Print Run").font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
+            }
+        }
+        .padding(26)
+        .frame(width: 360, height: 640)
+        .background(colour)
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+/// draws a view into a picture at 3x (covers already on screen come from memory)
+@MainActor func renderShare<V: View>(_ v: V, model: AppModel) -> UIImage? {
+    let r = ImageRenderer(content: v.environment(model))
+    r.scale = 3
+    return r.uiImage
 }

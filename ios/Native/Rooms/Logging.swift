@@ -31,6 +31,8 @@ struct LogTarget: Identifiable, Equatable {
     var edit: Entry? = nil
     /// a season or episode's show (and season), saved before it
     var parents: [Work] = []
+    /// "Me too": a friend's log of it, whose stars and bubbles this one starts from
+    var copy: Entry? = nil
     var id: String { work.id + (edit?.id ?? "") }
 }
 

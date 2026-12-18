@@ -43,7 +43,8 @@ struct WebImage<Placeholder: View>: View {
 
     var body: some View {
         ZStack {
-            if let image {
+            // straight from memory when it's there, so a picture drawn of this view has it too
+            if let image = image ?? url.flatMap({ ImageStore.shared.cached($0) }) {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
             } else {
                 placeholder

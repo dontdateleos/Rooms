@@ -20,4 +20,37 @@ final class ReasonsTests: XCTestCase {
             }
         }
     }
+
+    private func e(_ w: String, _ s: Int, _ l: [String] = [], user: String = "me") -> Entry {
+        var x = Entry(id: user + w, userId: user, workId: w, ratedOn: "2026-12-01", score: s)
+        x.loved = l
+        return x
+    }
+
+    func testYourPeopleSay() {
+        let t = Reasons.tally([e("film:1", 9, ["the acting", "person:Al Pacino"], user: "mo"),
+                               e("film:1", 7, ["the acting", "too long"], user: "rue"),
+                               e("film:1", 8, ["the acting", "person:Al Pacino", "the acting"], user: "ali")])
+        XCTAssertEqual(t.map(\.key), ["the acting", "person:Al Pacino", "too long"])
+        XCTAssertEqual(t.map(\.n), [3, 2, 1])
+    }
+
+    func testYourUsualBubblesComeFirst() {
+        let list = ["the acting", "the story", "great lines", "kept me hooked"]
+        let mine = [e("film:1", 8, ["kept me hooked", "great lines"]), e("film:2", 8, ["kept me hooked", "great lines"]),
+                    e("film:3", 8, ["kept me hooked", "the story"])]
+        let o = Reasons.ordered(list, mine: mine)
+        XCTAssertEqual(o.list, ["kept me hooked", "great lines", "the acting", "the story"])
+        XCTAssertEqual(o.usual, ["kept me hooked", "great lines"])
+        XCTAssertEqual(Reasons.ordered(list, mine: []).list, list)
+    }
+
+    func testTheSharkNudge() {
+        let mine = [e("tv:3:s1", 9), e("tv:3:s2", 8), e("tv:3:s2e1", 10), e("tv:4:s1", 10)]
+        let n = Reasons.sharkNudge(workId: "tv:3:s3", score: 4, mine: mine)
+        XCTAssertEqual(n?.season, 1); XCTAssertEqual(n?.score, 9)
+        XCTAssertNil(Reasons.sharkNudge(workId: "tv:3:s3", score: 7, mine: mine))
+        XCTAssertNil(Reasons.sharkNudge(workId: "tv:3:s3e2", score: 2, mine: mine))
+        XCTAssertNil(Reasons.sharkNudge(workId: "tv:3:s1", score: 2, mine: mine))
+    }
 }

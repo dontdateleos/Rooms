@@ -208,12 +208,13 @@ struct TabBar: View {
             Menu {
                 PlusMenu()
             } label: {
-                Image(systemName: "plus").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
-                    // the same pill as the selected tab's highlight, filled with the app's orange:
-                    // flat, no glow (the owner's call)
+                Image(systemName: "plus").font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
+                    // a slim pill in the app's orange, flat, no glow (the owner's call); the
+                    // whole slot still takes the tap
+                    .frame(width: 56, height: 38)
+                    .background(Capsule().fill(K.orange))
                     .frame(maxWidth: .infinity).frame(height: 54)
-                    .background(Capsule().fill(K.orange).padding(.horizontal, TabBar.gap))
-                    .contentShape(Capsule())
+                    .contentShape(Rectangle())
             } primaryAction: {
                 Haptics.tap()
                 model.open(.search)

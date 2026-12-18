@@ -166,6 +166,22 @@ final class AppModel {
                 self.yearStoryAt = screen == .yearshark ? .shark : nil
                 self.yearStory = Review.storyYear(today: Stamp.today()) ?? String(Stamp.today().prefix(4))
             }
+        // rating Slow Horses' third season well below the first: the shark comes picked
+        case .sharknudge:
+            Task { @MainActor in
+                await self.seedSeasons()
+                guard let s3 = self.snapshot?.work("tv:3:s3"), let show = self.snapshot?.work("tv:3") else { return }
+                self.front = .title(show)
+                try? await Task.sleep(for: .seconds(1))
+                self.logging = LogTarget(work: s3, parents: [show])
+            }
+        // Me too on someone's post: logged with their stars and bubbles
+        case .metoo:
+            if let e = snap.feed.first(where: { $0.userId != snap.me.id && $0.work != nil && !PartID.isPart($0.workId)
+                                                && snap.myEntry($0.workId) == nil && !($0.loved ?? []).isEmpty }),
+               let w = e.work {
+                front = .title(w); later(LogTarget(work: w, copy: e))
+            }
         case .rankask2:
             Task { @MainActor in try? await Task.sleep(for: .seconds(1.5)); await self.sharpen(.film) }
             Task { @MainActor in try? await Task.sleep(for: .seconds(3.5)); self.ranking?.answer(.first) }

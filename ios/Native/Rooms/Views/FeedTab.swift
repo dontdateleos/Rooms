@@ -31,9 +31,13 @@ struct FeedTab: View {
                 Button { Haptics.tap(); opened = r } label: { RoomStrip(room: r, snap: snap) }
                     .buttonStyle(.plain)
                     .accessibilityHint("Opens the room")
-                // last month's awards, through the first week (CI's shot shows this month's)
-                let month = model.launch.screen == .awards ? String(Stamp.today().prefix(7)) : Review.awardsMonth(today: Stamp.today())
-                if let month { AwardsRow(snap: snap, room: r, month: month) }
+                // last month's awards, final, through the first week; this month's so far after
+                // that (CI's shot always shows this month's)
+                if let shown = Review.awardsShown(today: Stamp.today()) {
+                    let ci = model.launch.screen == .awards
+                    AwardsRow(snap: snap, room: r, month: ci ? String(Stamp.today().prefix(7)) : shown.month,
+                              final: ci ? false : shown.final, daysLeft: shown.daysLeft)
+                }
             }
             if rows.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -295,6 +299,8 @@ struct FeedCard: View {
             }
 
             let likes = Feed.likeLine(e, me: model.me?.id ?? "", name: { model.name($0) })
+            // watched it with them? log it from here with their stars and bubbles
+            let meToo = !mine && e.work != nil && model.snapshot?.myEntry(e.workId) == nil
             if !mine || likes != nil {
                 HStack(spacing: 8) {
                     if !mine { ReactButton(entry: e).padding(.leading, -10) }
@@ -303,6 +309,18 @@ struct FeedCard: View {
                         Text(l).font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 0)
+                    if meToo, let w = e.work {
+                        Button {
+                            Haptics.tap()
+                            model.openLog(LogTarget(work: w, copy: e))
+                        } label: {
+                            Text("+ Me too").font(.system(size: 13, weight: .bold)).foregroundStyle(K.orange)
+                                .padding(.horizontal, 12).frame(height: 30)
+                                .background(Capsule().fill(K.orange.opacity(0.16)))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Me too: log it with their stars")
+                    }
                 }
             }
             ReplyThread(entry: e)

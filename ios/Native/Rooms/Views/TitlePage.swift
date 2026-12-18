@@ -32,6 +32,7 @@ struct TitlePage: View {
                     actions(mine: mine)
                     if let mine { YourLog(entry: mine, work: w) }
                     Numbers(mine: mine, theirs: theirs, work: w)
+                    if mine != nil { PeopleSay(entries: theirs) }
                     if let now = snap?.myNow(w.id) { WatchingCard(work: w, now: now) }
                     if !theirs.isEmpty || !watchingNow.isEmpty { People(entries: theirs, watching: watchingNow, rated: mine != nil, work: w) }
                     if w.kind == .tv && !w.isPart { Episodes(show: w) }
@@ -498,9 +499,46 @@ private struct TheirRow: View {
                     Text(Said.ago(entry.createdAt)).font(K.sub).foregroundStyle(K.tertiary)
                 }
                 if let n = entry.note, !n.isEmpty { NoteText(note: n, shown: $shown).lineLimit(4) }
+                if let l = entry.loved, !l.isEmpty {
+                    Wrap(spacing: 6) { ForEach(l, id: \.self) { k in SayTag(key: k) } }.padding(.top, 2)
+                }
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
+    }
+}
+
+/// what your people's bubbles add up to, most said first: why they liked it, not just how
+/// much (once you've rated it, like their scores)
+struct PeopleSay: View {
+    var entries: [Entry]
+    var body: some View {
+        let t = Reasons.tally(entries)
+        if !t.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHead("Your people say")
+                Wrap(spacing: 8) {
+                    ForEach(t.prefix(8), id: \.key) { item in SayTag(key: item.key, n: item.n, big: true) }
+                }
+                .padding(.horizontal, K.gutter)
+            }
+        }
+    }
+}
+
+/// one reason someone picked (a person who made it in orange), with how many said it
+struct SayTag: View {
+    var key: String
+    var n = 1
+    var big = false
+    var body: some View {
+        let person = key.hasPrefix("person:")
+        let word = person ? String(key.dropFirst(7)) : key
+        (Text(word) + (n > 1 ? Text("  ×\(n)").foregroundColor(K.secondary) : Text("")))
+            .font(.system(size: big ? 14 : 12, weight: .semibold))
+            .foregroundStyle(person ? K.orange : K.text)
+            .padding(.horizontal, big ? 13 : 9).frame(height: big ? 32 : 24)
+            .background(Capsule().fill(person ? K.orange.opacity(0.16) : (big ? K.card : K.raised)))
     }
 }
 

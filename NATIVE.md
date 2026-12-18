@@ -92,7 +92,7 @@ The mark is the owner's square fan (`Shared/FanMark.swift`, measured off their a
 1.23 wide to 1 tall, three wedges fanning out of its bottom-left corner); the app icon is it in
 cream on black, and the widget and Live Activity draw the same `LogoTile`.
 The bar's + (search, to log) sits in the middle of the tab bar as an orange pill the same
-shape and size as the selected tab's highlight, flat in the app's orange with no glow (the owner's call).
+as a slim pill (56 by 38) in the app's orange, flat, no glow (the owner's call); the whole slot takes the tap.
 Orange also marks what's new for you: a dot on the Feed tab when your people have logged
 since you last opened it (`feedSeen`), a NEW line in the Feed where the unseen posts end,
 the progress bar on Home's lead, a "New episode" or "Out now" tag on Up next covers
@@ -129,6 +129,18 @@ stars is one set of bubbles whose question and words follow the score (`Reasons`
 loved it, mixed, let down, went wrong; per kind, from what reviews and drop-off surveys keep
 naming), the people who made it in orange in the same set, and "+ other". Pick as many as you
 like. Picks show as plain words, not "Loved …".
+
+The bubbles, used more (the owner's picks from ten ideas; not "find by reason", not the web app):
+a title page you've rated shows "Your people say", their bubbles counted (`Reasons.tally`), and
+each of their rows shows their own; a friend's Feed post for something you haven't logged has
+"+ Me too", which logs it with their stars and bubbles at once (context "with"), to nudge; rating
+a season 3 half stars or more below your best earlier season picks "jumped the shark" for you,
+with a line saying why (`Reasons.sharkNudge`; taking it off sticks); the two reasons you pick
+most (twice or more) come first in each list with an orange dot (`Reasons.ordered`); with no
+signal, bubbles and a word wait with the log (`Outbox.update`). The year in review's slides
+and each award card can be sent as a picture (Stories-shaped, `ShareFrame`); the room's awards
+show all month as "so far" with the days left, and are final through the first week after
+(`Review.awardsShown`).
 
 The twelve extras the owner said yes to (orange for what's new, and logging from anywhere):
 a dot on the Feed tab and a NEW line in the Feed since you last looked; the Home hero's meter in
