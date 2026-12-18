@@ -41,7 +41,7 @@ jobs:
             ios/Native/RoomsKit/.build
           key: spm-${{ runner.os }}-${{ hashFiles('ios/Native/RoomsKit/Package.swift', 'ios/Native/RoomsKit/Package.resolved') }}
       - name: RoomsKit unit tests
-        run: swift test --package-path ios/Native/RoomsKit 2>&1 | tail -40; exit ${PIPESTATUS[0]}
+        run: swift test --package-path ios/Native/RoomsKit 2>&1 | tee test.log | tail -40; code=${PIPESTATUS[0]}; grep -E "error:|Fatal" test.log | head -30 || true; exit $code
       - name: Generate the Xcode project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
