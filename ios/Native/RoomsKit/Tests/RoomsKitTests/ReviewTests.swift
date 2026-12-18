@@ -74,9 +74,10 @@ final class ReviewDemoTests: XCTestCase {
             _ = try await demo.save(EntryDraft(workId: season.id, ratedOn: Stamp.today(), score: score), userId: user, editId: nil)
         }
         let s = try await demo.snapshot(for: demo.data.me)
-        let mine = s.mine.filter { $0.workId.hasPrefix("tv:3:s") }
+        // your own seasons are kept apart from your whole titles
+        let mine = s.myParts.filter { $0.workId.hasPrefix("tv:3:s") }
         XCTAssertEqual(mine.count, 3, "my seasons: \(mine.map(\.workId)) me=\(me)")
-        let y = Review.year(String(Stamp.today().prefix(4)), me: me, entries: s.mine + s.feed, members: [me]) { s.work($0)?.kind }
+        let y = Review.year(String(Stamp.today().prefix(4)), me: me, entries: s.mine + s.myParts + s.feed, members: [me]) { s.work($0)?.kind }
         XCTAssertEqual(y.shark?.show, "tv:3")
     }
 }

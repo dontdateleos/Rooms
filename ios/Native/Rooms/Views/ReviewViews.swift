@@ -41,7 +41,7 @@ struct YearStoryView: View {
     var body: some View {
         if let s = model.snapshot {
             let room = s.rooms.first
-            let y = Review.year(year, me: s.me.id, entries: s.mine + s.feed,
+            let y = Review.year(year, me: s.me.id, entries: s.mine + s.myParts + s.feed,
                                 members: Set(room.map { s.members(of: $0.id) } ?? [s.me.id])) { s.work($0)?.kind }
             let slides = slides(y, room: room)
             ZStack(alignment: .top) {
@@ -244,7 +244,7 @@ struct AwardsRow: View {
     }
 
     var body: some View {
-        let aw = Review.awards(month: month, entries: snap.mine + snap.feed, members: Set(snap.members(of: room.id)))
+        let aw = Review.awards(month: month, entries: snap.mine + snap.myParts + snap.feed, members: Set(snap.members(of: room.id)))
         if !aw.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
