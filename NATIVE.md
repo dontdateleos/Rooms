@@ -101,6 +101,12 @@ Letterboxd, Goodreads or Steam"). As on the web, each row is matched by catalog 
 rated rows are logged on their own day with `context.imported`, unrated rows go to Up next or are left out, unrated TV Time
 shows are picked up as watching, and anything already logged is left alone. A Letterboxd export arrives as a zip; Files opens
 it, and then you choose ratings.csv.
+
+**Re-rating moves the ranking.** Change a log's stars and close the sheet (`rerated`). The title leaves its old place in
+Ranked for the run of titles at its new stars, and the same "which do you like more?" questions place it among them, over the
+title page if that's where you are. If you skip or swipe the questions away, it goes by its stars, and its pairs come back
+into Sharpen. In Up next's editing mode, a tap anywhere off a poster's × settles the posters, and the shake now comes from
+a clock that stops dead.
 Orange also marks what's new for you: a dot on the Feed tab when your people have logged
 since you last opened it (`feedSeen`), a NEW line in the Feed where the unseen posts end,
 the progress bar on Home's lead, a "New episode" or "Out now" tag on Up next covers

@@ -62,6 +62,20 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(quiet, ["film:1", "film:2", "film:3", "film:4", "film:8", "film:5"])
     }
 
+    func testRerateMovesItToItsNewStars() async {
+        var s = Snapshot(me: Profile(id: "me", handle: "me"))
+        // it was a 2 at the bottom; now it's a 9
+        s.mine = [entry("a", "film:1", 10), entry("b", "film:2", 9), entry("c", "film:3", 6), entry("d", "film:4", 9)]
+        let order = ["film:1", "film:2", "film:3", "film:4"]
+        var asked: [String] = []
+        let up = await Rank.insert("film:4", into: order, in: s) { _, b in asked.append(b); return .first }
+        XCTAssertEqual(asked, ["film:2"], "only the other 4½ is asked about")
+        XCTAssertEqual(up, ["film:1", "film:4", "film:2", "film:3"])
+        // swiped away: placed by its stars all the same
+        let bySTars = await Rank.insert("film:4", into: order, in: s) { _, _ in .skip }
+        XCTAssertEqual(bySTars, ["film:1", "film:2", "film:4", "film:3"])
+    }
+
     func testSharpenAsksClosestFirstAndNeverTwice() {
         var s = Snapshot(me: Profile(id: "me", handle: "me"))
         s.mine = [entry("a", "film:1", 10), entry("b", "film:2", 6), entry("c", "film:3", 6), entry("d", "film:4", 2)]

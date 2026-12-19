@@ -55,6 +55,8 @@ struct Launch {
         case sharknudge, metoo
         // a Letterboxd file read, and brought in
         case importer, imported
+        // Miami Vice re-rated from 2 stars to 4½: asked where it goes now
+        case rerank
         // phase 6: the parity pass
         case bell, upnextmore
         // the opening, held at its end

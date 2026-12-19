@@ -146,6 +146,10 @@ struct UpNextShelf: View {
             }
             if !editing { UpNextMoreView(snap: snap).padding(.top, 14).id("upnextmore") }
         }
+        // a tap anywhere but a poster's × settles them, as on the Home Screen
+        .contentShape(Rectangle())
+        .onTapGesture { if editing { finish(all) } }
+        .onDisappear { if editing { finish(all) } }
         .task(id: all.map(\.id).joined(separator: ",") + svc.mine.joined()) { await lookAtServices(all, today: today) }
     }
 

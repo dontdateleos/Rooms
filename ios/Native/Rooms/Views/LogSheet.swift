@@ -331,9 +331,14 @@ struct LogSheet: View {
     private func leave() {
         guard !gone else { return }
         gone = true
+        // new stars on an old log: its place in your ranking moves with them
+        let rerate = !queued && score > 0 && edit.map { $0.score != score } == true
+        let id = w.id
         if later != nil || saving || queued {
             later?.cancel()
-            Task { await save(closing: true) }
+            Task { await save(closing: true); if rerate { await model.rerated(id) } }
+        } else if rerate {
+            Task { await model.rerated(id) }
         }
         if logged != nil && !PartID.isPart(w.id) { model.flight = logged?.work ?? w }
     }

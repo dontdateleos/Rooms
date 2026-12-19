@@ -93,6 +93,34 @@ extension AppModel {
         if let i = out.firstIndex(of: workId) { say("Number \(i + 1) of \(out.count)") }
     }
 
+    /// you changed its stars: it leaves its old place for the run of things at its new stars,
+    /// and the same "which do you like more?" questions place it among them. Swiped away or
+    /// skipped, it goes by its stars. Its pairs are asked again the next time you Sharpen.
+    func rerated(_ workId: String) async {
+        // the log sheet goes down first, and the change has saved
+        try? await Task.sleep(for: .seconds(0.7))
+        await load()
+        let id = PartID(workId)?.show ?? workId
+        guard let s = snapshot, let w = work(id), let score = Rank.scoreOf(s, id) else { return }
+        let k = w.kind
+        let order = Library.ranked(s, kind: k).placed
+        guard order.contains(id) else { return }
+        let key = "sharpened.\(k.rawValue)"
+        let kept = (UserDefaults.standard.stringArray(forKey: key) ?? []).filter { !$0.split(separator: "|").contains(Substring(id)) }
+        UserDefaults.standard.set(kept, forKey: key)
+        let stars = Score.label(max(1, min(10, Int(score.rounded()))))
+        let asked = await Rank.insert(id, into: order, in: s) { [weak self] a, b in
+            guard let self, let wa = self.work(a), let wb = self.work(b) else { return .skip }
+            return await self.askRank(wa, wb, sub: "You changed \(wa.title) to \(stars). Where does it go now?",
+                                      skip: "Skip · place it by my rating")
+        }
+        endRank()
+        let out = asked ?? (await Rank.insert(id, into: order, in: s) { _, _ in .skip }) ?? order
+        guard out != order else { return }
+        await saveRankOrder(k, out)
+        if let i = out.firstIndex(of: id) { say("Now number \(i + 1) of your \(k.plural.lowercased())") }
+    }
+
     /// up to ten questions about neighbours, the closest scores first (sharpenRank)
     func sharpen(_ k: Kind) async {
         guard let s = snapshot else { return }

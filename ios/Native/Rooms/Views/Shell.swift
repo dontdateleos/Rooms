@@ -46,16 +46,7 @@ struct Shell: View {
             FrontSheet(start: f)
                 .modifier(ZoomIn(id: f.zoomID, ns: zoom))
         }
-        .sheet(isPresented: Binding(get: { model.ranking != nil }, set: { if !$0 { model.dropRank() } })) {
-            ZStack {
-                if let a = model.ranking {
-                    RankAskSheet(ask: a).id(a.id)
-                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                                removal: .move(edge: .leading).combined(with: .opacity)))
-                }
-            }
-            .presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.ground)
-        }
+        .modifier(RankHost(here: model.front == nil))
         .fullScreenCover(isPresented: Binding(get: { model.yearStory != nil }, set: { if !$0 { model.yearStory = nil } })) {
             if let y = model.yearStory { YearStoryView(year: y, startAt: model.yearStoryAt) }
         }
@@ -301,5 +292,24 @@ struct TabBar: View {
         Capsule().fill(.ultraThinMaterial)
             .overlay(Capsule().fill(K.raised.opacity(0.7)))
             .overlay(Capsule().stroke(.white.opacity(0.12)))
+    }
+}
+
+/// "Which do you like more?" goes up over whatever's open: the tabs, or a title's sheet
+/// (a sheet can't be put up from under another one)
+struct RankHost: ViewModifier {
+    @Environment(AppModel.self) private var model
+    var here: Bool
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: Binding(get: { here && model.ranking != nil }, set: { if !$0 { model.dropRank() } })) {
+            ZStack {
+                if let a = model.ranking {
+                    RankAskSheet(ask: a).id(a.id)
+                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                                removal: .move(edge: .leading).combined(with: .opacity)))
+                }
+            }
+            .presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.ground)
+        }
     }
 }

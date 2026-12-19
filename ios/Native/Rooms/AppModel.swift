@@ -131,6 +131,16 @@ final class AppModel {
         case .findpeople: searchPrefill = "cas"; front = .search
         case .bell: front = .notes
         case .importer, .imported: front = .importer
+        case .rerank:
+            if let w = work("film:43"), let e = snap.myEntry(w.id) {
+                front = .title(w)
+                Task { @MainActor in
+                    guard let me = self.me else { return }
+                    try? await Task.sleep(for: .seconds(1))
+                    _ = try? await self.service.save(EntryDraft(workId: w.id, ratedOn: e.ratedOn, score: 9), userId: me.id, editId: e.id)
+                    await self.rerated(w.id)
+                }
+            }
         case .you: front = .you
         case .settings: front = .you
         case .character: front = .you; Task { @MainActor in try? await Task.sleep(for: .seconds(0.8)); self.picking = true }

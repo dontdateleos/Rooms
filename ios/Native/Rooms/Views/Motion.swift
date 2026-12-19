@@ -151,18 +151,18 @@ struct CountTo: View {
 }
 
 /// an Up next tile wobbling while you move things about (jiggle in index.html)
+/// the tilt comes from a clock rather than a repeating animation: a repeating animation
+/// carried on after editing ended, so the posters kept shaking. Paused, it sits at zero.
 struct Jiggle: ViewModifier {
     var on: Bool
     @Environment(\.accessibilityReduceMotion) private var calm
-    @State private var tilt = false
-    private let phase = Double.random(in: 0..<0.12)
+    private let phase = Double.random(in: 0..<(2 * .pi))
     func body(content: Content) -> some View {
-        content
-            .rotationEffect(.degrees(on && !calm ? (tilt ? 1.4 : -1.4) : 0))
-            .onChange(of: on, initial: true) { _, now in
-                guard now, !calm else { tilt = false; return }
-                withAnimation(.easeInOut(duration: 0.13).repeatForever(autoreverses: true).delay(phase)) { tilt = true }
-            }
+        let moving = on && !calm
+        TimelineView(.animation(paused: !moving)) { t in
+            let a = moving ? sin(t.date.timeIntervalSinceReferenceDate * 2 * .pi / 0.26 + phase) * 1.4 : 0
+            content.rotationEffect(.degrees(a))
+        }
     }
 }
 

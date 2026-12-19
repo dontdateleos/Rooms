@@ -28,6 +28,7 @@ struct FrontSheet: View {
             .navigationDestination(for: PersonRef.self) { PersonPage(id: $0.id) }
             .navigationDestination(for: YouStop.self) { _ in SettingsPage() }
         }
+        .modifier(RankHost(here: model.logging == nil))
         .tint(.white)
         // posters in here aren't what a page zooms out of
         .environment(\.zoomSpace, nil)
