@@ -136,26 +136,43 @@ struct TitlePage: View {
         let on = snap?.myNow(w.id) != nil
         return HStack(spacing: 10) {
             Button { model.logging = LogTarget(work: w, edit: nil) } label: {
-                Text(mine == nil ? "\(w.kind.verb) it" : "Log again")
+                Text(mine == nil ? "\(w.kind.verb) it" : "Log again").lineLimit(1).minimumScaleFactor(0.8)
             }
             .buttonStyle(PillButtonStyle())
-            if mine == nil {
-                RoundAction(symbol: queued ? "bookmark.fill" : "bookmark", label: queued ? "In Up next" : "Up next", on: queued) {
-                    Task { await model.setUpNext(w, on: !queued) }
+            // a pill of its own that says what it does (the owner's pick, B): "Start watching",
+            // then "Watching" in orange; tapped again it asks before putting it down
+            if on {
+                Menu {
+                    Button { Task { await model.stopNow(w) } } label: { Label("Put it down", systemImage: "stop") }
+                } label: {
+                    HStack(spacing: 7) {
+                        Circle().fill(K.orange).frame(width: 9, height: 9)
+                        Text(w.kind.nowVerb).foregroundStyle(K.orange)
+                    }
+                    .font(.system(size: 17, weight: .semibold)).lineLimit(1)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(Capsule().fill(K.raised))
                 }
-            }
-            RoundAction(symbol: on ? "play.fill" : "play", label: on ? w.kind.nowVerb : w.kind.nowVerb, on: on) {
-                Task { if on { await model.stopNow(w) } else { await model.startNow(w) } }
+                .accessibilityLabel("\(w.kind.nowVerb), tap to put it down")
+            } else {
+                Button { Task { await model.startNow(w) } } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "play.fill").font(.system(size: 13, weight: .bold))
+                        Text("Start " + w.kind.verbTo + "ing").lineLimit(1).minimumScaleFactor(0.75)
+                    }
+                }
+                .buttonStyle(GreyPillButtonStyle())
             }
             Menu {
                 if let mine {
                     Button { model.logging = LogTarget(work: w, edit: mine) } label: { Label("Change your log", systemImage: "pencil") }
-                    if queued == false {
-                        Button { Task { await model.setUpNext(w, on: true) } } label: { Label("Back on Up next", systemImage: "bookmark") }
-                    }
                 }
-                if queued, mine != nil {
+                if queued {
                     Button { Task { await model.setUpNext(w, on: false) } } label: { Label("Take out of Up next", systemImage: "bookmark.slash") }
+                } else {
+                    Button { Task { await model.setUpNext(w, on: true) } } label: {
+                        Label(mine == nil ? "Add to Up next" : "Back on Up next", systemImage: "bookmark")
+                    }
                 }
                 if on {
                     Button { Task { await model.stopNow(w) } } label: { Label("Put it down", systemImage: "stop") }
@@ -164,9 +181,8 @@ struct TitlePage: View {
                     Button(role: .destructive) { Task { await model.deleteLog(mine) } } label: { Label("Delete your log", systemImage: "trash") }
                 }
             } label: {
-                RoundActionLabel(symbol: "ellipsis", label: "More", on: false)
+                RoundActionLabel(symbol: queued ? "bookmark.fill" : "ellipsis", label: queued ? "In Up next, more" : "More", on: queued)
             }
-            .disabled(mine == nil && !on && !queued)
         }
         .padding(.horizontal, K.gutter)
     }

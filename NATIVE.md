@@ -107,6 +107,10 @@ Ranked for the run of titles at its new stars, and the same "which do you like m
 title page if that's where you are. If you skip or swipe the questions away, it goes by its stars, and its pairs come back
 into Sharpen. In Up next's editing mode, a tap anywhere off a poster's × settles the posters, and the shake now comes from
 a clock that stops dead.
+
+**Title page actions (the owner's pick, B).** "Watched it" (or "Log again"), then a grey "Start watching" pill ("Start reading",
+"Start playing"), which turns into an orange "Watching" once you've started; tapping that asks before it puts it down.
+Up next moved into the ••• menu, and the ••• button shows an orange bookmark while the title is on Up next.
 Orange also marks what's new for you: a dot on the Feed tab when your people have logged
 since you last opened it (`feedSeen`), a NEW line in the Feed where the unseen posts end,
 the progress bar on Home's lead, a "New episode" or "Out now" tag on Up next covers
