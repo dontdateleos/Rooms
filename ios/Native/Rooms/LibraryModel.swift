@@ -115,7 +115,9 @@ extension AppModel {
                                       skip: "Skip · place it by my rating")
         }
         endRank()
-        let out = asked ?? (await Rank.insert(id, into: order, in: s) { _, _ in .skip }) ?? order
+        var out = order
+        if let asked { out = asked }
+        else if let byStars = await Rank.insert(id, into: order, in: s, ask: { _, _ in .skip }) { out = byStars }
         guard out != order else { return }
         await saveRankOrder(k, out)
         if let i = out.firstIndex(of: id) { say("Now number \(i + 1) of your \(k.plural.lowercased())") }
