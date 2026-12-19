@@ -15,10 +15,12 @@ enum Front: Identifiable, Equatable {
     case person(String)
     /// the bell: what happened
     case notes
+    /// bringing a log from Letterboxd and the rest
+    case importer
     var id: String {
         switch self {
         case .search: "search"; case .title(let w): "title:" + w.id; case .entry(let e): "entry:" + e.id; case .list(let id): "list:" + id
-        case .you: "you"; case .person(let id): "person:" + id; case .notes: "notes"
+        case .you: "you"; case .person(let id): "person:" + id; case .notes: "notes"; case .importer: "importer"
         }
     }
     /// a title page grows out of its poster

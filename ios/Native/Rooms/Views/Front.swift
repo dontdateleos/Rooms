@@ -20,6 +20,7 @@ struct FrontSheet: View {
                 case .you: YouPage()
                 case .person(let id): PersonPage(id: id)
                 case .notes: NotesPage()
+                case .importer: ImportView()
                 }
             }
             .navigationDestination(for: Work.self) { TitlePage(hit: $0) }

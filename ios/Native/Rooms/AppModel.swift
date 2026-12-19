@@ -130,6 +130,7 @@ final class AppModel {
         case .search, .searchideas: front = .search
         case .findpeople: searchPrefill = "cas"; front = .search
         case .bell: front = .notes
+        case .importer, .imported: front = .importer
         case .you: front = .you
         case .settings: front = .you
         case .character: front = .you; Task { @MainActor in try? await Task.sleep(for: .seconds(0.8)); self.picking = true }

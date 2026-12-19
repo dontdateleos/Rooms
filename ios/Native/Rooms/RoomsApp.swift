@@ -53,6 +53,8 @@ struct Launch {
         case room, newroom, findpeople, widgets, awards, yearstory, yearshark
         // the bubbles, used more: a shark nudged, Me too from the Feed
         case sharknudge, metoo
+        // a Letterboxd file read, and brought in
+        case importer, imported
         // phase 6: the parity pass
         case bell, upnextmore
         // the opening, held at its end

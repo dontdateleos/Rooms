@@ -93,6 +93,14 @@ The mark is the owner's square fan (`Shared/FanMark.swift`, measured off their a
 cream on black, and the widget and Live Activity draw the same `LogoTile`.
 The bar's + (search, to log) sits in the middle of the tab bar as an orange pill the same
 as a slim pill (56 by 38) in the app's orange, flat, no glow (the owner's call); the whole slot takes the tap.
+
+**Bringing a log from another app** (`openImport`, `readImport`, `readTrakt`, `runImport`). The native importer is
+`Importer` in RoomsKit (parses the CSV or Trakt JSON, half stars to tens, deduped rows, what each row becomes) and `ImportView`
+in the app. You reach it from Settings ("Bring your log") and from the getting-started steps on Home ("Or bring your log from
+Letterboxd, Goodreads or Steam"). As on the web, each row is matched by catalog search (the right year first, or Trakt's TMDB id),
+rated rows are logged on their own day with `context.imported`, unrated rows go to Up next or are left out, unrated TV Time
+shows are picked up as watching, and anything already logged is left alone. A Letterboxd export arrives as a zip; Files opens
+it, and then you choose ratings.csv.
 Orange also marks what's new for you: a dot on the Feed tab when your people have logged
 since you last opened it (`feedSeen`), a NEW line in the Feed where the unseen posts end,
 the progress bar on Home's lead, a "New episode" or "Out now" tag on Up next covers

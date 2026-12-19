@@ -242,6 +242,15 @@ struct SettingsPage: View {
                         }
                     }
                 }
+                group("Bring your log") {
+                    Text("Your ratings from Letterboxd, Goodreads, Steam, TV Time or Trakt, matched and logged here.")
+                        .font(K.sub).foregroundStyle(K.secondary)
+                    NavigationLink { ImportView() } label: {
+                        Text("Import a log from another app").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.text)
+                            .frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(K.raised))
+                    }
+                    .buttonStyle(.plain)
+                }
                 group("Notifications") {
                     Toggle(isOn: Binding(get: { push }, set: { on in Task { push = await model.setPush(on) } })) {
                         VStack(alignment: .leading, spacing: 2) {

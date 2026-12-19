@@ -1,0 +1,79 @@
+import XCTest
+@testable import RoomsKit
+
+final class ImporterTests: XCTestCase {
+    func testLetterboxdRatings() {
+        let csv = "Date,Name,Year,Letterboxd URI,Rating\r\n2024-03-02,Aftersun,2022,https://boxd.it/a,4.5\r\n"
+            + "2024-03-05,\"Crouching Tiger, Hidden Dragon\",2000,https://boxd.it/b,3\r\n2024-04-01,Heat,1995,https://boxd.it/c,\r\n"
+        let r = Importer.read(csv)
+        XCTAssertEqual(r.kind, .film)
+        XCTAssertEqual(r.items.map(\.title), ["Aftersun", "Crouching Tiger, Hidden Dragon", "Heat"])
+        XCTAssertEqual(r.items[0].score, 9)
+        XCTAssertEqual(r.items[0].day, "2024-03-02")
+        XCTAssertEqual(r.items[1].score, 6)
+        XCTAssertEqual(r.items[1].year, "2000")
+        XCTAssertNil(r.items[2].score)
+        XCTAssertEqual(Importer.plan(r.items[2], shelve: true), .upNext)
+        XCTAssertEqual(Importer.plan(r.items[2], shelve: false), .leftOut)
+        XCTAssertEqual(Importer.plan(r.items[0], shelve: false), .log(9))
+    }
+
+    func testGoodreadsIsBooks() {
+        let csv = "Book Id,Title,Author,My Rating,Date Read,Original Publication Year\n1,Dune,Frank Herbert,5,2023/01/04,1965\n2,\"Say \"\"Nothing\"\"\",Patrick Radden Keefe,0,,2018\n"
+        let r = Importer.read(csv)
+        XCTAssertEqual(r.kind, .book)
+        XCTAssertEqual(r.items[0].author, "Frank Herbert")
+        XCTAssertEqual(r.items[0].score, 10)
+        XCTAssertNil(r.items[0].day, "Goodreads writes the date with slashes: it comes in as before")
+        XCTAssertEqual(r.items[1].title, "Say \"Nothing\"")
+        XCTAssertNil(r.items[1].rating, "0 is Goodreads for not rated")
+    }
+
+    func testTVTimeKeepsEachShowOnce() {
+        let csv = "tv_show_name,episode_season_number,episode_number,created_at\nSlow Horses,1,1,2024-01-01 20:00\nSlow Horses,1,2,2024-01-02 20:00\nThe Wire,1,1,2023-05-01\n"
+        let r = Importer.read(csv)
+        XCTAssertEqual(r.kind, .tv)
+        XCTAssertEqual(r.items.count, 2)
+        XCTAssertEqual(r.items[0].date, "2024-01-02", "the later row wins")
+        XCTAssertEqual(Importer.plan(r.items[0], shelve: true), .watching)
+        XCTAssertEqual(Importer.plan(r.items[0], shelve: false), .leftOut)
+    }
+
+    func testSteamAndNoTitle() {
+        XCTAssertEqual(Importer.read("name,hours\nOuter Wilds,22\n").kind, .game)
+        XCTAssertTrue(Importer.read("foo,bar\n1,2\n").items.isEmpty)
+        XCTAssertTrue(Importer.read("").items.isEmpty)
+    }
+
+    func testTrakt() {
+        let json = """
+        [{"rated_at":"2024-02-01T10:00:00.000Z","rating":8,"type":"movie","movie":{"title":"Heat","year":1995,"ids":{"tmdb":949}}},
+         {"last_watched_at":"2024-03-01T10:00:00.000Z","plays":3,"movie":{"title":"Heat","year":1995,"ids":{"tmdb":949}}},
+         {"watched_at":"2024-01-01T10:00:00.000Z","show":{"title":"The Wire","year":2002,"ids":{"tmdb":1438}},"episode":{"season":1,"number":1}},
+         {"rating":10,"show":{"title":"The Wire","year":2002,"ids":{"tmdb":1438}},"episode":{"season":1,"number":2}}]
+        """
+        let r = Importer.read(json)
+        XCTAssertNil(r.kind, "films and shows both")
+        XCTAssertEqual(r.items.count, 2)
+        let heat = r.items[0]
+        XCTAssertEqual(heat.id, "film:949")
+        XCTAssertEqual(heat.score, 8)
+        XCTAssertEqual(heat.date, "2024-03-01")
+        let wire = r.items[1]
+        XCTAssertEqual(wire.kind, .tv)
+        XCTAssertNil(wire.rating, "an episode's rating isn't the show's")
+        XCTAssertTrue(wire.watched)
+        XCTAssertEqual(Importer.plan(wire, shelve: true), .leftOut, "seen, never rated: nothing to log")
+        XCTAssertEqual(Importer.read("{\"ratings\":[]}").items, [])
+        XCTAssertTrue(Importer.read("[not json").items.isEmpty)
+    }
+
+    func testPickPrefersTheYear() {
+        let a = Work(id: "film:1", kind: .film, title: "The Thing", year: "2011")
+        let b = Work(id: "film:2", kind: .film, title: "The Thing", year: "1982")
+        XCTAssertEqual(Importer.pick([a, b], for: ImportItem(title: "The Thing", year: "1982"))?.id, "film:2")
+        XCTAssertEqual(Importer.pick([a, b], for: ImportItem(title: "The Thing"))?.id, "film:1")
+        XCTAssertEqual(Importer.pick([a], for: ImportItem(title: "The Thing", year: "1990"))?.id, "film:1")
+        XCTAssertNil(Importer.pick([], for: ImportItem(title: "x")))
+    }
+}
