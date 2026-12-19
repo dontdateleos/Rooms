@@ -137,6 +137,8 @@ final class AppModel {
                 Task { @MainActor in
                     guard let me = self.me else { return }
                     try? await Task.sleep(for: .seconds(1))
+                    // the films need an order first, as Ranked makes one the first time it opens
+                    await self.seedRanks()
                     _ = try? await self.service.save(EntryDraft(workId: w.id, ratedOn: e.ratedOn, score: 9), userId: me.id, editId: e.id)
                     await self.rerated(w.id)
                 }
