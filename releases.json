@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-14",
+ "updated": "2026-12-20",
  "items": [
   {
    "id": "film:1567605",
    "kind": "film",
    "title": "Ebenezer",
    "year": "2026",
-   "cover": "https://image.tmdb.org/t/p/w342/aIa9MXUMp0kfyVjD9AokUfaOsgA.jpg",
+   "cover": "https://image.tmdb.org/t/p/w342/dW6CyAIlQTsvdJ3bLrCxY2SSchn.jpg",
    "date": "2026-11-12",
    "where": "In cinemas",
    "why": null
@@ -57,16 +57,6 @@
    "why": null
   },
   {
-   "id": "tv:103540",
-   "kind": "tv",
-   "title": "Percy Jackson and the Olympians",
-   "year": "2023",
-   "cover": "https://image.tmdb.org/t/p/w342/zofPiEpwCRYaezOncTlQwXebHFU.jpg",
-   "date": "2026-11-20",
-   "where": "Disney+",
-   "why": "New season"
-  },
-  {
    "id": "tv:117488",
    "kind": "tv",
    "title": "Yellowjackets",
@@ -81,7 +71,7 @@
    "kind": "film",
    "title": "Dune: Part Three",
    "year": "2026",
-   "cover": "https://image.tmdb.org/t/p/w342/4JUv2TCQ8nOE5joqLvmBc4KTv9.jpg",
+   "cover": "https://image.tmdb.org/t/p/w342/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg",
    "date": "2026-12-16",
    "where": "In cinemas",
    "why": null
@@ -91,7 +81,7 @@
    "kind": "film",
    "title": "Avengers: Doomsday",
    "year": "2026",
-   "cover": "https://image.tmdb.org/t/p/w342/bh2OuKvq19jBHsloUVCfPSZZw81.jpg",
+   "cover": "https://image.tmdb.org/t/p/w342/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
    "date": "2026-12-16",
    "where": "In cinemas",
    "why": null
@@ -101,7 +91,7 @@
    "kind": "tv",
    "title": "Harry Potter",
    "year": "2026",
-   "cover": "https://image.tmdb.org/t/p/w342/6spxkjxCcog8HR3cLsDVROsjz3h.jpg",
+   "cover": "https://image.tmdb.org/t/p/w342/zqhAvZvEQ51ocWegraztkwAEucN.jpg",
    "date": "2026-12-25",
    "where": "HBO Max",
    "why": "The new series"
