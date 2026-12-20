@@ -227,6 +227,21 @@ extension AppModel {
         if let i = s.feed.firstIndex(where: { $0.id == id }) { f(&s.feed[i]) }
         if let i = s.mine.firstIndex(where: { $0.id == id }) { f(&s.mine[i]) }
         snapshot = s
+        if let i = everyone.firstIndex(where: { $0.id == id }) { f(&everyone[i]) }
+    }
+
+    /// the Everyone feed: a week of public posts from anyone
+    func loadEveryone() async {
+        guard let me else { return }
+        let since = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-7 * 86400))
+        if let es = try? await service.everyone(userId: me.id, since: since) { everyone = es }
+    }
+
+    /// Popular this week, kept for twelve hours
+    func loadPopular() async {
+        if let at = popularAt, Date().timeIntervalSince(at) < 12 * 3600, !popular.isEmpty { return }
+        let got = await catalog.popular()
+        if !got.isEmpty { popular = got; popularAt = Date() }
     }
 
     /// a heart, or a face; the same one again takes it back

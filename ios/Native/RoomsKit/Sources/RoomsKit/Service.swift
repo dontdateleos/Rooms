@@ -114,6 +114,9 @@ public protocol RoomsService: Sendable {
 
     // MARK: the Feed
 
+    /// public posts from anyone since that day, newest first (the Everyone feed)
+    func everyone(userId: String, since: String) async throws -> [Entry]
+
     /// your one reaction to an entry: "like", "laugh", "wow" or "cry"; nil takes it back
     func react(entryId: String, kind: String?, userId: String) async throws
     func reply(entryId: String, body: String, userId: String) async throws -> Reply

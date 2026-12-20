@@ -19,6 +19,11 @@ final class AppModel {
     let services: ServiceWatch
     var phase: Phase = .starting
     var snapshot: Snapshot?
+    /// the Everyone feed's posts, fetched when you open it
+    var everyone: [Entry] = []
+    /// popular this week, beyond your people; asked again after twelve hours
+    var popular: [Work] = []
+    @ObservationIgnored var popularAt: Date?
     var tab: Tab = .home
     var loadError: String?
     /// the sheet that search and title pages live in
@@ -69,16 +74,17 @@ final class AppModel {
         services = ServiceWatch(demo: (service as? DemoService)?.data)
         // CI's screenshots: nobody blinks or hops mid-shot
         if launch.screen != nil { Life.shared.still = true }
+        if launch.demo && ProcessInfo.processInfo.arguments.contains("-drawn") { StoreShots.drawn = true }
         switch launch.screen {
-        case .feed, .feedroom, .room, .newroom, .awards:
+        case .feed, .feedroom, .room, .newroom, .awards, .everyone:
             tab = .feed
             // the demo's room is The Pit (r1); the plain feed shot is Friends
-            UserDefaults.standard.set(launch.screen == .feed || launch.screen == .newroom ? "" : "r1", forKey: "feedRoom")
+            UserDefaults.standard.set(launch.screen == .everyone ? "everyone" : launch.screen == .feed || launch.screen == .newroom ? "" : "r1", forKey: "feedRoom")
         case .lists, .newlist: tab = .lists
         case .homenow, .homebook:
             // the ask is put off, so Home leads with what you're on
             UserDefaults.standard.set(["tv:2": Date().timeIntervalSince1970], forKey: "staleSnooze")
-        case .home, .foryou: UserDefaults.standard.removeObject(forKey: "staleSnooze")
+        case .home, .foryou, .popular: UserDefaults.standard.removeObject(forKey: "staleSnooze")
         case .library, .journal, .journallist, .ranked, .rankask, .rankask2, .upnextmore:
             tab = .library
             let shelf: [Launch.Screen: String] = [.library: "Up next", .upnextmore: "Up next", .journal: "Journal", .journallist: "Journal"]

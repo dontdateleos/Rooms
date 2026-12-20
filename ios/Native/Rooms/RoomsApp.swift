@@ -57,6 +57,8 @@ struct Launch {
         case importer, imported
         // Miami Vice re-rated from 2 stars to 4½: asked where it goes now
         case rerank
+        // the Feed: Everyone, and Home scrolled to Popular this week
+        case everyone, popular
         // phase 6: the parity pass
         case bell, upnextmore
         // the opening, held at its end

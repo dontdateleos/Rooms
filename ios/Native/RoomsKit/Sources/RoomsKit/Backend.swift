@@ -386,6 +386,11 @@ extension SupabaseService {
         try await client.from("reports").insert(Row(reporter: userId, about_user: id, about_entry: entry, reason: reason, note: note)).execute()
     }
 
+    public func everyone(userId: String, since: String) async throws -> [Entry] {
+        try await client.from("entries").select(Self.entrySelect).neq("user_id", value: userId).eq("room_only", value: false)
+            .gte("created_at", value: since).order("created_at", ascending: false).limit(150).execute().value
+    }
+
     public func deleteMe() async throws {
         try await client.rpc("delete_me").execute()
     }

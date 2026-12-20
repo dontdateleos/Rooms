@@ -18,6 +18,9 @@ public protocol Catalog: Sendable {
     func backdrop(_ w: Work) async -> String?
     /// a show's last and next episodes (next_episode_to_air in TMDB)
     func airing(_ w: Work) async -> Airing?
+
+    /// popular this week, beyond your people (popularNow)
+    func popular() async -> [Work]
 }
 
 extension Catalog {
@@ -393,6 +396,22 @@ public struct WorkerCatalog: Catalog {
               Sources.named(name, asked: term),
               let cr = try? await worker.tmdb("person/\(id)/combined_credits") else { return nil }
         return Sources.personWorks(cr, name: name, kinds: kinds)
+    }
+
+    public func popular() async -> [Work] {
+        async let screen = try? await worker.tmdb("trending/all/week")
+        async let books = try? await worker.openLibrary("/trending/weekly.json", ["limit": "12"])
+        let t = Int(Date().timeIntervalSince1970)
+        async let games = try? await worker.igdb("games", body: "where first_release_date > \(t) & first_release_date < \(t + 120 * 86400) & hypes > 20; sort hypes desc; fields name,first_release_date,cover.image_id; limit 8;")
+        let sc = (await screen).map(Popular.screen) ?? []
+        let bk = (await books).map(Popular.books) ?? []
+        var gm: [Work] = []
+        for x in (await games)?.array ?? [] {
+            guard var w = Sources.game(x), w.cover != nil else { continue }
+            if let s = x["first_release_date"]?.int { w.release = String(ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(s))).prefix(10)) }
+            gm.append(w)
+        }
+        return Popular.deal([sc.filter { $0.kind == .film }, sc.filter { $0.kind == .tv }, bk, gm])
     }
 
     public func detail(_ hit: Work) async -> Work {

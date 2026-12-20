@@ -35,6 +35,10 @@ actor ImageStore {
 }
 
 /// a picture from the web, with what to show until (or unless) it arrives
+/// the store's screenshots (-drawn): every poster and still is the drawn one, so other
+/// people's artwork stays out of the App Store listing
+enum StoreShots { static var drawn = false }
+
 struct WebImage<Placeholder: View>: View {
     var url: URL?
     var contentMode: ContentMode = .fill
@@ -44,7 +48,9 @@ struct WebImage<Placeholder: View>: View {
     var body: some View {
         ZStack {
             // straight from memory when it's there, so a picture drawn of this view has it too
-            if let image = image ?? url.flatMap({ ImageStore.shared.cached($0) }) {
+            if StoreShots.drawn {
+                placeholder
+            } else if let image = image ?? url.flatMap({ ImageStore.shared.cached($0) }) {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
             } else {
                 placeholder

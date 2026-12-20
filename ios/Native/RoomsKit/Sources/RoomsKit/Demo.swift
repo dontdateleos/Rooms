@@ -241,6 +241,9 @@ extension DemoService {
 
     public func report(user id: String, entry: String?, reason: String, note: String?, userId: String) async throws {}
     public func deleteMe() async throws {}
+    public func everyone(userId: String, since: String) async throws -> [Entry] {
+        data.snapshot().feed.filter { $0.userId != userId && $0.roomOnly != true }
+    }
     public func dropPush(token: String) async throws {}
 
     public func saveRank(_ kind: Kind, items: [String], userId: String, listId: String?) async throws -> String {
@@ -323,6 +326,13 @@ public struct DemoCatalog: Catalog {
     }
 
     public func detail(_ hit: Work) async -> Work { data.works.first { $0.id == hit.id } ?? hit }
+
+    /// the demo's: whatever nobody in it has logged, one of each kind in turn
+    public func popular() async -> [Work] {
+        let logged = Set(data.entries.map(\.workId))
+        let fresh = whole.filter { !logged.contains($0.id) }
+        return Popular.deal(Kind.allCases.map { k in fresh.filter { $0.kind == k } })
+    }
 
     public func seasons(showId: String) async -> [Work] {
         data.works.filter { $0.parentId == showId && PartID($0.id)?.isEpisode == false }.sorted { (PartID($0.id)?.season ?? 0) < (PartID($1.id)?.season ?? 0) }

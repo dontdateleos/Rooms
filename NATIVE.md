@@ -117,6 +117,11 @@ post" and "Block"; a reply is reported by pressing and holding it; an entry's ow
 `about_entry`, and a reply's words go in the note. Settings has an About group: privacy policy, terms, contact, and the
 TMDB, JustWatch, IGDB and Open Library credits in the web app's wording. The store listing (`store/listing.md`) is now
 Print Run's, and `tools/asc-listing.mjs` reads the version from `ios/Native/project.yml` (2.0.0).
+
+**Everyone (the owner's pick, A).** The Feed's chips run Friends, your rooms, then Everyone: public posts from anyone in the
+last week (`everyone`, `room_only = false`, fetched when you open it), the most talked about first, hearts plus replies
+counting double (`Feed.everyone`). Reactions and replies on them show at once like any other post. The store's screenshots
+come from `store-shots-native.yml`, run by hand, launching the demo with `-drawn` so every poster is the drawn one.
 Orange also marks what's new for you: a dot on the Feed tab when your people have logged
 since you last opened it (`feedSeen`), a NEW line in the Feed where the unseen posts end,
 the progress bar on Home's lead, a "New episode" or "Out now" tag on Up next covers
@@ -238,8 +243,8 @@ as a row of cards you swipe across.
   phone); `Lists.pool`, `recs`, `whys` are `listsPool`, `listRecs`, `listWhys`;
   `Curated.all` is `ROOMS_STACKS`, found once by name and year and kept on the phone.
   `Snapshot.taste` holds every room member's whole-thing scores (live: one query of up
-  to 5000, as `roomPicks` does). Not ported: "Popular this week" from TMDB, Open Library
-  and IGDB at the bottom of Home, reordering, the list editor (end date, who can add),
+  to 5000, as `roomPicks` does). "Popular this week" (TMDB, Open Library, IGDB) is at the bottom of Home
+  again, by the owner's pick (D). Not ported: reordering, the list editor (end date, who can add),
   Share, Report, Make a post and "Watch it with the room" on a list's page.
 - **Library and You in RoomsKit:** `Library.upNext` is your list plus anything you're
   on that isn't on it, in your order once you've moved one; `Library.journal` groups whole

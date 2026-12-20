@@ -40,6 +40,7 @@ struct HomeTab: View {
             PeopleNow(snap: snap)
             if !upNext.isEmpty { UpNextRows(works: Array(upNext.prefix(5))) }
             ForYou(snap: snap).id("foryou")
+            PopularRow(snap: snap).id("popular")
         }
     }
 }
@@ -670,5 +671,46 @@ struct UpNextChipStyle: ButtonStyle {
             .padding(.horizontal, 14).frame(height: 32)
             .background(Capsule().fill(on ? K.raised : .white))
             .opacity(c.isPressed ? 0.6 : 1)
+    }
+}
+
+/// Popular this week, beyond your people: what's trending in films, shows, books and games,
+/// less what you've logged or are on (homePop in index.html)
+struct PopularRow: View {
+    @Environment(AppModel.self) private var model
+    var snap: Snapshot
+
+    var body: some View {
+        let list = model.popular.filter { !snap.logged($0.id) && snap.myNow($0.id) == nil }.prefix(10)
+        VStack(alignment: .leading, spacing: 12) {
+            if !list.isEmpty {
+                SectionHead(title: "Popular this week") {
+                    Text("beyond your people").font(K.sub).foregroundStyle(K.secondary)
+                }
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 12) {
+                        ForEach(Array(list)) { w in
+                            Button { model.open(.title(w)) } label: {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Poster(work: w, width: 112)
+                                    Text(w.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                                    Text(label(w)).font(.system(size: 12)).foregroundStyle(K.secondary).lineLimit(1)
+                                }
+                                .frame(width: 112, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, K.gutter)
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+        .task { await model.loadPopular() }
+    }
+
+    private func label(_ w: Work) -> String {
+        if w.kind == .game, let r = w.release, r > Stamp.today() { return "Game · out " + Said.day(r) }
+        return w.kind.label
     }
 }

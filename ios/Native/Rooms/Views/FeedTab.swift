@@ -15,13 +15,15 @@ struct FeedTab: View {
     @State private var lastLook: Date?
 
     var body: some View {
+        let all = room == Self.everyoneKey
         let roomId = snap.rooms.contains { $0.id == room } ? room : nil
-        let rows = Feed.rows(Feed.entries(snap, room: roomId))
+        let rows = all ? Feed.everyone(model.everyone, me: snap.me.id).map { FeedRow.card($0) } : Feed.rows(Feed.entries(snap, room: roomId))
         VStack(alignment: .leading, spacing: 16) {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    Chip(text: "Friends", on: roomId == nil) { pick("") }
+                    Chip(text: "Friends", on: roomId == nil && !all) { pick("") }
                     ForEach(snap.rooms) { r in Chip(text: r.name, on: roomId == r.id) { pick(r.id) } }
+                    Chip(text: "Everyone", on: all) { pick(Self.everyoneKey) }
                     AddChip(text: "+ Room") { Haptics.tap(); adding = true }
                 }
                 .padding(.horizontal, K.gutter)
@@ -43,12 +45,16 @@ struct FeedTab: View {
                 VStack(alignment: .leading, spacing: 6) {
                     EmptyFace().padding(.bottom, 8)
                     Text("It's quiet in here").font(K.section).foregroundStyle(K.text)
-                    Text(roomId == nil ? "When your people log something, it shows up here." : "When someone in the room logs something, it shows up here.")
+                    Text(all ? "Nobody's posted anything public this week yet." : roomId == nil ? "When your people log something, it shows up here." : "When someone in the room logs something, it shows up here.")
                         .font(K.body).foregroundStyle(K.secondary)
                 }
                 .padding(.horizontal, K.gutter).padding(.top, 20)
             }
-            let line = lastLook.flatMap { Feed.newLine(rows, me: snap.me.id, since: $0) }
+            if all && !rows.isEmpty {
+                Text("Public posts from anyone this week, the most talked about first.")
+                    .font(K.sub).foregroundStyle(K.secondary).padding(.horizontal, K.gutter)
+            }
+            let line = all ? nil : lastLook.flatMap { Feed.newLine(rows, me: snap.me.id, since: $0) }
             LazyVStack(spacing: 12) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
                     if i == line { NewLine() }
@@ -62,6 +68,7 @@ struct FeedTab: View {
             }
             .padding(.horizontal, K.gutter)
         }
+        .task(id: all) { if all { await model.loadEveryone() } }
         .sheet(isPresented: $adding) { NewRoomSheet() }
         .sheet(item: $opened) { r in
             NavigationStack {
@@ -85,6 +92,8 @@ struct FeedTab: View {
             }
         }
     }
+
+    static let everyoneKey = "everyone"
 
     private func pick(_ id: String) {
         Haptics.tap()
@@ -337,7 +346,8 @@ struct FeedCard: View {
 
     /// the entry as the snapshot holds it now, so a reaction shows at once
     private var live: Entry {
-        model.snapshot.flatMap { s in s.feed.first { $0.id == entry.id } ?? s.mine.first { $0.id == entry.id } } ?? entry
+        model.snapshot.flatMap { s in s.feed.first { $0.id == entry.id } ?? s.mine.first { $0.id == entry.id } }
+            ?? model.everyone.first { $0.id == entry.id } ?? entry
     }
 }
 
@@ -548,7 +558,8 @@ struct EntryView: View {
     @State private var reporting = false
 
     var body: some View {
-        let e = model.snapshot.flatMap { s in s.feed.first { $0.id == entry.id } ?? s.mine.first { $0.id == entry.id } } ?? entry
+        let e = model.snapshot.flatMap { s in s.feed.first { $0.id == entry.id } ?? s.mine.first { $0.id == entry.id } }
+            ?? model.everyone.first { $0.id == entry.id } ?? entry
         let mine = e.userId == model.me?.id
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {

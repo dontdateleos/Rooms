@@ -124,3 +124,31 @@ final class FeedTests: XCTestCase {
         do { _ = try await s.reply(entryId: "e8", body: "bastards", userId: "me"); XCTFail() } catch {}
     }
 }
+
+final class EveryoneAndPopularTests: XCTestCase {
+    func testEveryoneIsMostTalkedAboutFirst() {
+        var a = Entry(id: "a", userId: "u1", workId: "film:1", ratedOn: "2026-12-10", score: 8); a.createdAt = "2026-12-10T10:00:00Z"
+        var b = Entry(id: "b", userId: "u2", workId: "film:2", ratedOn: "2026-12-12", score: 6); b.createdAt = "2026-12-12T10:00:00Z"
+        var c = Entry(id: "c", userId: "u3", workId: "film:3", ratedOn: "2026-12-11", score: 9); c.createdAt = "2026-12-11T10:00:00Z"
+        a.reactions = [Reaction(entryId: "a", userId: "x", kind: nil), Reaction(entryId: "a", userId: "y", kind: nil)]
+        var hidden = Entry(id: "d", userId: "u4", workId: "film:4", ratedOn: "2026-12-12", score: 7); hidden.roomOnly = true
+        let mine = Entry(id: "e", userId: "me", workId: "film:5", ratedOn: "2026-12-12", score: 7)
+        XCTAssertEqual(Feed.everyone([a, b, c, hidden, mine, a], me: "me").map(\.id), ["a", "b", "c"])
+    }
+
+    func testPopularDealsTheKindsInTurn() {
+        let trending: JSONValue = .object(["results": .array([
+            .object(["media_type": .string("movie"), "id": .number(1), "title": .string("A"), "poster_path": .string("/a.jpg"), "release_date": .string("2026-01-02")]),
+            .object(["media_type": .string("person"), "id": .number(2), "name": .string("Someone")]),
+            .object(["media_type": .string("tv"), "id": .number(3), "name": .string("B"), "poster_path": .string("/b.jpg")]),
+            .object(["media_type": .string("movie"), "id": .number(4), "title": .string("No poster")]),
+        ])])
+        let screen = Popular.screen(trending)
+        XCTAssertEqual(screen.map(\.id), ["film:1", "tv:3"])
+        XCTAssertEqual(screen[0].year, "2026")
+        let books = Popular.books(.object(["works": .array([.object(["key": .string("/works/OL1W"), "title": .string("C"), "cover_i": .number(9)])])]))
+        XCTAssertEqual(books.map(\.id), ["book:OL1W"])
+        let dealt = Popular.deal([screen.filter { $0.kind == .film }, screen.filter { $0.kind == .tv }, books, []])
+        XCTAssertEqual(dealt.map(\.id), ["film:1", "tv:3", "book:OL1W"])
+    }
+}
