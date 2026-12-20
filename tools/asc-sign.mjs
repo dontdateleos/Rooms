@@ -139,8 +139,9 @@ async function makeRoom() {
       if (!b) continue;
       const up = new Date(b.attributes.uploadedDate).getTime(), signer = certs.find(c => madeAt(c) <= up + 60e3);
       if (signer) { keep = signer; if (rank(v) === 0) keptForReview = `${v.attributes.versionString}, build ${b.attributes.version}`; console.log(`keeping the certificate that signed build ${b.attributes.version} (on version ${v.attributes.versionString}, ${v.attributes.appStoreState})`); break; } }
-  } catch (e) { console.log(`couldn't check versions (${e.message.slice(0, 120)}); keeping the newest certificate`); }
-  keep ||= certs[0];
+  } catch (e) { console.log(`couldn't check versions (${e.message.slice(0, 120)}); keeping the newest certificate`); keep = certs[0]; }
+  /* nothing in review needs one: ours all go, so the team has room for this run's. Apps already
+     on the App Store or TestFlight are re-signed by Apple and don't depend on it */
   for (const c of certs.filter(c => c.id !== keep?.id))
     await api("DELETE", `/v1/certificates/${c.id}`).then(() => console.log(`revoked an old Print Run certificate (expiring ${c.attributes.expirationDate.slice(0, 10)})`), e => console.log(String(e)));
   /* profiles of earlier runs whose certificate has gone are no use to anyone */
