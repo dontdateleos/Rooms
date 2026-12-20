@@ -479,7 +479,9 @@ public struct DemoData: Sendable {
         }
         // one waiting in the bell: rue says watch a film you haven't got to
         if let rue = profiles.first(where: { $0.handle == "rue" }),
-           let w = works.first(where: { $0.kind == .film && !$0.isPart && !entries.contains { e in e.userId == me.id && e.workId == $0.id } && !listItems.contains { i in i.workId == $0.id } }) {
+           let w = works.first(where: { w in
+               w.kind == .film && !w.isPart && !entries.contains { $0.userId == me.id && $0.workId == w.id } && !listItems.contains { $0.workId == w.id }
+           }) {
             handovers.append(Handover(id: "h1", sender: rue.id, recipient: me.id, workId: w.id, note: "the ending got me",
                                       createdAt: iso.string(from: today.addingTimeInterval(-2 * 3600))))
         }
