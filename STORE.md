@@ -43,11 +43,17 @@ The account's UUID. It is how a row knows whose it is.
 The phone's notification token (APNs), kept so notifications reach the right phone. Removed
 when Apple says it's gone or notifications are switched off.
 
-### Diagnostics → Crash Data — **Collected**
+### Diagnostics → Crash Data — **Collected** (web app only; the native app, 2.0 on, sends none)
 - Linked to the user: **Yes** · Used for tracking: **No** · Purpose: **App Functionality** only
 
 The app's own error reports: what broke and where, so it can be fixed. The account id is
 dropped from them when an account is closed.
+
+The native app (2.0 on) has no error reports: it writes to no errors table and has no crash
+reporter. The label can say Not Collected here once only native builds are on the store;
+keeping Collected over-declares, which Apple accepts. Checked against `Backend.swift`'s
+tables on 20 Dec 2026: everything it stores is covered by the four kinds above (reports and
+blocks are User Content and User ID).
 
 ### Everything else — **Not Collected**
 
