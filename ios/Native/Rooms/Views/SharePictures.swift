@@ -126,8 +126,13 @@ private struct CardFoot: View {
 private struct BigStars: View {
     var score: Int
     var size: CGFloat
+    var colour: Color = .white
+    /// ★★★★½: whole stars, then a half if there is one, as the mock has it
     var body: some View {
-        Text(Score.stars(score)).font(.system(size: size, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+        let whole = String(repeating: "★", count: max(0, score) / 2)
+        (Text(whole) + Text(score % 2 == 1 ? "½" : ""))
+            .font(.system(size: size, weight: .bold)).foregroundStyle(colour).lineLimit(1).minimumScaleFactor(0.6)
+            .accessibilityLabel("\(Score.stars(score)) stars")
     }
 }
 
@@ -188,7 +193,7 @@ struct LogCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(subline(work).uppercased()).font(.system(size: 12, weight: .semibold)).tracking(0.6).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
                 Text(work.title).font(.system(size: 32, weight: .heavy)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.7)
-                BigStars(score: entry.score, size: 30).foregroundStyle(K.orange)
+                BigStars(score: entry.score, size: 30, colour: K.orange)
                 if let note {
                     Text("“\(note)”").font(.system(size: 17)).foregroundStyle(.white.opacity(0.9)).lineLimit(4).minimumScaleFactor(0.8).padding(.top, 4)
                 }

@@ -264,8 +264,9 @@ struct HandoverAnswer: View {
     var body: some View {
         if let id = note.handoverId, let h = model.snapshot?.handovers.first(where: { $0.id == id }) {
             HStack(spacing: 8) {
-                Button("Add to Up next") { Task { await model.answer(h, yes: true) } }
+                Button { Task { await model.answer(h, yes: true) } } label: { Label("Up next", systemImage: "plus").lineLimit(1) }
                     .font(.system(size: 14, weight: .semibold)).foregroundStyle(.black)
+                    .fixedSize()
                     .padding(.horizontal, 14).frame(height: 32)
                     .background(Capsule().fill(.white))
                     .buttonStyle(.plain)
@@ -276,6 +277,8 @@ struct HandoverAnswer: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("No thanks")
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityHint("Add to Up next, or no thanks")
         }
     }
 }
