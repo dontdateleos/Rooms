@@ -24,7 +24,7 @@ final class ImporterTests: XCTestCase {
         XCTAssertEqual(r.kind, .book)
         XCTAssertEqual(r.items[0].author, "Frank Herbert")
         XCTAssertEqual(r.items[0].score, 10)
-        XCTAssertNil(r.items[0].day, "Goodreads writes the date with slashes: it comes in as before")
+        XCTAssertEqual(r.items[0].day, "2023-01-04", "Goodreads writes the date with slashes: it keeps its day")
         XCTAssertEqual(r.items[1].title, "Say \"Nothing\"")
         XCTAssertNil(r.items[1].rating, "0 is Goodreads for not rated")
     }
