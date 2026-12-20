@@ -4,7 +4,7 @@ import Foundation
 /// answered something you wrote with a face, or finished a thing on your Up next. One list,
 /// newest first. The room games aren't ported.
 public struct Note: Identifiable, Hashable, Sendable {
-    public enum Kind: String, Sendable { case follow, react, upNext }
+    public enum Kind: String, Sendable { case follow, react, upNext, handover }
     public var kind: Kind
     public var id: String
     public var at: String
@@ -16,6 +16,9 @@ public struct Note: Identifiable, Hashable, Sendable {
     public var react: String?
     /// their score on the thing they finished
     public var score: Int?
+    /// the handover to answer, and the line that came with it
+    public var handoverId: String?
+    public var note: String?
 }
 
 public enum Notes {
@@ -38,6 +41,11 @@ public enum Notes {
             out.append(Note(kind: .upNext, id: "u" + e.id, at: e.createdAt ?? "", personId: e.userId,
                             workId: e.workId, entryId: e.id, score: e.score))
         }
+        // waiting for an answer, however old: it stays till you say yes or no
+        for h in s.handedToMe {
+            out.append(Note(kind: .handover, id: "h" + h.id, at: h.createdAt ?? "", personId: h.sender,
+                            workId: h.workId, handoverId: h.id, note: h.note))
+        }
         return out.sorted { $0.at > $1.at }
     }
 
@@ -53,6 +61,8 @@ public enum Notes {
             return title.map { "\(verb) what you said about \($0)" } ?? "\(verb) something you wrote"
         case .upNext:
             return "finished \(title ?? "something"), which is on your Up next" + (n.score.map { " · " + Score.label($0) } ?? "")
+        case .handover:
+            return "says \(Kind(rawValue: String((n.workId ?? "").prefix { $0 != ":" }))?.verbTo ?? "watch") \(title ?? "this")"
         }
     }
 }

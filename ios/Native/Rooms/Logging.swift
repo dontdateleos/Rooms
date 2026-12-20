@@ -71,14 +71,14 @@ extension AppModel {
         }
     }
 
-    private func oops(_ e: Error, _ what: String) {
+    func oops(_ e: Error, _ what: String) {
         Haptics.nope()
         let m = RoomsError.plain(e)
         say(m.isEmpty ? what : m)
     }
 
     /// change the snapshot now, then fetch the truth behind it
-    private func optimistic(_ f: (inout Snapshot) -> Void) {
+    func optimistic(_ f: (inout Snapshot) -> Void) {
         guard var s = snapshot else { return }
         f(&s); snapshot = s
     }

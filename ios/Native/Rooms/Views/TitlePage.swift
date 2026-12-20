@@ -15,6 +15,7 @@ struct TitlePage: View {
     @State private var series: Series?
     @State private var aboutOpen = false
     @State private var scrolled = false
+    @State private var sheet: TitleSheet?
 
     private var w: Work { work ?? model.snapshot?.work(hit.id) ?? hit }
 
@@ -63,6 +64,18 @@ struct TitlePage: View {
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .topLeading) { BackButton().padding(.leading, 14).padding(.top, 6).opacity(scrolled ? 0 : 1) }
         .task(id: hit.id) { await fill() }
+        .sheet(item: $sheet) { t in
+            switch t {
+            case .addRun: AddToRunSheet(work: w)
+            case .tell: TellSheet(work: w)
+            }
+        }
+        .task {
+            guard let t = model.titleOpen else { return }
+            model.titleOpen = nil
+            try? await Task.sleep(for: .seconds(1))
+            sheet = t
+        }
     }
 
     /// whoever you share things with who's on it now
@@ -163,6 +176,14 @@ struct TitlePage: View {
                 }
                 .buttonStyle(GreyPillButtonStyle())
             }
+            // tell someone to watch it: orange, because it's the one that reaches your people
+            Button { Haptics.tap(); sheet = .tell } label: {
+                Image(systemName: "paperplane.fill")
+                    .font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                    .frame(width: 50, height: 50).background(Circle().fill(K.orange))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Tell someone to \(w.kind.verbTo) it")
             Menu {
                 if let mine {
                     Button { model.logging = LogTarget(work: w, edit: mine) } label: { Label("Change your log", systemImage: "pencil") }
@@ -174,6 +195,8 @@ struct TitlePage: View {
                         Label(mine == nil ? "Add to Up next" : "Back on Up next", systemImage: "bookmark")
                     }
                 }
+                Button { sheet = .addRun } label: { Label("Add to a run", systemImage: "square.stack") }
+                Button { sheet = .tell } label: { Label("Tell someone", systemImage: "paperplane") }
                 if on {
                     Button { Task { await model.stopNow(w) } } label: { Label("Put it down", systemImage: "stop") }
                 }

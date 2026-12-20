@@ -63,6 +63,8 @@ struct Launch {
         case tonight, month, soon
         // Ranked with three films not placed yet, leading
         case toplace
+        // a title page's sheets: add to a run, tell someone
+        case addrun, tell
         // phase 6: the parity pass
         case bell, upnextmore
         // the opening, held at its end

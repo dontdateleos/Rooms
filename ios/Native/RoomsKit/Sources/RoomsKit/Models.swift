@@ -293,6 +293,29 @@ public struct Follow: Codable, Hashable, Sendable {
     enum CodingKeys: String, CodingKey { case follower, followee, createdAt = "created_at" }
 }
 
+/// handovers: "watch this", from one of your people to you (or you to them). It waits in the
+/// bell until it's answered; yes puts it on Up next, no just clears it and is never told.
+public struct Handover: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var sender: String
+    public var recipient: String
+    public var workId: String
+    public var note: String?
+    public var createdAt: String?
+    public var actedAt: String?
+    public var accepted: Bool?
+    public var work: Work?
+    public init(id: String, sender: String, recipient: String, workId: String, note: String? = nil, createdAt: String? = nil,
+                actedAt: String? = nil, accepted: Bool? = nil, work: Work? = nil) {
+        self.id = id; self.sender = sender; self.recipient = recipient; self.workId = workId; self.note = note
+        self.createdAt = createdAt; self.actedAt = actedAt; self.accepted = accepted; self.work = work
+    }
+    enum CodingKeys: String, CodingKey {
+        case id, sender, recipient, note, accepted, work = "works"
+        case workId = "work_id", createdAt = "created_at", actedAt = "acted_at"
+    }
+}
+
 public struct Room: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String

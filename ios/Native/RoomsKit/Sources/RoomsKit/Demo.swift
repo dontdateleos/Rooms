@@ -109,6 +109,22 @@ public final class DemoService: RoomsService, @unchecked Sendable {
         change { d in d.nows.removeAll { $0.userId == userId && $0.workId == workId } }
     }
 
+    public func handOver(_ workId: String, to people: [String], note: String?, userId: String) async throws {
+        await wait()
+        change { d in
+            for p in people where p != userId && !d.handovers.contains(where: { $0.sender == userId && $0.recipient == p && $0.workId == workId }) {
+                d.handovers.insert(Handover(id: UUID().uuidString, sender: userId, recipient: p, workId: workId,
+                                            note: note?.isEmpty == false ? note : nil, createdAt: Stamp.now()), at: 0)
+            }
+        }
+    }
+
+    public func answerHandover(_ id: String, accepted: Bool) async throws {
+        change { d in
+            if let i = d.handovers.firstIndex(where: { $0.id == id }) { d.handovers[i].accepted = accepted; d.handovers[i].actedAt = Stamp.now() }
+        }
+    }
+
     public func setSeen(_ workId: String, on: Bool, userId: String) async throws {
         change { d in
             d.seen.removeAll { $0.userId == userId && $0.workId == workId }
@@ -408,6 +424,8 @@ public struct DemoData: Sendable {
     public var follows: [Follow]
     /// who you've blocked
     public var blocks: [String] = []
+    /// "watch this", both ways
+    public var handovers: [Handover] = []
     /// where things stream: work id → services
     public var providers: [String: [String]]
     /// the demo's own services, and where things streamed the last time the app looked
@@ -458,6 +476,12 @@ public struct DemoData: Sendable {
         for i in reactions.indices where reactions[i].createdAt == nil {
             let base = made[reactions[i].entryId].flatMap { $0 }.flatMap { Stamp.date($0) } ?? today.addingTimeInterval(-86400)
             reactions[i].createdAt = iso.string(from: min(today.addingTimeInterval(-Double(i + 1) * 1800), base.addingTimeInterval(Double(i + 2) * 3600)))
+        }
+        // one waiting in the bell: rue says watch a film you haven't got to
+        if let rue = profiles.first(where: { $0.handle == "rue" }),
+           let w = works.first(where: { $0.kind == .film && !$0.isPart && !entries.contains { e in e.userId == me.id && e.workId == $0.id } && !listItems.contains { i in i.workId == $0.id } }) {
+            handovers.append(Handover(id: "h1", sender: rue.id, recipient: me.id, workId: w.id, note: "the ending got me",
+                                      createdAt: iso.string(from: today.addingTimeInterval(-2 * 3600))))
         }
         for i in follows.indices where follows[i].createdAt == nil {
             follows[i].createdAt = iso.string(from: today.addingTimeInterval(-Double(i + 1) * 5 * 3600))
@@ -511,6 +535,7 @@ public struct DemoData: Sendable {
         snap.upNextListId = upNextId
         snap.followers = follows.filter { $0.followee == me.id && !blocks.contains($0.follower) }
         snap.savedLists = Set(themeListSaves.filter { $0.userId == me.id }.map(\.listId))
+        snap.handovers = handovers.filter { $0.sender == me.id || $0.recipient == me.id }.map { h in var h = h; h.work = w[h.workId]; return h }
         snap.isDemo = true
         // For you reads the room's scores: everyone you share a room with, you too
         let roomIds = Set(roomMembers.filter { $0.userId == me.id }.map(\.roomId))

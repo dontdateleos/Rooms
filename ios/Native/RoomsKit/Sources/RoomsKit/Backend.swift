@@ -97,6 +97,9 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         async let lists: [UserList] = db.from("lists").select("id,owner,name,created_at").eq("owner", value: me.id).order("created_at").limit(1).execute().value
         async let tops: [TopList] = db.from("top_lists").select("id,owner,name").eq("owner", value: me.id).execute().value
         async let seen: [Seen] = db.from("seen").select("user_id,work_id").eq("user_id", value: me.id).execute().value
+        // row level security gives back only the ones you sent or were sent
+        async let hands: [Handover] = db.from("handovers").select("id,sender,recipient,work_id,note,created_at,acted_at,accepted,works(*)")
+            .order("created_at", ascending: false).limit(100).execute().value
 
         var snap = Snapshot(me: me)
         snap.mine = try await mine
@@ -109,6 +112,7 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         let upNextList = (try? await lists)?.first
         snap.topLists = (try? await tops) ?? []
         snap.seen = Set(((try? await seen) ?? []).map(\.workId))
+        snap.handovers = (try? await hands) ?? []
         snap.upNextListId = upNextList?.id
 
         async let upNext: [ListItem] = Self.items(db, of: upNextList)
@@ -215,6 +219,19 @@ extension SupabaseService {
 
     public func stopNow(_ workId: String, userId: String) async throws {
         try await client.from("nows").delete().eq("user_id", value: userId).eq("work_id", value: workId).execute()
+    }
+
+    public func handOver(_ workId: String, to people: [String], note: String?, userId: String) async throws {
+        struct Row: Encodable { var sender: String; var recipient: String; var work_id: String; var note: String? }
+        let n = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let rows = people.filter { $0 != userId }.map { Row(sender: userId, recipient: $0, work_id: workId, note: n?.isEmpty == false ? n : nil) }
+        guard !rows.isEmpty else { return }
+        try await client.from("handovers").upsert(rows, onConflict: "sender,recipient,work_id", ignoreDuplicates: true).execute()
+    }
+
+    public func answerHandover(_ id: String, accepted: Bool) async throws {
+        struct Row: Encodable { var accepted: Bool; var acted_at: String }
+        try await client.from("handovers").update(Row(accepted: accepted, acted_at: Stamp.now())).eq("id", value: id).execute()
     }
 
     public func setSeen(_ workId: String, on: Bool, userId: String) async throws {

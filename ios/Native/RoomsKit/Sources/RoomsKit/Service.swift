@@ -32,6 +32,8 @@ public struct Snapshot: Sendable {
     public var taste: [Entry] = []
     /// lists you saved that somebody else made (theme_list_saves)
     public var savedLists: Set<String> = []
+    /// "watch this" both ways, newest first
+    public var handovers: [Handover] = []
     public var isDemo = false
 
     /// what For you reads: the room's entries when loaded, else everything at hand
@@ -64,6 +66,20 @@ public struct Snapshot: Sendable {
         let all = mine + myParts
         mine = all.filter { !PartID.isPart($0.workId) }
         myParts = all.filter { PartID.isPart($0.workId) }
+    }
+
+    /// who you can tell to watch something (can_hand_to): anyone you share a room with, and
+    /// anyone you follow who follows you back
+    public var handTo: [String] {
+        let mates = Set(roomMembers.map(\.userId))
+        let back = Set(followers.map(\.follower)).intersection(follows.filter { $0.follower == me.id }.map(\.followee))
+        return Array(mates.union(back).subtracting([me.id])).sorted { (person($0)?.handle ?? "") < (person($1)?.handle ?? "") }
+    }
+    /// what's waiting for you to answer
+    public var handedToMe: [Handover] { handovers.filter { $0.recipient == me.id && $0.actedAt == nil } }
+    /// who you've already told about a work
+    public func toldAbout(_ workId: String) -> Set<String> {
+        Set(handovers.filter { $0.sender == me.id && $0.workId == workId }.map(\.recipient))
     }
 
     public func items(of list: ThemeList) -> [ThemeListItem] {
@@ -111,6 +127,10 @@ public protocol RoomsService: Sendable {
     func stopNow(_ workId: String, userId: String) async throws
     /// tick an episode off, or untick it
     func setSeen(_ workId: String, on: Bool, userId: String) async throws
+    /// tell people to watch it (handovers); anyone already told is skipped
+    func handOver(_ workId: String, to people: [String], note: String?, userId: String) async throws
+    /// yes or no to one you were sent
+    func answerHandover(_ id: String, accepted: Bool) async throws
 
     // MARK: the Feed
 

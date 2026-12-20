@@ -19,7 +19,7 @@ struct NotesPage: View {
                 if ns.isEmpty {
                     VStack(spacing: 14) {
                         EmptyFace()
-                        Text("Nothing yet. When somebody follows you, answers something you wrote, or finishes a thing on your Up next, it lands here.")
+                        Text("Nothing yet. When somebody follows you, answers something you wrote, tells you to watch something, or finishes a thing on your Up next, it lands here.")
                             .font(K.body).foregroundStyle(K.secondary).multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
@@ -71,7 +71,9 @@ private struct NoteRow: View {
                 }
             }
             .buttonStyle(.plain)
-            if note.kind == .follow {
+            if note.kind == .handover {
+                HandoverAnswer(note: note)
+            } else if note.kind == .follow {
                 let on = model.following(note.personId)
                 Button(on ? "Following" : "Follow back") { Task { await model.setFollow(note.personId, on: !on) } }
                     .font(.system(size: 14, weight: .semibold)).foregroundStyle(on ? K.text : .black)
@@ -92,6 +94,9 @@ private struct NoteRow: View {
             (Text(p?.handle ?? "somebody").fontWeight(.semibold).foregroundColor(K.text)
              + Text(" " + Notes.line(note, title: w?.title)).foregroundColor(K.text.opacity(0.85)))
                 .font(.system(size: 15)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            if let n = note.note, !n.isEmpty {
+                Text("“\(n)”").font(.system(size: 14)).foregroundStyle(K.secondary).lineLimit(3)
+            }
             Text(Said.ago(note.at)).font(K.sub).foregroundStyle(K.tertiary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

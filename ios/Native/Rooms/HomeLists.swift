@@ -123,6 +123,39 @@ extension AppModel {
         } catch { Haptics.nope(); say(RoomsError.plain(error)) }
     }
 
+    /// the runs you can put something on: yours, and your rooms' open ones
+    func runsFor(_ workId: String) -> [ListCard] {
+        guard let s = snapshot else { return [] }
+        let mates = Set(s.roomMembers.map(\.userId))
+        return listPool.filter { !$0.curated && ($0.owner == s.me.id || ($0.open && mates.contains($0.owner))) }
+    }
+
+    // MARK: tell someone
+
+    /// "watch this" to each of them; it waits in their bell
+    func handOver(_ w: Work, to people: [String], note: String?) async -> Bool {
+        guard let me, !people.isEmpty else { return false }
+        if let n = note, NameFilter.willNotPost(n) { Haptics.nope(); say("That word doesn't go up here. Say it another way."); return false }
+        do {
+            let saved = try await service.ensureWork(w, parents: [])
+            try await service.handOver(saved.id, to: people, note: note, userId: me.id)
+            Haptics.done()
+            let names = people.compactMap { snapshot?.person($0)?.handle }
+            say(names.count == 1 ? "Sent to \(names[0])" : "Sent to \(names.count) people")
+            await load()
+            return true
+        } catch { Haptics.nope(); say(RoomsError.plain(error)); return false }
+    }
+
+    /// yes puts it on your Up next; no just clears it, and they're never told
+    func answer(_ h: Handover, yes: Bool) async {
+        optimistic { s in
+            if let i = s.handovers.firstIndex(where: { $0.id == h.id }) { s.handovers[i].accepted = yes; s.handovers[i].actedAt = Stamp.now() }
+        }
+        do { try await service.answerHandover(h.id, accepted: yes) } catch { oops(error, "Couldn't answer that"); return }
+        if yes, let w = h.work ?? snapshot?.work(h.workId) { await setUpNext(w, on: true) } else { Haptics.tap(); await load() }
+    }
+
     func removeFromList(_ l: ListCard, _ workId: String) async {
         do { try await service.removeFromList(l.id, workId: workId); await load(); say("Taken off") }
         catch { Haptics.nope(); say("Couldn't take it off") }

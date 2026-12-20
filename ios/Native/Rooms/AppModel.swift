@@ -33,6 +33,8 @@ final class AppModel {
     var front: Front?
     /// the log sheet, over the front sheet
     var logging: LogTarget?
+    /// a sheet the next title page opens over itself (CI's shots)
+    var titleOpen: TitleSheet?
     var toast: Toast?
     /// a poster on its way to Library once the sheets are down
     var flight: Work?
@@ -167,6 +169,8 @@ final class AppModel {
         case .title: front = work("film:1").map(Front.title)
         case .titletv: front = work("tv:1").map(Front.title)
         case .titlenew: front = work("film:4").map(Front.title)
+        case .addrun: titleOpen = .addRun; front = work("film:1").map(Front.title)
+        case .tell: titleOpen = .tell; front = work("film:4").map(Front.title)
         case .watching: front = work("tv:2").map(Front.title)
         case .log: if let w = work("film:4") { front = .title(w); later(LogTarget(work: w)) }
         case .logged: if let w = work("film:7") { front = .title(w); later(LogTarget(work: w, edit: snap.myEntry(w.id))) }
