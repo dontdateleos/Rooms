@@ -3,10 +3,11 @@
 Ready to paste into App Store Connect → the app → **App Store** tab (iOS app, version 1.0).
 The character counts are checked against Apple's limits.
 
-## Name (8/30)
-PrintRun
+## Name (12/30)
+Print Run 35
 
-(Plain "Print Run" is held by another developer, so it's one word. The icon on the phone says Print Run.)
+(Plain "Print Run" is held by another developer, and Apple counts "PrintRun" as the same name. 35 is for
+35mm, the film print. The icon on the phone says Print Run.)
 
 ## Subtitle (30/30)
 Log films, shows, books, games
