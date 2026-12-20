@@ -126,58 +126,18 @@ struct TellSheet: View {
     @State private var sending = false
 
     var body: some View {
-        let s = model.snapshot
-        let people = s?.handTo ?? []
-        let told = s?.toldAbout(work.id) ?? []
+        let people = model.snapshot?.handTo ?? []
+        let told = model.snapshot?.toldAbout(work.id) ?? []
         VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 14) {
-                Poster(work: work, width: 46, radius: 5)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Tell someone to \(work.kind.verbTo) \(work.title)").font(.system(size: 20, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
-                    Text("It goes in their bell, then their Up next, from you").font(K.sub).foregroundStyle(K.secondary)
-                }
-            }
-            .padding(.top, 26)
+            head
             if people.isEmpty {
                 Text("Once you share a room with someone, or you follow each other, you can send them things.")
                     .font(K.body).foregroundStyle(K.secondary)
             } else {
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 14) {
-                        ForEach(people, id: \.self) { id in face(id, told: told.contains(id)) }
-                    }
-                    .padding(.vertical, 4)
-                }
-                .scrollIndicators(.hidden)
-                if let rooms = s?.rooms, !rooms.isEmpty {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 8) {
-                            ForEach(rooms) { r in
-                                let ids = Set((s?.roomMembers ?? []).filter { $0.roomId == r.id }.map(\.userId)).subtracting([s?.me.id ?? ""]).subtracting(told)
-                                Chip(text: r.name, on: !ids.isEmpty && ids.isSubset(of: picked)) {
-                                    Haptics.tap()
-                                    if ids.isSubset(of: picked) { picked.subtract(ids) } else { picked.formUnion(ids) }
-                                }
-                                .disabled(ids.isEmpty)
-                            }
-                        }
-                    }
-                    .scrollIndicators(.hidden)
-                }
-                TextField("", text: $note, prompt: Text("Add a line, if you like").foregroundStyle(K.tertiary), axis: .vertical)
-                    .lineLimit(1...3)
-                    .font(K.body).foregroundStyle(K.text).tint(K.orange)
-                    .padding(.horizontal, 16).padding(.vertical, 14)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(K.card))
-                Button {
-                    sending = true
-                    Task {
-                        if await model.handOver(work, to: Array(picked), note: note) { dismiss() }
-                        sending = false
-                    }
-                } label: { Text(sendLabel).lineLimit(1) }
-                .buttonStyle(PillButtonStyle())
-                .disabled(picked.isEmpty || sending)
+                faces(people, told: told)
+                roomChips(told: told)
+                noteField
+                sendButton
             }
             Spacer(minLength: 0)
         }
@@ -186,6 +146,75 @@ struct TellSheet: View {
         .presentationDetents([.height(people.isEmpty ? 260 : 470), .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(K.ground)
+    }
+
+    private var head: some View {
+        HStack(spacing: 14) {
+            Poster(work: work, width: 46, radius: 5)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Tell someone to \(work.kind.verbTo) \(work.title)").font(.system(size: 20, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
+                Text("It goes in their bell, then their Up next, from you").font(K.sub).foregroundStyle(K.secondary)
+            }
+        }
+        .padding(.top, 26)
+    }
+
+    private func faces(_ people: [String], told: Set<String>) -> some View {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 14) {
+                ForEach(people, id: \.self) { id in face(id, told: told.contains(id)) }
+            }
+            .padding(.vertical, 4)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    /// everyone in a room still to tell
+    private func roomIds(_ r: Room, told: Set<String>) -> Set<String> {
+        guard let s = model.snapshot else { return [] }
+        let ids = s.roomMembers.filter { $0.roomId == r.id }.map(\.userId)
+        return Set(ids).subtracting([s.me.id]).subtracting(told)
+    }
+
+    @ViewBuilder private func roomChips(told: Set<String>) -> some View {
+        let rooms = model.snapshot?.rooms ?? []
+        if !rooms.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(rooms) { r in roomChip(r, ids: roomIds(r, told: told)) }
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private func roomChip(_ r: Room, ids: Set<String>) -> some View {
+        let all = !ids.isEmpty && ids.isSubset(of: picked)
+        return Chip(text: r.name, on: all) {
+            Haptics.tap()
+            if all { picked.subtract(ids) } else { picked.formUnion(ids) }
+        }
+        .disabled(ids.isEmpty)
+    }
+
+    private var noteField: some View {
+        TextField("", text: $note, prompt: Text("Add a line, if you like").foregroundStyle(K.tertiary), axis: .vertical)
+            .lineLimit(1...3)
+            .font(K.body).foregroundStyle(K.text).tint(K.orange)
+            .padding(.horizontal, 16).padding(.vertical, 14)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(K.card))
+    }
+
+    private var sendButton: some View {
+        Button {
+            sending = true
+            Task {
+                if await model.handOver(work, to: Array(picked), note: note) { dismiss() }
+                sending = false
+            }
+        } label: { Text(sendLabel).lineLimit(1) }
+        .buttonStyle(PillButtonStyle())
+        .disabled(picked.isEmpty || sending)
     }
 
     private var sendLabel: String {

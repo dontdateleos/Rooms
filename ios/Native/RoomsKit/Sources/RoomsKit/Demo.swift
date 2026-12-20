@@ -344,6 +344,12 @@ public struct DemoCatalog: Catalog {
     public func detail(_ hit: Work) async -> Work { data.works.first { $0.id == hit.id } ?? hit }
 
     /// the demo's: whatever nobody in it has logged, one of each kind in turn
+    public func creator(_ name: String, kind: Kind) async -> [Work] {
+        Creators.newestFirst(data.works.filter { w in
+            !w.isPart && Creators.sameShelf(w.kind, kind) && (w.creator ?? "").components(separatedBy: ", ").contains(name)
+        })
+    }
+
     public func popular() async -> [Work] {
         let logged = Set(data.entries.map(\.workId))
         let fresh = whole.filter { !logged.contains($0.id) }

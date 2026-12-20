@@ -173,6 +173,7 @@ final class AppModel {
         case .tell: titleOpen = .tell; front = work("film:4").map(Front.title)
         case .sharelog: titleOpen = .share; front = work("film:7").map(Front.title)
         case .shareweek: front = .you
+        case .creator: front = work("film:1").map(Front.title)
         case .watching: front = work("tv:2").map(Front.title)
         case .log: if let w = work("film:4") { front = .title(w); later(LogTarget(work: w)) }
         case .logged: if let w = work("film:7") { front = .title(w); later(LogTarget(work: w, edit: snap.myEntry(w.id))) }

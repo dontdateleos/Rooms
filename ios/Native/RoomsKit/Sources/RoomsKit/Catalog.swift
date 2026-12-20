@@ -23,10 +23,13 @@ public protocol Catalog: Sendable {
     func popular() async -> [Work]
     /// coming out in the next four months, the most anticipated first picked (renderWaiting)
     func soon(kinds: Set<Kind>) async -> [OutSoon.Item]
+    /// everything a director, showrunner, author or studio made, newest first (creatorWorks)
+    func creator(_ name: String, kind: Kind) async -> [Work]
 }
 
 extension Catalog {
     public func backdrop(_ w: Work) async -> String? { nil }
+    public func creator(_ name: String, kind: Kind) async -> [Work] { [] }
 }
 
 /// a show's latest episode out and the one coming, as TMDB has them
@@ -398,6 +401,23 @@ public struct WorkerCatalog: Catalog {
               Sources.named(name, asked: term),
               let cr = try? await worker.tmdb("person/\(id)/combined_credits") else { return nil }
         return Sources.personWorks(cr, name: name, kinds: kinds)
+    }
+
+    public func creator(_ name: String, kind: Kind) async -> [Work] {
+        switch kind {
+        case .film, .tv:
+            guard let d = try? await worker.tmdb("search/person", ["query": name, "include_adult": "false"]),
+                  let who = d["results"]?.array?.first(where: { $0["name"]?.string?.lowercased() == name.lowercased() }),
+                  let id = who["id"]?.int, let cr = try? await worker.tmdb("person/\(id)/combined_credits") else { return [] }
+            return Creators.screen(cr, name: name)
+        case .book:
+            guard let d = try? await worker.openLibrary("/search.json", ["author": name, "limit": "60", "sort": "editions", "fields": Self.bookFields]) else { return [] }
+            return Creators.books(d, name: name)
+        case .game:
+            let n = name.replacingOccurrences(of: "\"", with: "")
+            guard let g = try? await worker.igdb("games", body: "where involved_companies.company.name = \"\(n)\" & version_parent = null; fields name,first_release_date,cover.image_id; sort first_release_date desc; limit 60;") else { return [] }
+            return Creators.games(g, name: name)
+        }
     }
 
     public func popular() async -> [Work] {

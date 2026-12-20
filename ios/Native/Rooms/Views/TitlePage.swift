@@ -115,7 +115,15 @@ struct TitlePage: View {
                     .shadow(color: .black.opacity(0.6), radius: 14, y: 6)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(w.title).font(K.title).foregroundStyle(K.text).lineLimit(3).minimumScaleFactor(0.8)
-                    Text(subline(w)).font(K.sub).foregroundStyle(K.secondary).lineLimit(2)
+                    if let c = w.creator?.components(separatedBy: ", ").first, !c.isEmpty, !w.isPart {
+                        NavigationLink(value: CreatorRef(name: c, kind: w.kind)) {
+                            Text(subline(w)).font(K.sub).foregroundStyle(K.secondary).lineLimit(2).multilineTextAlignment(.leading)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Everything else by \(c)")
+                    } else {
+                        Text(subline(w)).font(K.sub).foregroundStyle(K.secondary).lineLimit(2)
+                    }
                 }
                 .padding(.bottom, 4)
                 Spacer(minLength: 0)
@@ -840,7 +848,22 @@ struct Details: View {
                     ForEach(rows, id: \.0) { r in
                         HStack(alignment: .firstTextBaseline) {
                             Text(r.0).font(K.sub).foregroundStyle(K.secondary).frame(width: 96, alignment: .leading)
-                            Text(r.1).font(.system(size: 15)).foregroundStyle(K.text)
+                            if r.0 == work.kind.creatorLabel {
+                                // who made it: each name opens everything else they made
+                                VStack(alignment: .leading, spacing: 6) {
+                                    ForEach(r.1.components(separatedBy: ", "), id: \.self) { name in
+                                        NavigationLink(value: CreatorRef(name: name, kind: work.kind)) {
+                                            HStack(spacing: 4) {
+                                                Text(name).font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
+                                                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(K.tertiary)
+                                            }
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            } else {
+                                Text(r.1).font(.system(size: 15)).foregroundStyle(K.text)
+                            }
                             Spacer(minLength: 0)
                         }
                     }

@@ -25,6 +25,7 @@ struct FrontSheet: View {
             }
             .navigationDestination(for: Work.self) { TitlePage(hit: $0) }
             .navigationDestination(for: ListRef.self) { ListPage(listId: $0.id) }
+            .navigationDestination(for: CreatorRef.self) { CreatorPage(ref: $0) }
             .navigationDestination(for: PersonRef.self) { PersonPage(id: $0.id) }
             .navigationDestination(for: YouStop.self) { _ in SettingsPage() }
         }
@@ -33,10 +34,15 @@ struct FrontSheet: View {
         // posters in here aren't what a page zooms out of
         .environment(\.zoomSpace, nil)
         .task {
-            // CI's shot of settings goes there from You
-            guard start == .you, model.launch.screen == .settings else { return }
-            try? await Task.sleep(for: .seconds(0.6))
-            path.append(YouStop.settings)
+            // CI's shot of settings goes there from You, and a director's page from Heat
+            if start == .you, model.launch.screen == .settings {
+                try? await Task.sleep(for: .seconds(0.6))
+                path.append(YouStop.settings)
+            }
+            if case .title(let w) = start, model.launch.screen == .creator, let c = w.creator {
+                try? await Task.sleep(for: .seconds(0.8))
+                path.append(CreatorRef(name: c, kind: w.kind))
+            }
         }
         .presentationDragIndicator(.visible)
         .presentationBackground(K.ground)
