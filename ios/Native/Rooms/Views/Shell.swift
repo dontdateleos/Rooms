@@ -198,16 +198,19 @@ struct FanBanner: View {
     /// the site's maths: a quarter turn, the wedges bunched towards the start, each 0.62 of its step;
     /// the drift breathes the spread and turns it a touch
     static func wedges(_ size: CGSize, open: Double, t: Double) -> Path {
-        let w = size.width, h = size.height, n = 9.0, r = 3 * max(w, h)
+        // drawn in the mockup's 23:7 box and scaled to cover, as the site's SVG is
+        // (preserveAspectRatio slice), so a wide banner doesn't squeeze the wedges into the corner
+        let w = size.width, h = max(size.height, size.width * 7 / 23), n = 9.0, r = 3 * max(w, h)
+        let lift = (h - size.height) / 2
         let a0 = -Double.pi / 2 + 0.035 * sin(t * 0.31)
         let sp = Double.pi / 2 * open * (1 + 0.05 * sin(t * 0.9))
         func a(_ q: Double) -> Double { a0 + sp * pow(q / n, 1.15) }
         var p = Path()
         for m in 0..<5 {
             let k = Double(m * 2), t0 = a(k), t1 = t0 + (a(k + 1) - t0) * 0.62
-            p.move(to: CGPoint(x: 0, y: h))
-            p.addLine(to: CGPoint(x: r * cos(t0), y: h + r * sin(t0)))
-            p.addLine(to: CGPoint(x: r * cos(t1), y: h + r * sin(t1)))
+            p.move(to: CGPoint(x: 0, y: h - lift))
+            p.addLine(to: CGPoint(x: r * cos(t0), y: h - lift + r * sin(t0)))
+            p.addLine(to: CGPoint(x: r * cos(t1), y: h - lift + r * sin(t1)))
             p.closeSubpath()
         }
         return p
