@@ -224,7 +224,8 @@ struct AskCard: View {
                 .onTapGesture { model.open(.title(work)) }
             VStack(alignment: .leading, spacing: 3) {
                 Text(busy ? "Logging it…" : score > 0 ? "\(Score.label(score)) · let go to log it" : "Finished \(work.title)?")
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                     .onTapGesture { model.open(.title(work)) }
                 AskStars(score: $score, busy: busy, size: 22) { Task { await log() } }
@@ -235,6 +236,7 @@ struct AskCard: View {
                     Task { await model.watched(work, next: next) }
                 }
                 .font(.system(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white))
                 .buttonStyle(.plain)
                 .disabled(busy)
