@@ -248,6 +248,10 @@ struct LogSheet: View {
             }
         }
         .scrollIndicators(.hidden)
+        .mask(HStack(spacing: 0) {
+            Color.black
+            LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .leading, endPoint: .trailing).frame(width: 24)
+        })
     }
 
     private var whenAndHow: some View {

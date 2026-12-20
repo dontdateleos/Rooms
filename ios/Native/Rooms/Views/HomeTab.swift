@@ -163,18 +163,22 @@ struct StartSteps: View {
         VStack(alignment: .leading, spacing: 0) {
             StepRow(n: 1, title: "Bring your people in", sub: sub, have: state.friend ? 1 : 0, of: 1)
             if !state.friend {
-                HStack(spacing: 8) {
-                    if let room, let url = model.inviteLink(room) {
-                        ShareLink(item: url, message: Text("Come into \(room.name) on Print Run — this link takes you straight in.")) {
-                            Text("Send the link")
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        if let room, let url = model.inviteLink(room) {
+                            ShareLink(item: url, message: Text("Come into \(room.name) on Print Run — this link takes you straight in.")) {
+                                Text("Send the link").lineLimit(1).fixedSize()
+                            }
+                            .buttonStyle(PillButtonStyle(wide: false))
+                        } else {
+                            Button { roomSheet = true } label: { Text("Open a room").lineLimit(1).fixedSize() }
+                                .buttonStyle(PillButtonStyle(wide: false))
+                            Button { roomSheet = true } label: { Text("Join one").lineLimit(1).fixedSize() }
+                                .buttonStyle(GreyPillButtonStyle(wide: false))
                         }
-                        .buttonStyle(PillButtonStyle(wide: false))
-                    } else {
-                        Button("Open a room") { roomSheet = true }.buttonStyle(PillButtonStyle(wide: false))
-                        Button("Join one") { roomSheet = true }.buttonStyle(GreyPillButtonStyle(wide: false))
                     }
-                    Button("Find someone") { model.peopleSearch = true; model.open(.search) }
-                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(K.orange).padding(.leading, 6)
+                    Button("Or find someone by name") { model.peopleSearch = true; model.open(.search) }
+                        .font(K.sub).foregroundStyle(K.orange)
                 }
                 .padding(.leading, 62).padding(.trailing, 16).padding(.bottom, 16).padding(.top, -4)
             }

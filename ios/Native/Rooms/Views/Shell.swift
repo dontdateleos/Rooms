@@ -319,17 +319,15 @@ struct RankHost: ViewModifier {
     }
 }
 
-/// what scrolls up goes under a fade, not straight under the clock
+/// what scrolls up goes under a fade, not straight under the clock: solid behind the status
+/// bar, fading out just below it
 struct TopFade: View {
     var body: some View {
-        GeometryReader { g in
-            LinearGradient(stops: [.init(color: K.ground, location: 0), .init(color: K.ground, location: 0.55), .init(color: K.ground.opacity(0), location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-                .frame(height: g.safeAreaInsets.top + 20)
-                .offset(y: -g.safeAreaInsets.top)
-        }
-        .frame(height: 0)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        LinearGradient(stops: [.init(color: K.ground, location: 0), .init(color: K.ground, location: 0.72), .init(color: K.ground.opacity(0), location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .frame(height: 74)
+            .ignoresSafeArea(edges: .top)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
