@@ -36,6 +36,8 @@ struct WidgetGallery: View {
     }
 
     private func fetch(_ s: RoomSnapshot?) async {
+        // the store's pictures keep other people's artwork out
+        guard !StoreShots.drawn else { return }
         let urls = ((s?.logs.map(\.cover) ?? []) + (s?.on?.map(\.cover) ?? [])).compactMap { $0 }
         for u in urls where images[u] == nil {
             guard let url = URL(string: u), let (d, _) = try? await URLSession.shared.data(from: url),

@@ -116,7 +116,12 @@ struct DrawnCover: View {
 struct Still: View {
     var work: Work?
     var body: some View {
-        WebImage(url: work?.backdropURL ?? work?.coverURL) { DrawnCover(work: work) }
+        if StoreShots.drawn {
+            // a drawn cover stretched wide would print its title under the card's own
+            DrawnCover(work: work).scaleEffect(1.6).blur(radius: 30).saturation(1.3).brightness(-0.2)
+        } else {
+            WebImage(url: work?.backdropURL ?? work?.coverURL) { DrawnCover(work: work) }
+        }
     }
 }
 
