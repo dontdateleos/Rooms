@@ -216,60 +216,41 @@ struct AskCard: View {
         return "You've been \(work.kind.nowVerb.lowercased()) this since \(dayMonth(now.startedOn))"
     }
 
+    /// a slim row, not a picture card (the owner's pick, A): cover, the question, small stars
+    /// to drag, Watched E7 for a show; × to be asked later, or to say you gave up
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if hero { heroTop } else { plainTop }
-            VStack(alignment: .leading, spacing: 10) {
-                AskStars(score: $score, busy: busy) { Task { await log() } }
-                Text(busy ? "Logging it…" : score > 0 ? "\(Score.label(score)). Let go to log it" : "Drag across to rate it, that's it logged")
-                    .font(K.sub).foregroundStyle(K.secondary).contentTransition(.opacity)
-                HStack(spacing: 10) {
-                    if let next {
-                        Button("Watched \(next.replacingOccurrences(of: #"^S\d+\s*"#, with: "", options: .regularExpression))") {
-                            Task { await model.watched(work, next: next) }
-                        }
-                        .buttonStyle(PillButtonStyle())
-                    } else {
-                        Button("Not yet") { withAnimation { model.askLater(work) } }.buttonStyle(GreyPillButtonStyle())
-                    }
-                    Button("Gave up") { Task { await model.askStop(work) } }.buttonStyle(GreyPillButtonStyle())
+        HStack(spacing: 12) {
+            Poster(work: work, width: 40, radius: 5)
+                .onTapGesture { model.open(.title(work)) }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(busy ? "Logging it…" : score > 0 ? "\(Score.label(score)) · let go to log it" : "Finished \(work.title)?")
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                    .contentTransition(.opacity)
+                    .onTapGesture { model.open(.title(work)) }
+                AskStars(score: $score, busy: busy, size: 22) { Task { await log() } }
+            }
+            Spacer(minLength: 4)
+            if let next {
+                Button("Watched \(next.replacingOccurrences(of: #"^S\d+\s*"#, with: "", options: .regularExpression))") {
+                    Task { await model.watched(work, next: next) }
                 }
-                .padding(.top, 4)
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
+                .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white))
+                .buttonStyle(.plain)
                 .disabled(busy)
             }
-            .padding(16)
+            Menu {
+                Button { withAnimation { model.askLater(work) } } label: { Label("Not yet, ask me later", systemImage: "clock") }
+                Button { Task { await model.askStop(work) } } label: { Label("I gave up on it", systemImage: "xmark.circle") }
+            } label: {
+                Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(K.secondary)
+                    .frame(width: 28, height: 28).background(Circle().fill(K.raised))
+            }
+            .accessibilityLabel("Not now")
         }
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(K.card))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
         .padding(.horizontal, K.gutter)
-    }
-
-    private var heroTop: some View {
-        ZStack(alignment: .bottomLeading) {
-            Color.clear.frame(maxWidth: .infinity).frame(height: 200)
-                .overlay { Still(work: work) }.clipped()
-            LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(kick).font(K.caption).foregroundStyle(.white.opacity(0.75))
-                Text("Finished \(work.title)?").font(K.title).foregroundStyle(.white).lineLimit(2)
-            }
-            .padding(16)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture { model.open(.title(work)) }
-    }
-
-    private var plainTop: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Poster(work: work, width: 52, radius: 6)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(kick).font(K.caption).foregroundStyle(K.secondary)
-                Text("Finished \(work.title)?").font(K.section).foregroundStyle(K.text).lineLimit(2)
-            }
-        }
-        .padding([.horizontal, .top], 16)
-        .contentShape(Rectangle())
-        .onTapGesture { model.open(.title(work)) }
     }
 
     private func log() async {
@@ -284,9 +265,9 @@ struct AskCard: View {
 struct AskStars: View {
     @Binding var score: Int
     var busy: Bool
+    var size: CGFloat = 46
     var letGo: () -> Void
-    private let size: CGFloat = 46
-    private let gap: CGFloat = 8
+    private var gap: CGFloat { size * 0.17 }
 
     var body: some View {
         let fill = Score.fill(score)

@@ -110,6 +110,8 @@ a clock that stops dead. In Ranked, anything not yet in your order leads (the ow
 says "3 films to place" with their covers, and Place them asks about each in turn, as Place it does, "1 of 3" and so on;
 a skip goes by its stars and swiping the questions away stops, leaving the rest at the top. While there's placing to do,
 Sharpen is a quiet link under the list; once everything's placed, the card is "Heat is your number one film" with Sharpen again.
+Home's "Finished it?" question is a slim row now, not a picture card (the owner's pick, A, from a mock of three): the
+cover, the question, small stars to drag and let go, Watched E7 for a show, and an × that asks later or says you gave up.
 
 **Title page actions (the owner's pick, B).** "Watched it" (or "Log again"), then a grey "Start watching" pill ("Start reading",
 "Start playing"), which turns into an orange "Watching" once you've started; tapping that asks before it puts it down.
