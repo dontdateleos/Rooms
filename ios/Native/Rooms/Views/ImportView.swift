@@ -184,7 +184,7 @@ struct ImportView: View {
         let r = Importer.read(text)
         guard !r.items.isEmpty else { msg = "Couldn't find a title column in that."; return }
         let k = forced ?? r.kind ?? (r.items.allSatisfy { $0.kind != nil } ? r.items[0].kind : nil)
-        guard let k else { msg = "Tell me which it is: films, shows, books or games."; return }
+        guard let k else { msg = "We couldn't tell what these are. Pick films, shows, books or games above."; return }
         msg = ""; use = k; done = 0
         withAnimation { read = r }
     }
