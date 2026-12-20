@@ -199,7 +199,7 @@ struct YourMonth: View {
         return HStack(alignment: .bottom, spacing: 6) {
             ForEach(Array(weeks.enumerated()), id: \.offset) { i, n in
                 VStack(spacing: 4) {
-                    Capsule().fill(i == weeks.count - 1 ? K.orange : K.raised)
+                    Capsule().fill(i == weeks.count - 1 ? K.orange : Color.white.opacity(0.32))
                         .frame(width: 14, height: max(6, CGFloat(n) / CGFloat(top) * 56))
                     Text("W\(i + 1)").font(.system(size: 10, weight: .semibold)).foregroundStyle(K.tertiary)
                 }
