@@ -262,13 +262,13 @@ struct MonthReview: View {
             if m.mix.count > 1 {
                 Text(m.mix.map { Self.count($0.n, $0.kind) }.joined(separator: " · ")).font(K.body).foregroundStyle(K.secondary)
             }
-            Spacer(minLength: 0)
-            Button("Done") { dismiss() }.buttonStyle(PillButtonStyle())
+            Button("Done") { dismiss() }.buttonStyle(PillButtonStyle()).padding(.top, 6)
         }
         .padding(K.gutter).padding(.top, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(K.ground)
-        .presentationDetents([.large])
+        .presentationDetents([.fraction(0.72), .large])
+        .presentationDragIndicator(.visible)
     }
 
     private func bars(_ weeks: [Int]) -> some View {
@@ -276,7 +276,7 @@ struct MonthReview: View {
         return HStack(alignment: .bottom, spacing: 6) {
             ForEach(Array(weeks.enumerated()), id: \.offset) { i, n in
                 VStack(spacing: 4) {
-                    Capsule().fill(i == weeks.count - 1 ? K.orange : Color.white.opacity(0.32))
+                    Capsule().fill(n == top && n > 0 ? K.orange : Color.white.opacity(0.32))
                         .frame(width: 14, height: max(6, CGFloat(n) / CGFloat(top) * 56))
                     Text("W\(i + 1)").font(.system(size: 10, weight: .semibold)).foregroundStyle(K.tertiary)
                 }
