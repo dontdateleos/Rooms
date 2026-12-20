@@ -1,0 +1,77 @@
+# Thinkswim website pictures of the native app, with real posters (not -drawn). Runs on pushes
+# to claude/site-shots only, and commits what it makes back to that branch under site-shots/.
+name: Website shots (real posters)
+on:
+  push:
+    branches: [claude/site-shots]
+    paths-ignore: ['site-shots/**']
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      SCREENS: home feed lists library title log ranked journal you awards
+    steps:
+      - uses: actions/checkout@v4
+      - name: Real art for every title in the demo
+        run: python3 tools/site-shots/patch-demo.py
+      - name: Use the newest Xcode on the runner
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+      - name: Generate the Xcode project
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          cd ios/Native && xcodegen generate
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Native/Rooms.xcodeproj -scheme Rooms -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | head -40
+      - name: Photograph and film the screens
+        run: |
+          APP=$(find build/Build/Products -name "Rooms.app" -path "*iphonesimulator*" | head -1)
+          DEV=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          phones=[x for r,v in sorted(d.items(), reverse=True) if 'iOS' in r for x in v if x['name'].startswith('iPhone')]
+          pick=next((x for x in phones if x['name'].endswith('16 Pro')), next((x for x in phones if 'Pro' in x['name'] and 'Max' not in x['name']), phones[0]))
+          print(pick['udid'], pick['name'])" )
+          echo "simulator $DEV"; DEV=${DEV%% *}
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl ui "$DEV" appearance dark
+          xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          xcrun simctl install "$DEV" "$APP"
+          mkdir -p site-shots/raw site-shots/clips
+          B=com.touringgroup.rooms
+          # warm the picture cache so every poster is in before the shots
+          xcrun simctl launch "$DEV" $B -demo -screen library >/dev/null; sleep 12
+          xcrun simctl terminate "$DEV" $B || true
+          xcrun simctl launch "$DEV" $B -demo -screen feed >/dev/null; sleep 10
+          for s in $SCREENS; do
+            xcrun simctl terminate "$DEV" $B 2>/dev/null || true
+            xcrun simctl launch "$DEV" $B -demo -screen "$s" >/dev/null
+            if [ "$s" = log ]; then sleep 14; else sleep 9; fi
+            xcrun simctl io "$DEV" screenshot "site-shots/raw/$s.png" >/dev/null 2>&1
+          done
+          # short films of each step settling in, joined on this side later
+          film() { name=$1; secs=$2; shift 2
+            xcrun simctl terminate "$DEV" $B 2>/dev/null || true; sleep 1
+            xcrun simctl io "$DEV" recordVideo --codec h264 --force "site-shots/clips/$name.mp4" & R=$!
+            sleep 1; xcrun simctl launch "$DEV" $B -demo "$@" >/dev/null; sleep $secs
+            kill -INT $R; wait $R || true; }
+          film home 5 -screen home
+          film title 5 -screen title
+          film log 9 -screen log
+          film feed 5 -screen feed
+          film library 5 -screen library
+          film ranked 5 -screen ranked
+          ls -la site-shots/raw site-shots/clips
+      - name: Keep them on the branch
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site-shots
+          git commit -m "Website shots with real posters" && git push origin HEAD:claude/site-shots
