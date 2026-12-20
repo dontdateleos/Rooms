@@ -69,7 +69,7 @@ async function find() {
 async function status() {
   const { app, info, version, versions } = await find();
   console.log(`App: ${app.attributes.name} (${app.id}), primary language ${app.attributes.primaryLocale}`);
-  for (const v of versions) console.log(`Version ${v.attributes.versionString}: ${v.attributes.appStoreState || v.attributes.appVersionState}`);
+  for (const v of versions) console.log(`Version ${v.attributes.versionString}: ${v.attributes.appStoreState || v.attributes.appVersionState}, release ${v.attributes.releaseType}`);
   if (info) for (const l of (await api("GET", `/v1/appInfos/${info.id}/appInfoLocalizations`)).data || []) console.log(`Listing (${l.attributes.locale}): name "${l.attributes.name}", subtitle "${l.attributes.subtitle || ""}"`);
   if (version) { const b = await api("GET", `/v1/appStoreVersions/${version.id}/build`).catch(() => ({}));
     console.log(`Build on the version: ${b.data ? b.data.attributes.version : "none"}`); }
@@ -115,8 +115,9 @@ async function apply() {
         for (const k of bad) set[k] = "NONE";
         console.log(`  …also answering: ${[...miss, ...bad].join(", ")}`); } }
     throw new Error("gave up after twelve tries"); });
-  await step("Copyright and release when approved", () => api("PATCH", `/v1/appStoreVersions/${version.id}`, { data:{ type:"appStoreVersions", id:version.id,
-    attributes:{ copyright:L.copyright, releaseType:"AFTER_APPROVAL" } } }));
+  /* released by hand once approved, never on its own */
+  await step("Copyright and release by hand", () => api("PATCH", `/v1/appStoreVersions/${version.id}`, { data:{ type:"appStoreVersions", id:version.id,
+    attributes:{ copyright:L.copyright, releaseType:"MANUAL" } } }));
   const locs = (await api("GET", `/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations`)).data || [];
   for (const l of locs) {
     await step(`Description, keywords, promotional text and links (${l.attributes.locale})`, () => api("PATCH", `/v1/appStoreVersionLocalizations/${l.id}`, { data:{ type:"appStoreVersionLocalizations", id:l.id,
@@ -265,7 +266,20 @@ async function rename() {
   if (failed) throw new Error("something in the listing didn't save, so the version is out of review until it's put right");
   await submit(); }
 
+/* every version that isn't out yet waits for a hand on the Release button once approved,
+   whatever version project.yml is on now (the one in review may be the one before) */
+async function manual() {
+  const { versions } = await find();
+  const OUT = /READY_FOR_DISTRIBUTION|READY_FOR_SALE|REPLACED|REMOVED_FROM_SALE|DEVELOPER_REMOVED_FROM_SALE/;
+  for (const v of versions) {
+    const state = v.attributes.appStoreState || v.attributes.appVersionState || "";
+    if (OUT.test(state)) continue;
+    await step(`Version ${v.attributes.versionString} (${state}): release by hand`, async () => {
+      await api("PATCH", `/v1/appStoreVersions/${v.id}`, { data:{ type:"appStoreVersions", id:v.id, attributes:{ releaseType:"MANUAL" } } });
+      const now = (await api("GET", `/v1/appStoreVersions/${v.id}`)).data;
+      return `now ${now.attributes.releaseType}`; }); } }
+
 /* fill everything in, then send it, but only if everything saved */
 async function applyAndSubmit() { await apply(); if (failed) throw new Error("something in the listing didn't save, so it wasn't sent to review"); await submit(); }
 const mode = process.argv[2] || "status";
-({ status, apply, submit, resubmit, rename, "apply-submit":applyAndSubmit })[mode]?.().catch(e => { console.error(e.message); process.exit(1); }).then(() => { if (failed) process.exitCode = 1; });
+({ status, apply, submit, resubmit, rename, manual, "apply-submit":applyAndSubmit })[mode]?.().catch(e => { console.error(e.message); process.exit(1); }).then(() => { if (failed) process.exitCode = 1; });

@@ -227,7 +227,7 @@ struct UpNextShelf: View {
 
     @ViewBuilder private func cell(_ w: Work, today: String) -> some View {
         let c = UpNextCell(work: w, snap: snap, today: today, editing: editing) {
-            Task { await model.setUpNext(w, on: false, quiet: true); model.say("Took it out of Up next") }
+            Task { if await model.setUpNext(w, on: false, quiet: true) { model.say("Took it out of Up next") } }
             order.removeAll { $0 == w.id }
         }
         if editing {

@@ -150,6 +150,15 @@ extension AppModel {
         } catch { Haptics.nope(); let m = RoomsError.plain(error); return m.isEmpty ? "That code didn't work" : m }
     }
 
+    /// only whoever opened it; old links stop working (room_new_code)
+    func newRoomCode(_ r: Room) async {
+        do {
+            _ = try await service.newRoomCode(r.id)
+            await load()
+            Haptics.done(); say("New code for \(r.name)")
+        } catch { Haptics.nope(); say(RoomsError.plain(error)) }
+    }
+
     func leaveRoom(_ r: Room) async {
         do {
             try await service.leaveRoom(r.id)

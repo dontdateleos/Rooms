@@ -20,7 +20,7 @@ struct NewRoomSheet: View {
         VStack(spacing: 14) {
             Text("A room").font(K.title).foregroundStyle(K.text).padding(.top, 26)
             Text(n >= AppModel.roomLimit ? "You're in three, the most there can be. Leave one to open or join another."
-                 : "You, a few friends and a six-character code. You can be in three\(n > 0 ? "; you're in \(n == 1 ? "one" : "two")" : "").")
+                 : "You, a few friends and a private code. You can be in three\(n > 0 ? "; you're in \(n == 1 ? "one" : "two")" : "").")
                 .font(K.sub).foregroundStyle(K.secondary).multilineTextAlignment(.center)
             Button("Open a room") { text = ""; asking = .open }.buttonStyle(.pill).disabled(n >= AppModel.roomLimit).padding(.top, 6)
             Button("Join with a code") { text = ""; asking = .join }.buttonStyle(.greyPill)
@@ -59,6 +59,10 @@ struct RoomSheet: View {
     @State private var leaving = false
     @State private var copied = false
     @State private var picture: ShareWhat?
+    @State private var recoding = false
+
+    /// the room as it is now, so a new code shows straight away
+    private var live: Room { model.snapshot?.rooms.first { $0.id == room.id } ?? room }
 
     var body: some View {
         let s = model.snapshot
@@ -106,6 +110,12 @@ struct RoomSheet: View {
             Button("Not now", role: .cancel) {}
         } message: {
             Text(ids.count <= 1 ? "You're the last one in it, so leaving closes the room for good." : "You can come back with the code.")
+        }
+        .confirmationDialog("Give \(room.name) a new code?", isPresented: $recoding, titleVisibility: .visible) {
+            Button("New code") { Task { await model.newRoomCode(room) } }
+            Button("Not now", role: .cancel) {}
+        } message: {
+            Text("Everyone in it stays. The old code and any links you've sent stop working.")
         }
     }
 
@@ -171,7 +181,8 @@ struct RoomSheet: View {
 
     /// the code and the link, now the end of the page rather than all of it
     private var invite: some View {
-        VStack(spacing: 12) {
+        let room = live
+        return VStack(spacing: 12) {
             if let code = room.code {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -184,6 +195,11 @@ struct RoomSheet: View {
                         .padding(.horizontal, 16).frame(height: 36).background(Capsule().fill(K.raised))
                 }
                 .card(padding: 16)
+                if room.createdBy != nil && room.createdBy == model.snapshot?.me.id {
+                    Button("Give it a new code") { recoding = true }
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
                 if let url = model.inviteLink(room) {
                     ShareLink(item: url, message: Text("Come into \(room.name) on Print Run — this link takes you straight in. (Or join with the code \(code).)")) {
                         Text("Bring someone in")

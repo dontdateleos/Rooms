@@ -319,6 +319,7 @@ final class AppModel {
     func signOut() async {
         await service.signOut()
         UserDefaults.standard.removeObject(forKey: "keptProfile")
+        forgetOnPhone()
         snapshot = nil
         front = nil
         tab = .home

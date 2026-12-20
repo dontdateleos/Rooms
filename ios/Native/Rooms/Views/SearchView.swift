@@ -131,10 +131,12 @@ struct SearchView: View {
 
     private func search() async {
         let t = term.trimmingCharacters(in: .whitespaces)
-        guard t.count >= 2 else { result = SearchResult(); searched = ""; people = []; return }
+        guard t.count >= 2 else { result = SearchResult(); searched = ""; people = []; searching = false; return }
         try? await Task.sleep(for: .milliseconds(320))
         guard !Task.isCancelled else { return }
         searching = true
+        // a newer search takes over; this one never leaves the spinner going
+        defer { if !Task.isCancelled { searching = false } }
         async let ps = try? model.service.findPeople(t)
         let r = await model.catalog.search(t, kinds: kinds)
         let found = await ps ?? []

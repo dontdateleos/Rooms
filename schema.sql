@@ -2544,3 +2544,94 @@ begin
     and (p.covers is null or (jsonb_typeof(p.covers) = 'object' and pg_column_size(p.covers) < 20000));
   insert into settings (key, value) values ('avatars_shuffled_v1', to_jsonb(now()));
 end $$;
+
+-- ---------- v60: room codes that can't be guessed ----------
+-- A code is the only thing guarding a room. Six hex characters could be worked through;
+-- new codes are eight characters from 31 (no 0/O, 1/I/L), about 850 billion of them. The
+-- room's owner can change it ("New code"), which turns the old one and its links off.
+-- Someone the owner removed can't come back in with the code, and anyone guessing codes is
+-- stopped after twenty tries an hour. Safe to re-run.
+create or replace function room_code() returns text language plpgsql volatile set search_path = public as $$
+declare abc text := 'abcdefghjkmnpqrstuvwxyz23456789'; b bytea := decode(replace(gen_random_uuid()::text, '-', ''), 'hex'); c text := ''; i int;
+begin
+  for i in 0..7 loop c := c || substr(abc, 1 + (get_byte(b, i) % 31), 1); end loop;
+  return c;
+end $$;
+revoke all on function room_code() from public, anon, authenticated;
+
+create table if not exists room_bans (
+  room_id uuid not null references rooms(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (room_id, user_id)
+);
+alter table room_bans enable row level security;
+
+create table if not exists join_tries (
+  user_id uuid not null,
+  at timestamptz not null default now()
+);
+create index if not exists join_tries_user_at on join_tries (user_id, at);
+alter table join_tries enable row level security;
+
+create or replace function create_room(p_name text)
+returns rooms language plpgsql security definer set search_path = public as $$
+declare r rooms; c text;
+begin
+  loop
+    c := room_code();
+    exit when not exists (select 1 from rooms where lower(code) = c);
+  end loop;
+  insert into rooms (name, code, created_by) values (p_name, c, auth.uid()) returning * into r;
+  insert into room_members (room_id, user_id) values (r.id, auth.uid());
+  return r;
+end $$;
+
+create or replace function join_room(p_code text)
+returns rooms language plpgsql security definer set search_path = public as $$
+declare r rooms;
+begin
+  if (select count(*) from join_tries where user_id = auth.uid() and at > now() - interval '1 hour') >= 20 then
+    raise exception 'Too many tries. Wait a while and try again.';
+  end if;
+  select * into r from rooms where lower(code) = lower(trim(p_code));
+  if r.id is null then
+    -- kept, so it can't be an exception (that would undo the insert): no room comes back
+    insert into join_tries (user_id) values (auth.uid());
+    delete from join_tries where at < now() - interval '1 day';
+    return null;
+  end if;
+  if exists (select 1 from room_bans where room_id = r.id and user_id = auth.uid()) then
+    raise exception 'no room with that code';
+  end if;
+  insert into room_members (room_id, user_id) values (r.id, auth.uid()) on conflict do nothing;
+  return r;
+end $$;
+
+create or replace function room_remove_member(p_room uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from rooms where id = p_room and created_by = auth.uid()) then raise exception 'only the room owner can remove members'; end if;
+  if p_user = auth.uid() then raise exception 'owner cannot remove themselves'; end if;
+  delete from room_members where room_id = p_room and user_id = p_user;
+  insert into room_bans (room_id, user_id) values (p_room, p_user) on conflict do nothing;
+  perform record_room_activity(p_room, 'leave', null, jsonb_build_object('removed', p_user));
+end $$;
+revoke all on function room_remove_member(uuid, uuid) from public, anon;
+grant execute on function room_remove_member(uuid, uuid) to authenticated;
+
+-- a new code for the room; the old one, and every link made with it, stops working
+create or replace function room_new_code(p_room uuid)
+returns rooms language plpgsql security definer set search_path = public as $$
+declare r rooms; c text;
+begin
+  if not exists (select 1 from rooms where id = p_room and created_by = auth.uid()) then raise exception 'Only whoever opened the room can change its code.'; end if;
+  loop
+    c := room_code();
+    exit when not exists (select 1 from rooms where lower(code) = c);
+  end loop;
+  update rooms set code = c where id = p_room returning * into r;
+  return r;
+end $$;
+revoke all on function room_new_code(uuid) from public, anon;
+grant execute on function room_new_code(uuid) to authenticated;

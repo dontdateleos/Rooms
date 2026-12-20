@@ -453,12 +453,14 @@ struct StarDrag: View {
         .accessibilityValue(score == 0 ? "Not rated" : "\(Score.stars(score)) stars")
         .accessibilityAdjustableAction { d in
             switch d {
-            case .increment: score = min(10, score + 1)
+            // the first swipe gives a whole star; nothing is logged until "Log it", so
+            // swiping through half stars doesn't log each one
+            case .increment: score = score == 0 ? 2 : min(10, score + 1)
             case .decrement: score = max(1, score - 1)
             default: break
             }
-            ended()
         }
+        .accessibilityAction(named: "Log it") { if score > 0 { ended() } }
     }
 }
 

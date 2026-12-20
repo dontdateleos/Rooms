@@ -60,6 +60,8 @@ struct AddToRunSheet: View {
             .scrollIndicators(.hidden)
         }
         .background(K.ground)
+        // above the sheet under it, so "Couldn't send" is seen
+        .overlay { ToastView(bottom: 24) }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(K.ground)
@@ -144,6 +146,8 @@ struct TellSheet: View {
         }
         .padding(.horizontal, K.gutter)
         .background(K.ground)
+        // above the sheet under it, so "Couldn't send" is seen
+        .overlay { ToastView(bottom: 24) }
         .presentationDetents([.height(people.isEmpty ? 260 : 470), .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(K.ground)

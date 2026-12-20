@@ -351,7 +351,7 @@ struct AskStars: View {
         .accessibilityValue(score == 0 ? "Not rated" : "\(Score.stars(score)) stars")
         .accessibilityAdjustableAction { d in
             switch d {
-            case .increment: score = min(10, score + 1)
+            case .increment: score = score == 0 ? 2 : min(10, score + 1)
             case .decrement: score = max(0, score - 1)
             default: break
             }

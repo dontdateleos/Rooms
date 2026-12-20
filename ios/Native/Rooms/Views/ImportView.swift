@@ -20,6 +20,8 @@ struct ImportView: View {
     @State private var done = 0
     @State private var now = ""
     @State private var result: ImportResult?
+    /// the run in progress, stopped if the sheet closes
+    @State private var job: Task<Void, Never>?
 
     var body: some View {
         ScrollView {
@@ -48,6 +50,7 @@ struct ImportView: View {
             text = s; fileName = url.lastPathComponent; pasting = false; msg = ""
         }
         .task { await demo() }
+        .onDisappear { job?.cancel() }
     }
 
     // MARK: choosing
@@ -152,9 +155,13 @@ struct ImportView: View {
                 Text("\(r.leftOut) without a rating \(r.leftOut == 1 ? "was" : "were") left out. Print Run needs a score to log something.")
                     .font(K.sub).foregroundStyle(K.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            if r.missed.isEmpty {
+            if r.failed > 0 {
+                Text("\(r.failed) didn't go in: the connection dropped. Run the same file again and only those come in.")
+                    .font(K.sub).foregroundStyle(K.orange).fixedSize(horizontal: false, vertical: true)
+            }
+            if r.missed.isEmpty && r.failed == 0 {
                 Text("All matched. Your taste just got a lot sharper.").font(K.sub).foregroundStyle(K.secondary)
-            } else {
+            } else if !r.missed.isEmpty {
                 let more = r.missed.count > 8 ? " and \(r.missed.count - 8) more" : ""
                 Text("Couldn't match: \(r.missed.prefix(8).joined(separator: ", "))\(more). Search for those by hand.")
                     .font(K.sub).foregroundStyle(K.secondary).fixedSize(horizontal: false, vertical: true)
@@ -183,11 +190,13 @@ struct ImportView: View {
     }
 
     private func go(_ items: [ImportItem], kind: Kind) {
+        guard !running else { return }
         running = true
-        Task {
+        job = Task {
             var out = ImportResult()
             var taken = Set<String>()
             for x in items {
+                if Task.isCancelled { break }
                 now = x.title
                 let (o, id) = await model.importOne(x, kind: kind, shelve: shelve, skip: taken)
                 if let id { taken.insert(id) }
@@ -196,14 +205,17 @@ struct ImportView: View {
                 case .had: out.had += 1
                 case .leftOut: out.leftOut += 1
                 case .missed: out.missed.append(x.title)
+                case .failed: out.failed += 1
                 }
                 done += 1
                 // be kind to the catalog
                 if !model.service.isDemo { try? await Task.sleep(for: .milliseconds(120)) }
             }
             await model.load()
-            Haptics.done()
             running = false
+            job = nil
+            if Task.isCancelled { return }
+            Haptics.done()
             withAnimation { result = out }
         }
     }
@@ -228,6 +240,8 @@ struct ImportResult: Equatable {
     var had = 0
     var leftOut = 0
     var missed: [String] = []
+    /// lost to the connection, not to matching
+    var failed = 0
 }
 
 /// "Done": out of the sheet, or back to settings
@@ -238,7 +252,7 @@ private struct BackLink: View {
     }
 }
 
-enum ImportOutcome { case added, had, leftOut, missed }
+enum ImportOutcome { case added, had, leftOut, missed, failed }
 
 extension AppModel {
     /// one row in (runImport): matched, then logged with its own day, put on Up next, or
@@ -254,7 +268,7 @@ extension AppModel {
         } else {
             hit = Importer.pick(await catalog.search(x.title, kinds: [k]).hits, for: x)
         }
-        guard let hit else { return (.missed, nil) }
+        guard let hit else { return (outbox.online ? .missed : .failed, nil) }
         if skip.contains(hit.id) || snapshot?.logged(hit.id) == true { return (.had, hit.id) }
         do {
             let w = try await service.ensureWork(hit, parents: [])
@@ -275,7 +289,7 @@ extension AppModel {
             }
             return (.added, w.id)
         } catch {
-            return (.missed, nil)
+            return (RoomsError.refused(error) ? .missed : .failed, nil)
         }
     }
 }

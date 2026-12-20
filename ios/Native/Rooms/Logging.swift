@@ -85,9 +85,12 @@ extension AppModel {
 
     // MARK: Up next
 
-    func setUpNext(_ w: Work, on: Bool, quiet: Bool = false) async {
-        guard let me else { return }
+    /// true when it went in (so a caller's own words aren't said over a failure)
+    @discardableResult
+    func setUpNext(_ w: Work, on: Bool, quiet: Bool = false) async -> Bool {
+        guard let me else { return false }
         Haptics.tap()
+        let before = snapshot
         optimistic { s in
             s.upNext.removeAll { $0.workId == w.id }
             if on { s.upNext.insert(ListItem(listId: s.upNextListId ?? "", workId: w.id, addedAt: Stamp.now(), position: nil, work: w), at: 0) }
@@ -98,15 +101,18 @@ extension AppModel {
             let list = try await service.setUpNext(saved.id, on: on, userId: me.id, listId: snapshot?.upNextListId)
             optimistic { $0.upNextListId = list }
             if !quiet { say(on ? "In Up next" : "Out of Up next") }
-        } catch { oops(error, on ? "Couldn't add that to Up next" : "Couldn't take that out") }
+        } catch { snapshot = before; oops(error, on ? "Couldn't add that to Up next" : "Couldn't take that out"); await load(); return false }
         await load()
+        return true
     }
 
     // MARK: Watching
 
-    func startNow(_ w: Work, at: String? = nil) async {
-        guard let me else { return }
+    @discardableResult
+    func startNow(_ w: Work, at: String? = nil) async -> Bool {
+        guard let me else { return false }
         let started = snapshot?.myNow(w.id) != nil
+        let before = snapshot
         optimistic { s in
             let was = s.myNow(w.id)
             s.nows.removeAll { $0.userId == me.id && $0.workId == w.id }
@@ -116,18 +122,22 @@ extension AppModel {
             let saved = try await service.ensureWork(w, parents: [])
             try await service.startNow(saved.id, at: at, userId: me.id, started: started)
             if !started { Haptics.done(); say("\(w.kind.nowVerb) it") }
-        } catch { oops(error, "Couldn't pick that up") }
+        } catch { snapshot = before; oops(error, "Couldn't pick that up"); await load(); return false }
         await load()
+        return true
     }
 
-    func stopNow(_ w: Work, quiet: Bool = false) async {
-        guard let me else { return }
+    @discardableResult
+    func stopNow(_ w: Work, quiet: Bool = false) async -> Bool {
+        guard let me else { return false }
+        let before = snapshot
         optimistic { s in s.nows.removeAll { $0.userId == me.id && $0.workId == w.id } }
         do {
             try await service.stopNow(w.id, userId: me.id)
             if !quiet { say("Put down") }
-        } catch { oops(error, "Couldn't put that down") }
+        } catch { snapshot = before; oops(error, "Couldn't put that down"); await load(); return false }
         await load()
+        return true
     }
 
     // MARK: episodes
@@ -168,7 +178,15 @@ extension AppModel {
             var d = draft; d.workId = saved.id
             entry = try await service.save(d, userId: me.id, editId: edit?.id)
         } catch where edit == nil && !service.isDemo && outbox.isOffline(error) {
-            withAnimation { outbox.add(PendingLog(draft: draft, work: work, parents: parents, userId: me.id)) }
+            withAnimation {
+                outbox.add(PendingLog(draft: draft, work: work, parents: parents, userId: me.id))
+                // out of what you're on and Up next here and now, as a sent log would be;
+                // the send takes them out on the server too
+                optimistic { s in
+                    s.nows.removeAll { $0.userId == me.id && $0.workId == work.id }
+                    s.upNext.removeAll { $0.workId == work.id }
+                }
+            }
             Haptics.done()
             say("Saved on your phone · it'll send when you're back online")
             return nil

@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "status, apply, submit, apply-submit, resubmit or rename"
+        description: "status, apply, submit, apply-submit, resubmit, rename or manual"
         required: true
         default: status
         type: choice
-        options: [status, apply, submit, apply-submit, resubmit, rename]
+        options: [status, apply, submit, apply-submit, resubmit, rename, manual]
 concurrency: appstore
 jobs:
   listing:

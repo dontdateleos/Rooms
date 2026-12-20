@@ -101,7 +101,7 @@ public enum Importer {
             guard !title.isEmpty else { return nil }
             let rating = Double(at(r, iRating)).flatMap { $0 > 0 ? $0 : nil }
             return ImportItem(title: title, year: String(at(r, iYear).prefix(4)), rating: rating,
-                              date: String(at(r, iDate).prefix(10)), author: at(r, iAuthor), now: tvTime)
+                              date: Importer.dayOf(at(r, iDate)), author: at(r, iAuthor), now: tvTime)
         }
         // an episode log is a row per episode: one show, many rows — keep each title once,
         // the rated row over the unrated one, then the later
@@ -159,6 +159,23 @@ public enum Importer {
     /// of what the catalog found, the one from the right year, else the first
     public static func pick(_ hits: [Work], for x: ImportItem) -> Work? {
         hits.first { x.year.isEmpty || $0.year == x.year } ?? hits.first
+    }
+
+    /// the day as yyyy-MM-dd, from what the files write: 2024-01-06 (Letterboxd, with or
+    /// without a time after it), 2024/01/06 (Goodreads), 1/6/2024 (month first, as US exports
+    /// do), or "" when it isn't a day at all
+    public static func dayOf(_ raw: String) -> String {
+        let t = raw.trimmingCharacters(in: .whitespaces)
+        let head = String(t.prefix(10))
+        if isDay(head) { return head }
+        let parts = t.split(whereSeparator: { $0 == "/" || $0 == "-" || $0 == "." || $0 == " " || $0 == "T" }).prefix(3).map(String.init)
+        guard parts.count == 3, let a = Int(parts[0]), let b = Int(parts[1]), let c = Int(parts[2]) else { return "" }
+        let (y, m, d): (Int, Int, Int)
+        if parts[0].count == 4 { (y, m, d) = (a, b, c) }
+        else if parts[2].count == 4 { (y, m, d) = b > 12 ? (c, a, b) : (a > 12 ? (c, b, a) : (c, a, b)) }
+        else { return "" }
+        guard (1900...2100).contains(y), (1...12).contains(m), (1...31).contains(d) else { return "" }
+        return String(format: "%04d-%02d-%02d", y, m, d)
     }
 
     public static func isDay(_ s: String) -> Bool {

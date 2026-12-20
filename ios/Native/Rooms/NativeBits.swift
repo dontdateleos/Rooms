@@ -117,6 +117,14 @@ extension AppModel {
         }
     }
 
+    /// signing out: the widget, the Lock Screen and the taps waiting there stop showing
+    /// (or sending) the account that's gone
+    func forgetOnPhone() {
+        for a in [SharedStore.account, TickQueue.account, "shared-links"] { SharedStore.remove(account: a) }
+        WidgetCenter.shared.reloadAllTimelines()
+        Task { for a in Activity<NowAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) } }
+    }
+
     /// ends "Watching now" for whatever you're no longer on
     private func liveTidy(_ s: Snapshot) {
         let keep = Set(s.nows.filter { $0.userId == s.me.id }.map(\.workId))
@@ -131,13 +139,19 @@ extension AppModel {
     func cameForward() async {
         guard phase == .ready, !service.isDemo else { return }
         await sendWaiting()
-        let ticks = TickQueue.take()
-        var moved = 0
-        for t in ticks {
+        // with no signal they stay where they are, for the next time
+        let ticks = outbox.online ? TickQueue.take() : []
+        var moved: [TickQueue.Tick] = []
+        for (i, t) in ticks.enumerated() {
             guard let w = work(t.key) ?? snapshot?.myNow(t.key)?.work else { continue }
-            await startNow(w, at: t.at); moved += 1
+            if await startNow(w, at: t.at) { moved.append(t) }
+            else {
+                // didn't go: it and the rest are put back rather than lost
+                for r in ticks[i...] { TickQueue.add(r) }
+                break
+            }
         }
-        if moved > 0 { say(moved == 1 ? "Up to \(ticks.last?.at ?? "")" : "\(moved) shows moved on") }
+        if !moved.isEmpty { say(moved.count == 1 ? "Up to \(moved[0].at)" : "\(moved.count) shows moved on") }
         await takeShared()
         await takeQuick()
     }

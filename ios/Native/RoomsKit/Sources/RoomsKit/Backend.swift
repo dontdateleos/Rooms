@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import Supabase
 
 /// The real thing: Supabase for data and auth. The anon key is public by design (row level
@@ -13,6 +16,9 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
     public static let entrySelect = "id,user_id,work_id,rated_on,score,note,loved,breakdown,context,created_at,room_only,private,part,profiles!entries_user_id_fkey(id,handle,bio,avatar),works(*),reactions(*),replies(id,user_id,body,created_at,profiles(id,handle,avatar))"
 
     public let client: SupabaseClient
+    /// Up next's list being found or made (shelfId)
+    private let shelfLock = NSLock()
+    private var shelfJob: (user: String, job: Task<String, Error>)?
     public var isDemo: Bool { false }
 
     public init(client: SupabaseClient? = nil) {
@@ -123,7 +129,7 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         async let items: [ThemeListItem] = listIds.isEmpty ? [] : db.from("theme_list_items").select("list_id,work_id,added_by,position,added_at").in("list_id", values: listIds).execute().value
         async let likes: [ThemeListLike] = listIds.isEmpty ? [] : db.from("theme_list_likes").select("list_id,user_id").in("list_id", values: listIds).execute().value
         let roomIds = myRooms.map(\.roomId)
-        async let rooms: [Room] = roomIds.isEmpty ? [] : db.from("rooms").select("id,name,code").in("id", values: roomIds).execute().value
+        async let rooms: [Room] = roomIds.isEmpty ? [] : db.from("rooms").select("id,name,code,created_by").in("id", values: roomIds).execute().value
         async let roomPeople: [RoomMember] = roomIds.isEmpty ? [] : db.from("room_members").select("room_id,user_id,joined_at").in("room_id", values: roomIds).execute().value
         let topIds = snap.topLists.map(\.id)
         async let topItems: [TopListItem] = topIds.isEmpty ? [] : db.from("top_list_items").select("top_list_id,work_id,rank").in("top_list_id", values: topIds).execute().value
@@ -204,19 +210,31 @@ extension SupabaseService {
         try await client.from("entries").delete().eq("id", value: id).execute()
     }
 
+    /// finding (or making) Up next's list, shared by every call at once: two quick adds by
+    /// someone new would otherwise make two lists
+    private func shelfId(_ userId: String) async throws -> String {
+        let job: Task<String, Error> = shelfLock.withLock {
+            if let s = shelfJob, s.user == userId { return s.job }
+            let client = self.client
+            let t = Task<String, Error> {
+                let have: [UserList] = try await client.from("lists").select("id,owner,name,created_at").eq("owner", value: userId)
+                    .order("created_at").limit(1).execute().value
+                if let id = have.first?.id { return id }
+                let made: UserList = try await client.from("lists").insert(["owner": userId, "name": "the shelf"])
+                    .select("id,owner,name,created_at").single().execute().value
+                return made.id
+            }
+            shelfJob = (userId, t)
+            return t
+        }
+        do { return try await job.value }
+        catch { shelfLock.withLock { shelfJob = nil }; throw error }
+    }
+
     @discardableResult
     public func setUpNext(_ workId: String, on: Bool, userId: String, listId: String?) async throws -> String {
-        var id = listId
-        if id == nil {
-            let have: [UserList] = try await client.from("lists").select("id,owner,name,created_at").eq("owner", value: userId)
-                .order("created_at").limit(1).execute().value
-            id = have.first?.id
-        }
-        if id == nil {
-            let made: UserList = try await client.from("lists").insert(["owner": userId, "name": "the shelf"]).select("id,owner,name,created_at").single().execute().value
-            id = made.id
-        }
-        guard let list = id else { throw RoomsError.message("Couldn't find Up next.") }
+        let list: String
+        if let listId { list = listId } else { list = try await shelfId(userId) }
         if on { try await client.from("list_items").upsert(["list_id": list, "work_id": workId]).execute() }
         else { try await client.from("list_items").delete().eq("list_id", value: list).eq("work_id", value: workId).execute() }
         return list
@@ -236,11 +254,21 @@ extension SupabaseService {
         let n = note?.trimmingCharacters(in: .whitespacesAndNewlines)
         let rows = people.filter { $0 != userId }.map { Row(sender: userId, recipient: $0, work_id: workId, note: n?.isEmpty == false ? n : nil) }
         guard !rows.isEmpty else { return }
-        try await client.from("handovers").upsert(rows, onConflict: "sender,recipient,work_id", ignoreDuplicates: true).execute()
+        // one at a time: someone who has blocked you turns theirs down, and that mustn't
+        // stop the rest. It only fails if none of them went
+        var went: [Row] = []
+        var lastError: Error?
+        for r in rows {
+            do {
+                try await client.from("handovers").upsert([r], onConflict: "sender,recipient,work_id", ignoreDuplicates: true).execute()
+                went.append(r)
+            } catch { lastError = error }
+        }
+        if went.isEmpty, let lastError { throw lastError }
         // a notification for each of them; the worker writes the words from the saved
         // handover, so all that goes is who and what. Never in the way if it doesn't go
         guard let token = try? await client.auth.session.accessToken else { return }
-        for r in rows {
+        for r in went {
             var req = WorkerClient().request(WorkerClient.defaultBase.appendingPathComponent("push/send"))
             req.httpMethod = "POST"
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -340,7 +368,15 @@ extension SupabaseService {
     public func joinRoom(code: String) async throws -> Room {
         let c = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !c.isEmpty else { throw RoomsError.message("Put the code in first.") }
-        return try await client.rpc("join_room", params: ["p_code": c]).execute().value
+        // a code that matches nothing comes back empty (so the try is counted), not as an error
+        struct Maybe: Decodable { var id: String?; var name: String?; var code: String?; var created_by: String? }
+        let m: Maybe? = try await client.rpc("join_room", params: ["p_code": c]).execute().value
+        guard let m, let id = m.id else { throw RoomsError.message("No room has that code.") }
+        return Room(id: id, name: m.name ?? "", code: m.code, createdBy: m.created_by)
+    }
+
+    public func newRoomCode(_ roomId: String) async throws -> Room {
+        try await client.rpc("room_new_code", params: ["p_room": roomId]).execute().value
     }
 
     public func peekRoom(code: String) async -> RoomPeek? {
@@ -411,7 +447,7 @@ extension SupabaseService {
     }
 
     public func setFollow(_ id: String, on: Bool, userId: String) async throws {
-        if on { try await client.from("follows").insert(Follow(follower: userId, followee: id)).execute() }
+        if on { try await client.from("follows").upsert(Follow(follower: userId, followee: id), onConflict: "follower,followee", ignoreDuplicates: true).execute() }
         else { try await client.from("follows").delete().eq("follower", value: userId).eq("followee", value: id).execute() }
     }
 
@@ -455,7 +491,7 @@ extension SupabaseService {
 
     public func addToList(_ listId: String, workId: String, userId: String, position: Int) async throws {
         try await client.from("theme_list_items")
-            .insert(ThemeListItem(listId: listId, workId: workId, addedBy: userId, position: position)).execute()
+            .upsert(ThemeListItem(listId: listId, workId: workId, addedBy: userId, position: position), onConflict: "list_id,work_id", ignoreDuplicates: true).execute()
     }
 
     public func removeFromList(_ listId: String, workId: String) async throws {
@@ -463,13 +499,13 @@ extension SupabaseService {
     }
 
     public func likeList(_ listId: String, on: Bool, userId: String) async throws {
-        if on { try await client.from("theme_list_likes").insert(ThemeListLike(listId: listId, userId: userId)).execute() }
+        if on { try await client.from("theme_list_likes").upsert(ThemeListLike(listId: listId, userId: userId), onConflict: "list_id,user_id", ignoreDuplicates: true).execute() }
         else { try await client.from("theme_list_likes").delete().eq("list_id", value: listId).eq("user_id", value: userId).execute() }
     }
 
     public func saveList(_ listId: String, on: Bool, userId: String) async throws {
         struct Row: Encodable { var list_id: String; var user_id: String }
-        if on { try await client.from("theme_list_saves").insert(Row(list_id: listId, user_id: userId)).execute() }
+        if on { try await client.from("theme_list_saves").upsert(Row(list_id: listId, user_id: userId), onConflict: "list_id,user_id", ignoreDuplicates: true).execute() }
         else { try await client.from("theme_list_saves").delete().eq("list_id", value: listId).eq("user_id", value: userId).execute() }
     }
 }
@@ -503,3 +539,21 @@ extension Snapshot {
         for i in upNext { if let w = i.work { works[w.id] = w } }
     }
 }
+
+extension RoomsError {
+    /// did the server turn this down for good (bad data, not allowed), rather than fall over
+    /// or time out? Only then is a waiting log let go: a 5xx or an expired sign-in tries again.
+    public static func refused(_ e: Error) -> Bool {
+        if case .message = e as? RoomsError { return true }
+        if let p = e as? PostgrestError, let c = p.code {
+            if c.hasPrefix("PGRST3") { return false }            // sign-in trouble: fixed by signing in again
+            return ["22", "23", "42", "P0"].contains(String(c.prefix(2))) || c.hasPrefix("PGRST1") || c.hasPrefix("PGRST2")
+        }
+        if let h = e as? HTTPError {
+            let s = h.response.statusCode
+            return (400..<500).contains(s) && ![401, 403, 408, 429].contains(s)
+        }
+        return false
+    }
+}
+

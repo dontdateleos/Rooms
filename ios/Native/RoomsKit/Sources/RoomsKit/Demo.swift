@@ -166,7 +166,7 @@ extension DemoService {
         if let p = Self.roomProblem(name) { throw RoomsError.message(p) }
         return change { d in
             let r = Room(id: "room-\(d.rooms.count + 1)", name: name.trimmingCharacters(in: .whitespacesAndNewlines),
-                         code: String(UUID().uuidString.prefix(6)).uppercased())
+                         code: Self.newCode(), createdBy: d.me.id)
             d.rooms.append(r)
             d.roomMembers.append(RoomMember(roomId: r.id, userId: d.me.id, joinedAt: Stamp.now()))
             return r
@@ -196,6 +196,16 @@ extension DemoService {
     public func personId(handle: String) async -> String? {
         let d = data
         return d.me.handle == handle ? d.me.id : d.profiles.first { $0.handle == handle }?.id
+    }
+
+    static func newCode() -> String { String((0..<8).map { _ in "ABCDEFGHJKMNPQRSTUVWXYZ23456789".randomElement()! }) }
+
+    public func newRoomCode(_ roomId: String) async throws -> Room {
+        try change { d in
+            guard let i = d.rooms.firstIndex(where: { $0.id == roomId }) else { throw RoomsError.message("That room has gone.") }
+            d.rooms[i].code = Self.newCode()
+            return d.rooms[i]
+        }
     }
 
     public func leaveRoom(_ roomId: String) async throws {

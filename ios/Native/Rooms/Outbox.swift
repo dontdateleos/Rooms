@@ -13,6 +13,8 @@ struct PendingLog: Codable, Identifiable {
     var at = Date()
     /// whose log it is: a log waiting when you sign out never goes in under someone else
     var userId: String?
+    /// sends that fell over on the server's side; let go after a few
+    var tries: Int? = 0
 }
 
 @MainActor @Observable final class Outbox {
@@ -42,6 +44,13 @@ struct PendingLog: Codable, Identifiable {
 
     func add(_ p: PendingLog) { waiting.append(p); save() }
     func drop(_ id: UUID) { waiting.removeAll { $0.id == id }; save() }
+    /// one more failed try; true once it has had enough of them
+    func failed(_ id: UUID) -> Bool {
+        guard let i = waiting.firstIndex(where: { $0.id == id }) else { return true }
+        waiting[i].tries = (waiting[i].tries ?? 0) + 1
+        save()
+        return (waiting[i].tries ?? 0) >= 6
+    }
     /// what you added to a log after it went into the waiting list (bubbles, a word): it waits
     /// with it and goes in the same send
     func update(work id: String, draft: EntryDraft) {
@@ -87,15 +96,20 @@ extension AppModel {
                 let saved = try await service.ensureWork(p.work, parents: p.parents)
                 var d = p.draft; d.workId = saved.id
                 _ = try await service.save(d, userId: me.id, editId: nil)
-                if snapshot?.inUpNext(saved.id) == true { try? await service.setUpNext(saved.id, on: false, userId: me.id, listId: snapshot?.upNextListId) }
-                if snapshot?.myNow(saved.id) != nil { try? await service.stopNow(saved.id, userId: me.id) }
+                // it was taken out of these on the phone when it was kept, so the snapshot
+                // can't say; taking out what isn't there does no harm
+                if let list = snapshot?.upNextListId { _ = try? await service.setUpNext(saved.id, on: false, userId: me.id, listId: list) }
+                try? await service.stopNow(saved.id, userId: me.id)
                 outbox.drop(p.id); sent += 1
             } catch {
                 if outbox.isOffline(error) { break }
-                // the server said no: it isn't going to change its mind, so it isn't kept
-                outbox.drop(p.id)
-                Haptics.nope()
-                say("Couldn't send your log of \(p.work.title)")
+                // the server said no for good, or has fallen over six times: let it go. A
+                // hiccup on the server's side keeps it for the next go.
+                if RoomsError.refused(error) || outbox.failed(p.id) {
+                    outbox.drop(p.id)
+                    Haptics.nope()
+                    say("Couldn't send your log of \(p.work.title)")
+                } else { break }
             }
         }
         if sent > 0 {

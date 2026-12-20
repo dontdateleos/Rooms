@@ -48,9 +48,7 @@ struct Shell: View {
         }
         .modifier(RankHost(here: model.front == nil))
         .sheet(item: $model.invite) { InviteSheet(offer: $0) }
-        .fullScreenCover(isPresented: Binding(get: { model.yearStory != nil }, set: { if !$0 { model.yearStory = nil } })) {
-            if let y = model.yearStory { YearStoryView(year: y, startAt: model.yearStoryAt) }
-        }
+        .modifier(YearStoryHost(here: model.front == nil))
         .overlay(alignment: .bottom) { WaitingNote().padding(.bottom, TabBar.height + 26) }
         .overlay { if model.front == nil { ToastView(bottom: 96) } }
         .overlay { FlightView() }
@@ -329,5 +327,17 @@ struct TopFade: View {
             .ignoresSafeArea(edges: .top)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// the year in review, full screen, from whichever sheet is on top: a cover asked for from
+/// under an open sheet never shows (You lives in one)
+struct YearStoryHost: ViewModifier {
+    @Environment(AppModel.self) private var model
+    var here: Bool
+    func body(content: Content) -> some View {
+        content.fullScreenCover(isPresented: Binding(get: { here && model.yearStory != nil }, set: { if !$0 { model.yearStory = nil } })) {
+            if let y = model.yearStory { YearStoryView(year: y, startAt: model.yearStoryAt) }
+        }
     }
 }

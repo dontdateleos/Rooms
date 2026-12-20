@@ -195,6 +195,8 @@ public protocol RoomsService: Sendable {
     func joinRoom(code: String) async throws -> Room
     /// out of a room; the last one out closes it (leave_room)
     func leaveRoom(_ roomId: String) async throws
+    /// a new code for a room you opened; the old one stops working (room_new_code)
+    func newRoomCode(_ roomId: String) async throws -> Room
     /// anybody by their handle, closest first (find_people)
     func findPeople(_ query: String) async throws -> [Profile]
     /// a room by its code, before you're in it: its name and who's there (peek_room)

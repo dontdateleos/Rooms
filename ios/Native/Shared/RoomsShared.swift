@@ -37,6 +37,11 @@ enum SharedStore {
         }
     }
 
+    /// gone, as on signing out: the widget then shows it's signed out
+    static func remove(account: String = SharedStore.account) {
+        SecItemDelete(base(account) as CFDictionary)
+    }
+
     static func read(account: String = SharedStore.account) -> Data? {
         var q = base(account)
         q[kSecReturnData as String] = true

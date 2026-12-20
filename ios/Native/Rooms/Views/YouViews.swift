@@ -668,6 +668,7 @@ struct ReportSheet: View {
             .padding(.horizontal, K.gutter).padding(.top, 28).padding(.bottom, 30)
         }
         .background(K.ground)
+        .overlay { ToastView(bottom: 24) }
         .presentationDragIndicator(.visible)
         .presentationBackground(K.ground)
     }

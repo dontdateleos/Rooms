@@ -362,7 +362,12 @@ public struct Room: Codable, Hashable, Identifiable, Sendable {
     public var name: String
     public var code: String?
     public var colour: String?
-    public init(id: String, name: String, code: String? = nil, colour: String? = nil) { self.id = id; self.name = name; self.code = code; self.colour = colour }
+    /// whoever opened it: they can change its code
+    public var createdBy: String?
+    public init(id: String, name: String, code: String? = nil, colour: String? = nil, createdBy: String? = nil) {
+        self.id = id; self.name = name; self.code = code; self.colour = colour; self.createdBy = createdBy
+    }
+    enum CodingKeys: String, CodingKey { case id, name, code, colour, createdBy = "created_by" }
 }
 
 public struct RoomMember: Codable, Hashable, Sendable {

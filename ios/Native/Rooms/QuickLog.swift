@@ -16,8 +16,8 @@ extension AppModel {
 
     /// one step on, and says so
     func step(_ w: Work, _ s: NextStep) async {
+        guard await startNow(w, at: s.at) else { return }
         Haptics.done()
-        await startNow(w, at: s.at)
         say(w.kind == .tv ? "\(s.label) · \(w.title)" : "Up to \(s.at.replacingOccurrences(of: "p. ", with: "page ")) · \(w.title)")
     }
 

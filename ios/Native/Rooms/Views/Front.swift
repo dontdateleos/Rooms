@@ -30,6 +30,7 @@ struct FrontSheet: View {
             .navigationDestination(for: YouStop.self) { _ in SettingsPage() }
         }
         .modifier(RankHost(here: model.logging == nil))
+        .modifier(YearStoryHost(here: model.logging == nil))
         .tint(.white)
         // posters in here aren't what a page zooms out of
         .environment(\.zoomSpace, nil)

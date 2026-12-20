@@ -76,4 +76,16 @@ final class ImporterTests: XCTestCase {
         XCTAssertEqual(Importer.pick([a], for: ImportItem(title: "The Thing", year: "1990"))?.id, "film:1")
         XCTAssertNil(Importer.pick([], for: ImportItem(title: "x")))
     }
+
+    func testDaysFromEachFile() {
+        XCTAssertEqual(Importer.dayOf("2024-01-06"), "2024-01-06")
+        XCTAssertEqual(Importer.dayOf("2024-01-06T21:14:00Z"), "2024-01-06")
+        XCTAssertEqual(Importer.dayOf("2024/01/06"), "2024-01-06")
+        XCTAssertEqual(Importer.dayOf("1/6/2024"), "2024-01-06")
+        XCTAssertEqual(Importer.dayOf("25/12/2023"), "2023-12-25")
+        XCTAssertEqual(Importer.dayOf(""), "")
+        XCTAssertEqual(Importer.dayOf("someday"), "")
+        let r = Importer.read("Title,Author,My Rating,Date Read\nPiranesi,Susanna Clarke,5,2023/11/02\n")
+        XCTAssertEqual(r.items.first?.day, "2023-11-02")
+    }
 }

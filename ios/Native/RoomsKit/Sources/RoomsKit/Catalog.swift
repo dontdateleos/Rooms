@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Where titles come from: TMDB (films and shows), Open Library (books) and IGDB (games),
 /// all through the worker. The demo has its own, offline (DemoCatalog).

@@ -84,14 +84,12 @@ extension AppModel {
     }
 
     func askStop(_ w: Work) async {
-        await stopNow(w, quiet: true)
-        say("Put \(w.title) down")
+        if await stopNow(w, quiet: true) { say("Put \(w.title) down") }
     }
 
     /// "Watched E7": up to the next episode
     func watched(_ w: Work, next: String) async {
-        Haptics.done()
-        await startNow(w, at: next)
+        if await startNow(w, at: next) { Haptics.done() }
     }
 
     // MARK: lists
