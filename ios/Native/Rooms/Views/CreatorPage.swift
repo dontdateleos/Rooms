@@ -21,7 +21,7 @@ struct CreatorPage: View {
         let screen = ref.kind == .film || ref.kind == .tv
         let hasFilms = all.contains { $0.kind == .film }, hasShows = all.contains { $0.kind == .tv }
         let shown = shownWorks(all)
-        let t = s.map { Creators.tally(all, snap: $0, today: Stamp.today()) } ?? (0, 0)
+        let t = s.map { Creators.tally(all, snap: $0, today: Stamp.today()) } ?? (seen: 0, out: 0)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(ref.name).font(.system(size: 36, weight: .heavy)).foregroundStyle(K.text)
