@@ -54,11 +54,15 @@ PRIVATE BY DESIGN
 No ads and no tracking. Your rooms are yours. Report and block are always one tap away, and you can close your account from Settings.
 
 ## What's new in this version
-(For 2.0.0, the native app. Not submitted yet: only with an OK.)
+(For 2.0.1. Submitted with an OK, 20 December 2026.)
 
-Rooms is now Print Run, rebuilt from the ground up as a proper iPhone app. It's faster, it logs even with no signal, and logging takes a few taps: drag the stars, tap what made it, done.
+Room codes are now private: eight characters, and whoever opened the room can change it. Someone you remove stays out.
 
-Also new: widgets and a Live Activity, monthly awards for your room, your year in review, a shark for the season that lost it, and importing from Letterboxd, Goodreads, Steam, TV Time and Trakt. Your account, logs and rooms come with you.
+Logs kept on your phone wait out a bad connection instead of giving up. Importing reads Goodreads dates properly and picks up where a dropped connection left it.
+
+Also tidied: Tell someone, Up next, your year in review, VoiceOver on the stars, and signing out now clears your widgets.
+
+Same app, fewer loose threads.
 
 ## Screenshots
 `store/screenshots/iphone-6.9-1.jpg` to `-6.jpg`, 1320×2868: the **6.9" Display** slot, in order
