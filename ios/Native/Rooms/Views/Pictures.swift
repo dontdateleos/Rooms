@@ -272,7 +272,8 @@ enum CharacterImages {
     @ObservationIgnored private var asked: Set<String> = []
 
     func url(_ w: Work?) -> URL? {
-        guard let w else { return nil }
+        // the store's pictures use drawn covers on a blur, not a drawn still with a second title
+        guard let w, !StoreShots.drawn else { return nil }
         return w.backdropURL ?? found[w.id]
     }
 

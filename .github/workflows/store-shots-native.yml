@@ -47,7 +47,8 @@ jobs:
           for s in $SCREENS; do
             xcrun simctl terminate "$DEV" com.touringgroup.rooms 2>/dev/null || true
             xcrun simctl launch "$DEV" com.touringgroup.rooms -demo -drawn -screen "$s" >/dev/null
-            sleep 8
+            # the log sheet saves and settles into Logged, which takes longer on the big phone
+            if [ "$s" = log ]; then sleep 14; else sleep 8; fi
             xcrun simctl io "$DEV" screenshot "shots/$s.png" >/dev/null 2>&1
             sips -g pixelWidth -g pixelHeight "shots/$s.png" | tail -2
             sips -s format jpeg -s formatOptions 90 "shots/$s.png" --out "shots/$s.jpg" >/dev/null
