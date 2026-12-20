@@ -64,7 +64,8 @@ async function make() {
      the macOS keychain can read */
   sh("/usr/bin/openssl", ["req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", join(dir, "dist.key"), "-out", join(dir, "dist.csr"), "-subj", `/CN=Rooms TestFlight ${GITHUB_RUN_NUMBER}`]);
   const cert = await api("POST", "/v1/certificates", { data:{ type:"certificates", attributes:{ certificateType:"DISTRIBUTION", csrContent:readFileSync(join(dir, "dist.csr"), "utf8") } } })
-    .catch(e => { throw new Error(`Couldn't make a distribution certificate. If the team is at Apple's limit because of the other apps' certificates, revoke one you no longer need in Certificates, Identifiers & Profiles and run this again. (${e.message})`); });
+    .catch(e => { if (keptForReview) throw new Error(`Couldn't make a distribution certificate: the team is at Apple's limit and ours is held by the version in review (${keptForReview}). Revoking it would fail that review, so run this again once it's approved. (${e.message})`);
+      throw new Error(`Couldn't make a distribution certificate. If the team is at Apple's limit because of the other apps' certificates, revoke one you no longer need in Certificates, Identifiers & Profiles and run this again. (${e.message})`); });
   env("ASC_CERT_ID", cert.data.id);
   writeFileSync(join(dir, "dist.cer"), Buffer.from(cert.data.attributes.certificateContent, "base64"));
   sh("/usr/bin/openssl", ["x509", "-inform", "DER", "-in", join(dir, "dist.cer"), "-out", join(dir, "dist.pem")]);
@@ -113,6 +114,7 @@ async function make() {
    uploaded (a certificate lives a year, so it was made a year before it expires) */
 const madeAt = c => new Date(c.attributes.expirationDate).getTime() - 365 * 864e5;
 const OURS = /^Rooms (TestFlight|Widget|Share) /;
+let keptForReview = "";
 async function makeRoom() {
   /* Other apps share this Apple team, so only certificates this script made are ever revoked.
      Ours are the ones our own profiles ("Rooms TestFlight 41", ...) were signed with; a profile
@@ -127,14 +129,16 @@ async function makeRoom() {
   let keep = null;
   try {
     const app = (await api("GET", `/v1/apps?filter[bundleId]=${encodeURIComponent(BUNDLE_ID)}`)).data?.[0];
-    const versions = app ? (await api("GET", `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`)).data || [] : [];
-    const rank = v => /WAITING_FOR_REVIEW|IN_REVIEW|PENDING_DEVELOPER_RELEASE|PENDING_APPLE_RELEASE|PROCESSING_FOR_APP_STORE/.test(v.attributes.appStoreState || "") ? 0
+    const versions = app ? (await api("GET", `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=200`)).data || [] : [];
+    /* once approved (waiting for the Release button) review has finished with the signature,
+       so that certificate can go; only one still to be reviewed holds it */
+    const rank = v => /WAITING_FOR_REVIEW|IN_REVIEW/.test(v.attributes.appStoreState || "") ? 0
       : /PREPARE_FOR_SUBMISSION|READY_FOR_REVIEW|DEVELOPER_REJECTED|REJECTED/.test(v.attributes.appStoreState || "") ? 1 : 9;
     for (const v of versions.filter(v => rank(v) < 9).sort((a, b) => rank(a) - rank(b))) {
       const b = (await api("GET", `/v1/appStoreVersions/${v.id}/build`).catch(() => ({}))).data;
       if (!b) continue;
       const up = new Date(b.attributes.uploadedDate).getTime(), signer = certs.find(c => madeAt(c) <= up + 60e3);
-      if (signer) { keep = signer; console.log(`keeping the certificate that signed build ${b.attributes.version} (on version ${v.attributes.versionString}, ${v.attributes.appStoreState})`); break; } }
+      if (signer) { keep = signer; if (rank(v) === 0) keptForReview = `${v.attributes.versionString}, build ${b.attributes.version}`; console.log(`keeping the certificate that signed build ${b.attributes.version} (on version ${v.attributes.versionString}, ${v.attributes.appStoreState})`); break; } }
   } catch (e) { console.log(`couldn't check versions (${e.message.slice(0, 120)}); keeping the newest certificate`); }
   keep ||= certs[0];
   for (const c of certs.filter(c => c.id !== keep?.id))

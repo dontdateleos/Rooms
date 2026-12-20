@@ -61,7 +61,7 @@ async function find() {
      while there's an editable copy; with a version out and nothing to change there may not be one */
   const LIVE = /READY_FOR_DISTRIBUTION|READY_FOR_SALE|REPLACED|ACCEPTED|PENDING_RELEASE/;
   const info = infos.find(i => !LIVE.test(i.attributes.state || "") && !LIVE.test(i.attributes.appStoreState || "")) || null;
-  const versions = (await api("GET", `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`)).data || [];
+  const versions = (await api("GET", `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=200`)).data || [];
   /* this version, never one that's already out */
   const version = versions.find(v => v.attributes.versionString === WANT) || null;
   return { app, info, version, versions }; }
@@ -270,6 +270,7 @@ async function rename() {
    whatever version project.yml is on now (the one in review may be the one before) */
 async function manual() {
   const { versions } = await find();
+  console.log(`${versions.length} versions: ${versions.map(v => `${v.attributes.versionString} ${v.attributes.appStoreState || v.attributes.appVersionState}`).join(", ")}`);
   const OUT = /READY_FOR_DISTRIBUTION|READY_FOR_SALE|REPLACED|REMOVED_FROM_SALE|DEVELOPER_REMOVED_FROM_SALE/;
   for (const v of versions) {
     const state = v.attributes.appStoreState || v.attributes.appVersionState || "";
