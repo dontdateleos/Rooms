@@ -53,7 +53,7 @@ public enum ShareCards {
     public static func roomYear(_ s: Snapshot, roomId: String, year: String) -> [Pick] {
         let members = Set(s.roomMembers.filter { $0.roomId == roomId }.map(\.userId))
         let pool = (s.taste.isEmpty ? s.mine + s.feed : s.taste)
-            .filter { members.contains($0.userId) && $0.ratedOn.hasPrefix(year) && !PartID.isPart($0.workId) }
+            .filter { members.contains($0.userId) && $0.ratedOn.hasPrefix(year) && !PartID.isPart($0.workId) && $0.private != true }
         // each person's latest on each work
         var latest: [String: Entry] = [:]
         for e in pool {

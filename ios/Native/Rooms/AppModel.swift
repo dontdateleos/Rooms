@@ -103,7 +103,7 @@ final class AppModel {
             UserDefaults.standard.removeObject(forKey: "sharpened.film")
         default: break
         }
-        outbox.cameBack = { [weak self] in Task { await self?.sendWaiting() } }
+        outbox.cameBack = { [weak self] in Task { await self?.backOnline() } }
         snoozed = UserDefaults.standard.dictionary(forKey: "staleSnooze") as? [String: Double] ?? [:]
         // the bell starts from the moment you first arrive, not with a pile of history; the
         // demo starts three days back so it has news
@@ -255,7 +255,20 @@ final class AppModel {
     /// after any way of signing in: load you, or ask for a handle
     func enter(userId: String) async {
         do {
-            guard let me = try await service.profile(id: userId) else { phase = .claim(userId: userId); return }
+            let me: Profile
+            do {
+                guard let p = try await service.profile(id: userId) else { phase = .claim(userId: userId); return }
+                me = p
+                Self.keepProfile(p)
+            } catch where outbox.isOffline(error) {
+                // no signal: open on the you we kept, not the sign-in screen; it all loads
+                // when the line comes back
+                guard let kept = Self.keptProfile(userId) else { throw error }
+                snapshot = Snapshot(me: kept)
+                loadError = "No connection. Logs you make now send when you're back."
+                phase = .ready
+                return
+            }
             await load(me)
             phase = .ready
             openLaunchScreen()
@@ -266,6 +279,16 @@ final class AppModel {
             loadError = RoomsError.plain(error)
             phase = .signedOut
         }
+    }
+
+    /// you, kept on the phone so a start with no signal still opens the app
+    static func keepProfile(_ p: Profile) {
+        if let d = try? JSONEncoder().encode(p) { UserDefaults.standard.set(d, forKey: "keptProfile") }
+    }
+    static func keptProfile(_ id: String) -> Profile? {
+        guard let d = UserDefaults.standard.data(forKey: "keptProfile"),
+              let p = try? JSONDecoder().decode(Profile.self, from: d), p.id.lowercased() == id.lowercased() else { return nil }
+        return p
     }
 
     func load(_ me: Profile? = nil) async {
@@ -281,6 +304,12 @@ final class AppModel {
         }
     }
 
+    /// the line came back: send what waited, and if the app opened with no signal, load it all
+    func backOnline() async {
+        await sendWaiting()
+        if loadError != nil, let me { await load(me) }
+    }
+
     func claimed(_ me: Profile) async {
         await load(me)
         phase = .ready
@@ -288,6 +317,7 @@ final class AppModel {
 
     func signOut() async {
         await service.signOut()
+        UserDefaults.standard.removeObject(forKey: "keptProfile")
         snapshot = nil
         front = nil
         tab = .home

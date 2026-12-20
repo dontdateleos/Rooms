@@ -11,6 +11,8 @@ struct PendingLog: Codable, Identifiable {
     var work: Work
     var parents: [Work]
     var at = Date()
+    /// whose log it is: a log waiting when you sign out never goes in under someone else
+    var userId: String?
 }
 
 @MainActor @Observable final class Outbox {
@@ -80,7 +82,7 @@ extension AppModel {
         sending = true
         defer { sending = false }
         var sent = 0
-        for p in outbox.waiting {
+        for p in outbox.waiting where p.userId == nil || p.userId == me.id {
             do {
                 let saved = try await service.ensureWork(p.work, parents: p.parents)
                 var d = p.draft; d.workId = saved.id

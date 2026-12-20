@@ -242,14 +242,14 @@ async function invitePage(request, url, env) {
   const cover = face ? null : (room?.covers || []).find(c => /^https:\/\/(image\.tmdb\.org|images\.igdb\.com|covers\.openlibrary\.org)\//.test(c));
   const img = face ? `${home}${path.replace(/[^/]*$/, "")}og/c${face}.jpg` : cover ? cover.replace("/t/p/w342/", "/t/p/w780/") : `${home}${path.replace(/[^/]*$/, "")}icons/og.png`;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escHTML(title)} · Rooms</title>
-<meta property="og:type" content="website"><meta property="og:site_name" content="Rooms">
+<title>${escHTML(title)} · Print Run</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="Print Run">
 <meta property="og:title" content="${escHTML(title)}"><meta property="og:description" content="${escHTML(desc)}">
 <meta property="og:image" content="${escHTML(img)}">${cover ? "" : `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`}
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#16131C">
 <meta http-equiv="refresh" content="0;url=${escHTML(to)}">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16131C;color:#F4EDE2;font:600 16px system-ui,sans-serif;text-align:center;padding:24px}a{color:#FFE066}</style>
-</head><body><p>${escHTML(title)}…<br><a href="${escHTML(to)}">Open Rooms</a></p>
+</head><body><p>${escHTML(title)}…<br><a href="${escHTML(to)}">Open Print Run</a></p>
 <script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
   /* a public page, so anyone may look — the app checks it's there before using it */
   return new Response(request.method === "HEAD" ? null : html, { headers:{ "Content-Type":"text/html; charset=utf-8", "Cache-Control":"public, max-age=300", "Access-Control-Allow-Origin":"*" } });
@@ -299,27 +299,27 @@ async function sharePage(request, url, env) {
   let title, desc, img = `${home}${path.replace(/[^/]*$/, "")}icons/og.png`, to, cover = null;
   if (kindOf === "c") { const k = ["film", "tv", "book", "game"].includes(raw) ? raw : "any";
     const what = { film:"film", tv:"show", book:"book", game:"game", any:"film, show, book or game" }[k];
-    title = "Five Clues · Rooms"; desc = `Can you guess today's ${what} in five clues? One a day, the same for everyone.`;
+    title = "Five Clues · Print Run"; desc = `Can you guess today's ${what} in five clues? One a day, the same for everyone.`;
     to = `${home}${path}#clues${k === "any" ? "" : "-" + k}`; }
   else { const id = decodeURIComponent(raw).replace(/[^\w:-]/g, "").slice(0, 60);
-    to = `${home}${path}#stack=${id}`; title = "A stack on Rooms"; desc = "Films, shows, books and games, stacked by someone on Rooms.";
+    to = `${home}${path}#stack=${id}`; title = "A stack on Print Run"; desc = "Films, shows, books and games, stacked by someone on Print Run.";
     if (/^[0-9a-f-]{36}$/.test(id) && request.method !== "HEAD") try {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/peek_stack`, { method:"POST",
         headers:{ "Content-Type":"application/json", apikey:env.SUPABASE_ANON || SUPABASE_ANON, Authorization:`Bearer ${env.SUPABASE_ANON || SUPABASE_ANON}` },
         body:JSON.stringify({ p_id:id }) });
       const st = r.ok ? (await r.json())[0] : null;
-      if (st) { title = st.title; desc = `A stack of ${st.n} by ${st.handle} on Rooms${st.note ? ` — ${st.note}` : ""}`;
+      if (st) { title = st.title; desc = `A stack of ${st.n} by ${st.handle} on Print Run${st.note ? ` — ${st.note}` : ""}`;
         cover = (st.covers || []).find(c => /^https:\/\/(image\.tmdb\.org|images\.igdb\.com|covers\.openlibrary\.org)\//.test(c)); } } catch {}
     if (cover) img = cover.replace("/t/p/w342/", "/t/p/w780/"); }
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escHTML(title)}</title>
-<meta property="og:type" content="website"><meta property="og:site_name" content="Rooms">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Print Run">
 <meta property="og:title" content="${escHTML(title)}"><meta property="og:description" content="${escHTML(desc)}">
 <meta property="og:image" content="${escHTML(img)}">${cover ? "" : `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`}
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#16131C">
 <meta http-equiv="refresh" content="0;url=${escHTML(to)}">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16131C;color:#F4EDE2;font:600 16px system-ui,sans-serif;text-align:center;padding:24px}a{color:#FFE066}</style>
-</head><body><p>${escHTML(title)}…<br><a href="${escHTML(to)}">Open Rooms</a></p>
+</head><body><p>${escHTML(title)}…<br><a href="${escHTML(to)}">Open Print Run</a></p>
 <script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
   return new Response(request.method === "HEAD" ? null : html, { headers:{ "Content-Type":"text/html; charset=utf-8", "Cache-Control":"public, max-age=300", "Access-Control-Allow-Origin":"*" } });
 }
@@ -428,7 +428,7 @@ function profileShell({ title, desc, img, canonical, body, noindex, ld }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${escHTML(title)}</title><meta name="description" content="${escHTML(desc)}">${noindex ? `<meta name="robots" content="noindex">` : ""}
 ${canonical ? `<link rel="canonical" href="${escHTML(canonical)}"><meta property="og:url" content="${escHTML(canonical)}">` : ""}
-<meta property="og:type" content="profile"><meta property="og:site_name" content="Rooms">
+<meta property="og:type" content="profile"><meta property="og:site_name" content="Print Run">
 <meta property="og:title" content="${escHTML(title)}"><meta property="og:description" content="${escHTML(desc)}">
 <meta property="og:image" content="${escHTML(img)}"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#16131C"><link rel="icon" href="${APP_HOME}icons/rooms-192.png">
@@ -436,9 +436,9 @@ ${canonical ? `<link rel="canonical" href="${escHTML(canonical)}"><meta property
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}
 <style>${PROFILE_CSS}</style></head><body><div class="wrap">
-<header class="top"><a class="logo" href="${APP_HOME}" aria-label="Rooms">${ROOMS_LOGO}Rooms</a><a class="btn sm" href="${APP_HOME}">Get Rooms</a></header>
+<header class="top"><a class="logo" href="${APP_HOME}" aria-label="Print Run">${ROOMS_LOGO}Print Run</a><a class="btn sm" href="${APP_HOME}">Get Print Run</a></header>
 ${body}
-<footer>Rooms · <a href="${APP_HOME}privacy.html">Privacy</a><br>Film and TV covers from TMDB · game covers from IGDB · book covers from Open Library</footer>
+<footer>Print Run · <a href="${APP_HOME}privacy.html">Privacy</a><br>Film and TV covers from TMDB · game covers from IGDB · book covers from Open Library</footer>
 </div></body></html>`;
 }
 
@@ -475,17 +475,17 @@ function profileHTML(d, canonical) {
     .map(k => `<div style="--c:${KIND[k].c}"><b>${+counts[k]}</b><span>${+counts[k] === 1 ? KIND[k].one : KIND[k].many}</span></div>`);
   const yearWords = Object.keys(KIND).filter(k => +counts[k] > 0).map(k => `${+counts[k]} ${+counts[k] === 1 ? KIND[k].one : KIND[k].many}`);
   const [sy, sm] = String(d.since || "").split("-").map(Number);
-  const since = sy && sm ? `On Rooms since ${MONTHS_LONG[sm - 1]} ${sy}` : "On Rooms";
+  const since = sy && sm ? `On Print Run since ${MONTHS_LONG[sm - 1]} ${sy}` : "On Print Run";
   const logged = +d.logged || 0;
 
   const lead = favs[0] || top[0] || recent[0];
   const cover = lead && okCover(lead.cover);
   const img = cover ? cover.replace("/t/p/w342/", "/t/p/w780/") : `${APP_HOME}icons/og.png`;
-  const title = `${handle} on Rooms`;
+  const title = `${handle} on Print Run`;
   const desc = (d.bio ? `${String(d.bio).trim()} · ` : "")
     + (favs.length ? `Favourites: ${listWords(favs.map(w => w.title))}. ` : "")
     + (yearWords.length ? `${listWords(yearWords)} logged in ${year}. ` : "")
-    + `See what ${handle} watches, reads and plays on Rooms.`;
+    + `See what ${handle} watches, reads and plays on Print Run.`;
 
   const body = `<main>
 <section class="hero" style="margin-top:0">
@@ -506,8 +506,8 @@ ${recent.length ? `<section><h2 class="lbl">Recently</h2><ul class="log">${recen
   : `<p class="empty">Nothing logged here yet.</p>`}
 <section class="cta">
   <h2>Keep a log with <span class="mk">your people</span></h2>
-  <p>${escHTML(handle)} logs what they watch, read and play on Rooms. Start yours with the few friends whose taste you trust. Free on iPhone and the web.</p>
-  <div class="btns"><a class="btn" href="${APP_HOME}">Get Rooms</a><a class="btn line" href="${APP_HOME}#u=${escHTML(handle)}">Open in Rooms</a></div>
+  <p>${escHTML(handle)} logs what they watch, read and play on Print Run. Start yours with the few friends whose taste you trust. Free on iPhone and the web.</p>
+  <div class="btns"><a class="btn" href="${APP_HOME}">Get Print Run</a><a class="btn line" href="${APP_HOME}#u=${escHTML(handle)}">Open in Print Run</a></div>
 </section>
 </main>`;
   const ld = { "@context":"https://schema.org", "@type":"ProfilePage", url:canonical,
@@ -517,12 +517,12 @@ ${recent.length ? `<section><h2 class="lbl">Recently</h2><ul class="log">${recen
 
 function notPublicHTML(failed) {
   const title = failed ? "Couldn't load this page" : "This page isn't public";
-  const line = failed ? "Rooms didn't answer just then. Try again in a minute."
+  const line = failed ? "Print Run didn't answer just then. Try again in a minute."
     : "Whoever's page this is hasn't made it public, or there's nobody by that name.";
   const body = `<main class="gone"><h1>${title}</h1><p>${line}</p>
-<p>Rooms is where small groups of friends log the films, shows, books and games they finish.</p>
-<div class="btns"><a class="btn" href="${APP_HOME}">Get Rooms</a></div></main>`;
-  return profileShell({ title:`${title} · Rooms`, desc:"Rooms: log films, shows, books and games with the few people whose taste you trust.",
+<p>Print Run is where small groups of friends log the films, shows, books and games they finish.</p>
+<div class="btns"><a class="btn" href="${APP_HOME}">Get Print Run</a></div></main>`;
+  return profileShell({ title:`${title} · Print Run`, desc:"Print Run: log films, shows, books and games with the few people whose taste you trust.",
     img:`${APP_HOME}icons/og.png`, body, noindex:true });
 }
 
@@ -604,7 +604,7 @@ async function pushSend(request, env, ctx, cors) {
   /* the tap only ever opens the app: a path and a #room link, never another site */
   const home = (env.ORIGIN || "").split(",")[0].trim();
   let url = ""; try { const u = new URL(clip(b.url, 300)); if (u.origin === home) url = u.pathname + u.hash.replace(/[^\w#=&-]/g, ""); } catch {}
-  const note = { title:clip(b.title, 80) || "Rooms", body:clip(b.body, 180), url, tag:clip(b.tag, 60) };
+  const note = { title:clip(b.title, 80) || "Print Run", body:clip(b.body, 180), url, tag:clip(b.tag, 60) };
   if (!b.room && !b.to) return json({ error:"who to?" }, 400, cors);
   const who = auth.slice(-40), now = Date.now(), log = (SENT.get(who) || []).filter(t => now - t < 10 * 60e3);
   if (log.length >= 20) return json({ error:"slow down" }, 429, cors);
@@ -708,11 +708,11 @@ async function runSchedule(env, at = localNow(env.TZ || "Australia/Sydney")) {
         body:`${x.label || "A new episode"} is out. Tap to see it and say where you're up to.`, url:`./#work=${encodeURIComponent(x.work_id)}`, tag:`ep-${x.work_id}`.slice(0, 60) })); } }
   /* 1 December: everybody who logged this year hears their Rooms Wrapped is ready */
   if (ymd.slice(5) === "12-01" && hour === 10) { const r = await svcRpc(env, "push_targets_season", { p_since:ymd.slice(0, 4) + "-01-01" }).catch(() => null);
-    if (r?.ok) { const subs = await r.json(); if (subs.length) sent.push(await deliver(env, subs, { title:`Your Rooms Wrapped ${ymd.slice(0, 4)} is ready`,
+    if (r?.ok) { const subs = await r.json(); if (subs.length) sent.push(await deliver(env, subs, { title:`Your Print Run Wrapped ${ymd.slice(0, 4)} is ready`,
       body:"Your year in films, shows, books and games, with cards for your stories.", url:"./#wrapped", tag:"wrapped" })); } }
   /* Monday morning: last week's totals are in, for the founder's video and newsletter */
   if (wd === 0 && hour === 8) { const r = await svcRpc(env, "push_targets_founders", {}).catch(() => null);
-    if (r?.ok) { const subs = await r.json(); if (subs.length) sent.push(await deliver(env, subs, { title:"Last week on Rooms is ready",
+    if (r?.ok) { const subs = await r.json(); if (subs.length) sent.push(await deliver(env, subs, { title:"Last week on Print Run is ready",
       body:"What people logged, what's rising and the cards for this week's video.", url:"./#trends", tag:"trends" })); } }
   return { at, sent };
 }

@@ -6,7 +6,8 @@
 // The certificate is NOT revoked after the upload: App Review checks a build's signature again
 // when it's submitted, and a build signed by a revoked certificate fails with ITMS-90035
 // "Invalid Signature". Apple allows only a few distribution certificates, so "make" first revokes
-// old ones, keeping only the one that signed a build that's in or waiting for review.
+// old ones it made itself, keeping the one that signed a build that's in or waiting for review.
+// Certificates for the team's other apps are never touched.
 // Xcode's own automatic signing can't do this on a fresh account: it wants a registered iPhone
 // before it will make anything, even for a build that's only going to the App Store.
 // Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 and BUNDLE_ID; writes what it made to GITHUB_ENV.
@@ -62,7 +63,8 @@ async function make() {
   /* a distribution certificate from a key made here; LibreSSL (/usr/bin/openssl) writes a .p12
      the macOS keychain can read */
   sh("/usr/bin/openssl", ["req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", join(dir, "dist.key"), "-out", join(dir, "dist.csr"), "-subj", `/CN=Rooms TestFlight ${GITHUB_RUN_NUMBER}`]);
-  const cert = await api("POST", "/v1/certificates", { data:{ type:"certificates", attributes:{ certificateType:"DISTRIBUTION", csrContent:readFileSync(join(dir, "dist.csr"), "utf8") } } });
+  const cert = await api("POST", "/v1/certificates", { data:{ type:"certificates", attributes:{ certificateType:"DISTRIBUTION", csrContent:readFileSync(join(dir, "dist.csr"), "utf8") } } })
+    .catch(e => { throw new Error(`Couldn't make a distribution certificate. If the team is at Apple's limit because of the other apps' certificates, revoke one you no longer need in Certificates, Identifiers & Profiles and run this again. (${e.message})`); });
   env("ASC_CERT_ID", cert.data.id);
   writeFileSync(join(dir, "dist.cer"), Buffer.from(cert.data.attributes.certificateContent, "base64"));
   sh("/usr/bin/openssl", ["x509", "-inform", "DER", "-in", join(dir, "dist.cer"), "-out", join(dir, "dist.pem")]);
@@ -110,11 +112,18 @@ async function make() {
 /* room for this run's certificate. A build's signer is the certificate made last before it was
    uploaded (a certificate lives a year, so it was made a year before it expires) */
 const madeAt = c => new Date(c.attributes.expirationDate).getTime() - 365 * 864e5;
+const OURS = /^Rooms (TestFlight|Widget|Share) /;
 async function makeRoom() {
-  /* Apple allows two distribution certificates, so only one is kept for this run to sit beside:
-     the one that signed a build in (or waiting for) review, else the one on a version being
+  /* Other apps share this Apple team, so only certificates this script made are ever revoked.
+     Ours are the ones our own profiles ("Rooms TestFlight 41", ...) were signed with; a profile
+     stays listed (as invalid) after its certificate goes, so the link survives. Of ours, one is
+     kept: the one that signed a build in (or waiting for) review, else the one on a version being
      prepared, else the newest. A TestFlight-only build doesn't need its certificate afterwards. */
-  const certs = ((await api("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=50")).data || []).sort((a, b) => madeAt(b) - madeAt(a));
+  const profs = (await api("GET", "/v1/profiles?filter[profileType]=IOS_APP_STORE&include=certificates&limit=200")).data || [];
+  const mine = new Set(profs.filter(p => OURS.test(p.attributes.name)).flatMap(p => (p.relationships?.certificates?.data || []).map(c => c.id)));
+  const all = ((await api("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=50")).data || []).sort((a, b) => madeAt(b) - madeAt(a));
+  const certs = all.filter(c => mine.has(c.id));
+  console.log(`${all.length} distribution certificates on the team, ${certs.length} made for Print Run; the others are left alone`);
   let keep = null;
   try {
     const app = (await api("GET", `/v1/apps?filter[bundleId]=${encodeURIComponent(BUNDLE_ID)}`)).data?.[0];
@@ -129,10 +138,9 @@ async function makeRoom() {
   } catch (e) { console.log(`couldn't check versions (${e.message.slice(0, 120)}); keeping the newest certificate`); }
   keep ||= certs[0];
   for (const c of certs.filter(c => c.id !== keep?.id))
-    await api("DELETE", `/v1/certificates/${c.id}`).then(() => console.log(`revoked an old certificate (${c.attributes.displayName || c.id}, expiring ${c.attributes.expirationDate.slice(0, 10)})`), e => console.log(String(e)));
+    await api("DELETE", `/v1/certificates/${c.id}`).then(() => console.log(`revoked an old Print Run certificate (expiring ${c.attributes.expirationDate.slice(0, 10)})`), e => console.log(String(e)));
   /* profiles of earlier runs whose certificate has gone are no use to anyone */
-  const profs = (await api("GET", "/v1/profiles?filter[profileType]=IOS_APP_STORE&limit=100")).data || [];
-  for (const p of profs.filter(p => /^Rooms (TestFlight|Widget) /.test(p.attributes.name) && p.attributes.profileState !== "ACTIVE"))
+  for (const p of profs.filter(p => OURS.test(p.attributes.name) && p.attributes.profileState !== "ACTIVE"))
     await api("DELETE", `/v1/profiles/${p.id}`).then(() => console.log(`deleted the old profile "${p.attributes.name}"`), () => {}); }
 
 async function cleanup() {

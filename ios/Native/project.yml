@@ -56,6 +56,7 @@ targets:
         UIStatusBarStyle: UIStatusBarStyleLightContent
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSSupportsLiveActivities: true
+        NSPhotoLibraryAddUsageDescription: Print Run saves your share pictures to Photos.
         UIBackgroundModes: [remote-notification]
         CFBundleURLTypes:
           - CFBundleURLName: com.touringgroup.rooms

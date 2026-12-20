@@ -22,6 +22,9 @@ public struct Snapshot: Sendable {
     public var roomMembers: [RoomMember]
     public var topLists: [TopList]
     public var topItems: [TopListItem]
+    /// false when your ranked orders couldn't be read this time, so nothing may take the
+    /// empty answer to mean you never ranked (and seed over your order)
+    public var ranksLoaded = true
     /// your scores on seasons and episodes, kept apart from the rest (myParts in index.html)
     public var myParts: [Entry] = []
     /// episodes you've ticked off

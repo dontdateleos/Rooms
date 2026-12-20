@@ -41,7 +41,8 @@ extension AppModel {
 
     /// a kind with things in it and no order yet gets one, from your scores (ensureMyRank)
     func seedRanks() async {
-        guard let me, let s = snapshot else { return }
+        // a failed read of your orders looks like having none: never seed over those
+        guard let me, let s = snapshot, s.ranksLoaded else { return }
         var did = false
         for k in Kind.allCases where Library.savedOrder(s, kind: k)?.items.isEmpty ?? true {
             let seed = Rank.seed(s, kind: k)

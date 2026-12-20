@@ -233,7 +233,7 @@ create or replace function join_room(p_code text)
 returns rooms language plpgsql security definer set search_path = public as $$
 declare r rooms;
 begin
-  select * into r from rooms where code = lower(p_code);
+  select * into r from rooms where lower(code) = lower(trim(p_code));
   if r.id is null then raise exception 'no room with that code'; end if;
   insert into room_members (room_id, user_id) values (r.id, auth.uid()) on conflict do nothing;
   return r;

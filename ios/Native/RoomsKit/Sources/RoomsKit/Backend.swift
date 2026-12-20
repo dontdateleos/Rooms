@@ -9,8 +9,8 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
     public static let anonKey = "sb_publishable_zvZhatlvUg6F_CDzTmxX9A_Vlv0n3PX"
     /// the entry select the app uses everywhere (ENTRY_SEL in index.html)
     /// enough of an entry to read taste from
-    public static let tasteSelect = "id,user_id,work_id,rated_on,score,context,created_at,works(*)"
-    public static let entrySelect = "id,user_id,work_id,rated_on,score,note,loved,breakdown,context,created_at,room_only,profiles!entries_user_id_fkey(id,handle,bio,avatar),works(*),reactions(*),replies(id,user_id,body,created_at,profiles(id,handle,avatar))"
+    public static let tasteSelect = "id,user_id,work_id,rated_on,score,context,created_at,private,works(*)"
+    public static let entrySelect = "id,user_id,work_id,rated_on,score,note,loved,breakdown,context,created_at,room_only,private,part,profiles!entries_user_id_fkey(id,handle,bio,avatar),works(*),reactions(*),replies(id,user_id,body,created_at,profiles(id,handle,avatar))"
 
     public let client: SupabaseClient
     public var isDemo: Bool { false }
@@ -28,8 +28,10 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
     // MARK: auth
 
     public func restore() async -> String? {
-        guard let s = try? await client.auth.session, !s.isExpired else { return nil }
-        return s.user.id.uuidString.lowercased()
+        if let s = try? await client.auth.session, !s.isExpired { return s.user.id.uuidString.lowercased() }
+        // no signal to refresh it with: the saved session is still yours, and refreshes once
+        // the line is back. A session that's really over fails on the first read and signs out
+        return client.auth.currentSession?.user.id.uuidString.lowercased()
     }
 
     public func signIn(email: String, password: String) async throws -> SignInResult {
@@ -85,14 +87,14 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         let db = client
         async let mine: [Entry] = db.from("entries").select(Self.entrySelect).eq("user_id", value: me.id)
             .order("rated_on", ascending: false).limit(1000).execute().value
-        // row level security decides whose entries come back: your people's
-        async let feed: [Entry] = db.from("entries").select(Self.entrySelect).neq("user_id", value: me.id)
-            .order("created_at", ascending: false).limit(120).execute().value
         async let nows: [Now] = db.from("nows").select("*,works(*)").order("updated_at", ascending: false).limit(60).execute().value
         async let follows: [Follow] = db.from("follows").select("follower,followee").eq("follower", value: me.id).execute().value
         async let followers: [Follow] = db.from("follows").select("follower,followee,created_at").eq("followee", value: me.id)
             .order("created_at", ascending: false).limit(60).execute().value
+        // the newest runs from anyone, and every one of yours, so an old run of yours can't
+        // fall off the end
         async let themeLists: [ThemeList] = db.from("theme_lists").select("*").order("updated_at", ascending: false).limit(60).execute().value
+        async let myThemeLists: [ThemeList] = db.from("theme_lists").select("*").eq("owner", value: me.id).order("updated_at", ascending: false).limit(300).execute().value
         async let members: [RoomMember] = db.from("room_members").select("room_id,user_id,joined_at").eq("user_id", value: me.id).execute().value
         async let lists: [UserList] = db.from("lists").select("id,owner,name,created_at").eq("owner", value: me.id).order("created_at").limit(1).execute().value
         async let tops: [TopList] = db.from("top_lists").select("id,owner,name").eq("owner", value: me.id).execute().value
@@ -103,14 +105,15 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
 
         var snap = Snapshot(me: me)
         snap.mine = try await mine
-        snap.feed = try await feed
         snap.nows = (try? await nows) ?? []
         snap.follows = (try? await follows) ?? []
         snap.followers = (try? await followers) ?? []
-        snap.themeLists = (try? await themeLists) ?? []
+        let ownRuns = (try? await myThemeLists) ?? []
+        let ownIds = Set(ownRuns.map(\.id))
+        snap.themeLists = ownRuns + ((try? await themeLists) ?? []).filter { !ownIds.contains($0.id) }
         let myRooms = (try? await members) ?? []
         let upNextList = (try? await lists)?.first
-        snap.topLists = (try? await tops) ?? []
+        do { snap.topLists = try await tops } catch { snap.topLists = []; snap.ranksLoaded = false }
         snap.seen = Set(((try? await seen) ?? []).map(\.workId))
         snap.handovers = (try? await hands) ?? []
         snap.upNextListId = upNextList?.id
@@ -130,13 +133,20 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         snap.themeLikes = (try? await likes) ?? []
         snap.rooms = (try? await rooms) ?? []
         snap.roomMembers = (try? await roomPeople) ?? []
-        snap.topItems = (try? await topItems) ?? []
+        do { snap.topItems = try await topItems } catch { snap.topItems = []; snap.ranksLoaded = false }
+
+        // Feed: the newest from the people you follow and share a room with. Row level
+        // security lets every public entry through, so asking for everyone's newest would
+        // fill up with strangers once the app has them
+        let myPeople = Array(Set(snap.follows.map(\.followee) + snap.roomMembers.map(\.userId)).subtracting([me.id]))
+        snap.feed = myPeople.isEmpty ? [] : try await db.from("entries").select(Self.entrySelect).in("user_id", values: myPeople)
+            .order("created_at", ascending: false).limit(150).execute().value
 
         // For you reads every room member's whole-thing scores (roomPicks); lists you
         // saved, and the handles of whoever made the lists, come with them
         let memberIds = Array(Set(snap.roomMembers.map(\.userId)))
         async let taste: [Entry] = memberIds.isEmpty ? [] : db.from("entries").select(Self.tasteSelect)
-            .in("user_id", values: memberIds).eq("part", value: false).limit(5000).execute().value
+            .in("user_id", values: memberIds).eq("part", value: false).eq("private", value: false).limit(5000).execute().value
         struct Save: Decodable { var list_id: String }
         async let saves: [Save] = db.from("theme_list_saves").select("list_id").eq("user_id", value: me.id).execute().value
         snap.taste = (try? await taste) ?? []

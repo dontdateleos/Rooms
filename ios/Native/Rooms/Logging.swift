@@ -168,7 +168,7 @@ extension AppModel {
             var d = draft; d.workId = saved.id
             entry = try await service.save(d, userId: me.id, editId: edit?.id)
         } catch where edit == nil && !service.isDemo && outbox.isOffline(error) {
-            withAnimation { outbox.add(PendingLog(draft: draft, work: work, parents: parents)) }
+            withAnimation { outbox.add(PendingLog(draft: draft, work: work, parents: parents, userId: me.id)) }
             Haptics.done()
             say("Saved on your phone · it'll send when you're back online")
             return nil
