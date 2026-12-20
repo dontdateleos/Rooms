@@ -8,6 +8,7 @@
 // The version is the app's own, MARKETING_VERSION in the Xcode project: made in App Store Connect
 // if it isn't there yet, and only ever a build of that version is put on it.
 //   node tools/asc-listing.mjs resubmit swaps in a newer build: out of review, apply, back in (only when asked to)
+//   node tools/asc-listing.mjs rename takes it out of review, applies (a new name), and sends it back (only when asked to)
 // Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8; REVIEW_EMAIL/REVIEW_PASSWORD for the demo account.
 // Not possible through the API, so done once in the website: App Privacy (the "nutrition
 // label", answers in STORE.md) and the review contact's name and phone number.
@@ -236,6 +237,13 @@ async function resubmit() {
     if (i === 59) throw new Error(`no newer processed build after 30 minutes (newest ${n}, ${st}); the version is left as it was`);
     console.log(`  waiting for a build newer than ${was} (newest ${n}: ${st || "not uploaded yet"})`); await wait(30000); }
   console.log(`Build ${newest.attributes.version} is ready`);
+  await outOfReview(app, version);
+  await apply();
+  if (failed) throw new Error("something in the listing didn't save, so it wasn't sent to review");
+  await submit(); console.log(`(with build ${newest.attributes.version})`); }
+
+/* take the version out of review if it's in, waiting until it's editable again */
+async function outOfReview(app, version) {
   if (/WAITING_FOR_REVIEW|IN_REVIEW/.test(version.attributes.appStoreState)) {
     const subs = (await api("GET", `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=20`)).data || [];
     for (const s of subs.filter(s => /WAITING_FOR_REVIEW|IN_REVIEW|UNRESOLVED_ISSUES/.test(s.attributes.state))) {
@@ -245,12 +253,19 @@ async function resubmit() {
       const st = (await api("GET", `/v1/appStoreVersions/${version.id}`)).data.attributes.appStoreState;
       if (!/WAITING_FOR_REVIEW|IN_REVIEW/.test(st)) { console.log(`Version is now ${st}`); break; }
       if (i === 40) throw new Error("the version didn't come out of review after 20 minutes");
-      await wait(30000); } }
+      await wait(30000); } } }
+
+/* a listing change that can't be made in review (the name): out of review, apply, back in;
+   if anything doesn't save, it stays out of review so the listing can be put right */
+async function rename() {
+  const { app, version } = await find();
+  console.log(`Version ${version.attributes.versionString} is ${version.attributes.appStoreState}`);
+  await outOfReview(app, version);
   await apply();
-  if (failed) throw new Error("something in the listing didn't save, so it wasn't sent to review");
-  await submit(); console.log(`(with build ${newest.attributes.version})`); }
+  if (failed) throw new Error("something in the listing didn't save, so the version is out of review until it's put right");
+  await submit(); }
 
 /* fill everything in, then send it, but only if everything saved */
 async function applyAndSubmit() { await apply(); if (failed) throw new Error("something in the listing didn't save, so it wasn't sent to review"); await submit(); }
 const mode = process.argv[2] || "status";
-({ status, apply, submit, resubmit, "apply-submit":applyAndSubmit })[mode]?.().catch(e => { console.error(e.message); process.exit(1); }).then(() => { if (failed) process.exitCode = 1; });
+({ status, apply, submit, resubmit, rename, "apply-submit":applyAndSubmit })[mode]?.().catch(e => { console.error(e.message); process.exit(1); }).then(() => { if (failed) process.exitCode = 1; });

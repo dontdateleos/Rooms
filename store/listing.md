@@ -3,10 +3,10 @@
 Ready to paste into App Store Connect → the app → **App Store** tab (iOS app, version 1.0).
 The character counts are checked against Apple's limits.
 
-## Name (28/30)
-Print Run: Watch, Read, Play
+## Name (8/30)
+PrintRun
 
-(Plain "Print Run" is taken by another developer on the App Store. The icon on the phone says Print Run.)
+(Plain "Print Run" is held by another developer, so it's one word. The icon on the phone says Print Run.)
 
 ## Subtitle (30/30)
 Log films, shows, books, games
