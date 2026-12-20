@@ -10,9 +10,32 @@ import RoomsKit
 // Rooms from other apps, and push. Here they're plain calls (widgetSync, liveNow, liveTidy,
 // takeLockTicks, takeNativeShare and apnsSave in index.html).
 
-/// Apple hands the app its push address here.
-final class AppDelegate: NSObject, UIApplicationDelegate {
+/// Apple hands the app its push address here, and a tapped notification.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     static var token: ((String) -> Void)?
+    /// a tapped notification's link, for the app to open (held until the app is ready for it)
+    static var opened: ((URL) -> Void)? { didSet { if let u = waiting, let f = opened { waiting = nil; f(u) } } }
+    private static var waiting: URL?
+
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    /// one arriving while you're in the app still shows
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+
+    /// tapped: "watch this" opens the title (its link ends #work=film:1)
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let link = response.notification.request.content.userInfo["url"] as? String,
+              let r = link.range(of: "#work="), let id = String(link[r.upperBound...]).removingPercentEncoding,
+              let u = URL(string: "printrun://work/" + id) else { return }
+        await MainActor.run {
+            if let f = AppDelegate.opened { f(u) } else { AppDelegate.waiting = u }
+        }
+    }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let hex = deviceToken.map { String(format: "%02x", $0) }.joined()

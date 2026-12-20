@@ -33,7 +33,10 @@ struct HomeTab: View {
         VStack(alignment: .leading, spacing: 30) {
             // the same count Library's Up next shows, so the two never disagree
             HomeHero(start: start, onTheGo: self.go.count, upNext: Library.upNext(snap, today: Stamp.today()).count, handle: snap.me.handle)
-            if let start { StartSteps(state: start, room: snap.rooms.first, members: snap.rooms.first.map { snap.members(of: $0.id).count } ?? 0) }
+            if let start {
+                let room = StartState.preview != nil ? nil : snap.rooms.first
+                StartSteps(state: start, room: room, members: room.map { snap.members(of: $0.id).count } ?? 0)
+            }
             if let n = stale, let w = n.work ?? snap.work(n.workId) {
                 AskCard(now: n, work: w, hero: askHero).id("ask:" + w.id)
             }
@@ -42,9 +45,10 @@ struct HomeTab: View {
             }
             if go.count > 1 { AlsoOnTheGo(nows: Array(go.dropFirst()), snap: snap) }
             TonightCard(snap: snap).id("tonight")
+            // the next thing to start comes before news: For you right under Tonight
+            ForYou(snap: snap).id("foryou")
             OutThisWeek(snap: snap)
             PeopleNow(snap: snap)
-            ForYou(snap: snap).id("foryou")
             PopularRow(snap: snap).id("popular")
             ComingOut(snap: snap).id("soon")
         }
@@ -105,7 +109,12 @@ struct StartState: Equatable {
     var friend: Bool
     var done: Int { (logs >= 3 ? 1 : 0) + (friend ? 1 : 0) }
 
+    /// CI's shot of a new arrival's Home: one log, nobody in
+    static var preview: StartState?
+    init(logs: Int, friend: Bool) { self.logs = logs; self.friend = friend }
+
     init?(_ s: Snapshot) {
+        if let p = Self.preview { self = p; return }
         if UserDefaults.standard.bool(forKey: "startDone") { return nil }
         let logs = Set(s.mine.filter { !PartID.isPart($0.workId) }.map(\.workId)).count
         let friend = s.rooms.contains { s.members(of: $0.id).count > 1 }
@@ -119,11 +128,15 @@ struct StartSteps: View {
     var state: StartState
     var room: Room?
     var members: Int
+    @State private var roomSheet = false
 
     var body: some View {
         VStack(spacing: 0) {
+            // your people first: everything else in the app is better with them in it
+            people
+            Hairline().padding(.leading, 62)
             Button { model.open(.search) } label: {
-                StepRow(n: 1, title: "Log three things you loved", sub: "Films, shows, books or games. Your stars teach Print Run your taste.",
+                StepRow(n: 2, title: "Log three things you loved", sub: "Films, shows, books or games. Your stars teach Print Run your taste.",
                         have: state.logs, of: 3)
             }
             Button { model.open(.importer) } label: {
@@ -133,21 +146,39 @@ struct StartSteps: View {
                     .padding(.leading, 62).padding(.trailing, 16).padding(.bottom, 14).padding(.top, -6)
                     .contentShape(Rectangle())
             }
-            Hairline().padding(.leading, 62)
-            invite
         }
         .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous).fill(K.card))
         .padding(.horizontal, K.gutter)
         .buttonStyle(.plain)
+        .sheet(isPresented: $roomSheet) { NewRoomSheet() }
     }
 
-    @ViewBuilder private var invite: some View {
-        let sub = members > 1 ? "You're in \(room?.name ?? "your room") with \(members - 1) more."
-            : "Their reviews fill your Feed, and Print Run starts picking things for you both."
-        let row = StepRow(n: 2, title: "Invite a friend", sub: sub, have: state.friend ? 1 : 0, of: 1)
-        if let code = room?.code, !state.friend {
-            ShareLink(item: "Come and log things with me on Print Run. Join \(room?.name ?? "my room") with the code \(code).") { row }
-        } else { row }
+    /// no room: open one or join one. A room with only you in it: send its link. Either way,
+    /// or find someone by name
+    @ViewBuilder private var people: some View {
+        let inRoom = room != nil
+        let sub = state.friend ? "You're in \(room?.name ?? "your room") with \(max(1, members - 1)) more."
+            : inRoom ? "Send \(room?.name ?? "your room")'s link. Their logs fill your Feed, and For you starts picking for you both."
+            : "A room is you and a few friends whose taste you trust. Their logs fill your Feed."
+        VStack(alignment: .leading, spacing: 0) {
+            StepRow(n: 1, title: "Bring your people in", sub: sub, have: state.friend ? 1 : 0, of: 1)
+            if !state.friend {
+                HStack(spacing: 8) {
+                    if let room, let url = model.inviteLink(room) {
+                        ShareLink(item: url, message: Text("Come into \(room.name) on Print Run — this link takes you straight in.")) {
+                            Text("Send the link")
+                        }
+                        .buttonStyle(PillButtonStyle(wide: false))
+                    } else {
+                        Button("Open a room") { roomSheet = true }.buttonStyle(PillButtonStyle(wide: false))
+                        Button("Join one") { roomSheet = true }.buttonStyle(GreyPillButtonStyle(wide: false))
+                    }
+                    Button("Find someone") { model.peopleSearch = true; model.open(.search) }
+                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(K.orange).padding(.leading, 6)
+                }
+                .padding(.leading, 62).padding(.trailing, 16).padding(.bottom, 16).padding(.top, -4)
+            }
+        }
     }
 }
 
@@ -515,6 +546,7 @@ struct PersonNowCard: View {
     @Environment(AppModel.self) private var model
     var now: Now
     var snap: Snapshot
+    var inStack = false
 
     /// "S2 E4", "40%", or what they said
     static func whereAt(_ pr: RoomsKit.Progress?, _ at: String?) -> String? {
@@ -545,7 +577,8 @@ struct PersonNowCard: View {
         }
         .frame(width: 210, alignment: .leading)
         .contentShape(Rectangle())
-        .onTapGesture { if let w { model.open(.title(w)) } }
+        // inside a sheet with its own pages (a room), the page opens there instead
+        .onTapGesture { if !inStack, let w { model.open(.title(w)) } }
     }
 }
 

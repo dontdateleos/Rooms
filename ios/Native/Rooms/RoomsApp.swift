@@ -14,7 +14,11 @@ struct RoomsApp: App {
                 .preferredColorScheme(.dark)
                 .tint(K.orange)
                 .modifier(CalmMotion())
-                .task { await model.start() }
+                .task {
+                    // a tapped notification opens what it was about, as a link would
+                    AppDelegate.opened = { u in model.openLink(u) }
+                    await model.start()
+                }
                 // an invite, someone's page or a title, from a link or printrun://
                 .onOpenURL { model.openLink($0) }
                 .onChange(of: scenePhase) { _, now in if now == .active { Task { await model.cameForward() } } }
@@ -69,6 +73,8 @@ struct Launch {
         case addrun, tell
         // share as a picture: a log, your week, a room's year
         case sharelog, shareweek, shareyear
+        // a new arrival's Home: bring your people in, then log three
+        case start
         // a director's page, from Heat
         case creator
         // an invite link tapped in a chat

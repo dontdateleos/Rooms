@@ -51,6 +51,7 @@ struct LogSheet: View {
                 stars
                 if logged != nil || queued { loggedBar.transition(.move(edge: .top).combined(with: .opacity)) }
                 if score > 0 {
+                    if edit == nil { whenRow }
                     reasons
                     noteBox
                 }
@@ -222,6 +223,33 @@ struct LogSheet: View {
     }
 
     /// the folded part: when, how, who sees it (open when changing a log)
+    /// a new log's day and whether it's a rewatch, one tap each: not everything is logged
+    /// the night you finish it
+    private var whenRow: some View {
+        let cal = Calendar.current
+        let isToday = cal.isDateInToday(day), isYesterday = cal.isDateInYesterday(day)
+        let rewatch = w.kind.ticks.first { $0.key == "first" }
+        return ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                Chip(text: "Today", on: isToday) { Haptics.tap(); day = Date() }
+                Chip(text: "Yesterday", on: isYesterday) { Haptics.tap(); day = cal.date(byAdding: .day, value: -1, to: Date()) ?? Date() }
+                // another day: the date itself is the chip, and opens the calendar
+                DatePicker("Another day", selection: $day, in: ...Date(), displayedComponents: .date)
+                    .labelsHidden().datePickerStyle(.compact).tint(K.orange)
+                    .opacity(isToday || isYesterday ? 0.55 : 1)
+                    .accessibilityLabel("Another day")
+                if let rewatch {
+                    Rectangle().fill(K.hairlineStrong).frame(width: 0.5, height: 22)
+                    Chip(text: rewatch.b, on: ctx["first"]?.string == rewatch.b) {
+                        Haptics.tap()
+                        ctx["first"] = ctx["first"]?.string == rewatch.b ? nil : .string(rewatch.b)
+                    }
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+
     private var whenAndHow: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("When and how").font(K.row).foregroundStyle(K.text)

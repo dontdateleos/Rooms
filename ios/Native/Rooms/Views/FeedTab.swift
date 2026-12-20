@@ -76,9 +76,12 @@ struct FeedTab: View {
                     .navigationDestination(for: PersonRef.self) { PersonPage(id: $0.id) }
                     .navigationDestination(for: Work.self) { TitlePage(hit: $0) }
                     .navigationDestination(for: ListRef.self) { ListPage(listId: $0.id) }
-            .navigationDestination(for: CreatorRef.self) { CreatorPage(ref: $0) }
+                    .navigationDestination(for: CreatorRef.self) { CreatorPage(ref: $0) }
             }
             .tint(.white)
+            // a title opened in here logs in here, and says so in here
+            .overlay { ToastView(bottom: 24) }
+            .sheet(item: Binding(get: { model.front == nil ? model.logging : nil }, set: { model.logging = $0 })) { LogSheet(target: $0) }
             .presentationDragIndicator(.visible)
             .presentationBackground(K.ground)
         }

@@ -50,7 +50,8 @@ struct NewRoomSheet: View {
     }
 }
 
-/// the room: who's in it, the code, the link, and leaving
+/// the room's page: who's in it and what they're on, what they loved that you haven't got to,
+/// the latest from in here, then the code, the link, sharing the year and leaving
 struct RoomSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -64,46 +65,31 @@ struct RoomSheet: View {
         let ids = (s?.roomMembers ?? []).filter { $0.roomId == room.id }.sorted { ($0.joinedAt ?? "") < ($1.joinedAt ?? "") }.map(\.userId)
         let names = ids.map { $0 == s?.me.id ? "you" : s?.person($0)?.handle ?? "someone" }
         ScrollView {
-            VStack(spacing: 16) {
-                Text(room.name).font(K.title).foregroundStyle(K.text).padding(.top, 28)
-                HStack(spacing: 10) {
-                    ForEach(ids, id: \.self) { id in
-                        if id == s?.me.id { CharacterView(s?.me, size: FaceSize.card) }
-                        else {
-                            NavigationLink(value: PersonRef(id: id)) { CharacterView(s?.person(id), size: FaceSize.card) }.buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(spacing: 12) {
+                    Text(room.name).font(K.title).foregroundStyle(K.text).multilineTextAlignment(.center)
+                    HStack(spacing: 10) {
+                        ForEach(ids, id: \.self) { id in
+                            if id == s?.me.id { CharacterView(s?.me, size: FaceSize.card) }
+                            else {
+                                NavigationLink(value: PersonRef(id: id)) { CharacterView(s?.person(id), size: FaceSize.card) }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(s?.person(id)?.handle ?? "someone")
+                            }
                         }
                     }
+                    Text(Feed.list(names, max: 6) + " · \(ids.count) \(ids.count == 1 ? "person" : "people")")
+                        .font(K.sub).foregroundStyle(K.secondary).multilineTextAlignment(.center)
                 }
-                Text(Feed.list(names, max: 6) + " · \(ids.count) \(ids.count == 1 ? "person" : "people")")
-                    .font(K.sub).foregroundStyle(K.secondary).multilineTextAlignment(.center)
-                if let code = room.code {
-                    VStack(spacing: 4) {
-                        Text("THE CODE").font(K.caption).foregroundStyle(K.secondary)
-                        Text(code).font(.system(size: 40, weight: .heavy)).kerning(6).foregroundStyle(K.text).textSelection(.enabled)
-                        Text("They put this into Join with a code.").font(K.sub).foregroundStyle(K.secondary)
-                    }
-                    .frame(maxWidth: .infinity).card(padding: 18)
-                    if let url = model.inviteLink(room) {
-                        ShareLink(item: url, message: Text("Come into \(room.name) on Print Run — this link takes you straight in. (Or join with the code \(code).)")) {
-                            Text("Send the link")
-                        }
-                        .buttonStyle(.pill)
-                    }
-                    Button(copied ? "Copied" : "Copy the code") {
-                        UIPasteboard.general.string = code; copied = true; Haptics.done()
-                    }
-                    .buttonStyle(.greyPill)
+                .frame(maxWidth: .infinity).padding(.top, 28)
+                if let s {
+                    onNow(s)
+                    waiting(s)
+                    lately(s)
                 }
-                if let snap = s, !ShareCards.roomYear(snap, roomId: room.id, year: String(Stamp.today().prefix(4))).isEmpty {
-                    Button { Haptics.tap(); picture = .roomYear(room) } label: {
-                        Label("Share our \(String(Stamp.today().prefix(4)))", systemImage: "square.and.arrow.up")
-                    }
-                    .buttonStyle(.greyPill)
-                }
-                Button("Leave \(room.name)") { leaving = true }
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(hex: 0xFF453A)).padding(.top, 4)
+                invite.padding(.horizontal, K.gutter)
             }
-            .padding(.horizontal, K.gutter).padding(.bottom, 30)
+            .padding(.bottom, 30)
         }
         .scrollIndicators(.hidden)
         .background(K.ground)
@@ -121,6 +107,137 @@ struct RoomSheet: View {
         } message: {
             Text(ids.count <= 1 ? "You're the last one in it, so leaving closes the room for good." : "You can come back with the code.")
         }
+    }
+
+    @ViewBuilder private func onNow(_ s: Snapshot) -> some View {
+        let list = RoomBoard.onNow(s, roomId: room.id)
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHead(title: "On now") { Text("\(list.count) on the go").font(K.sub).foregroundStyle(K.secondary) }
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 12) {
+                        ForEach(list, id: \.self) { n in
+                            if let w = n.work ?? s.work(n.workId) {
+                                NavigationLink(value: w) { PersonNowCard(now: n, snap: s, inStack: true) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, K.gutter)
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+    }
+
+    /// "mo and rue loved it": the room's best that you haven't got to, with Up next a tap away
+    @ViewBuilder private func waiting(_ s: Snapshot) -> some View {
+        let list = RoomBoard.waiting(s, roomId: room.id)
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                SectionHead(title: "Waiting on you") { Text("loved in here").font(K.sub).foregroundStyle(K.secondary) }
+                    .padding(.bottom, 6)
+                ForEach(list, id: \.workId) { item in
+                    if let w = s.work(item.workId) { WaitingRow(item: item, work: w, snap: s) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func lately(_ s: Snapshot) -> some View {
+        let list = RoomBoard.lately(s, roomId: room.id)
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                SectionHead("Lately in here").padding(.bottom, 6)
+                ForEach(list) { e in
+                    if let w = e.work ?? s.work(e.workId) {
+                        NavigationLink(value: w) {
+                            HStack(spacing: 12) {
+                                CharacterView(s.person(e.userId), size: 30)
+                                Text(e.userId == s.me.id ? "You" : s.person(e.userId)?.handle ?? "someone").font(K.row).foregroundStyle(K.text)
+                                    + Text("  \(w.title)").font(K.body).foregroundStyle(K.secondary)
+                                Spacer(minLength: 8)
+                                ScoreText(score: e.score, size: 15, colour: K.orange)
+                            }
+                            .lineLimit(1)
+                            .padding(.horizontal, K.gutter).padding(.vertical, 7)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    /// the code and the link, now the end of the page rather than all of it
+    private var invite: some View {
+        VStack(spacing: 12) {
+            if let code = room.code {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("THE CODE").font(K.caption).foregroundStyle(K.secondary)
+                        Text(code).font(.system(size: 28, weight: .heavy)).kerning(4).foregroundStyle(K.text).textSelection(.enabled)
+                    }
+                    Spacer()
+                    Button(copied ? "Copied" : "Copy") { UIPasteboard.general.string = code; copied = true; Haptics.done() }
+                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
+                        .padding(.horizontal, 16).frame(height: 36).background(Capsule().fill(K.raised))
+                }
+                .card(padding: 16)
+                if let url = model.inviteLink(room) {
+                    ShareLink(item: url, message: Text("Come into \(room.name) on Print Run — this link takes you straight in. (Or join with the code \(code).)")) {
+                        Text("Bring someone in")
+                    }
+                    .buttonStyle(.pill)
+                }
+            }
+            if let snap = model.snapshot, !ShareCards.roomYear(snap, roomId: room.id, year: String(Stamp.today().prefix(4))).isEmpty {
+                Button { Haptics.tap(); picture = .roomYear(room) } label: {
+                    Label("Share our \(String(Stamp.today().prefix(4)))", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.greyPill)
+            }
+            Button("Leave \(room.name)") { leaving = true }
+                .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(hex: 0xFF453A)).padding(.top, 4)
+        }
+    }
+}
+
+/// one thing the room loved: who did, how much, and Up next
+struct WaitingRow: View {
+    @Environment(AppModel.self) private var model
+    var item: RoomBoard.Waiting
+    var work: Work
+    var snap: Snapshot
+
+    var body: some View {
+        let queued = snap.inUpNext(work.id)
+        let who = Feed.list(item.lovers.map { snap.person($0)?.handle ?? "someone" }, max: 3)
+        HStack(spacing: 12) {
+            NavigationLink(value: work) {
+                HStack(spacing: 12) {
+                    Poster(work: work, width: 44, radius: 5)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(work.title).font(K.row).foregroundStyle(K.text).lineLimit(1)
+                        HStack(spacing: 6) {
+                            HStack(spacing: -6) { ForEach(item.lovers.prefix(3), id: \.self) { CharacterView(snap.person($0), size: 20) } }
+                            Text("\(who) loved it").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button { Task { await model.setUpNext(work, on: !queued) } } label: {
+                Image(systemName: queued ? "bookmark.fill" : "plus")
+                    .font(.system(size: 14, weight: .bold)).foregroundStyle(queued ? K.text : .black)
+                    .frame(width: 32, height: 32).background(Circle().fill(queued ? K.raised : .white))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(queued ? "In Up next" : "Add to Up next")
+        }
+        .padding(.horizontal, K.gutter).padding(.vertical, 6)
     }
 }
 

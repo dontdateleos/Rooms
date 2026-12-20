@@ -237,6 +237,17 @@ extension SupabaseService {
         let rows = people.filter { $0 != userId }.map { Row(sender: userId, recipient: $0, work_id: workId, note: n?.isEmpty == false ? n : nil) }
         guard !rows.isEmpty else { return }
         try await client.from("handovers").upsert(rows, onConflict: "sender,recipient,work_id", ignoreDuplicates: true).execute()
+        // a notification for each of them; the worker writes the words from the saved
+        // handover, so all that goes is who and what. Never in the way if it doesn't go
+        guard let token = try? await client.auth.session.accessToken else { return }
+        for r in rows {
+            var req = WorkerClient().request(WorkerClient.defaultBase.appendingPathComponent("push/send"))
+            req.httpMethod = "POST"
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+            req.httpBody = try? JSONEncoder().encode(["to": r.recipient, "handover_work": workId])
+            _ = try? await URLSession.shared.data(for: req)
+        }
     }
 
     public func answerHandover(_ id: String, accepted: Bool) async throws {

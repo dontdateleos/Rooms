@@ -94,6 +94,7 @@ final class AppModel {
             // the ask is put off, so Home leads with what you're on
             UserDefaults.standard.set(["tv:2": Date().timeIntervalSince1970], forKey: "staleSnooze")
         case .home, .foryou, .popular, .tonight, .month, .soon: UserDefaults.standard.removeObject(forKey: "staleSnooze")
+        case .start: StartState.preview = StartState(logs: 1, friend: false)
         case .library, .journal, .journallist, .ranked, .rankask, .rankask2, .upnextmore, .toplace:
             tab = .library
             let shelf: [Launch.Screen: String] = [.library: "Up next", .upnextmore: "Up next", .journal: "Journal", .journallist: "Journal"]

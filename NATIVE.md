@@ -324,6 +324,24 @@ Each phase ends with screenshots sent to the owner before moving on.
 6. **Switch.** TestFlight builds come from the native project; the owner uses it; parity
    check against this list; then, with the owner's OK only, App Review.
 
+## After 2.0 (built December 2026)
+
+- **From a title page:** Add to a run, Tell someone (a handover into their bell, with a push
+  the worker writes from the saved row, never from the request), Share as a picture (log,
+  week, room year), Send a link (`/w/<id>`, opens the app). Up next is the bookmark beside
+  logging; Tell someone is in •••.
+- **Creator pages:** a director's or author's work, what you've seen of it, Up next on the rest.
+- **Links:** `/i/`, `/u/`, `/w/` on the worker and `printrun://` open the app (associated
+  domains). A tapped notification ending `#work=<id>` opens that title.
+- **Room page:** who's in it, what each is on now, "Waiting on you" (two or more loved it, or
+  one gave it 5★, and you haven't logged it), the latest from in there, then the code, the
+  link, the year picture and leaving. Titles open and log inside the room's sheet.
+- **Log sheet:** a new log has Today / Yesterday / another day and Rewatch under the stars.
+- **Start steps:** bring your people in first (open or join a room, send its link, find
+  someone), then log three.
+- **Icons:** a tick or bookmark means on Up next; a star means log it.
+- **Push text:** anything a person sends is titled with their handle.
+
 ## Rules carried over
 
 - Commit messages end with the two attribution lines the session gives; no model names

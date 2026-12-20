@@ -604,7 +604,7 @@ async function pushSend(request, env, ctx, cors) {
   /* the tap only ever opens the app: a path and a #room link, never another site */
   const home = (env.ORIGIN || "").split(",")[0].trim();
   let url = ""; try { const u = new URL(clip(b.url, 300)); if (u.origin === home) url = u.pathname + u.hash.replace(/[^\w#=&-]/g, ""); } catch {}
-  const note = { title:clip(b.title, 80) || "Print Run", body:clip(b.body, 180), url, tag:clip(b.tag, 60) };
+  let note = { title:clip(b.title, 80) || "Print Run", body:clip(b.body, 180), url, tag:clip(b.tag, 60) };
   if (!b.room && !b.to) return json({ error:"who to?" }, 400, cors);
   const who = auth.slice(-40), now = Date.now(), log = (SENT.get(who) || []).filter(t => now - t < 10 * 60e3);
   if (log.length >= 20) return json({ error:"slow down" }, 429, cors);
@@ -617,6 +617,20 @@ async function pushSend(request, env, ctx, cors) {
   const svc = env.SUPABASE_SERVICE_KEY;
   const rpc = (fn, args) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method:"POST",
     headers:{ "Content-Type":"application/json", apikey:svc, Authorization:`Bearer ${svc}` }, body:JSON.stringify(args) });
+  const read = path => fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers:{ apikey:svc, Authorization:`Bearer ${svc}` } }).then(r => r.ok ? r.json() : []).catch(() => []);
+  const handle = (await read(`profiles?select=handle&id=eq.${encodeURIComponent(sender)}`))[0]?.handle || "Someone";
+  if (b.handover_work) {
+    /* "watch this": the words come from the handover the sender saved, not from the request */
+    if (!b.to || !/^[\w:-]{2,80}$/.test(String(b.handover_work))) return json({ error:"which?" }, 400, cors);
+    const h = (await read(`handovers?select=note,created_at,works(title,kind)&sender=eq.${encodeURIComponent(sender)}&recipient=eq.${encodeURIComponent(b.to)}&work_id=eq.${encodeURIComponent(b.handover_work)}&limit=1`))[0];
+    if (!h || Date.now() - new Date(h.created_at).getTime() > 15 * 60e3) return json({ error:"nothing to tell" }, 404, cors);
+    const verb = { book:"read", game:"play" }[h.works?.kind] || "watch";
+    note = { title:clip(`${handle} says ${verb} ${h.works?.title || "this"}`, 80), body:h.note ? clip(`“${h.note}”`, 180) : "It's in your bell. One tap puts it on Up next.",
+      url:`${(() => { try { return new URL(home).pathname; } catch { return "/"; } })()}#work=${encodeURIComponent(b.handover_work)}`, tag:clip(`hand-${b.handover_work}`, 60) };
+  } else if (!note.title.toLowerCase().startsWith(handle.toLowerCase())) {
+    /* everything else names who sent it, so nobody can send words as if from the app */
+    note.title = clip(`${handle} · ${note.title}`, 80);
+  }
   /* "activity" (somebody finished something) and "reminders" can be turned off per room;
      anything else is about the person themselves */
   const kind = b.kind === "activity" || b.kind === "reminders" ? b.kind : null;
