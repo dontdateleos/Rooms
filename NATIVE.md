@@ -255,8 +255,11 @@ as a row of cards you swipe across.
   people's best score and whether it's on your services, with the reason said and Another to
   go to the next one; it takes the old Up next list's place), Out this week (arrivals on your
   services and this week's episodes, the same data as Up next's Heads up and This week on TV),
-  and Your month (`Month.of`: the count against last month, a bar a week, best of the month,
-  the mix of kinds). Just finished and Hot take were left out (the Feed covers the first). Not ported: reordering, the list editor (end date, who can add),
+  and Your month (`MonthSoFar.of`: the count against last month, a bar a week, best of the month, the
+  mix of kinds), which the owner then moved off Home into a sheet shown once, in the first week of the next
+  month, for the month just gone (`MonthReview`). Coming out, the web app's "Most anticipated · add to Up next"
+  (`renderWaiting`, `OutSoon`), is back at the bottom of Home: releases.json's hand-picked first, then TMDB's
+  and IGDB's most hyped in turn, eight at most over 120 days, soonest first, each with a + for Up next. Just finished and Hot take were left out (the Feed covers the first). Not ported: reordering, the list editor (end date, who can add),
   Share, Report, Make a post and "Watch it with the room" on a list's page.
 - **Library and You in RoomsKit:** `Library.upNext` is your list plus anything you're
   on that isn't on it, in your order once you've moved one; `Library.journal` groups whole
