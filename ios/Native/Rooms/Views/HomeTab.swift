@@ -4,12 +4,14 @@ import RoomsKit
 // HOME. What you're in the middle of leads as a still you can act on, unless something has
 // sat too long, and then Home asks once whether you finished it; what your people are in
 // the middle of runs under it; then Tonight, Out this week and your people; then For you,
-// from your people, Your month and Popular (HomeMore.swift)
+// from your people, Popular and Coming out (HomeMore.swift); Your month is a sheet once a month
 // (renderHome, heroNowHTML, askHTML, homeNowFriends and paintForYou in index.html).
 
 struct HomeTab: View {
     @Environment(AppModel.self) private var model
     var snap: Snapshot
+    @AppStorage("monthReviewed") private var reviewed = ""
+    @State private var review: MonthSoFar?
 
     /// what you're on, newest first, whole things only
     private var go: [Now] {
@@ -42,8 +44,19 @@ struct HomeTab: View {
             OutThisWeek(snap: snap)
             PeopleNow(snap: snap)
             ForYou(snap: snap).id("foryou")
-            YourMonth(snap: snap).id("month")
             PopularRow(snap: snap).id("popular")
+            ComingOut(snap: snap).id("soon")
+        }
+        // the month just gone, once, in the first week of the next (CI's -screen month asks for it)
+        .task(id: snap.mine.count) {
+            try? await Task.sleep(for: .seconds(1.2))
+            guard review == nil, model.front == nil, model.logging == nil else { return }
+            let today = Stamp.today()
+            review = model.launch.screen == .month ? MonthReview.gone(snap, today: today) : MonthReview.due(snap, today: today, shown: reviewed)
+        }
+        .sheet(isPresented: Binding(get: { review != nil }, set: { if !$0 { review = nil } }),
+               onDismiss: { reviewed = MonthReview.key(Stamp.today()) }) {
+            if let m = review { MonthReview(m: m, snap: snap) }
         }
     }
 }
@@ -649,7 +662,8 @@ struct PopularRow: View {
     var snap: Snapshot
 
     var body: some View {
-        let list = model.popular.filter { !snap.logged($0.id) && snap.myNow($0.id) == nil }.prefix(10)
+        let soon = Set(model.soon.map(\.id))
+        let list = model.popular.filter { !snap.logged($0.id) && snap.myNow($0.id) == nil && !soon.contains($0.id) }.prefix(10)
         VStack(alignment: .leading, spacing: 12) {
             if !list.isEmpty {
                 SectionHead(title: "Popular this week") {

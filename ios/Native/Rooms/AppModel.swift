@@ -23,6 +23,9 @@ final class AppModel {
     var everyone: [Entry] = []
     /// popular this week, beyond your people; asked again after twelve hours
     var popular: [Work] = []
+    /// coming out in the next four months; asked again after twelve hours
+    var soon: [OutSoon.Item] = []
+    @ObservationIgnored var soonAt: Date?
     @ObservationIgnored var popularAt: Date?
     var tab: Tab = .home
     var loadError: String?
@@ -84,7 +87,7 @@ final class AppModel {
         case .homenow, .homebook:
             // the ask is put off, so Home leads with what you're on
             UserDefaults.standard.set(["tv:2": Date().timeIntervalSince1970], forKey: "staleSnooze")
-        case .home, .foryou, .popular, .tonight, .month: UserDefaults.standard.removeObject(forKey: "staleSnooze")
+        case .home, .foryou, .popular, .tonight, .month, .soon: UserDefaults.standard.removeObject(forKey: "staleSnooze")
         case .library, .journal, .journallist, .ranked, .rankask, .rankask2, .upnextmore, .toplace:
             tab = .library
             let shelf: [Launch.Screen: String] = [.library: "Up next", .upnextmore: "Up next", .journal: "Journal", .journallist: "Journal"]

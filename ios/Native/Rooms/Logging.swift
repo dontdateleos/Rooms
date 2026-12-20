@@ -244,6 +244,12 @@ extension AppModel {
         if !got.isEmpty { popular = got; popularAt = Date() }
     }
 
+    func loadSoon() async {
+        if let at = soonAt, Date().timeIntervalSince(at) < 12 * 3600, !soon.isEmpty { return }
+        let got = await catalog.soon(kinds: Set(Kind.allCases))
+        if !got.isEmpty { soon = got; soonAt = Date() }
+    }
+
     /// a heart, or a face; the same one again takes it back
     func react(_ e: Entry, kind: String) async {
         guard let me else { return }

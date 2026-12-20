@@ -59,8 +59,8 @@ struct Launch {
         case rerank
         // the Feed: Everyone, and Home scrolled to Popular this week
         case everyone, popular
-        // Home: Tonight and Out this week, and Your month
-        case tonight, month
+        // Home: Tonight and Out this week; Your month's sheet; Coming out
+        case tonight, month, soon
         // Ranked with three films not placed yet, leading
         case toplace
         // phase 6: the parity pass

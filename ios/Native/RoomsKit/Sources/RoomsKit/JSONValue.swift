@@ -51,6 +51,13 @@ public enum JSONValue: Codable, Hashable, Sendable {
         default: return nil
         }
     }
+    public var double: Double? {
+        switch self {
+        case .number(let n): return n
+        case .string(let s): return Double(s)
+        default: return nil
+        }
+    }
     public var bool: Bool? { if case .bool(let b) = self { return b }; return nil }
     public var array: [JSONValue]? { if case .array(let a) = self { return a }; return nil }
     public var strings: [String] { array?.compactMap(\.string) ?? [] }

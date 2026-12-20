@@ -38,4 +38,20 @@ final class TonightTests: XCTestCase {
         XCTAssertEqual(m?.against, "2 more than November")
         XCTAssertNil(MonthSoFar.of(s, today: "2027-02-03"))
     }
+
+    func testComingOutTakesTheHandPickedThenTheMostHypedOfEachSoonestFirst() {
+        func item(_ id: String, _ k: Kind, _ d: String, _ h: Double) -> OutSoon.Item {
+            OutSoon.Item(work: Work(id: id, kind: k, title: id), date: d, hype: h)
+        }
+        let big = [item("book:1", .book, "2027-02-01", 0), item("film:old", .film, "2026-11-01", 0)]
+        let films = [item("film:1", .film, "2027-01-10", 90), item("film:2", .film, "2027-03-01", 50), item("film:dull", .film, "2027-01-05", 5)]
+        let games = [item("game:1", .game, "2027-01-20", 40)]
+        let got = OutSoon.pick(big: big, queues: [films, [], games], today: "2026-12-20", until: "2027-04-19")
+        XCTAssertEqual(got.map(\.id), ["film:1", "game:1", "book:1", "film:2"])
+        XCTAssertEqual(got[0].work.release, "2027-01-10")
+        XCTAssertEqual(OutSoon.pick(big: big, queues: [films], today: "2026-12-20", until: "2027-04-19", kinds: [.book]).map(\.id), ["book:1"])
+        let parsed = OutSoon.screen(.object(["results": .array([.object(["id": .number(7), "title": .string("A"), "release_date": .string("2027-01-02"), "popularity": .number(12.5)])])]), kind: .film)
+        XCTAssertEqual(parsed.first?.id, "film:7")
+        XCTAssertEqual(parsed.first?.hype, 12.5)
+    }
 }

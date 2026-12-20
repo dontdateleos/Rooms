@@ -334,6 +334,17 @@ public struct DemoCatalog: Catalog {
         return Popular.deal(Kind.allCases.map { k in fresh.filter { $0.kind == k } })
     }
 
+    /// the demo's own works that aren't out yet
+    public func soon(kinds: Set<Kind>) async -> [OutSoon.Item] {
+        let today = Stamp.today()
+        let until = Stamp.date(today).map { Stamp.dayString($0.addingTimeInterval(Double(OutSoon.days) * 86400)) } ?? today
+        let items = whole.compactMap { w -> OutSoon.Item? in
+            guard let r = w.release, r > today else { return nil }
+            return OutSoon.Item(work: w, date: String(r.prefix(10)), hype: 1)
+        }
+        return OutSoon.pick(big: [], queues: Kind.allCases.map { k in items.filter { $0.work.kind == k } }, today: today, until: until, kinds: kinds)
+    }
+
     public func seasons(showId: String) async -> [Work] {
         data.works.filter { $0.parentId == showId && PartID($0.id)?.isEpisode == false }.sorted { (PartID($0.id)?.season ?? 0) < (PartID($1.id)?.season ?? 0) }
     }

@@ -147,51 +147,128 @@ struct OutThisWeek: View {
     }
 }
 
-/// how much you've finished this month, a bar a week, your best of the month, the mix
-struct YourMonth: View {
+/// Coming out: the most anticipated films, shows and games in the next four months, soonest
+/// first, each one tap from Up next (renderWaiting's "Most anticipated · add to Up next")
+struct ComingOut: View {
     @Environment(AppModel.self) private var model
     var snap: Snapshot
 
     var body: some View {
-        if let m = MonthSoFar.of(snap, today: Stamp.today()) {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionHead("Your month")
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack(alignment: .bottom) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("\(m.count)").font(.system(size: 44, weight: .bold)).foregroundStyle(K.text).monospacedDigit()
-                            Text("finished in \(m.name)").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
-                            if let a = m.against { Text(a).font(K.sub).foregroundStyle(K.secondary) }
-                        }
-                        Spacer(minLength: 12)
-                        bars(m.weeks)
-                    }
-                    if let best = m.best, let w = best.work ?? snap.work(best.workId) {
-                        Hairline()
-                        Button { model.open(.title(w)) } label: {
-                            HStack(spacing: 12) {
-                                Poster(work: w, width: 40, radius: 4)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Best of the month").font(K.caption).foregroundStyle(K.secondary)
-                                    Text(w.title).font(K.row).foregroundStyle(K.text).lineLimit(1)
-                                }
-                                Spacer(minLength: 8)
-                                Text(Score.label(best.score)).font(.system(size: 17, weight: .bold)).foregroundStyle(K.orange)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    if m.mix.count > 1 {
-                        Text(m.mix.map { Self.count($0.n, $0.kind) }.joined(separator: " · "))
-                            .font(K.sub).foregroundStyle(K.secondary)
-                    }
+        let list = model.soon.filter { !snap.logged($0.id) }
+        VStack(alignment: .leading, spacing: 12) {
+            if !list.isEmpty {
+                SectionHead(title: "Coming out") {
+                    Text("most anticipated").font(K.sub).foregroundStyle(K.secondary)
                 }
-                .padding(16)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(K.card))
-                .padding(.horizontal, K.gutter)
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 12) {
+                        ForEach(list) { i in tile(i) }
+                    }
+                    .padding(.horizontal, K.gutter)
+                }
+                .scrollIndicators(.hidden)
             }
         }
+        .task { await model.loadSoon() }
+    }
+
+    private func tile(_ i: OutSoon.Item) -> some View {
+        let on = snap.inUpNext(i.id)
+        return VStack(alignment: .leading, spacing: 5) {
+            Button { model.open(.title(i.work)) } label: {
+                Poster(work: i.work, width: 112)
+                    .overlay(alignment: .topLeading) {
+                        Text(Said.day(i.date)).font(.system(size: 11, weight: .bold)).foregroundStyle(K.text)
+                            .padding(.horizontal, 8).frame(height: 20)
+                            .background(Capsule().fill(Color.black.opacity(0.7)))
+                            .padding(6)
+                    }
+            }
+            .buttonStyle(.plain)
+            .overlay(alignment: .bottomTrailing) {
+                Button { Task { await model.setUpNext(i.work, on: !on, quiet: true) } } label: {
+                    Image(systemName: on ? "checkmark" : "plus").font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(on ? Color.white : Color.black)
+                        .frame(width: 30, height: 30).background(Circle().fill(on ? K.orange : Color.white))
+                        .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
+                }
+                .buttonStyle(.plain)
+                .padding(6)
+                .accessibilityLabel(on ? "In Up next" : "Add to Up next")
+            }
+            Text(i.work.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+            Text([i.work.kind.label, i.place].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 12)).foregroundStyle(K.secondary).lineLimit(1)
+        }
+        .frame(width: 112, alignment: .leading)
+    }
+}
+
+/// Your month, as a sheet once, in the first week of the next month: how much you finished,
+/// against the month before, a bar a week, your best of it and the mix (the owner's call: not
+/// a card on Home)
+struct MonthReview: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    var m: MonthSoFar
+    var snap: Snapshot
+
+    /// the month just gone, if it's the first week of a new one and it hasn't been shown
+    static func due(_ s: Snapshot, today: String, shown: String) -> MonthSoFar? {
+        guard let day = Int(today.dropFirst(8).prefix(2)), day <= 7, key(today) != shown else { return nil }
+        return gone(s, today: today)
+    }
+    /// the month before this one, whatever the day
+    static func gone(_ s: Snapshot, today: String) -> MonthSoFar? {
+        guard let day = Int(today.dropFirst(8).prefix(2)), let t = Stamp.date(today) else { return nil }
+        return MonthSoFar.of(s, today: Stamp.dayString(t.addingTimeInterval(-Double(day) * 86400)))
+    }
+    /// the month it's for, as AppStorage keeps it
+    static func key(_ today: String) -> String {
+        guard let day = Int(today.dropFirst(8).prefix(2)), let t = Stamp.date(today) else { return "" }
+        return String(Stamp.dayString(t.addingTimeInterval(-Double(day) * 86400)).prefix(7))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Your \(m.name)").font(K.display).foregroundStyle(K.text)
+                Text("The month you just had").font(K.sub).foregroundStyle(K.secondary)
+            }
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(m.count)").font(.system(size: 64, weight: .bold)).foregroundStyle(K.text).monospacedDigit()
+                    Text(m.count == 1 ? "thing finished" : "things finished").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.text)
+                    if let a = m.against { Text(a).font(K.sub).foregroundStyle(K.secondary) }
+                }
+                Spacer(minLength: 12)
+                bars(m.weeks)
+            }
+            if let best = m.best, let w = best.work ?? snap.work(best.workId) {
+                Button { dismiss(); model.open(.title(w)) } label: {
+                    HStack(spacing: 14) {
+                        Poster(work: w, width: 64, radius: 6)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Best of the month").font(K.caption).foregroundStyle(K.secondary)
+                            Text(w.title).font(.system(size: 19, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
+                            Text(Score.label(best.score)).font(.system(size: 17, weight: .bold)).foregroundStyle(K.orange)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(14)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+                }
+                .buttonStyle(.plain)
+            }
+            if m.mix.count > 1 {
+                Text(m.mix.map { Self.count($0.n, $0.kind) }.joined(separator: " · ")).font(K.body).foregroundStyle(K.secondary)
+            }
+            Spacer(minLength: 0)
+            Button("Done") { dismiss() }.buttonStyle(PillButtonStyle())
+        }
+        .padding(K.gutter).padding(.top, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(K.ground)
+        .presentationDetents([.large])
     }
 
     private func bars(_ weeks: [Int]) -> some View {

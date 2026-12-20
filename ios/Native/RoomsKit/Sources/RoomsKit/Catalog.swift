@@ -21,6 +21,8 @@ public protocol Catalog: Sendable {
 
     /// popular this week, beyond your people (popularNow)
     func popular() async -> [Work]
+    /// coming out in the next four months, the most anticipated first picked (renderWaiting)
+    func soon(kinds: Set<Kind>) async -> [OutSoon.Item]
 }
 
 extension Catalog {
@@ -412,6 +414,25 @@ public struct WorkerCatalog: Catalog {
             gm.append(w)
         }
         return Popular.deal([sc.filter { $0.kind == .film }, sc.filter { $0.kind == .tv }, bk, gm])
+    }
+
+    public func soon(kinds: Set<Kind>) async -> [OutSoon.Item] {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+        let now = f.string(from: Date()), until = f.string(from: Date().addingTimeInterval(Double(OutSoon.days) * 86400))
+        let t = Int(Date().timeIntervalSince1970)
+        async let films = try? await worker.tmdb("discover/movie", ["region": "AU", "release_date.gte": now, "release_date.lte": until,
+                                                                    "with_release_type": "2|3", "sort_by": "popularity.desc", "include_adult": "false", "page": "1"])
+        async let shows = try? await worker.tmdb("discover/tv", ["first_air_date.gte": now, "first_air_date.lte": until, "sort_by": "popularity.desc", "page": "1"])
+        async let games = try? await worker.igdb("games", body: "where first_release_date > \(t) & first_release_date < \(t + OutSoon.days * 86400) & hypes > 20; sort hypes desc; fields name,first_release_date,cover.image_id,hypes; limit 10;")
+        async let big: JSONValue? = {
+            guard let u = URL(string: "https://dontdateleos.github.io/Rooms/releases.json"),
+                  let (d, _) = try? await URLSession.shared.data(from: u) else { return nil }
+            return try? JSONDecoder().decode(JSONValue.self, from: d)
+        }()
+        let queues = [(await films).map { OutSoon.screen($0, kind: .film) } ?? [],
+                      (await shows).map { OutSoon.screen($0, kind: .tv) } ?? [],
+                      (await games).map(OutSoon.games) ?? []]
+        return OutSoon.pick(big: (await big).map(OutSoon.big) ?? [], queues: queues, today: now, until: until, kinds: kinds)
     }
 
     public func detail(_ hit: Work) async -> Work {

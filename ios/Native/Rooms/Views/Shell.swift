@@ -112,7 +112,7 @@ struct TabScreen: View {
             let to: String? = tab == .home && model.launch.screen == .foryou ? "foryou"
                 : tab == .home && model.launch.screen == .popular ? "popular"
                 : tab == .home && model.launch.screen == .tonight ? "tonight"
-                : tab == .home && model.launch.screen == .month ? "month"
+                : tab == .home && model.launch.screen == .soon ? "soon"
                 : tab == .library && model.launch.screen == .upnextmore ? "upnextmore" : nil
             guard let to else { return }
             try? await Task.sleep(for: .seconds(1.5))
