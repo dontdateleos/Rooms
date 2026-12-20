@@ -51,6 +51,12 @@ struct ChipRow<Content: View>: View {
             HStack(spacing: 8) { content }.padding(.horizontal, K.gutter)
         }
         .scrollIndicators(.hidden)
+        // the last chip fades out at the edge, so a cut-off one reads as "there's more"
+        // rather than a word chopped in half
+        .mask(HStack(spacing: 0) {
+            Color.black
+            LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .leading, endPoint: .trailing).frame(width: 28)
+        })
     }
 }
 
@@ -300,7 +306,8 @@ struct UpNextCell: View {
     @ViewBuilder private var tick: some View {
         if !editing && !soon {
             Button { model.openLog(LogTarget(work: work)) } label: {
-                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                // a star, not a tick: elsewhere a tick means it's on Up next
+                Image(systemName: "star.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 28, height: 28).background(Circle().fill(.black.opacity(0.6)))
                     .overlay(Circle().strokeBorder(.white.opacity(0.5), lineWidth: 1))
             }
@@ -310,7 +317,7 @@ struct UpNextCell: View {
     }
 
     private var caption: String {
-        if soon, let r = work.release { return "Coming " + Said.day(r) }
+        if soon, let r = work.release { return "Coming " + Said.ahead(r) }
         if let n = snap.myNow(work.id) {
             return PersonNowCard.whereAt(RoomsKit.Progress.of(n.at, work: work), n.at).map { "On " + $0 } ?? "In the middle of"
         }

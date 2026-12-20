@@ -191,10 +191,51 @@ public struct Entry: Codable, Hashable, Identifiable, Sendable {
         self.id = id; self.userId = userId; self.workId = workId; self.ratedOn = ratedOn; self.score = score; self.note = note
     }
 
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        userId = try c.decode(String.self, forKey: .userId)
+        workId = try c.decode(String.self, forKey: .workId)
+        ratedOn = try c.decode(String.self, forKey: .ratedOn)
+        score = try c.decode(Int.self, forKey: .score)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        breakdown = try c.decodeIfPresent(JSONValue.self, forKey: .breakdown)
+        context = try c.decodeIfPresent(JSONValue.self, forKey: .context)
+        `private` = try c.decodeIfPresent(Bool.self, forKey: .private)
+        roomOnly = try c.decodeIfPresent(Bool.self, forKey: .roomOnly)
+        part = try c.decodeIfPresent(Bool.self, forKey: .part)
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt)
+        profile = try c.decodeIfPresent(Profile.self, forKey: .profile)
+        work = try c.decodeIfPresent(Work.self, forKey: .work)
+        reactions = try c.decodeIfPresent([Reaction].self, forKey: .reactions)
+        replies = try c.decodeIfPresent([Reply].self, forKey: .replies)
+        // older logs used words the bubbles have since been renamed from ("the look" is now
+        // "how it looked"): read them as today's, so one thing isn't counted twice
+        let kind = Kind(id: workId)
+        if let l = try c.decodeIfPresent([String].self, forKey: .loved) {
+            var seen = Set<String>()
+            loved = l.map { LoveWord.now($0, kind: kind) }.filter { seen.insert($0).inserted }
+        }
+    }
+
     /// what somebody kept from it, and where they stopped if they didn't finish
     public var line: String? { context?["line"]?.string }
     public var stoppedAt: String? { context?["stopped"]?.string }
     public var didNotFinish: String? { context?["done"]?.string }
+}
+
+/// the bubbles' old names, as today's (LOVE_OLD and loveWord in index.html)
+public enum LoveWord {
+    static let old: [String: String] = [
+        "the directing": "how it looked", "the sets": "how it looked", "the look": "how it looked", "the art": "how it looked",
+        "the editing": "kept me hooked", "the atmosphere": "the vibe", "the dialogue": "great lines", "the season": "the story",
+        "the cast": "the acting", "the structure": "the story", "the voice": "the writing", "the controls": "how it plays", "the sound": "the music",
+    ]
+    public static func now(_ k: String, kind: Kind?) -> String {
+        if k == "the pacing" { return kind == .book ? "couldn't put it down" : kind == .game ? "couldn't stop playing" : "kept me hooked" }
+        if k == "the writing" && (kind == .film || kind == .tv) { return "the story" }
+        return old[k] ?? k
+    }
 }
 
 /// nows: what somebody is partway through

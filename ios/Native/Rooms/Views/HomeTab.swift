@@ -31,7 +31,8 @@ struct HomeTab: View {
         let stale = start == nil ? Stale.now(snap, today: Stamp.today(), snoozed: model.staleSnoozes) : nil
         let askHero = stale != nil && stale?.workId == go.first?.workId
         VStack(alignment: .leading, spacing: 30) {
-            HomeHero(start: start, onTheGo: self.go.count, upNext: upNext.count, handle: snap.me.handle)
+            // the same count Library's Up next shows, so the two never disagree
+            HomeHero(start: start, onTheGo: self.go.count, upNext: Library.upNext(snap, today: Stamp.today()).count, handle: snap.me.handle)
             if let start { StartSteps(state: start, room: snap.rooms.first, members: snap.rooms.first.map { snap.members(of: $0.id).count } ?? 0) }
             if let n = stale, let w = n.work ?? snap.work(n.workId) {
                 AskCard(now: n, work: w, hero: askHero).id("ask:" + w.id)
@@ -692,7 +693,7 @@ struct PopularRow: View {
     }
 
     private func label(_ w: Work) -> String {
-        if w.kind == .game, let r = w.release, r > Stamp.today() { return "Game · out " + Said.day(r) }
+        if w.kind == .game, let r = w.release, r > Stamp.today() { return "Game · out " + Said.ahead(r) }
         return w.kind.label
     }
 }

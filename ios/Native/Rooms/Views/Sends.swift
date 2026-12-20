@@ -23,7 +23,8 @@ struct AddToRunSheet: View {
         let runs = model.runsFor(work.id)
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Add \(work.title) to a run").font(.system(size: 22, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
+                Text("Add \(work.title) to a run").font(.system(size: 22, weight: .bold)).foregroundStyle(K.text).lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(runs.isEmpty ? "You haven't made a run yet" : "Tap to add or take out").font(K.sub).foregroundStyle(K.secondary)
             }
             .padding(.horizontal, K.gutter).padding(.top, 26).padding(.bottom, 14)
@@ -82,7 +83,7 @@ struct AddToRunSheet: View {
             HStack(spacing: 14) {
                 ListFan(list: l, width: 34).frame(width: 50, alignment: .leading).clipped()
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(l.title).font(K.row).foregroundStyle(K.text).lineLimit(1)
+                    Text(l.title).font(K.row).foregroundStyle(K.text).lineLimit(2)
                     Text("\(n) · \(l.owner == me ? "yours" : "with " + (model.snapshot?.person(l.owner)?.handle ?? "your room"))")
                         .font(K.sub).foregroundStyle(K.secondary)
                 }
@@ -152,7 +153,8 @@ struct TellSheet: View {
         HStack(spacing: 14) {
             Poster(work: work, width: 46, radius: 5)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Tell someone to \(work.kind.verbTo) \(work.title)").font(.system(size: 20, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
+                Text("Tell someone to \(work.kind.verbTo) \(work.title)").font(.system(size: 20, weight: .bold)).foregroundStyle(K.text).lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("It goes in their bell, then their Up next, from you").font(K.sub).foregroundStyle(K.secondary)
             }
         }

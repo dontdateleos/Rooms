@@ -111,9 +111,12 @@ struct ImportView: View {
                 }
             }
             .card(padding: 16)
-            VStack(alignment: .leading, spacing: 8) {
-                Meter(fraction: items.isEmpty ? 0 : Double(done) / Double(items.count), height: 6)
-                Text(running ? "\(done) of \(items.count) · \(now)" : " ").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
+            // the bar only once it's going: an empty one before you tap Import reads as stuck
+            if running || done > 0 {
+                VStack(alignment: .leading, spacing: 8) {
+                    Meter(fraction: items.isEmpty ? 0 : Double(done) / Double(items.count), height: 6)
+                    Text(running ? "\(done) of \(items.count) · \(now)" : " ").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
+                }
             }
             HStack(spacing: 10) {
                 Button(running ? "Importing" : "Import \(items.count)") { go(items, kind: use) }

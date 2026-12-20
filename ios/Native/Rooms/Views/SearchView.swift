@@ -182,7 +182,7 @@ struct HitRow: View {
                     Button {
                         Task { await model.setUpNext(work, on: !queued) }
                     } label: {
-                        Image(systemName: queued ? "checkmark" : "plus")
+                        Image(systemName: queued ? "bookmark.fill" : "plus")
                             .font(.system(size: 14, weight: .bold)).foregroundStyle(queued ? K.text : .black)
                             .frame(width: 32, height: 32)
                             .background(Circle().fill(queued ? K.raised : .white))

@@ -172,7 +172,7 @@ struct RoomFaces: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(l.who).font(.system(size: 11, weight: .bold)).foregroundColor(Look.mute).lineLimit(1)
                         Text(l.title).font(.system(size: 13, weight: .heavy)).foregroundColor(Look.ink).lineLimit(2)
-                        Text(starText(l.stars)).font(.system(size: 10)).foregroundColor(Color(hex: "#FFE36B"))
+                        Text(starText(l.stars)).font(.system(size: 10)).foregroundColor(Look.orange)
                     }
                     .padding(.leading, 4)
                 }

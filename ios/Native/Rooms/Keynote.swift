@@ -188,6 +188,12 @@ enum Said {
         let same = Calendar.current.component(.year, from: d) == Calendar.current.component(.year, from: Date())
         return same ? d.formatted(.dateTime.month(.abbreviated).day()) : d.formatted(.dateTime.month(.abbreviated).day().year())
     }
+    /// a day coming up: "Jan 27", with the year only when it's most of a year off
+    static func ahead(_ day: String) -> String {
+        guard let d = Stamp.date(day) else { return "" }
+        let near = d.timeIntervalSinceNow < 300 * 86400
+        return near ? d.formatted(.dateTime.month(.abbreviated).day()) : d.formatted(.dateTime.month(.abbreviated).day().year())
+    }
     /// "December 2026"
     static func month(_ day: String) -> String {
         guard let d = Stamp.date(day) else { return "" }

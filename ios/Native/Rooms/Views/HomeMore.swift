@@ -135,13 +135,13 @@ struct OutThisWeek: View {
             Poster(work: i.work, width: 112)
                 .overlay(alignment: .topLeading) {
                     Text(i.tag).font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(i.out ? Color.black : K.text)
+                        .foregroundStyle(K.text)
                         .padding(.horizontal, 8).frame(height: 20)
-                        .background(Capsule().fill(i.out ? Color(hex: 0x7ED4AD) : Color.black.opacity(0.7)))
+                        .background(Capsule().fill(i.out ? K.orange : Color.black.opacity(0.7)))
                         .padding(6)
                 }
             Text(i.work.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
-            Text(i.line).font(.system(size: 12)).foregroundStyle(K.secondary).lineLimit(1)
+            Text(i.line).font(.system(size: 12)).foregroundStyle(K.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         .frame(width: 112, alignment: .leading)
     }
@@ -178,7 +178,7 @@ struct ComingOut: View {
             Button { model.open(.title(i.work)) } label: {
                 Poster(work: i.work, width: 112)
                     .overlay(alignment: .topLeading) {
-                        Text(Said.day(i.date)).font(.system(size: 11, weight: .bold)).foregroundStyle(K.text)
+                        Text(Said.ahead(i.date)).font(.system(size: 11, weight: .bold)).foregroundStyle(K.text)
                             .padding(.horizontal, 8).frame(height: 20)
                             .background(Capsule().fill(Color.black.opacity(0.7)))
                             .padding(6)
@@ -187,7 +187,7 @@ struct ComingOut: View {
             .buttonStyle(.plain)
             .overlay(alignment: .bottomTrailing) {
                 Button { Task { await model.setUpNext(i.work, on: !on, quiet: true) } } label: {
-                    Image(systemName: on ? "checkmark" : "plus").font(.system(size: 13, weight: .bold))
+                    Image(systemName: on ? "bookmark.fill" : "plus").font(.system(size: 13, weight: .bold))
                         .foregroundStyle(on ? Color.white : Color.black)
                         .frame(width: 30, height: 30).background(Circle().fill(on ? K.orange : Color.white))
                         .shadow(color: .black.opacity(0.4), radius: 4, y: 2)

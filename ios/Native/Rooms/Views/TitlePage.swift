@@ -32,7 +32,8 @@ struct TitlePage: View {
                 VStack(alignment: .leading, spacing: 26) {
                     actions(mine: mine)
                     if let mine { YourLog(entry: mine, work: w) }
-                    Numbers(mine: mine, theirs: theirs, work: w)
+                    // only once there is something to count: before anyone has logged it, a row of dashes says nothing
+                    if mine != nil || !theirs.isEmpty { Numbers(mine: mine, theirs: theirs, work: w) }
                     if mine != nil { PeopleSay(entries: theirs) }
                     if let now = snap?.myNow(w.id) { WatchingCard(work: w, now: now) }
                     if !theirs.isEmpty || !watchingNow.isEmpty { People(entries: theirs, watching: watchingNow, rated: mine != nil, work: w) }
@@ -186,31 +187,22 @@ struct TitlePage: View {
                 }
                 .buttonStyle(GreyPillButtonStyle())
             }
-            // tell someone to watch it: orange, because it's the one that reaches your people
-            Button { Haptics.tap(); sheet = .tell } label: {
-                Image(systemName: "paperplane.fill")
-                    .font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 50, height: 50).background(Circle().fill(K.orange))
+            // Up next sits beside logging, one tap: the thing you do most with a title you
+            // haven't logged. Tell someone lives in the menu
+            RoundAction(symbol: queued ? "bookmark.fill" : "bookmark", label: queued ? "In Up next" : "Add to Up next", on: queued) {
+                Haptics.tap()
+                Task { await model.setUpNext(w, on: !queued) }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Tell someone to \(w.kind.verbTo) it")
             Menu {
+                Button { sheet = .tell } label: { Label("Tell someone", systemImage: "paperplane") }
                 if let mine {
                     Button { model.logging = LogTarget(work: w, edit: mine) } label: { Label("Change your log", systemImage: "pencil") }
                     Button { sheet = .share } label: { Label("Share as a picture", systemImage: "square.and.arrow.up") }
-                }
-                if queued {
-                    Button { Task { await model.setUpNext(w, on: false) } } label: { Label("Take out of Up next", systemImage: "bookmark.slash") }
-                } else {
-                    Button { Task { await model.setUpNext(w, on: true) } } label: {
-                        Label(mine == nil ? "Add to Up next" : "Back on Up next", systemImage: "bookmark")
-                    }
                 }
                 Button { sheet = .addRun } label: { Label("Add to a run", systemImage: "square.stack") }
                 if let link = DeepLink.link(work: w, by: model.me?.handle) {
                     ShareLink(item: link, message: Text("\(w.title), on Print Run")) { Label("Send a link", systemImage: "link") }
                 }
-                Button { sheet = .tell } label: { Label("Tell someone", systemImage: "paperplane") }
                 if on {
                     Button { Task { await model.stopNow(w) } } label: { Label("Put it down", systemImage: "stop") }
                 }
@@ -218,7 +210,7 @@ struct TitlePage: View {
                     Button(role: .destructive) { Task { await model.deleteLog(mine) } } label: { Label("Delete your log", systemImage: "trash") }
                 }
             } label: {
-                RoundActionLabel(symbol: queued ? "bookmark.fill" : "ellipsis", label: queued ? "In Up next, more" : "More", on: queued)
+                RoundActionLabel(symbol: "ellipsis", label: "More", on: false)
             }
         }
         .padding(.horizontal, K.gutter)

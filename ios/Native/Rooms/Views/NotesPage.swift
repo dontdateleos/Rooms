@@ -39,7 +39,9 @@ struct NotesPage: View {
         .scrollIndicators(.hidden)
         .background(K.ground)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.buttonStyle(.quiet) }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Done") { dismiss() }.font(.system(size: 15, weight: .bold)).foregroundStyle(K.orange)
+            }
         }
         .onAppear {
             guard mark == nil else { return }

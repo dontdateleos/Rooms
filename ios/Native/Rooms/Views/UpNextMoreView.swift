@@ -40,7 +40,7 @@ struct UpNextMoreView: View {
         VStack(alignment: .leading, spacing: 4) {
             SectionHead("Heads up")
             HStack(alignment: .top, spacing: 12) {
-                Circle().fill(Color(hex: 0x7ED4AD)).frame(width: 9, height: 9).padding(.top, 6)
+                Circle().fill(K.orange).frame(width: 9, height: 9).padding(.top, 6)
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(news.prefix(3)) { a in
                         if let w = snap.work(a.id) {
@@ -74,9 +74,9 @@ struct UpNextMoreView: View {
             Spacer(minLength: 8)
             let out = r.gap <= 0
             Text(TVWeek.when(r.gap)).font(.system(size: 12, weight: .bold))
-                .foregroundStyle(out ? Color.black : K.text)
+                .foregroundStyle(K.text)
                 .padding(.horizontal, 10).frame(height: 24)
-                .background(Capsule().fill(out ? Color(hex: 0x7ED4AD) : K.raised))
+                .background(Capsule().fill(out ? K.orange : K.raised))
         }
         .padding(.horizontal, K.gutter).padding(.vertical, 8)
         .contentShape(Rectangle())

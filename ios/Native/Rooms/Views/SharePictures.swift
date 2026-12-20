@@ -129,9 +129,12 @@ private struct BigStars: View {
     var colour: Color = .white
     /// ★★★★½: whole stars, then a half if there is one, as the mock has it
     var body: some View {
-        let whole = String(repeating: "★", count: max(0, score) / 2)
-        (Text(whole) + Text(score % 2 == 1 ? "½" : ""))
-            .font(.system(size: size, weight: .bold)).foregroundStyle(colour).lineLimit(1).minimumScaleFactor(0.6)
+        let n = max(0, min(10, score)), half = n % 2 == 1
+        let whole = String(repeating: "★", count: n / 2)
+        // out of five: what's left of the five shows faintly
+        let empty = String(repeating: "★", count: max(0, 5 - n / 2 - (half ? 1 : 0)))
+        (Text(whole).foregroundColor(colour) + Text(half ? "½" : "").foregroundColor(colour) + Text(empty).foregroundColor(colour.opacity(0.25)))
+            .font(.system(size: size, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
             .accessibilityLabel("\(Score.stars(score)) stars")
     }
 }
@@ -224,15 +227,26 @@ struct WeekCard: View {
             Text("\(who.handle)'s week").font(.system(size: 34, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
             Text("\(week.count) finished · \(week.mix)").font(.system(size: 15)).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.top, 4)
+            let few = week.entries.count <= 2
             let cols = week.entries.count == 1 ? 1 : 2
+            // a light week sits in the middle of the card with its titles, rather than at the
+            // top with half the card empty under it
+            if few { Spacer(minLength: 0) }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: cols), spacing: 12) {
                 ForEach(week.entries) { e in
                     let w = e.work ?? snap.work(e.workId)
-                    Poster(work: w, width: cols == 1 ? 210 : 148, radius: 8)
-                        .overlay(alignment: .bottomTrailing) {
-                            Text(Score.label(e.score)).font(.system(size: 14, weight: .heavy)).foregroundStyle(K.orange)
-                                .padding(.horizontal, 8).frame(height: 24).background(Capsule().fill(.black.opacity(0.75))).padding(8)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Poster(work: w, width: cols == 1 ? 220 : 148, radius: 8)
+                            .overlay(alignment: .bottomTrailing) {
+                                Text(Score.label(e.score)).font(.system(size: 14, weight: .heavy)).foregroundStyle(K.orange)
+                                    .padding(.horizontal, 8).frame(height: 24).background(Capsule().fill(.black.opacity(0.75))).padding(8)
+                            }
+                        if few, let w {
+                            Text(w.title).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).lineLimit(2)
+                                .frame(width: cols == 1 ? 220 : 148, alignment: .leading)
                         }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
             }
             .padding(.top, 22)

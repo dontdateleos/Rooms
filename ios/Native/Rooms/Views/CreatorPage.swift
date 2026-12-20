@@ -120,7 +120,7 @@ struct CreatorPage: View {
                     .overlay(alignment: .bottomTrailing) {
                         if mine == nil {
                             Button { Task { await model.setUpNext(w, on: !queued) } } label: {
-                                Image(systemName: queued ? "checkmark" : "plus")
+                                Image(systemName: queued ? "bookmark.fill" : "plus")
                                     .font(.system(size: 12, weight: .heavy)).foregroundStyle(queued ? .white : .black)
                                     .frame(width: 26, height: 26).background(Circle().fill(queued ? K.orange : .white))
                             }

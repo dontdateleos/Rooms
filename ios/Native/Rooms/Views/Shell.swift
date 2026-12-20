@@ -104,6 +104,7 @@ struct TabScreen: View {
             pull.busy = false
         }
         .background(K.ground)
+        .overlay(alignment: .top) { TopFade() }
         .onChange(of: model.tab) { was, now in
             guard now == tab, was != tab, !calm else { return }
             withAnimation(.linear(duration: 0.34)) { riseT += 1 }
@@ -315,5 +316,20 @@ struct RankHost: ViewModifier {
             }
             .presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.ground)
         }
+    }
+}
+
+/// what scrolls up goes under a fade, not straight under the clock
+struct TopFade: View {
+    var body: some View {
+        GeometryReader { g in
+            LinearGradient(stops: [.init(color: K.ground, location: 0), .init(color: K.ground, location: 0.55), .init(color: K.ground.opacity(0), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: g.safeAreaInsets.top + 20)
+                .offset(y: -g.safeAreaInsets.top)
+        }
+        .frame(height: 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

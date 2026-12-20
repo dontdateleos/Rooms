@@ -17,12 +17,14 @@ struct SignInView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                PrintRunMark().padding(.top, 48)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Every room").foregroundColor(K.text)
-                    Text("you've ").foregroundColor(K.text) + Text("been in.").foregroundColor(K.orange)
+                    Text("Everything you finish,").foregroundColor(K.text)
+                    Text("with ").foregroundColor(K.text) + Text("your people.").foregroundColor(K.orange)
                 }
-                .font(.system(size: 40, weight: .bold))
-                .padding(.top, 56)
+                .font(.system(size: 36, weight: .bold))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 20)
 
                 Text("Log the films, shows, books and games you finish, see what your people made of them, and find the next thing.")
                     .font(.system(size: 17)).foregroundStyle(K.secondary)
@@ -164,7 +166,7 @@ struct ClaimView: View {
                     .onSubmit { Task { await claim() } }
             }
             .keynoteField().padding(.top, 32)
-            Button("Open my rooms") { Task { await claim() } }
+            Button("Start my run") { Task { await claim() } }
                 .buttonStyle(.pill).padding(.top, 20).disabled(busy)
             if let message {
                 Text(message).font(.system(size: 15, weight: .medium)).foregroundStyle(K.text).padding(.top, 16)
@@ -183,5 +185,14 @@ struct ClaimView: View {
         defer { busy = false }
         do { let me = try await model.service.claimHandle(userId: userId, handle: h); Haptics.done(); await model.claimed(me) }
         catch { message = RoomsError.plain(error); Haptics.nope() }
+    }
+}
+
+/// "PRINT RUN 1/1", as the share cards sign off
+struct PrintRunMark: View {
+    var body: some View {
+        (Text("PRINT RUN ").foregroundColor(K.text) + Text("1/1").foregroundColor(K.orange))
+            .font(.system(size: 15, weight: .heavy)).tracking(2.5)
+            .accessibilityLabel("Print Run 1 of 1")
     }
 }

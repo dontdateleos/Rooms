@@ -89,12 +89,19 @@ struct LogSheet: View {
 
     // MARK: parts
 
+    /// a season or episode is shown under its show: "Slow Horses", "Season 3", with the
+    /// show's cover, not a blank one and the word TV
+    private var show: Work? {
+        guard let p = PartID(w.id) else { return nil }
+        return target.parents.first { $0.id == p.show } ?? model.snapshot?.work(p.show)
+    }
+
     private var header: some View {
         HStack(spacing: 14) {
-            Poster(work: w, width: 54, radius: 6)
+            Poster(work: w.cover == nil ? (show ?? w) : w, width: 54, radius: 6)
             VStack(alignment: .leading, spacing: 3) {
-                Text(w.title).font(.system(size: 20, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
-                Text(subline(w)).font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
+                Text(show?.title ?? w.title).font(.system(size: 20, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
+                Text(show != nil ? w.title : subline(w)).font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
         }
@@ -108,10 +115,13 @@ struct LogSheet: View {
                 CharacterView(model.me, size: FaceSize.card, cue: bounce, cueMove: score >= 8 ? .boing : score >= 5 ? .wig : .sq, poke: true)
                     .accessibilityHidden(true)
             }
+            // once the logged bar says "Logged · 4★", the stars don't say it again above it
+            if logged == nil && !queued {
             Text(score == 0 ? "Press and drag across the stars. Let go and it's logged." : Score.label(score))
                 .font(score == 0 ? K.sub : .system(size: 15, weight: .bold))
                 .foregroundStyle(score == 0 ? K.secondary : K.text)
                 .monospacedDigit()
+            }
         }
     }
 

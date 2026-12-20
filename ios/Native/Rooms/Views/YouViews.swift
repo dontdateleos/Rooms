@@ -119,12 +119,12 @@ struct YouPage: View {
 
     private func counts(_ s: Snapshot) -> some View {
         let t = RoomsKit.People.tally(s.mine)
-        let order: [Kind] = [.film, .tv, .game, .book]
+        let order = Kind.allCases
         return HStack(spacing: 0) {
             ForEach(order, id: \.self) { k in
                 VStack(spacing: 2) {
                     CountTo(n: t.first { $0.kind == k }?.count ?? 0).font(.system(size: 22, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
-                    Text(k == .tv ? "TV" : k.plural).font(K.sub).foregroundStyle(K.secondary)
+                    Text(k.plural).font(K.sub).foregroundStyle(K.secondary)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -181,6 +181,19 @@ struct CharacterPicker: View {
     private var blob: Blob { start }
     private let cols = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
 
+    /// who in your rooms already has each character, so two of you don't look the same
+    private var taken: [Int: String] {
+        guard let s = model.snapshot else { return [:] }
+        let mates = Set(s.roomMembers.map(\.userId)).subtracting([s.me.id])
+        var out: [Int: String] = [:]
+        for id in mates.sorted() {
+            guard let p = s.people[id] else { continue }
+            let h = Blob(p).head
+            if out[h] == nil { out[h] = p.handle }
+        }
+        return out
+    }
+
     var body: some View {
         VStack(spacing: 18) {
             HStack {
@@ -193,7 +206,8 @@ struct CharacterPicker: View {
             }
             .padding(.top, 18)
             CharacterView(character: blob, size: FaceSize.big, poke: true).id(blob.head)
-            Text(blob.headName).font(K.sub).foregroundStyle(K.secondary)
+            Text(taken[blob.head].map { "\(blob.headName) · \($0) in your room has this one" } ?? blob.headName)
+                .font(K.sub).foregroundStyle(taken[blob.head] == nil ? K.secondary : K.orange)
             ScrollView {
                 LazyVGrid(columns: cols, spacing: 14) {
                     ForEach(Blob.heads.indices, id: \.self) { i in
@@ -202,12 +216,12 @@ struct CharacterPicker: View {
                             VStack(spacing: 6) {
                                 CharacterView(character: Blob.of(head: i), size: FaceSize.card)
                                     .overlay(Circle().strokeBorder(on ? .white : .clear, lineWidth: 3).padding(-4))
-                                Text(Blob.heads[i]).font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(on ? K.text : K.secondary).lineLimit(1)
+                                Text(taken[i] ?? Blob.heads[i]).font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(on ? K.text : taken[i] != nil ? K.orange : K.secondary).lineLimit(1)
                             }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(Blob.heads[i])
+                        .accessibilityLabel(taken[i].map { "\(Blob.heads[i]), \($0) has this one" } ?? Blob.heads[i])
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
