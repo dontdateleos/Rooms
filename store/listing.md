@@ -59,11 +59,13 @@ Rooms is now Print Run, rebuilt from the ground up as a proper iPhone app. It's 
 Also new: widgets and a Live Activity, monthly awards for your room, your year in review, a shark for the season that lost it, and importing from Letterboxd, Goodreads, Steam, TV Time and Trakt. Your account, logs and rooms come with you.
 
 ## Screenshots
-`store/screenshots/iphone-6.9-1.jpg` to `-8.jpg`, 1320×2868: drop all eight into the **6.9" Display**
-slot, in order. Apple scales them for the smaller iPhones, so no other sizes are needed. They're
-taken from the demo, with invented people and placeholder covers, which keeps real film posters
-(other people's artwork) out of the listing. To make them again after a design change, see the
-top of `tools/store-shots/raw.cjs`.
+`store/screenshots/iphone-6.9-1.jpg` to `-6.jpg`, 1320×2868: the **6.9" Display** slot, in order
+(Apple scales them for the smaller iPhones). Each is the native app's demo on an iPhone Pro Max
+simulator, launched with `-demo -drawn` so every poster and still is a drawn one and other
+people's artwork stays out of the listing, then framed with a caption on orange:
+1 What you're on, up top · 2 Log it in a few taps · 3 See what your people thought ·
+4 Your favourites, in order · 5 Monthly awards for your room · 6 Your room on your Home Screen.
+To make them again, run the "Native store shots" workflow and frame its six pictures.
 
 ## The rest of the page
 | Field | Value |
