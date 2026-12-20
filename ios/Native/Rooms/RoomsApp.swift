@@ -59,6 +59,8 @@ struct Launch {
         case rerank
         // the Feed: Everyone, and Home scrolled to Popular this week
         case everyone, popular
+        // Home: Tonight and Out this week, and Your month
+        case tonight, month
         // phase 6: the parity pass
         case bell, upnextmore
         // the opening, held at its end

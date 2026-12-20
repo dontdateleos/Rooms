@@ -3,7 +3,8 @@ import RoomsKit
 
 // HOME. What you're in the middle of leads as a still you can act on, unless something has
 // sat too long, and then Home asks once whether you finished it; what your people are in
-// the middle of runs under it; then Up next; then For you, from your people
+// the middle of runs under it; then Tonight, Out this week and your people; then For you,
+// from your people, Your month and Popular (HomeMore.swift)
 // (renderHome, heroNowHTML, askHTML, homeNowFriends and paintForYou in index.html).
 
 struct HomeTab: View {
@@ -37,9 +38,11 @@ struct HomeTab: View {
                 HeroNow(now: first, work: w)
             }
             if go.count > 1 { AlsoOnTheGo(nows: Array(go.dropFirst()), snap: snap) }
+            TonightCard(snap: snap).id("tonight")
+            OutThisWeek(snap: snap)
             PeopleNow(snap: snap)
-            if !upNext.isEmpty { UpNextRows(works: Array(upNext.prefix(5))) }
             ForYou(snap: snap).id("foryou")
+            YourMonth(snap: snap).id("month")
             PopularRow(snap: snap).id("popular")
         }
     }
@@ -547,27 +550,6 @@ struct PersonNowCard: View {
 }
 
 // MARK: Up next
-
-struct UpNextRows: View {
-    @Environment(AppModel.self) private var model
-    var works: [Work]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHead("Up next")
-            VStack(spacing: 0) {
-                ForEach(works) { w in
-                    Button { model.open(.title(w)) } label: {
-                        HomeRow(work: w, sub: [w.kind.label, w.year].compactMap { $0 }.joined(separator: " · "))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            Button("All of Up next") { model.tab = .library }
-                .buttonStyle(.quiet).padding(.horizontal, K.gutter).padding(.top, 2)
-        }
-    }
-}
 
 // MARK: For you
 

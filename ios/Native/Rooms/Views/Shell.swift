@@ -111,6 +111,8 @@ struct TabScreen: View {
             // CI's shots of For you and of what's under Up next scroll down to them
             let to: String? = tab == .home && model.launch.screen == .foryou ? "foryou"
                 : tab == .home && model.launch.screen == .popular ? "popular"
+                : tab == .home && model.launch.screen == .tonight ? "tonight"
+                : tab == .home && model.launch.screen == .month ? "month"
                 : tab == .library && model.launch.screen == .upnextmore ? "upnextmore" : nil
             guard let to else { return }
             try? await Task.sleep(for: .seconds(1.5))

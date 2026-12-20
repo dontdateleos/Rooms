@@ -132,17 +132,23 @@ struct UpNextMoreView: View {
     }
 
     private func look() async {
+        episodes = await TVWeek.load(snap, catalog: model.catalog)
+        await SeriesMemory.shared.learn(SeriesNext.recent(snap), catalog: model.catalog, all: snap.isDemo)
+    }
+}
+
+extension TVWeek {
+    /// this week's episodes of your shows, each show asked once a day (Up next and Home)
+    static func load(_ snap: Snapshot, catalog c: Catalog) async -> [Row] {
         let today = Stamp.today()
         let shows = TVWeek.shows(snap, today: today)
-        let c = model.catalog
         let pairs = await withTaskGroup(of: (Work, Airing)?.self) { g in
             for w in shows { g.addTask { await AiringMemory.shared.airing(w, catalog: c, today: today).map { (w, $0) } } }
             var out: [(Work, Airing)] = []
             for await p in g { if let p { out.append(p) } }
             return out
         }
-        episodes = TVWeek.near(pairs, today: today)
-        await SeriesMemory.shared.learn(SeriesNext.recent(snap), catalog: c, all: snap.isDemo)
+        return TVWeek.near(pairs, today: today)
     }
 }
 

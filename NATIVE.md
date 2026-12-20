@@ -244,7 +244,13 @@ as a row of cards you swipe across.
   `Curated.all` is `ROOMS_STACKS`, found once by name and year and kept on the phone.
   `Snapshot.taste` holds every room member's whole-thing scores (live: one query of up
   to 5000, as `roomPicks` does). "Popular this week" (TMDB, Open Library, IGDB) is at the bottom of Home
-  again, by the owner's pick (D). Not ported: reordering, the list editor (end date, who can add),
+  again, by the owner's pick (D). Home also has three new parts, picked by the owner from a
+  mock of five: Tonight (`Tonight.picks`: one thing from Up next to start now, weighted by your
+  people's best score and whether it's on your services, with the reason said and Another to
+  go to the next one; it takes the old Up next list's place), Out this week (arrivals on your
+  services and this week's episodes, the same data as Up next's Heads up and This week on TV),
+  and Your month (`Month.of`: the count against last month, a bar a week, best of the month,
+  the mix of kinds). Just finished and Hot take were left out (the Feed covers the first). Not ported: reordering, the list editor (end date, who can add),
   Share, Report, Make a post and "Watch it with the room" on a list's page.
 - **Library and You in RoomsKit:** `Library.upNext` is your list plus anything you're
   on that isn't on it, in your order once you've moved one; `Library.journal` groups whole

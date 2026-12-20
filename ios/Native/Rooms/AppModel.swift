@@ -84,7 +84,7 @@ final class AppModel {
         case .homenow, .homebook:
             // the ask is put off, so Home leads with what you're on
             UserDefaults.standard.set(["tv:2": Date().timeIntervalSince1970], forKey: "staleSnooze")
-        case .home, .foryou, .popular: UserDefaults.standard.removeObject(forKey: "staleSnooze")
+        case .home, .foryou, .popular, .tonight, .month: UserDefaults.standard.removeObject(forKey: "staleSnooze")
         case .library, .journal, .journallist, .ranked, .rankask, .rankask2, .upnextmore:
             tab = .library
             let shelf: [Launch.Screen: String] = [.library: "Up next", .upnextmore: "Up next", .journal: "Journal", .journallist: "Journal"]
