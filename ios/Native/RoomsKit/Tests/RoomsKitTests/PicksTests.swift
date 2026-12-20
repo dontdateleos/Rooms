@@ -63,7 +63,8 @@ final class PicksTests: XCTestCase {
         let n = try XCTUnwrap(Stale.now(s, today: Stamp.today()))
         XCTAssertEqual(n.workId, "tv:2")
         XCTAssertNil(Stale.now(s, today: Stamp.today(), snoozed: ["tv:2": Date().addingTimeInterval(-86400)]))
-        XCTAssertNotNil(Stale.now(s, today: Stamp.today(), snoozed: ["tv:2": Date().addingTimeInterval(-15 * 86400)]))
+        XCTAssertNil(Stale.now(s, today: Stamp.today(), snoozed: ["tv:2": Date().addingTimeInterval(-6 * 86400)]))
+        XCTAssertNotNil(Stale.now(s, today: Stamp.today(), snoozed: ["tv:2": Date().addingTimeInterval(-8 * 86400)]))
         // a show that moved yesterday isn't asked about
         var fresh = s
         fresh.nows = s.nows.map { var n = $0; if n.userId == s.me.id { n.updatedAt = Stamp.now() }; return n }

@@ -217,7 +217,7 @@ struct AskCard: View {
     }
 
     /// a slim row, not a picture card (the owner's pick, A): cover, the question, small stars
-    /// to drag, Watched E7 for a show; × to be asked later, or to say you gave up
+    /// to drag, Watched E7 for a show; × hides it till next week, and a long press can say you gave up
     var body: some View {
         HStack(spacing: 12) {
             Poster(work: work, width: 40, radius: 5)
@@ -241,17 +241,20 @@ struct AskCard: View {
                 .buttonStyle(.plain)
                 .disabled(busy)
             }
-            Menu {
-                Button { withAnimation { model.askLater(work) } } label: { Label("Not yet, ask me later", systemImage: "clock") }
-                Button { Task { await model.askStop(work) } } label: { Label("I gave up on it", systemImage: "xmark.circle") }
-            } label: {
+            Button { withAnimation(.spring(duration: 0.3)) { model.askLater(work) } } label: {
                 Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(K.secondary)
                     .frame(width: 28, height: 28).background(Circle().fill(K.raised))
             }
-            .accessibilityLabel("Not now")
+            .buttonStyle(.plain)
+            .accessibilityLabel("Hide till next week")
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contextMenu {
+            Button { withAnimation { model.askLater(work) } } label: { Label("Hide till next week", systemImage: "clock") }
+            Button { Task { await model.askStop(work) } } label: { Label("I gave up on it", systemImage: "xmark.circle") }
+        }
         .padding(.horizontal, K.gutter)
     }
 

@@ -65,13 +65,13 @@ public enum Stale {
     }
 
     /// the one thing you're on that has sat longest past its time, unless you said not yet
-    /// in the last fortnight (staleNow)
+    /// in the last week (the owner's call; the web app's staleNow waits a fortnight)
     public static func now(_ s: Snapshot, today: String, snoozed: [String: Date] = [:], at: Date = Date()) -> Now? {
         guard let t = dayNo(today) else { return nil }
         return s.nows.filter { n in
             guard n.userId == s.me.id, !PartID.isPart(n.workId), let w = n.work ?? s.work(n.workId) else { return false }
             guard let last = dayNo(String((n.updatedAt ?? n.startedOn ?? "").prefix(10))) else { return false }
-            if let z = snoozed[n.workId], at.timeIntervalSince(z) < 14 * 86400 { return false }
+            if let z = snoozed[n.workId], at.timeIntervalSince(z) < 7 * 86400 { return false }
             return t - last >= days(w.kind)
         }
         .min { ($0.updatedAt ?? "") < ($1.updatedAt ?? "") }

@@ -111,7 +111,8 @@ says "3 films to place" with their covers, and Place them asks about each in tur
 a skip goes by its stars and swiping the questions away stops, leaving the rest at the top. While there's placing to do,
 Sharpen is a quiet link under the list; once everything's placed, the card is "Heat is your number one film" with Sharpen again.
 Home's "Finished it?" question is a slim row now, not a picture card (the owner's pick, A, from a mock of three): the
-cover, the question, small stars to drag and let go, Watched E7 for a show, and an × that asks later or says you gave up.
+cover, the question, small stars to drag and let go, Watched E7 for a show, and an × that hides it for a week (Stale.now's snooze is a week, not the web app's fortnight);
+a long press on the row can say you gave up.
 
 **Title page actions (the owner's pick, B).** "Watched it" (or "Log again"), then a grey "Start watching" pill ("Start reading",
 "Start playing"), which turns into an orange "Watching" once you've started; tapping that asks before it puts it down.

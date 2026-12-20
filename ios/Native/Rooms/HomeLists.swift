@@ -80,7 +80,7 @@ extension AppModel {
         snoozed[w.id] = Date().timeIntervalSince1970
         UserDefaults.standard.set(snoozed, forKey: "staleSnooze")
         Haptics.tap()
-        say("We'll ask again in a while")
+        say("Hidden till next week")
     }
 
     func askStop(_ w: Work) async {
