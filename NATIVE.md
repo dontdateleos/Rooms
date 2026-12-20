@@ -111,6 +111,12 @@ a clock that stops dead.
 **Title page actions (the owner's pick, B).** "Watched it" (or "Log again"), then a grey "Start watching" pill ("Start reading",
 "Start playing"), which turns into an orange "Watching" once you've started; tapping that asks before it puts it down.
 Up next moved into the ••• menu, and the ••• button shows an orange bookmark while the title is on Up next.
+
+**Before App Review (guideline 1.2 and the data terms).** Someone else's post in the Feed has a ••• menu with "Report this
+post" and "Block"; a reply is reported by pressing and holding it; an entry's own page has "Report this". Reports carry
+`about_entry`, and a reply's words go in the note. Settings has an About group: privacy policy, terms, contact, and the
+TMDB, JustWatch, IGDB and Open Library credits in the web app's wording. The store listing (`store/listing.md`) is now
+Print Run's, and `tools/asc-listing.mjs` reads the version from `ios/Native/project.yml` (2.0.0).
 Orange also marks what's new for you: a dot on the Feed tab when your people have logged
 since you last opened it (`feedSeen`), a NEW line in the Feed where the unseen posts end,
 the progress bar on Home's lead, a "New episode" or "Out now" tag on Up next covers

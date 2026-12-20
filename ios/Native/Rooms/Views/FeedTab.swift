@@ -258,6 +258,8 @@ struct FeedCard: View {
                     if e.private == true { Tag(text: "just me") } else if e.roomOnly == true { Tag(text: "room only") }
                     Button("Edit") { if let w = e.work { model.openLog(LogTarget(work: w, edit: e)) } }
                         .buttonStyle(.quiet)
+                } else {
+                    PostMenu(entry: e)
                 }
             }
 
@@ -502,6 +504,35 @@ private struct ReplyRow: View {
         }
         .contextMenu {
             if mine { Button("Take it back", role: .destructive) { Task { await model.deleteReply(reply, on: entry) } } }
+            else { Button("Report this reply", systemImage: "flag") { asking = true } }
+        }
+        .sheet(isPresented: $asking) {
+            ReportSheet(id: reply.userId, who: reply.profile?.handle ?? "them", entry: entry.id, what: "this reply", quoted: reply.body)
+        }
+    }
+}
+
+/// someone else's post: report it, or block them (guideline 1.2: flag content, block users)
+struct PostMenu: View {
+    @Environment(AppModel.self) private var model
+    var entry: Entry
+    @State private var reporting = false
+    @State private var blocking = false
+    var body: some View {
+        let who = entry.profile?.handle ?? "them"
+        Menu {
+            Button("Report this post", systemImage: "flag") { reporting = true }
+            Button("Block " + who, systemImage: "hand.raised", role: .destructive) { blocking = true }
+        } label: {
+            Image(systemName: "ellipsis").font(.system(size: 15, weight: .bold)).foregroundStyle(K.secondary)
+                .frame(width: 32, height: 28).contentShape(Rectangle())
+        }
+        .accessibilityLabel("More about this post")
+        .sheet(isPresented: $reporting) { ReportSheet(id: entry.userId, who: who, entry: entry.id, what: "this post") }
+        .confirmationDialog("Block " + who + "?", isPresented: $blocking, titleVisibility: .visible) {
+            Button("Block " + who, role: .destructive) { Task { _ = await model.block(entry.userId) } }
+        } message: {
+            Text("You won't see anything they write, and they won't see anything you write. You can undo this in settings.")
         }
     }
 }
@@ -514,6 +545,7 @@ struct EntryView: View {
     @Environment(\.dismiss) private var dismiss
     var entry: Entry
     @State private var shown = false
+    @State private var reporting = false
 
     var body: some View {
         let e = model.snapshot.flatMap { s in s.feed.first { $0.id == entry.id } ?? s.mine.first { $0.id == entry.id } } ?? entry
@@ -566,6 +598,8 @@ struct EntryView: View {
                     }
                     if mine, let w = e.work {
                         Button("Edit") { model.logging = LogTarget(work: w, edit: e) }.buttonStyle(.quiet)
+                    } else if !mine {
+                        Button("Report this") { reporting = true }.buttonStyle(.quiet)
                     }
                 }
                 .padding(.top, 8)
@@ -576,6 +610,7 @@ struct EntryView: View {
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .topLeading) { BackButton().padding(.leading, 14).padding(.top, 6) }
+        .sheet(isPresented: $reporting) { ReportSheet(id: entry.userId, who: entry.profile?.handle ?? "them", entry: entry.id, what: "this post") }
     }
 }
 

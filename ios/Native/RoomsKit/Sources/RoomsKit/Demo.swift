@@ -239,7 +239,7 @@ extension DemoService {
         return d.blocks.compactMap { b in d.profiles.first { $0.id == b } }
     }
 
-    public func report(user id: String, reason: String, note: String?, userId: String) async throws {}
+    public func report(user id: String, entry: String?, reason: String, note: String?, userId: String) async throws {}
     public func deleteMe() async throws {}
     public func dropPush(token: String) async throws {}
 

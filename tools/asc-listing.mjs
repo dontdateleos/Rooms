@@ -35,7 +35,8 @@ async function step(name, fn) { try { const r = await fn(); console.log(`✓ ${n
 
 /* ---------- what goes in, read from store/listing.md so there's one source ---------- */
 const MD = readFileSync(join(ROOT, "store/listing.md"), "utf8");
-const WANT = (readFileSync(join(ROOT, "ios/App/App.xcodeproj/project.pbxproj"), "utf8").match(/MARKETING_VERSION = ([\d.]+);/) || [])[1] || "1.0";
+/* the version is the native app's (ios/Native/project.yml), which is what goes to the store now */
+const WANT = (readFileSync(join(ROOT, "ios/Native/project.yml"), "utf8").match(/MARKETING_VERSION: "([\d.]+)"/) || [])[1] || "1.0";
 const section = h => { const i = MD.indexOf("## " + h); if (i < 0) return ""; const s = MD.indexOf("\n", i) + 1, e = MD.indexOf("\n## ", s); return MD.slice(s, e < 0 ? undefined : e).trim(); };
 const firstLine = h => section(h).split("\n")[0].trim();
 const L = {

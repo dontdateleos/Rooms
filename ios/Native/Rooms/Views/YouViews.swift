@@ -277,6 +277,16 @@ struct SettingsPage: View {
                         .card(padding: 14)
                     }
                 }
+                group("About") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Link("Privacy policy", destination: URL(string: "https://dontdateleos.github.io/Rooms/privacy.html")!)
+                        Link("Terms of use", destination: URL(string: "https://dontdateleos.github.io/Rooms/terms.html")!)
+                        Link("Contact us", destination: URL(string: "mailto:joinroomsapp@gmail.com")!)
+                    }
+                    .font(K.body).tint(K.orange)
+                    Text("Film and TV information and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.\nWhere to watch: availability from JustWatch, via TMDB.\nGame information and covers from IGDB.com.\nBook information and covers from Open Library.")
+                        .font(K.sub).foregroundStyle(K.tertiary).fixedSize(horizontal: false, vertical: true)
+                }
                 group("Account") {
                     Button("Log out") { Task { await model.logOut() } }.buttonStyle(.greyPill)
                 }
@@ -592,6 +602,11 @@ struct ReportSheet: View {
     @Environment(\.dismiss) private var dismiss
     var id: String
     var who: String
+    /// a post, or a reply on one: what the report is about besides the person
+    var entry: String? = nil
+    var what: String? = nil
+    /// a reply's words go with the report, so whoever reads it knows which one
+    var quoted: String? = nil
     @State private var why: String?
     @State private var note = ""
     @State private var sending = false
@@ -599,7 +614,7 @@ struct ReportSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Report \(who)").font(K.title).foregroundStyle(K.text)
+                Text("Report \(what ?? who)").font(K.title).foregroundStyle(K.text)
                 Text("A person reads these, within a day. Tell us which it is.").font(K.sub).foregroundStyle(K.secondary)
                 Wrap(spacing: 8) {
                     ForEach(ReportReason.all) { r in Chip(text: r.label, on: why == r.id) { why = r.id; Haptics.tap() } }
@@ -612,7 +627,7 @@ struct ReportSheet: View {
                 Button(sending ? "Sending" : "Send the report") {
                     guard let why else { return }
                     sending = true
-                    Task { if await model.report(id, reason: why, note: note) { dismiss() } else { sending = false } }
+                    Task { if await model.report(id, entry: entry, reason: why, note: reportNote(quoted, note)) { dismiss() } else { sending = false } }
                 }
                 .buttonStyle(.pill).disabled(why == nil || sending).padding(.top, 8)
                 Button("Not now") { dismiss() }.buttonStyle(.quiet).frame(maxWidth: .infinity)
@@ -623,4 +638,9 @@ struct ReportSheet: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(K.ground)
     }
+}
+
+/// a reply's words go first, so whoever reads the report knows which reply it was
+func reportNote(_ quoted: String?, _ note: String) -> String {
+    [quoted.map { "Reply: " + $0 }, note.isEmpty ? nil : note].compactMap { $0 }.joined(separator: "\n")
 }

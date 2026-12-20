@@ -381,9 +381,9 @@ extension SupabaseService {
         return try await client.from("profiles").select("id,handle,bio,avatar").in("id", values: rows.map(\.blocked)).execute().value
     }
 
-    public func report(user id: String, reason: String, note: String?, userId: String) async throws {
-        struct Row: Encodable { var reporter: String; var about_user: String; var reason: String; var note: String? }
-        try await client.from("reports").insert(Row(reporter: userId, about_user: id, reason: reason, note: note)).execute()
+    public func report(user id: String, entry: String?, reason: String, note: String?, userId: String) async throws {
+        struct Row: Encodable { var reporter: String; var about_user: String; var about_entry: String?; var reason: String; var note: String? }
+        try await client.from("reports").insert(Row(reporter: userId, about_user: id, about_entry: entry, reason: reason, note: note)).execute()
     }
 
     public func deleteMe() async throws {

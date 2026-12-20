@@ -148,7 +148,8 @@ public protocol RoomsService: Sendable {
     func unblock(_ id: String, userId: String) async throws
     /// who you've blocked
     func blocked(userId: String) async throws -> [Profile]
-    func report(user id: String, reason: String, note: String?, userId: String) async throws
+    /// `entry`: the post it's about, when it's a post or a reply on one (reports.about_entry)
+    func report(user id: String, entry: String?, reason: String, note: String?, userId: String) async throws
     /// close your account for good (delete_me)
     func deleteMe() async throws
 
