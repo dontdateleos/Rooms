@@ -106,7 +106,10 @@ it, and then you choose ratings.csv.
 Ranked for the run of titles at its new stars, and the same "which do you like more?" questions place it among them, over the
 title page if that's where you are. If you skip or swipe the questions away, it goes by its stars, and its pairs come back
 into Sharpen. In Up next's editing mode, a tap anywhere off a poster's × settles the posters, and the shake now comes from
-a clock that stops dead.
+a clock that stops dead. In Ranked, anything not yet in your order leads (the owner's pick, A, from a mock of three): a card
+says "3 films to place" with their covers, and Place them asks about each in turn, as Place it does, "1 of 3" and so on;
+a skip goes by its stars and swiping the questions away stops, leaving the rest at the top. While there's placing to do,
+Sharpen is a quiet link under the list; once everything's placed, the card is "Heat is your number one film" with Sharpen again.
 
 **Title page actions (the owner's pick, B).** "Watched it" (or "Log again"), then a grey "Start watching" pill ("Start reading",
 "Start playing"), which turns into an orange "Watching" once you've started; tapping that asks before it puts it down.

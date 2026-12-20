@@ -85,7 +85,7 @@ final class AppModel {
             // the ask is put off, so Home leads with what you're on
             UserDefaults.standard.set(["tv:2": Date().timeIntervalSince1970], forKey: "staleSnooze")
         case .home, .foryou, .popular, .tonight, .month: UserDefaults.standard.removeObject(forKey: "staleSnooze")
-        case .library, .journal, .journallist, .ranked, .rankask, .rankask2, .upnextmore:
+        case .library, .journal, .journallist, .ranked, .rankask, .rankask2, .upnextmore, .toplace:
             tab = .library
             let shelf: [Launch.Screen: String] = [.library: "Up next", .upnextmore: "Up next", .journal: "Journal", .journallist: "Journal"]
             UserDefaults.standard.set(shelf[launch.screen!] ?? "Ranked", forKey: "shelf")
@@ -137,6 +137,14 @@ final class AppModel {
         case .findpeople: searchPrefill = "cas"; front = .search
         case .bell: front = .notes
         case .importer, .imported: front = .importer
+        case .toplace:
+            Task { @MainActor in
+                // an order made, then its last three taken out, so they wait to be placed
+                await self.seedRanks()
+                guard let s = self.snapshot else { return }
+                let placed = Library.ranked(s, kind: .film).placed
+                await self.saveRankOrder(.film, Array(placed.dropLast(3)))
+            }
         case .rerank:
             if let w = work("film:43"), let e = snap.myEntry(w.id) {
                 front = .title(w)

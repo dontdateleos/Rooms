@@ -93,6 +93,32 @@ extension AppModel {
         if let i = out.firstIndex(of: workId) { say("Number \(i + 1) of \(out.count)") }
     }
 
+    /// "Place them": everything not yet in your order, one after another, the same questions as
+    /// Place it each; skipped goes by its stars, swiped away stops (the rest wait at the top)
+    func placeAll(_ k: Kind) async {
+        guard let s = snapshot else { return }
+        var order = Library.ranked(s, kind: k).placed
+        let todo = Library.ranked(s, kind: k).unplaced
+        var stopped = false, done = 0
+        for (i, id) in todo.enumerated() {
+            guard let w = work(id) else { continue }
+            let out = await Rank.insert(id, into: order, in: s) { [weak self] a, b in
+                guard let self, let wa = self.work(a), let wb = self.work(b) else { return .skip }
+                let r = await self.askRank(wa, wb, sub: "Placing \(w.title) · \(i + 1) of \(todo.count)",
+                                           skip: "Skip · place it by my rating")
+                if r == .stop { stopped = true }
+                return r
+            }
+            if stopped { break }
+            if let out { order = out; done += 1 }
+        }
+        endRank()
+        guard done > 0 else { return }
+        await saveRankOrder(k, order)
+        let left = todo.count - done
+        say(left == 0 ? "All placed · \(order.count) \(k.plural.lowercased()) in order" : "Placed \(done) · \(left) still to place")
+    }
+
     /// you changed its stars: it leaves its old place for the run of things at its new stars,
     /// and the same "which do you like more?" questions place it among them. Swiped away or
     /// skipped, it goes by its stars. Its pairs are asked again the next time you Sharpen.

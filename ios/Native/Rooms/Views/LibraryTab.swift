@@ -507,9 +507,9 @@ struct RankedShelf: View {
                     ShelfEmpty(title: "No \(kind.plural.lowercased()) yet", text: "Log one and it takes its place here.",
                                action: "Log \(Self.one(kind))") { model.open(.search) }
                 } else {
-                    hero(r.placed)
+                    if r.unplaced.isEmpty { hero(r.placed) } else { toPlace(r.unplaced) }
                     rows(r.placed)
-                    unplaced(r.unplaced)
+                    if !r.unplaced.isEmpty, r.placed.count >= 2 { sharpenLink }
                 }
             }
         }
@@ -561,23 +561,38 @@ struct RankedShelf: View {
         }
     }
 
-    @ViewBuilder private func unplaced(_ ids: [String]) -> some View {
-        if !ids.isEmpty {
+    /// what isn't in your order yet leads, with one tap to place them all (the owner's pick, A)
+    private func toPlace(_ ids: [String]) -> some View {
+        let word = ids.count == 1 ? Self.one(kind).split(separator: " ").last.map(String.init) ?? "" : kind.plural.lowercased()
+        return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                SectionHead("Not placed yet").padding(.top, 10)
-                ForEach(ids, id: \.self) { id in
-                    HStack(spacing: 14) {
-                        Poster(work: model.work(id), width: 40, radius: 5)
-                        Text(model.work(id)?.title ?? "").font(K.row).foregroundStyle(K.text).lineLimit(1)
-                        Spacer()
-                        Button("Place it") { Task { await model.placeRank(id) } }
-                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(.black)
-                            .padding(.horizontal, 14).frame(height: 32).background(Capsule().fill(.white))
-                    }
-                    .padding(.horizontal, K.gutter).padding(.vertical, 6)
+                Text("\(ids.count) \(word) to place").font(.system(size: 22, weight: .bold)).foregroundStyle(K.text)
+                Text(ids.count == 1 ? "A few quick this-or-that questions" : "A few quick this-or-that questions each")
+                    .font(K.sub).foregroundStyle(K.secondary)
+            }
+            HStack(spacing: -12) {
+                ForEach(Array(ids.prefix(5).enumerated()), id: \.element) { i, id in
+                    Poster(work: model.work(id), width: 46, radius: 5)
+                        .overlay(RoundedRectangle(cornerRadius: 5).stroke(K.card, lineWidth: 2))
+                        .shadow(color: .black.opacity(0.5), radius: 6, y: 4)
+                        .zIndex(Double(10 - i))
+                }
+                if ids.count > 5 {
+                    Text("+\(ids.count - 5)").font(.system(size: 14, weight: .bold)).foregroundStyle(K.secondary).padding(.leading, 22)
                 }
             }
+            Button(ids.count == 1 ? "Place it" : "Place them") { Task { await model.placeAll(kind) } }
+                .buttonStyle(PillButtonStyle(wide: false))
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(padding: 18)
+        .padding(.horizontal, K.gutter)
+    }
+
+    /// Sharpen, quiet under the list while there's placing to do
+    private var sharpenLink: some View {
+        Button("Sharpen your order") { Task { await model.sharpen(kind) } }
+            .buttonStyle(.quiet).frame(maxWidth: .infinity).padding(.top, 4)
     }
 }
 

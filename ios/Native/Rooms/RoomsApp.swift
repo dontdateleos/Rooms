@@ -61,6 +61,8 @@ struct Launch {
         case everyone, popular
         // Home: Tonight and Out this week, and Your month
         case tonight, month
+        // Ranked with three films not placed yet, leading
+        case toplace
         // phase 6: the parity pass
         case bell, upnextmore
         // the opening, held at its end
