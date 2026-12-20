@@ -12,6 +12,7 @@ enum YouStop: Hashable { case settings }
 
 struct YouPage: View {
     @Environment(AppModel.self) private var model
+    @State private var picture: ShareWhat?
     @State private var naming = false
     @State private var newTitle = ""
 
@@ -37,6 +38,19 @@ struct YouPage: View {
                         }
                         .buttonStyle(.plain).padding(.horizontal, K.gutter)
                     }
+                    if ShareCards.week(s, today: Stamp.today()) != nil {
+                        Button { Haptics.tap(); picture = .week } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "square.and.arrow.up").font(.system(size: 16, weight: .semibold)).foregroundStyle(K.orange).frame(width: 22)
+                                Text("Share your week").font(K.row).foregroundStyle(K.text)
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
+                            }
+                            .padding(16)
+                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+                        }
+                        .buttonStyle(.plain).padding(.horizontal, K.gutter)
+                    }
                     favourites(s)
                     lists(s)
                     if model.service.isDemo {
@@ -50,6 +64,11 @@ struct YouPage: View {
             .background(K.ground)
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $model.picking) { CharacterPicker(start: Blob(s.me)) }
+            .sharePicture($picture)
+            .task {
+                guard model.launch.screen == .shareweek else { return }
+                try? await Task.sleep(for: .seconds(1)); picture = .week
+            }
             .alert("A new run", isPresented: $naming) {
                 TextField("Two hours or less", text: $newTitle)
                 Button("Make it") { Task { _ = await model.newList(newTitle) } }

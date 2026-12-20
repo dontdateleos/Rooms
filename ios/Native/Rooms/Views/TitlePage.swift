@@ -68,6 +68,8 @@ struct TitlePage: View {
             switch t {
             case .addRun: AddToRunSheet(work: w)
             case .tell: TellSheet(work: w)
+            case .share:
+                if let mine = model.snapshot?.myEntry(w.id) { SharePictureSheet(what: .log(mine, w)) }
             }
         }
         .task {
@@ -187,6 +189,7 @@ struct TitlePage: View {
             Menu {
                 if let mine {
                     Button { model.logging = LogTarget(work: w, edit: mine) } label: { Label("Change your log", systemImage: "pencil") }
+                    Button { sheet = .share } label: { Label("Share as a picture", systemImage: "square.and.arrow.up") }
                 }
                 if queued {
                     Button { Task { await model.setUpNext(w, on: false) } } label: { Label("Take out of Up next", systemImage: "bookmark.slash") }

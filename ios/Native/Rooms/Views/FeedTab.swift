@@ -86,7 +86,7 @@ struct FeedTab: View {
             model.feedSeen()
             // CI's shots of a room and of + Room
             switch model.launch.screen {
-            case .room: opened = snap.rooms.first { $0.id == "r1" }
+            case .room, .shareyear: opened = snap.rooms.first { $0.id == "r1" }
             case .newroom: adding = true
             default: break
             }
@@ -250,6 +250,7 @@ struct LogLine: View {
 struct FeedCard: View {
     @Environment(AppModel.self) private var model
     var entry: Entry
+    @State private var picture: ShareWhat?
     @State private var open = false
     @State private var shown = false
 
@@ -265,6 +266,14 @@ struct FeedCard: View {
                 Spacer()
                 if mine {
                     if e.private == true { Tag(text: "just me") } else if e.roomOnly == true { Tag(text: "room only") }
+                    if let w = e.work {
+                        Button { picture = .log(e, w) } label: {
+                            Image(systemName: "square.and.arrow.up").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
+                                .frame(width: 30, height: 28).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Share as a picture")
+                    }
                     Button("Edit") { if let w = e.work { model.openLog(LogTarget(work: w, edit: e)) } }
                         .buttonStyle(.quiet)
                 } else {
@@ -337,6 +346,7 @@ struct FeedCard: View {
             ReplyThread(entry: e)
         }
         .card()
+        .sharePicture($picture)
     }
 
     /// under the big picture the words stay plain: short ones a touch larger (fp-q under fp-wide)

@@ -57,6 +57,7 @@ struct RoomSheet: View {
     var room: Room
     @State private var leaving = false
     @State private var copied = false
+    @State private var picture: ShareWhat?
 
     var body: some View {
         let s = model.snapshot
@@ -93,6 +94,12 @@ struct RoomSheet: View {
                     }
                     .buttonStyle(.greyPill)
                 }
+                if let snap = s, !ShareCards.roomYear(snap, roomId: room.id, year: String(Stamp.today().prefix(4))).isEmpty {
+                    Button { Haptics.tap(); picture = .roomYear(room) } label: {
+                        Label("Share our \(String(Stamp.today().prefix(4)))", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.greyPill)
+                }
                 Button("Leave \(room.name)") { leaving = true }
                     .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(hex: 0xFF453A)).padding(.top, 4)
             }
@@ -101,6 +108,11 @@ struct RoomSheet: View {
         .scrollIndicators(.hidden)
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
+        .sharePicture($picture)
+        .task {
+            guard model.launch.screen == .shareyear else { return }
+            try? await Task.sleep(for: .seconds(1)); picture = .roomYear(room)
+        }
         .confirmationDialog("Leave \(room.name)?", isPresented: $leaving, titleVisibility: .visible) {
             Button(ids.count <= 1 ? "Leave and close it" : "Leave", role: .destructive) {
                 Task { await model.leaveRoom(room); dismiss() }

@@ -65,6 +65,8 @@ struct Launch {
         case toplace
         // a title page's sheets: add to a run, tell someone
         case addrun, tell
+        // share as a picture: a log, your week, a room's year
+        case sharelog, shareweek, shareyear
         // phase 6: the parity pass
         case bell, upnextmore
         // the opening, held at its end

@@ -3,7 +3,7 @@ import RoomsKit
 
 /// what a title page can open over itself
 enum TitleSheet: String, Identifiable {
-    case addRun, tell
+    case addRun, tell, share
     var id: String { rawValue }
 }
 
