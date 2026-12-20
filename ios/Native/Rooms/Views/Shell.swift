@@ -62,12 +62,14 @@ struct TabScreen: View {
     var tab: Tab
     @State private var riseT = 1.0
     @State private var pull = Pull()
+    /// arriving on this tab opens the fan again
+    @State private var opened = Date()
 
     var body: some View {
         ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                TabHeader(title: tab == .home ? "" : tab.label)
+                TabHeader(title: tab == .home ? "" : tab.label, opened: opened, showing: model.tab == tab)
                 if let snap = model.snapshot {
                     switch tab {
                     case .home: HomeTab(snap: snap)
@@ -105,6 +107,7 @@ struct TabScreen: View {
         .overlay(alignment: .top) { TopFade() }
         .onChange(of: model.tab) { was, now in
             guard now == tab, was != tab, !calm else { return }
+            opened = Date()
             withAnimation(.linear(duration: 0.34)) { riseT += 1 }
         }
         .task {
@@ -126,9 +129,28 @@ struct TabHeader: View {
     @Environment(AppModel.self) private var model
     var title: String
 
+    /// when this tab was last arrived on: the fan opens from then
+    var opened: Date = .distantPast
+    var showing = true
+
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            buttons
+            FanBanner(opened: opened, running: showing)
+                .frame(height: 60)
+                .padding(.horizontal, K.gutter)
+                .padding(.top, 10)
+            if !title.isEmpty {
+                Text(title).font(K.display).foregroundStyle(K.text)
+                    .padding(.horizontal, K.gutter).padding(.top, 12)
+            }
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 18)
+    }
+
+    private var buttons: some View {
         HStack(alignment: .center, spacing: 14) {
-            if !title.isEmpty { Text(title).font(K.display).foregroundStyle(K.text) }
             Spacer()
             if title == Tab.feed.label {
                 // finding your people lives where your people are
@@ -146,8 +168,49 @@ struct TabHeader: View {
                 .accessibilityLabel("You")
         }
         .padding(.horizontal, K.gutter)
-        .padding(.top, 8)
-        .padding(.bottom, 18)
+    }
+}
+
+/// Print Run's pattern from the Thinkswim website: five black wedges fanning out from the
+/// bottom-left corner over the site's grey. It opens when you arrive on a tab, then drifts,
+/// the way the site's fan does (fanner in site.js). Still for Reduce Motion.
+struct FanBanner: View {
+    @Environment(\.accessibilityReduceMotion) private var calm
+    var opened: Date
+    var running = true
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: calm || !running)) { tl in
+            let t = tl.date.timeIntervalSince(opened)
+            let open = calm ? 1 : 0.04 + 0.96 * Self.ease((t - 0.15) / 1.2)
+            let drift = calm ? 0 : tl.date.timeIntervalSinceReferenceDate
+            Canvas { ctx, size in
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0xE8E9EB)))
+                ctx.fill(Self.wedges(size, open: open, t: drift), with: .color(Color(hex: 0x0D0D0D)))
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityHidden(true)
+    }
+
+    static func ease(_ x: Double) -> Double { 1 - pow(1 - min(1, max(0, x)), 3) }
+
+    /// the site's maths: a quarter turn, the wedges bunched towards the start, each 0.62 of its step;
+    /// the drift breathes the spread and turns it a touch
+    static func wedges(_ size: CGSize, open: Double, t: Double) -> Path {
+        let w = size.width, h = size.height, n = 9.0, r = 3 * max(w, h)
+        let a0 = -Double.pi / 2 + 0.035 * sin(t * 0.31)
+        let sp = Double.pi / 2 * open * (1 + 0.05 * sin(t * 0.9))
+        func a(_ q: Double) -> Double { a0 + sp * pow(q / n, 1.15) }
+        var p = Path()
+        for m in 0..<5 {
+            let k = Double(m * 2), t0 = a(k), t1 = t0 + (a(k + 1) - t0) * 0.62
+            p.move(to: CGPoint(x: 0, y: h))
+            p.addLine(to: CGPoint(x: r * cos(t0), y: h + r * sin(t0)))
+            p.addLine(to: CGPoint(x: r * cos(t1), y: h + r * sin(t1)))
+            p.closeSubpath()
+        }
+        return p
     }
 }
 
