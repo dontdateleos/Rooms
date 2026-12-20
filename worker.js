@@ -39,7 +39,11 @@ export default {
     /* an invite is opened by a chat app's preview fetcher and then by a person tapping
        it — neither says where it came from, so this one route comes before the origin
        check. It only ever sends people on to the app's own address. */
+    /* Apple's list of the addresses the iPhone app opens itself: an invite, someone's
+       page, a title. Tapped on an iPhone with the app, they never reach this worker. */
+    if (url.pathname === "/.well-known/apple-app-site-association" || url.pathname === "/apple-app-site-association") return appLinks(env);
     if (url.pathname.startsWith("/i/")) return await invitePage(request, url, env);
+    if (url.pathname.startsWith("/w/")) return titlePage(request, url, env);
     if (url.pathname.startsWith("/c/") || url.pathname.startsWith("/s/")) return await sharePage(request, url, env);
     if (url.pathname.startsWith("/u/")) return await profilePage(request, url, env);
 
@@ -216,6 +220,8 @@ async function invitePage(request, url, env) {
   const home = (env.ORIGIN || "").split(",")[0].trim();
   /* only ever onward to the app's own origin, with a path that's just a path */
   const path = ("/" + rest.join("/").replace(/[^A-Za-z0-9._\/-]/g, "")).replace(/\/{2,}/g, "/");
+  /* with the iPhone app installed this link opens it and never gets here. Until the
+     Swift app is on the store, a phone without it still goes to the web app to join */
   const to = `${home}${path}#join=${clean}`;
   let room = null;
   if (request.method !== "HEAD" && clean !== "PING") try { const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/peek_room`, { method:"POST",
@@ -247,6 +253,39 @@ async function invitePage(request, url, env) {
 <script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
   /* a public page, so anyone may look — the app checks it's there before using it */
   return new Response(request.method === "HEAD" ? null : html, { headers:{ "Content-Type":"text/html; charset=utf-8", "Cache-Control":"public, max-age=300", "Access-Control-Allow-Origin":"*" } });
+}
+
+/* ---------- links that open the iPhone app ---------- */
+const APP_STORE = "https://apps.apple.com/app/id6829551215";
+const onIPhone = request => /iPhone|iPad|iPod/.test(request.headers.get("User-Agent") || "");
+function appLinks(env) {
+  const id = `${env.APPLE_TEAM_ID || "M6AXSFYX2W"}.com.touringgroup.rooms`;
+  return new Response(JSON.stringify({ applinks:{ details:[{ appIDs:[id], components:[{ "/":"/i/*" }, { "/":"/u/*" }, { "/":"/w/*" }] }] } }),
+    { headers:{ "Content-Type":"application/json", "Cache-Control":"public, max-age=3600" } });
+}
+/* a title sent from the app: its name and cover for the chat's preview, then on to the
+   App Store on an iPhone (the app opens the link itself when it's there) or the web app */
+function titlePage(request, url, env) {
+  const [, , raw = "", ...rest] = url.pathname.split("/");
+  const id = decodeURIComponent(raw).replace(/[^\w:-]/g, "").slice(0, 60);
+  const home = (env.ORIGIN || "").split(",")[0].trim();
+  const path = ("/" + rest.join("/").replace(/[^A-Za-z0-9._\/-]/g, "")).replace(/\/{2,}/g, "/");
+  const name = (url.searchParams.get("t") || "").slice(0, 120), by = (url.searchParams.get("by") || "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24);
+  const cover = okCover(url.searchParams.get("img"));
+  const title = name ? (by ? `${by} says try ${name}` : name) : "Something to try";
+  const desc = "On Print Run 1/1, where friends log what they watch, read and play.";
+  const to = onIPhone(request) ? APP_STORE : `${home}${path}#work=${id}`;
+  const img = cover ? cover.replace("/t/p/w342/", "/t/p/w780/") : `${home}${path.replace(/[^/]*$/, "")}icons/og.png`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escHTML(title)}</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="Print Run 1/1">
+<meta property="og:title" content="${escHTML(title)}"><meta property="og:description" content="${escHTML(desc)}">
+<meta property="og:image" content="${escHTML(img)}"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#16131C">
+<meta http-equiv="refresh" content="0;url=${escHTML(to)}">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16131C;color:#F4EDE2;font:600 16px system-ui,sans-serif;text-align:center;padding:24px}a{color:#FF6B1A}</style>
+</head><body><p>${escHTML(title)}…<br><a href="${escHTML(to)}">Open Print Run</a></p>
+<script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
+  return new Response(request.method === "HEAD" ? null : html, { headers:{ "Content-Type":"text/html; charset=utf-8", "Cache-Control":"public, max-age=300" } });
 }
 
 /* ---------- a shared Five Clues or stack ----------

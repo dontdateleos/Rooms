@@ -322,6 +322,17 @@ extension SupabaseService {
         return try await client.rpc("join_room", params: ["p_code": c]).execute().value
     }
 
+    public func peekRoom(code: String) async -> RoomPeek? {
+        let rows: [RoomPeek]? = try? await client.rpc("peek_room", params: ["p_code": code]).execute().value
+        return rows?.first
+    }
+
+    public func personId(handle: String) async -> String? {
+        struct Holder: Decodable { var owner: String }
+        let rows: [Holder]? = try? await client.from("handles").select("owner").eq("handle", value: handle.lowercased()).limit(1).execute().value
+        return rows?.first?.owner
+    }
+
     public func leaveRoom(_ roomId: String) async throws {
         try await client.rpc("leave_room", params: ["p_room_id": roomId]).execute()
     }

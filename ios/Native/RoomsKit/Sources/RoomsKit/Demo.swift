@@ -185,6 +185,19 @@ extension DemoService {
         }
     }
 
+    public func peekRoom(code: String) async -> RoomPeek? {
+        let d = data
+        guard let r = d.rooms.first(where: { $0.code?.uppercased() == code.uppercased() }) else { return nil }
+        let ids = d.roomMembers.filter { $0.roomId == r.id }.map(\.userId)
+        let handles = ids.compactMap { id in id == d.me.id ? d.me.handle : d.profiles.first { $0.id == id }?.handle }.sorted()
+        return RoomPeek(name: r.name, members: ids.count, handles: handles)
+    }
+
+    public func personId(handle: String) async -> String? {
+        let d = data
+        return d.me.handle == handle ? d.me.id : d.profiles.first { $0.handle == handle }?.id
+    }
+
     public func leaveRoom(_ roomId: String) async throws {
         change { d in
             d.roomMembers.removeAll { $0.roomId == roomId && $0.userId == d.me.id }
@@ -482,6 +495,12 @@ public struct DemoData: Sendable {
         for i in reactions.indices where reactions[i].createdAt == nil {
             let base = made[reactions[i].entryId].flatMap { $0 }.flatMap { Stamp.date($0) } ?? today.addingTimeInterval(-86400)
             reactions[i].createdAt = iso.string(from: min(today.addingTimeInterval(-Double(i + 1) * 1800), base.addingTimeInterval(Double(i + 2) * 3600)))
+        }
+        // a room you're not in, for an invite link: rue and mo's heist club
+        if !rooms.contains(where: { $0.code == "HEIST7" }), let mo = profiles.first(where: { $0.handle == "mo" }),
+           let rue0 = profiles.first(where: { $0.handle == "rue" }) {
+            rooms.append(Room(id: "r2", name: "Heist Club", code: "HEIST7"))
+            roomMembers += [RoomMember(roomId: "r2", userId: rue0.id), RoomMember(roomId: "r2", userId: mo.id)]
         }
         // one waiting in the bell: rue says watch a film you haven't got to
         if let rue = profiles.first(where: { $0.handle == "rue" }),

@@ -1,0 +1,90 @@
+import SwiftUI
+import RoomsKit
+
+/// An invite tapped in a chat: the room's name and who's in it, then Join
+struct InviteOffer: Identifiable { var code: String; var peek: RoomPeek?; var id: String { code } }
+
+extension AppModel {
+    /// a link that opened the app: an invite, someone's page, or a title
+    func openLink(_ url: URL) {
+        guard let link = DeepLink.parse(url) else { return }
+        guard phase == .ready else { heldLink = link; return }
+        Task { await follow(link) }
+    }
+
+    /// once you're signed in, the link you came in on
+    func followHeld() async {
+        guard let l = heldLink else { return }
+        heldLink = nil
+        await follow(l)
+    }
+
+    func follow(_ link: DeepLink) async {
+        switch link {
+        case .join(let code):
+            if snapshot?.rooms.contains(where: { $0.code?.uppercased() == code }) == true {
+                say("You're already in it"); tab = .feed; return
+            }
+            let peek = await service.peekRoom(code: code)
+            front = nil
+            invite = InviteOffer(code: code, peek: peek)
+        case .person(let handle):
+            guard let id = await service.personId(handle: handle) else { say("Couldn't find \(handle)"); return }
+            front = id == me?.id ? .you : .person(id)
+        case .work(let id):
+            if let w = work(id) { front = .title(w); return }
+            let kind = Kind(rawValue: String(id.prefix { $0 != ":" })) ?? .film
+            let w = await catalog.detail(Work(id: id, kind: kind, title: ""))
+            if w.title.isEmpty { say("Couldn't open that"); return }
+            front = .title(w)
+        }
+    }
+}
+
+/// "Join The Pit": the faces, who's in, and one button
+struct InviteSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    var offer: InviteOffer
+    @State private var problem: String?
+    @State private var joining = false
+
+    var body: some View {
+        VStack(spacing: 14) {
+            if let p = offer.peek {
+                HStack(spacing: -10) {
+                    ForEach(Array(p.handles.prefix(5).enumerated()), id: \.offset) { i, h in
+                        CharacterView(model.snapshot?.people.values.first { $0.handle == h } ?? Profile(id: h, handle: h), size: 58)
+                            .zIndex(Double(10 - i))
+                    }
+                }
+                .padding(.top, 30)
+                Text(p.name).font(.system(size: 30, weight: .heavy)).foregroundStyle(K.text).multilineTextAlignment(.center)
+                Text(Feed.list(p.handles, max: 4) + " · \(p.members) \(p.members == 1 ? "person" : "people")")
+                    .font(K.sub).foregroundStyle(K.secondary).multilineTextAlignment(.center)
+            } else {
+                Text("Join a room").font(.system(size: 30, weight: .heavy)).foregroundStyle(K.text).padding(.top, 30)
+                Text("With the code \(offer.code)").font(K.sub).foregroundStyle(K.secondary)
+            }
+            if let problem { Text(problem).font(K.sub).foregroundStyle(K.orange).multilineTextAlignment(.center) }
+            Button {
+                joining = true
+                Task {
+                    problem = await model.joinRoom(offer.code)
+                    joining = false
+                    if problem == nil { model.tab = .feed; dismiss() }
+                }
+            } label: { Text(offer.peek.map { "Join \($0.name)" } ?? "Join").lineLimit(1) }
+            .buttonStyle(PillButtonStyle())
+            .disabled(joining)
+            .padding(.top, 8)
+            Button("Not now") { dismiss() }.buttonStyle(.quiet)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, K.gutter)
+        .background(K.ground)
+        .presentationDetents([.height(380)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(K.ground)
+    }
+}

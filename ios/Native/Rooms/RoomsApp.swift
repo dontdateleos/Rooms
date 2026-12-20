@@ -15,6 +15,8 @@ struct RoomsApp: App {
                 .tint(K.orange)
                 .modifier(CalmMotion())
                 .task { await model.start() }
+                // an invite, someone's page or a title, from a link or printrun://
+                .onOpenURL { model.openLink($0) }
                 .onChange(of: scenePhase) { _, now in if now == .active { Task { await model.cameForward() } } }
                 .onReceive(NotificationCenter.default.publisher(for: QuickAction.came)) { _ in Task { await model.takeQuick() } }
                 // a step taken on the widget or the lock screen while the app is running goes now
@@ -69,6 +71,8 @@ struct Launch {
         case sharelog, shareweek, shareyear
         // a director's page, from Heat
         case creator
+        // an invite link tapped in a chat
+        case joinlink
         // phase 6: the parity pass
         case bell, upnextmore
         // the opening, held at its end

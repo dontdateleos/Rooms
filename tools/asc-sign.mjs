@@ -52,6 +52,12 @@ async function make() {
     await api("POST", "/v1/bundleIdCapabilities", { data:{ type:"bundleIdCapabilities", attributes:{ capabilityType:"PUSH_NOTIFICATIONS" },
       relationships:{ bundleId:{ data:{ type:"bundleIds", id:bundle.id } } } } });
     console.log("switched on push for the app id"); }
+  /* links to rooms.jordandf1.workers.dev open the app (the entitlement asks for it, so the
+     profile must carry it) */
+  if (!(caps.data || []).some(c => c.attributes.capabilityType === "ASSOCIATED_DOMAINS")) {
+    await api("POST", "/v1/bundleIdCapabilities", { data:{ type:"bundleIdCapabilities", attributes:{ capabilityType:"ASSOCIATED_DOMAINS" },
+      relationships:{ bundleId:{ data:{ type:"bundleIds", id:bundle.id } } } } });
+    console.log("switched on associated domains for the app id"); }
   await makeRoom();
   /* a distribution certificate from a key made here; LibreSSL (/usr/bin/openssl) writes a .p12
      the macOS keychain can read */

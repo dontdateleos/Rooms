@@ -35,6 +35,10 @@ final class AppModel {
     var logging: LogTarget?
     /// a sheet the next title page opens over itself (CI's shots)
     var titleOpen: TitleSheet?
+    /// a link that came before you'd signed in, followed once you have
+    @ObservationIgnored var heldLink: DeepLink?
+    /// an invite tapped in a chat, waiting on Join
+    var invite: InviteOffer?
     var toast: Toast?
     /// a poster on its way to Library once the sheets are down
     var flight: Work?
@@ -174,6 +178,7 @@ final class AppModel {
         case .sharelog: titleOpen = .share; front = work("film:7").map(Front.title)
         case .shareweek: front = .you
         case .creator: front = work("film:1").map(Front.title)
+        case .joinlink: openLink(URL(string: "https://\(DeepLink.host)/i/HEIST7/Rooms/?by=rue")!)
         case .watching: front = work("tv:2").map(Front.title)
         case .log: if let w = work("film:4") { front = .title(w); later(LogTarget(work: w)) }
         case .logged: if let w = work("film:7") { front = .title(w); later(LogTarget(work: w, edit: snap.myEntry(w.id))) }
@@ -254,6 +259,7 @@ final class AppModel {
             await load(me)
             phase = .ready
             openLaunchScreen()
+            await followHeld()
             await refreshPush()
             await cameForward()
         } catch {

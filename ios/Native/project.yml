@@ -57,6 +57,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSSupportsLiveActivities: true
         UIBackgroundModes: [remote-notification]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.touringgroup.rooms
+            CFBundleURLSchemes: [printrun]
   # the Home Screen widget and "Watching now" on the Lock Screen, moved in from ios/App
   RoomsWidget:
     type: app-extension

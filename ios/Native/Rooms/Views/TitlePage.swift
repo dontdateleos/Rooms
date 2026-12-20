@@ -207,6 +207,9 @@ struct TitlePage: View {
                     }
                 }
                 Button { sheet = .addRun } label: { Label("Add to a run", systemImage: "square.stack") }
+                if let link = DeepLink.link(work: w, by: model.me?.handle) {
+                    ShareLink(item: link, message: Text("\(w.title), on Print Run")) { Label("Send a link", systemImage: "link") }
+                }
                 Button { sheet = .tell } label: { Label("Tell someone", systemImage: "paperplane") }
                 if on {
                     Button { Task { await model.stopNow(w) } } label: { Label("Put it down", systemImage: "stop") }

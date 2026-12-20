@@ -47,6 +47,7 @@ struct Shell: View {
                 .modifier(ZoomIn(id: f.zoomID, ns: zoom))
         }
         .modifier(RankHost(here: model.front == nil))
+        .sheet(item: $model.invite) { InviteSheet(offer: $0) }
         .fullScreenCover(isPresented: Binding(get: { model.yearStory != nil }, set: { if !$0 { model.yearStory = nil } })) {
             if let y = model.yearStory { YearStoryView(year: y, startAt: model.yearStoryAt) }
         }

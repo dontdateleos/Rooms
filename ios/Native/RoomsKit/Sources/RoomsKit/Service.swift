@@ -87,6 +87,14 @@ public struct Snapshot: Sendable {
     }
 }
 
+/// what an invite shows before you join
+public struct RoomPeek: Codable, Sendable, Equatable {
+    public var name: String
+    public var members: Int
+    public var handles: [String]
+    public init(name: String, members: Int, handles: [String]) { self.name = name; self.members = members; self.handles = handles }
+}
+
 public enum SignInResult: Sendable, Equatable {
     case signedIn(userId: String)
     /// signUp gives no session while Supabase confirms addresses by email
@@ -186,6 +194,10 @@ public protocol RoomsService: Sendable {
     func leaveRoom(_ roomId: String) async throws
     /// anybody by their handle, closest first (find_people)
     func findPeople(_ query: String) async throws -> [Profile]
+    /// a room by its code, before you're in it: its name and who's there (peek_room)
+    func peekRoom(code: String) async -> RoomPeek?
+    /// whose handle it is (handles)
+    func personId(handle: String) async -> String?
 
     // MARK: the phone
 
