@@ -55,15 +55,15 @@ YOUR ROOMS ARE YOURS
 A room is only seen by the people in it. Report and block are always one tap away, and you can close your account from Settings.
 
 ## What's new in this version
-(For 2.0.1. Submitted with an OK, 20 December 2026.)
+(For 2.0.2. Submitted with an OK, 22 December 2026.)
 
-Room codes are now private: eight characters, and whoever opened the room can change it. Someone you remove stays out.
+Your AI: make a key in Settings and the assistant you already use can read your log and suggest what's next. Nothing goes in until you say yes, and you can take the key back any time.
 
-Logs kept on your phone wait out a bad connection instead of giving up. Importing reads Goodreads dates properly and picks up where a dropped connection left it.
+What you're on now sits in one slim row at the top of Home. The header has the Print Run fan.
 
-Also tidied: Tell someone, Up next, your year in review, VoiceOver on the stars, and signing out now clears your widgets.
+Notifications from your rooms get the same language check as everything else.
 
-Same app, fewer loose threads.
+Small changes. Still your call what to watch next.
 
 ## Screenshots
 `store/screenshots/iphone-6.9-1.jpg` to `-6.jpg`, 1320×2868: the **6.9" Display** slot, in order
