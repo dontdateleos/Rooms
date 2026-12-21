@@ -155,11 +155,28 @@ async function makeRoom() {
   for (const p of profs.filter(p => OURS.test(p.attributes.name) && p.attributes.profileState !== "ACTIVE"))
     await api("DELETE", `/v1/profiles/${p.id}`).then(() => console.log(`deleted the old profile "${p.attributes.name}"`), () => {}); }
 
+/* read only: every distribution certificate on the team, which app's profiles use it, and
+   which of the team's apps have a version in review */
+async function list() {
+  const all = ((await api("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=50")).data || []).sort((a, b) => madeAt(b) - madeAt(a));
+  const pr = await api("GET", "/v1/profiles?include=certificates,bundleId&limit=200");
+  const bundles = Object.fromEntries((pr.included || []).filter(x => x.type === "bundleIds").map(b => [b.id, `${b.attributes.name} (${b.attributes.identifier})`]));
+  console.log(`${all.length} distribution certificates on the team`);
+  for (const c of all) {
+    const used = (pr.data || []).filter(p => (p.relationships?.certificates?.data || []).some(x => x.id === c.id));
+    const apps = [...new Set(used.map(p => bundles[p.relationships?.bundleId?.data?.id] || "?"))];
+    console.log(`- "${c.attributes.displayName || c.attributes.name}", made ${new Date(madeAt(c)).toISOString().slice(0, 16)}, expires ${c.attributes.expirationDate.slice(0, 10)}`);
+    console.log(`    profiles: ${used.map(p => `${p.attributes.name} [${p.attributes.profileState}]`).join(", ") || "none"}`);
+    console.log(`    apps: ${apps.join(", ") || "none found"}`); }
+  for (const a of (await api("GET", "/v1/apps?limit=50")).data || []) {
+    const v = (await api("GET", `/v1/apps/${a.id}/appStoreVersions?filter[platform]=IOS&limit=5`).catch(() => ({}))).data || [];
+    console.log(`app ${a.attributes.name} (${a.attributes.bundleId}): ${v.map(x => `${x.attributes.versionString} ${x.attributes.appStoreState}`).join(", ") || "no versions"}`); } }
+
 async function cleanup() {
   /* the certificate and profile stay: see the top of this file */
   const { ROOMS_KEYCHAIN } = process.env;
   if (ROOMS_KEYCHAIN) try { sh("security", ["delete-keychain", ROOMS_KEYCHAIN]); } catch {} }
 
 const what = process.argv[2];
-(what === "make" ? make() : what === "cleanup" ? cleanup() : Promise.reject(new Error("make or cleanup")))
+(what === "make" ? make() : what === "cleanup" ? cleanup() : what === "list" ? list() : Promise.reject(new Error("make, list or cleanup")))
   .catch(e => { console.log(`::error::${e.message}`); process.exit(1); });
