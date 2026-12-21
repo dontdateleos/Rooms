@@ -75,6 +75,18 @@ extension AppModel {
         catch { Haptics.nope(); say(RoomsError.plain(error)); return false }
     }
 
+    /// Home's row for what you're on, hidden for a week by its ×
+    func hideNow(_ w: Work) {
+        nowHidden[w.id] = Date().timeIntervalSince1970
+        UserDefaults.standard.set(nowHidden, forKey: "nowHidden")
+        Haptics.tap()
+        say("Hidden till next week")
+    }
+    func nowIsHidden(_ id: String, at: Date = Date()) -> Bool {
+        guard let t = nowHidden[id] else { return false }
+        return at.timeIntervalSince1970 - t < 7 * 86400
+    }
+
     /// "Not yet": quiet for a fortnight
     func askLater(_ w: Work) {
         snoozed[w.id] = Date().timeIntervalSince1970

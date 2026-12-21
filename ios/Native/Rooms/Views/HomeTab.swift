@@ -26,7 +26,8 @@ struct HomeTab: View {
     }
 
     var body: some View {
-        let go = Array(self.go.prefix(6))
+        // the row's × hides one for a week; the count above still has it
+        let go = Array(self.go.filter { !model.nowIsHidden($0.workId) }.prefix(6))
         let start = StartState(snap)
         let stale = start == nil ? Stale.now(snap, today: Stamp.today(), snoozed: model.staleSnoozes) : nil
         let askHero = stale != nil && stale?.workId == go.first?.workId
@@ -46,7 +47,8 @@ struct HomeTab: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
             if let first = go.first, !askHero, let w = first.work ?? snap.work(first.workId) {
-                HeroNow(now: first, work: w)
+                NowRow(now: first, work: w).id("now:" + w.id)
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
             if go.count > 1 { AlsoOnTheGo(nows: Array(go.dropFirst()), snap: snap) }
             TonightCard(snap: snap).id("tonight")
@@ -368,6 +370,78 @@ struct AskStars: View {
 // MARK: what you're on
 
 /// a still you can act on: Watched E7 for a show, Update for a book, Finished for the rest
+/// what you're on, as one slim row like "Finished it?" (the owner's pick): cover, where you're
+/// up to, the one button (Watched E7, Update, Finished), and × to hide it for a week
+struct NowRow: View {
+    @Environment(AppModel.self) private var model
+    var now: Now
+    var work: Work
+    @State private var ticked = false
+
+    var body: some View {
+        let pr = Progress.of(now.at, work: work)
+        let next = work.kind == .tv ? pr?.next : nil
+        let short = next?.replacingOccurrences(of: #"^S\d+\s*"#, with: "", options: .regularExpression)
+        HStack(spacing: 12) {
+            Poster(work: work, width: 40, radius: 5)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(kick(pr)).font(.system(size: 12, weight: .semibold)).foregroundStyle(K.secondary).lineLimit(1)
+                Text(work.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let p = pr?.percent { Meter(fraction: Double(p) / 100, colour: K.orange, height: 4).frame(maxWidth: 120).padding(.top, 2) }
+            }
+            Spacer(minLength: 4)
+            action(next: next, short: short)
+            Button { withAnimation(.spring(duration: 0.3)) { model.hideNow(work) } } label: {
+                Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(K.secondary)
+                    .frame(width: 28, height: 28).background(Circle().fill(K.raised))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Hide till next week")
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .onTapGesture { model.open(.title(work)) }
+        .contextMenu {
+            Button { withAnimation { model.hideNow(work) } } label: { Label("Hide till next week", systemImage: "clock") }
+            Button { Task { await model.askStop(work) } } label: { Label("I gave up on it", systemImage: "xmark.circle") }
+        }
+        .padding(.horizontal, K.gutter)
+    }
+
+    private func kick(_ pr: RoomsKit.Progress?) -> String {
+        if work.kind == .tv, let s = pr?.season, let e = pr?.episode { return "Season \(s) · episode \(e)" }
+        if let p = pr?.page, let of = pr?.of { return "\(work.kind.nowVerb) · p. \(p) of \(of)" }
+        if let p = pr?.percent { return "\(work.kind.nowVerb) · \(p)% through" }
+        return "\(work.kind.nowVerb) · since \(dayMonth(now.startedOn))"
+    }
+
+    @ViewBuilder private func action(next: String?, short: String?) -> some View {
+        Group {
+            if let next, let short {
+                Button(ticked ? "✓ \(short)" : "Watched \(short)") {
+                    withAnimation(.spring(duration: 0.3)) { ticked = true }
+                    Task {
+                        await model.watched(work, next: next)
+                        try? await Task.sleep(for: .milliseconds(400))
+                        ticked = false
+                    }
+                }
+                .disabled(ticked)
+            } else if work.kind == .book {
+                Button("Update") { model.open(.title(work)) }
+            } else {
+                Button("Finished") { model.openLog(LogTarget(work: work)) }
+            }
+        }
+        .font(.system(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white))
+        .buttonStyle(.plain)
+    }
+}
+
 struct HeroNow: View {
     @Environment(AppModel.self) private var model
     var now: Now

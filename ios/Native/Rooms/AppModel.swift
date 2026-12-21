@@ -50,6 +50,8 @@ final class AppModel {
     var curatedFound: [String: Work] = CuratedStore.load()
     /// what Home's "Finished it?" was told not yet about, and when (P.staleSnooze)
     var snoozed: [String: Double] = [:]
+    /// what you're on that Home's row was told to hide, and when (a week)
+    var nowHidden: [String: Double] = UserDefaults.standard.dictionary(forKey: "nowHidden") as? [String: Double] ?? [:]
     /// words to search for, from something shared to Rooms
     var searchPrefill: String?
     /// search was opened from Feed's find-people button
