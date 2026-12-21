@@ -411,7 +411,7 @@ struct NowRow: View {
     }
 
     private func kick(_ pr: RoomsKit.Progress?) -> String {
-        if work.kind == .tv, let s = pr?.season, let e = pr?.episode { return "Season \(s) · episode \(e)" }
+        if work.kind == .tv, let s = pr?.season, let e = pr?.episode { return "\(work.kind.nowVerb) · S\(s) · E\(e)" }
         if let p = pr?.page, let of = pr?.of { return "\(work.kind.nowVerb) · p. \(p) of \(of)" }
         if let p = pr?.percent { return "\(work.kind.nowVerb) · \(p)% through" }
         return "\(work.kind.nowVerb) · since \(dayMonth(now.startedOn))"
