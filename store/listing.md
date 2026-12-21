@@ -3,26 +3,27 @@
 Ready to paste into App Store Connect → the app → **App Store** tab (iOS app, version 1.0).
 The character counts are checked against Apple's limits.
 
-## Name (14/30)
-Print Run 1/1
+## Name (29/30)
+Print Run: Movie & TV Tracker
 
-(One of one: a first-edition, first-printing copy, the rarest there is, in books, film, records
-and games alike. Plain "Print Run" is held by another developer, and Apple counts "PrintRun" as the
-same name. The icon on the phone says Print Run.)
+(Plain "Print Run" is held by another developer, and Apple counts "PrintRun" as the same name, so
+the name carries what the app does. "Movie" and "tracker" are the words people search. The icon on
+the phone says Print Run. Set in App Store Connect on 2026-12-21; "Print Run 1/1" before that.)
 
 ## Subtitle (30/30)
-Log films, shows, books, games
+Diary for books, games & shows
 
 ## Promotional text (162/170)
 Can be changed any time without a new build.
 
 Log every film, show, book and game in a few taps, see what your people made of it, and find what to get to next. Bring your Letterboxd or Goodreads log with you.
 
-## Keywords (96/100)
-Comma-separated, no spaces. No other apps' names: Apple rejects those (guideline 2.3.7).
+## Keywords (100/100)
+Comma-separated, no spaces. Words already in the name and subtitle are left out, since Apple
+counts those anyway. No other apps' names: Apple rejects those (guideline 2.3.7).
 
 ```
-film,movie,tv,books,games,diary,log,watchlist,reviews,ratings,friends,club,tracker,reading,shows
+film,films,movies,log,watchlist,review,rating,friends,club,reading,series,journal,ranked,cinema,list
 ```
 
 ## Description
