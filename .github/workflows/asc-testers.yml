@@ -1,0 +1,19 @@
+# Read-only check of public testing in App Store Connect (tools/asc-testers.mjs): tester groups,
+# public links and Apple's beta review state for the newest builds. Run by hand. Changes nothing.
+name: Tester status
+on:
+  workflow_dispatch:
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/asc-testers.mjs
