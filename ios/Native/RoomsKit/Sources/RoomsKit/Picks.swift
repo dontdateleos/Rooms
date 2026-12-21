@@ -234,9 +234,9 @@ public struct ListCard: Identifiable, Hashable, Sendable {
 
     /// how many of its things you've logged
     public func seen(_ s: Snapshot) -> Int { workIds.filter { s.logged($0) }.count }
-    /// "picked by Rooms", "yours", or the maker's handle
+    /// "picked by Print Run", "yours", or the maker's handle
     public func by(_ s: Snapshot) -> String {
-        curated ? "picked by Rooms" : owner == s.me.id ? "yours" : s.person(owner)?.handle ?? "someone"
+        curated ? "picked by Print Run" : owner == s.me.id ? "yours" : s.person(owner)?.handle ?? "someone"
     }
     /// what you haven't logged and haven't put on Up next
     public func unseen(_ s: Snapshot) -> [String] { workIds.filter { !s.logged($0) && !s.inUpNext($0) } }
