@@ -70,8 +70,10 @@ Same app, fewer loose threads.
 (Apple scales them for the smaller iPhones). Each is the native app's demo on an iPhone Pro Max
 simulator, launched with `-demo -drawn` so every poster and still is a drawn one and other
 people's artwork stays out of the listing, then framed with a caption on orange:
-1 What you're on, up top · 2 Log it in a few taps · 3 See what your people thought ·
-4 Your favourites, in order · 5 Monthly awards for your room · 6 Your room on your Home Screen.
+1 Your movie & TV watchlist · 2 A movie diary in a few taps · 3 See what friends watched and read ·
+4 Rank films, shows, books & games · 5 Monthly awards for your film club · 6 Your TV tracker on your Home Screen.
+The captions carry the words people search, since Apple reads screenshot text for search
+(`python3 tools/store-shots/recaption.py` puts them on; not uploaded yet, they go up with the next version).
 To make them again, run the "Native store shots" workflow and frame its six pictures.
 
 ## The rest of the page
