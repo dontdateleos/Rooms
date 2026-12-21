@@ -123,6 +123,13 @@ async function makeRoom() {
      prepared, else the newest. A TestFlight-only build doesn't need its certificate afterwards. */
   const profs = (await api("GET", "/v1/profiles?filter[profileType]=IOS_APP_STORE&include=certificates&limit=200")).data || [];
   const mine = new Set(profs.filter(p => OURS.test(p.attributes.name)).flatMap(p => (p.relationships?.certificates?.data || []).map(c => c.id)));
+  /* the list above is capped and shared with the team's other apps, so the last runs' own
+     profiles are also looked up by name: losing track of ours would leave no room to sign */
+  const run = Number(GITHUB_RUN_NUMBER) || 0;
+  for (let n = run - 1; n >= Math.max(1, run - 12); n--) {
+    const byName = (await api("GET", `/v1/profiles?filter[name]=${encodeURIComponent(`Rooms TestFlight ${n}`)}&include=certificates`).catch(() => ({}))).data || [];
+    for (const p of byName) for (const c of p.relationships?.certificates?.data || []) mine.add(c.id);
+  }
   const all = ((await api("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=50")).data || []).sort((a, b) => madeAt(b) - madeAt(a));
   const certs = all.filter(c => mine.has(c.id));
   console.log(`${all.length} distribution certificates on the team, ${certs.length} made for Print Run; the others are left alone`);
