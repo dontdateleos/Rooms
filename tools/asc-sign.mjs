@@ -172,11 +172,31 @@ async function list() {
     const v = (await api("GET", `/v1/apps/${a.id}/appStoreVersions?filter[platform]=IOS&limit=5`).catch(() => ({}))).data || [];
     console.log(`app ${a.attributes.name} (${a.attributes.bundleId}): ${v.map(x => `${x.attributes.versionString} ${x.attributes.appStoreState}`).join(", ") || "no versions"}`); } }
 
+/* asked for by hand when the team's other apps hold both slots: the oldest certificate that
+   isn't Print Run's goes, and only while none of the team's other apps has a version in review
+   (a build being reviewed needs the certificate that signed it). Their builds already on the
+   App Store or TestFlight don't depend on it. */
+async function free() {
+  const profs = (await api("GET", "/v1/profiles?include=certificates&limit=200")).data || [];
+  const mine = new Set(profs.filter(p => OURS.test(p.attributes.name)).flatMap(p => (p.relationships?.certificates?.data || []).map(c => c.id)));
+  const all = ((await api("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=50")).data || []).sort((a, b) => madeAt(a) - madeAt(b));
+  if (all.length < 2) { console.log(`only ${all.length} distribution certificate on the team: there's room already`); return; }
+  for (const a of (await api("GET", "/v1/apps?limit=50")).data || []) {
+    if (a.attributes.bundleId === BUNDLE_ID) continue;
+    const v = (await api("GET", `/v1/apps/${a.id}/appStoreVersions?filter[platform]=IOS&limit=5`)).data || [];
+    const busy = v.find(x => /WAITING_FOR_REVIEW|IN_REVIEW/.test(x.attributes.appStoreState || ""));
+    if (busy) throw new Error(`${a.attributes.name} ${busy.attributes.versionString} is in review, so its certificates are left alone`); }
+  const c = all.find(c => !mine.has(c.id));
+  if (!c) { console.log("every certificate is Print Run's: make will sort it out"); return; }
+  const used = profs.filter(p => (p.relationships?.certificates?.data || []).some(x => x.id === c.id)).map(p => p.attributes.name);
+  await api("DELETE", `/v1/certificates/${c.id}`);
+  console.log(`revoked the certificate made ${new Date(madeAt(c)).toISOString().slice(0, 16)} (used by ${used.join(", ") || "no profile"})`); }
+
 async function cleanup() {
   /* the certificate and profile stay: see the top of this file */
   const { ROOMS_KEYCHAIN } = process.env;
   if (ROOMS_KEYCHAIN) try { sh("security", ["delete-keychain", ROOMS_KEYCHAIN]); } catch {} }
 
 const what = process.argv[2];
-(what === "make" ? make() : what === "cleanup" ? cleanup() : what === "list" ? list() : Promise.reject(new Error("make, list or cleanup")))
+(what === "make" ? make() : what === "cleanup" ? cleanup() : what === "list" ? list() : what === "free" ? free() : Promise.reject(new Error("make, list or cleanup")))
   .catch(e => { console.log(`::error::${e.message}`); process.exit(1); });

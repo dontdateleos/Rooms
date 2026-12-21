@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "status, apply, submit, apply-submit, resubmit, rename, manual or certs"
+        description: "status, apply, submit, apply-submit, resubmit, rename, manual, certs or free-cert"
         required: true
         default: status
         type: choice
-        options: [status, apply, submit, apply-submit, resubmit, rename, manual, certs]
+        options: [status, apply, submit, apply-submit, resubmit, rename, manual, certs, free-cert]
 concurrency: appstore
 jobs:
   listing:
@@ -42,9 +42,13 @@ jobs:
         if: inputs.mode == 'apply' || inputs.mode == 'resubmit' || inputs.mode == 'apply-submit' || inputs.mode == 'rename'
         run: node tools/review-account.mjs
       - name: App Store Connect (${{ inputs.mode }})
-        if: inputs.mode != 'certs'
+        if: inputs.mode != 'certs' && inputs.mode != 'free-cert'
         run: node tools/asc-listing.mjs ${{ inputs.mode }}
       # read only: the team's distribution certificates and whose they are
       - name: Signing certificates
         if: inputs.mode == 'certs'
         run: node tools/asc-sign.mjs list
+      # by hand only: the team's other apps hold both slots, so their oldest certificate goes
+      - name: Free a certificate slot
+        if: inputs.mode == 'free-cert'
+        run: node tools/asc-sign.mjs free && node tools/asc-sign.mjs list
