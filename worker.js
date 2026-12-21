@@ -630,6 +630,12 @@ async function pushSend(request, env, ctx, cors) {
   } else if (!note.title.toLowerCase().startsWith(handle.toLowerCase())) {
     /* everything else names who sent it, so nobody can send words as if from the app */
     note.title = clip(`${handle} · ${note.title}`, 80);
+    /* the words came from the sender's phone, so they go through the same filter as a
+       note or a reply. If either fails, or the check can't run, it still goes, plainly */
+    const bad = async t => { if (!t) return false;
+      const r = await rpc("bad_word", { t }).catch(() => null); return !r?.ok || (await r.json()) !== false; };
+    const [badTitle, badBody] = await Promise.all([bad(note.title), bad(note.body)]);
+    if (badTitle || badBody) note = { ...note, title:clip(`${handle} · Print Run`, 80), body:"Open the app to see it.", tag:"" };
   }
   /* "activity" (somebody finished something) and "reminders" can be turned off per room;
      anything else is about the person themselves */
