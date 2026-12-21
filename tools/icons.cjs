@@ -1,3 +1,7 @@
+// NOTE: the app icons (icons/rooms-180, -192, -512, -mask-192, -mask-512, the iOS AppIcon and
+// art/rooms-icon.svg) are now the square-fan mark on black, copied from the native app icon
+// (ios/Native/Rooms/Assets.xcassets). Running this script as it stands would draw the old mark over
+// them. Splash screens, the link preview and the in-app header mark still come from here.
 // Draws every app icon, splash screen and the link preview image from the Rooms mark.
 // Run from the repo root after changing the mark:  node tools/icons.cjs
 // Needs Playwright (npx playwright, or a global install).
