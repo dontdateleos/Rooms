@@ -280,7 +280,19 @@ async function manual() {
       const now = (await api("GET", `/v1/appStoreVersions/${v.id}`)).data;
       return `now ${now.attributes.releaseType}`; }); } }
 
+/* out to the App Store: only this version, and only once Apple has approved it */
+async function release() {
+  const { version } = await find();
+  if (!version) throw new Error(`No version ${WANT} in App Store Connect`);
+  const state = version.attributes.appStoreState || version.attributes.appVersionState || "";
+  if (state !== "PENDING_DEVELOPER_RELEASE") throw new Error(`Version ${WANT} is ${state}, so there's nothing to release`);
+  await step(`Version ${WANT}: release`, async () => {
+    await api("POST", "/v1/appStoreVersionReleaseRequests", { data:{ type:"appStoreVersionReleaseRequests",
+      relationships:{ appStoreVersion:{ data:{ type:"appStoreVersions", id:version.id } } } } });
+    const now = (await api("GET", `/v1/appStoreVersions/${version.id}`)).data;
+    return `now ${now.attributes.appStoreState || now.attributes.appVersionState}`; }); }
+
 /* fill everything in, then send it, but only if everything saved */
 async function applyAndSubmit() { await apply(); if (failed) throw new Error("something in the listing didn't save, so it wasn't sent to review"); await submit(); }
 const mode = process.argv[2] || "status";
-({ status, apply, submit, resubmit, rename, manual, "apply-submit":applyAndSubmit })[mode]?.().catch(e => { console.error(e.message); process.exit(1); }).then(() => { if (failed) process.exitCode = 1; });
+({ status, apply, submit, resubmit, rename, manual, release, "apply-submit":applyAndSubmit })[mode]?.().catch(e => { console.error(e.message); process.exit(1); }).then(() => { if (failed) process.exitCode = 1; });
