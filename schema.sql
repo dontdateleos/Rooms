@@ -2635,3 +2635,163 @@ begin
 end $$;
 revoke all on function room_new_code(uuid) from public, anon;
 grant execute on function room_new_code(uuid) to authenticated;
+
+-- ---------- v61: your AI ----------
+-- You can let an assistant (Grok, Claude, anything that makes web requests) read your own
+-- log and send you picks. You make a key in the app; only its hash is kept here, and the
+-- assistant passes it to ai_read and ai_send. It sees your logs, Up next, runs and what's on
+-- the go, read live; never your people, your rooms or your email. Nothing it sends changes
+-- anything: each pick waits in ai_picks until you take it or let it go in the app.
+-- Safe to re-run.
+create table if not exists ai_keys (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles on delete cascade,
+  label text not null default 'My AI' check (char_length(label) between 1 and 40),
+  can_read boolean not null default true,
+  key_hash text not null unique,
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz,
+  revoked boolean not null default false
+);
+create index if not exists ai_keys_user_idx on ai_keys (user_id, created_at desc);
+alter table ai_keys enable row level security;
+drop policy if exists ai_keys_own on ai_keys;
+create policy ai_keys_own on ai_keys for select to authenticated using (user_id = auth.uid());
+
+create table if not exists ai_picks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles on delete cascade,
+  key_id uuid references ai_keys on delete set null,
+  from_label text,
+  action text not null check (action in ('up_next','log','run')),
+  kind text check (kind in ('film','tv','book','game')),
+  title text not null check (char_length(title) between 1 and 200),
+  year text check (char_length(year) <= 10),
+  work_id text check (char_length(work_id) <= 80),
+  score int check (score between 1 and 10),
+  day date,
+  note text check (char_length(note) <= 600),
+  reason text check (char_length(reason) <= 300),
+  run text check (char_length(run) <= 60),
+  status text not null default 'waiting' check (status in ('waiting','taken','passed')),
+  created_at timestamptz not null default now(),
+  decided_at timestamptz
+);
+create index if not exists ai_picks_user_idx on ai_picks (user_id, status, created_at desc);
+alter table ai_picks enable row level security;
+drop policy if exists ai_picks_read on ai_picks;
+create policy ai_picks_read on ai_picks for select to authenticated using (user_id = auth.uid());
+
+-- a new key; the raw key comes back once and is never kept
+create or replace function create_ai_key(p_label text, p_read boolean)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare raw text; l text := nullif(trim(coalesce(p_label, '')), '');
+begin
+  if auth.uid() is null then raise exception 'Sign in first.'; end if;
+  if (select count(*) from ai_keys where user_id = auth.uid() and not revoked) >= 10 then
+    raise exception 'That''s ten keys. Revoke one first.';
+  end if;
+  if l is not null and bad_name(l) then raise exception 'Give it another name.'; end if;
+  raw := 'prk_' || encode(gen_random_bytes(24), 'hex');
+  insert into ai_keys (user_id, label, can_read, key_hash)
+  values (auth.uid(), left(coalesce(l, 'My AI'), 40), coalesce(p_read, true), encode(digest(raw, 'sha256'), 'hex'));
+  return raw;
+end $$;
+revoke all on function create_ai_key(text, boolean) from public, anon;
+grant execute on function create_ai_key(text, boolean) to authenticated;
+
+create or replace function revoke_ai_key(p_id uuid)
+returns void language sql security definer set search_path = public as $$
+  update ai_keys set revoked = true where id = p_id and user_id = auth.uid();
+$$;
+revoke all on function revoke_ai_key(uuid) from public, anon;
+grant execute on function revoke_ai_key(uuid) to authenticated;
+
+-- taking a pick or letting it go
+create or replace function decide_ai_pick(p_id uuid, p_taken boolean)
+returns void language sql security definer set search_path = public as $$
+  update ai_picks set status = case when p_taken then 'taken' else 'passed' end, decided_at = now()
+  where id = p_id and user_id = auth.uid() and status = 'waiting';
+$$;
+revoke all on function decide_ai_pick(uuid, boolean) from public, anon;
+grant execute on function decide_ai_pick(uuid, boolean) to authenticated;
+
+create or replace function _ai_key(p_token text, p_read boolean)
+returns ai_keys language plpgsql security definer set search_path = public, extensions as $$
+declare k ai_keys;
+begin
+  select * into k from ai_keys where key_hash = encode(digest(coalesce(p_token, ''), 'sha256'), 'hex') and not revoked;
+  if k.id is null then raise exception 'That key doesn''t work. Make a new one in Print Run: Settings, Your AI.'; end if;
+  if p_read and not k.can_read then raise exception 'This key can send picks but can''t read the log.'; end if;
+  update ai_keys set last_used_at = now() where id = k.id;
+  return k;
+end $$;
+revoke all on function _ai_key(text, boolean) from public, anon, authenticated;
+
+-- what the assistant reads: your own log, live
+create or replace function ai_read(p_token text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare k ai_keys; u uuid; shelf uuid;
+begin
+  k := _ai_key(p_token, true); u := k.user_id;
+  select id into shelf from lists where owner = u order by created_at limit 1;
+  return jsonb_build_object(
+    'about', 'Your Print Run log. stars are out of 5 in halves. Send picks with ai_send; each one waits for a tap in the app.',
+    'today', current_date,
+    'logs', coalesce((select jsonb_agg(x order by x->>'day' desc) from (
+        select jsonb_strip_nulls(jsonb_build_object('work_id', w.id, 'title', w.title, 'kind', w.kind, 'year', w.year,
+          'by', w.creator, 'stars', round(e.score / 2.0, 1), 'day', e.rated_on, 'note', e.note, 'loved', e.loved)) x
+        from entries e join works w on w.id = e.work_id
+        where e.user_id = u and not e.part order by e.rated_on desc, e.created_at desc limit 500) s), '[]'::jsonb),
+    'up_next', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('work_id', w.id, 'title', w.title, 'kind', w.kind, 'year', w.year, 'added', i.added_at::date)) order by i.added_at desc)
+        from list_items i join works w on w.id = i.work_id where i.list_id = shelf), '[]'::jsonb),
+    'on_the_go', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('work_id', w.id, 'title', w.title, 'kind', w.kind, 'up_to', n.at, 'since', n.started_on)))
+        from nows n join works w on w.id = n.work_id where n.user_id = u), '[]'::jsonb),
+    'runs', coalesce((select jsonb_agg(jsonb_build_object('title', l.title, 'items',
+          coalesce((select jsonb_agg(w.title order by i.position nulls last, i.added_at) from theme_list_items i join works w on w.id = i.work_id where i.list_id = l.id), '[]'::jsonb)))
+        from theme_lists l where l.owner = u), '[]'::jsonb),
+    'your_picks', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('action', p.action, 'title', p.title, 'status', p.status, 'sent', p.created_at::date)) order by p.created_at desc)
+        from (select * from ai_picks where user_id = u order by created_at desc limit 30) p), '[]'::jsonb)
+  );
+end $$;
+revoke all on function ai_read(text) from public;
+grant execute on function ai_read(text) to anon, authenticated;
+
+-- what the assistant sends: one pick, which waits for you
+create or replace function ai_send(p_token text, p_pick jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare k ai_keys; a text; t text; kd text; st numeric; sc int; dy date; pid uuid;
+begin
+  k := _ai_key(p_token, false);
+  if jsonb_typeof(p_pick) is distinct from 'object' then raise exception 'p_pick must be an object.'; end if;
+  a := lower(coalesce(p_pick->>'action', ''));
+  if a not in ('up_next','log','run') then raise exception 'action must be up_next, log or run.'; end if;
+  t := nullif(trim(coalesce(p_pick->>'title', '')), '');
+  if t is null then raise exception 'A pick needs a title.'; end if;
+  kd := lower(nullif(p_pick->>'kind', ''));
+  if kd is not null and kd not in ('film','tv','book','game') then raise exception 'kind must be film, tv, book or game.'; end if;
+  if a = 'log' then
+    begin st := (p_pick->>'stars')::numeric; exception when others then st := null; end;
+    if st is null or st <= 0 or st > 5 then raise exception 'A log needs stars from 0.5 to 5.'; end if;
+    sc := greatest(1, least(10, round(st * 2)::int));
+    begin dy := (p_pick->>'day')::date; exception when others then dy := null; end;
+    if dy is null or dy > current_date + 1 then dy := current_date; end if;
+  end if;
+  if a = 'run' and nullif(trim(coalesce(p_pick->>'run', '')), '') is null then raise exception 'Say which run, by its title.'; end if;
+  if (select count(*) from ai_picks where user_id = k.user_id and status = 'waiting') >= 30 then
+    raise exception 'Thirty picks are already waiting. Let them be looked at first.';
+  end if;
+  if (select count(*) from ai_picks where user_id = k.user_id and created_at > now() - interval '1 day') >= 60 then
+    raise exception 'That''s sixty picks today. Try again tomorrow.';
+  end if;
+  -- the same thing sent again replaces the one still waiting
+  delete from ai_picks where user_id = k.user_id and status = 'waiting' and action = a and lower(title) = lower(t)
+    and coalesce(run, '') = coalesce(trim(p_pick->>'run'), '');
+  insert into ai_picks (user_id, key_id, from_label, action, kind, title, year, work_id, score, day, note, reason, run)
+  values (k.user_id, k.id, k.label, a, kd, left(t, 200), left(nullif(p_pick->>'year', ''), 10), left(nullif(p_pick->>'work_id', ''), 80),
+          sc, dy, left(nullif(trim(p_pick->>'note'), ''), 600), left(nullif(trim(p_pick->>'reason'), ''), 300), left(nullif(trim(p_pick->>'run'), ''), 60))
+  returning id into pid;
+  return jsonb_build_object('ok', true, 'id', pid, 'status', 'waiting', 'said', 'Sent. It waits in Print Run until they take it or let it go.');
+end $$;
+revoke all on function ai_send(text, jsonb) from public;
+grant execute on function ai_send(text, jsonb) to anon, authenticated;

@@ -511,6 +511,30 @@ extension SupabaseService {
 }
 
 extension SupabaseService {
+    public func aiKeys() async throws -> [AIKey] {
+        try await client.from("ai_keys").select("id,label,can_read,created_at,last_used_at").eq("revoked", value: false)
+            .order("created_at", ascending: false).execute().value
+    }
+
+    public func makeAIKey(label: String, canRead: Bool) async throws -> String {
+        struct P: Encodable { var p_label: String; var p_read: Bool }
+        let k: String = try await client.rpc("create_ai_key", params: P(p_label: label, p_read: canRead)).execute().value
+        return k
+    }
+
+    public func revokeAIKey(_ id: String) async throws {
+        try await client.rpc("revoke_ai_key", params: ["p_id": id]).execute()
+    }
+
+    public func aiPicks() async throws -> [AIPick] {
+        try await client.from("ai_picks").select("*").eq("status", value: "waiting").order("created_at").limit(30).execute().value
+    }
+
+    public func decideAIPick(_ id: String, taken: Bool) async throws {
+        struct P: Encodable { var p_id: String; var p_taken: Bool }
+        try await client.rpc("decide_ai_pick", params: P(p_id: id, p_taken: taken)).execute()
+    }
+
     static func items(_ db: SupabaseClient, of list: UserList?) async throws -> [ListItem] {
         guard let list else { return [] }
         return try await db.from("list_items").select("*,works(*)").eq("list_id", value: list.id).order("added_at", ascending: false).execute().value

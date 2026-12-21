@@ -154,6 +154,7 @@ extension AppModel {
         if !moved.isEmpty { say(moved.count == 1 ? "Up to \(moved[0].at)" : "\(moved.count) shows moved on") }
         await takeShared()
         await takeQuick()
+        await loadPicks()
     }
 
     /// the newest thing shared to Rooms from another app opens to log

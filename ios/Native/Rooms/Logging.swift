@@ -35,6 +35,8 @@ struct LogTarget: Identifiable, Equatable {
     var parents: [Work] = []
     /// "Me too": a friend's log of it, whose stars and bubbles this one starts from
     var copy: Entry? = nil
+    /// a log your AI sent: filled in, waiting for you to check it and log it
+    var pick: AIPick? = nil
     var id: String { work.id + (edit?.id ?? "") }
 }
 

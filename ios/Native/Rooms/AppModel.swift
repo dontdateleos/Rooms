@@ -65,6 +65,9 @@ final class AppModel {
     var noteMark: String = UserDefaults.standard.string(forKey: "noteSeen") ?? ""
     /// when you last opened the Feed: your people's logs after it light the dot on the Feed tab
     var feedMark: Date = Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "feedSeen"))
+    /// what your AI sent that's waiting on Home, and the titles found for them
+    var picks: [AIPick] = []
+    var pickWorks: [String: Work] = [:]
     /// logs made with no signal, waiting to go
     let outbox: Outbox
     @ObservationIgnored var sending = false
@@ -168,7 +171,12 @@ final class AppModel {
                 }
             }
         case .you: front = .you
-        case .settings: front = .you
+        case .settings, .yourai, .aikey: front = .you
+        case .ailog:
+            Task { @MainActor in
+                await self.loadPicks()
+                if let p = self.picks.first(where: { $0.action == .log }) { await self.takePick(p) }
+            }
         case .character: front = .you; Task { @MainActor in try? await Task.sleep(for: .seconds(0.8)); self.picking = true }
         case .profile: front = .person("u-mo")
         case .title: front = work("film:1").map(Front.title)
@@ -273,6 +281,7 @@ final class AppModel {
             await load(me)
             phase = .ready
             openLaunchScreen()
+            await loadPicks()
             await followHeld()
             await refreshPush()
             await cameForward()

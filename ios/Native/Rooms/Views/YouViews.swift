@@ -6,7 +6,7 @@ import RoomsKit
 // index.html. Both open in the front sheet, so a title, a list or a person pushes inside it.
 
 /// where You goes inside its sheet
-enum YouStop: Hashable { case settings }
+enum YouStop: Hashable { case settings, ai }
 
 // MARK: You
 
@@ -281,6 +281,19 @@ struct SettingsPage: View {
                     NavigationLink { ImportView() } label: {
                         Text("Import a log from another app").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.text)
                             .frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(K.raised))
+                    }
+                    .buttonStyle(.plain)
+                }
+                group("Your AI") {
+                    Text("Let Grok, or any assistant that can make web requests, read your log and send you picks. Nothing changes until you say so.")
+                        .font(K.sub).foregroundStyle(K.secondary)
+                    NavigationLink(value: YouStop.ai) {
+                        HStack {
+                            Text("Your AI").font(K.body).foregroundStyle(K.text)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
+                        }
+                        .card(padding: 14)
                     }
                     .buttonStyle(.plain)
                 }

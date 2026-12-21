@@ -157,6 +157,23 @@ extension DemoService {
         change { d in d.replies.removeAll { $0.id == id } }
     }
 
+    // MARK: your AI
+
+    public func aiKeys() async throws -> [AIKey] { data.aiKeys }
+    public func makeAIKey(label: String, canRead: Bool) async throws -> String {
+        let l = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        if NameFilter.willNotName(l) { throw RoomsError.message("Give it another name.") }
+        await wait()
+        let raw = "prk_" + (UUID().uuidString + UUID().uuidString).replacingOccurrences(of: "-", with: "").lowercased().prefix(48)
+        change { $0.aiKeys.insert(AIKey(id: "k-\(UUID().uuidString.prefix(6))", label: l.isEmpty ? "My AI" : String(l.prefix(40)), canRead: canRead, createdAt: Stamp.now()), at: 0) }
+        return raw
+    }
+    public func revokeAIKey(_ id: String) async throws { change { $0.aiKeys.removeAll { $0.id == id } } }
+    public func aiPicks() async throws -> [AIPick] { data.aiPicks.filter { $0.status == "waiting" } }
+    public func decideAIPick(_ id: String, taken: Bool) async throws {
+        change { d in if let i = d.aiPicks.firstIndex(where: { $0.id == id }) { d.aiPicks[i].status = taken ? "taken" : "passed" } }
+    }
+
     public func savePush(token: String) async throws {}
 
     @discardableResult
@@ -455,6 +472,9 @@ public struct DemoData: Sendable {
     public var blocks: [String] = []
     /// "watch this", both ways
     public var handovers: [Handover] = []
+    /// your AI's keys, and what it sent
+    public var aiKeys: [AIKey] = []
+    public var aiPicks: [AIPick] = []
     /// where things stream: work id → services
     public var providers: [String: [String]]
     /// the demo's own services, and where things streamed the last time the app looked
@@ -519,6 +539,27 @@ public struct DemoData: Sendable {
            }) {
             handovers.append(Handover(id: "h1", sender: rue.id, recipient: me.id, workId: w.id, note: "the ending got me",
                                       createdAt: iso.string(from: today.addingTimeInterval(-2 * 3600))))
+        }
+        // your AI: Grok has a key, and sent a film for Up next and a log to check
+        aiKeys = [AIKey(id: "k1", label: "Grok", createdAt: iso.string(from: today.addingTimeInterval(-9 * 86400)),
+                        lastUsedAt: iso.string(from: today.addingTimeInterval(-2 * 3600)))]
+        let free = works.filter { w in
+            w.kind == .film && !w.isPart && w.cover != nil && !entries.contains { $0.userId == me.id && $0.workId == w.id }
+                && !listItems.contains { $0.workId == w.id } && !handovers.contains { $0.workId == w.id }
+        }
+        let logged = Set(entries.filter { $0.userId == me.id }.map(\.workId))
+        let liked = entries.filter { $0.userId == me.id && $0.score >= 9 && !PartID.isPart($0.workId) }
+            .compactMap { e in works.first { $0.id == e.workId }.map { ($0.title, e.score) } }.first
+        if let w = free.first {
+            aiPicks.append(AIPick(id: "p1", action: .upNext, kind: .film, title: w.title, year: w.year, workId: w.id,
+                                  reason: liked.map { "Because you gave \($0.0) \(Score.stars($0.1))." } ?? "Your kind of slow burn.",
+                                  from: "Grok", createdAt: iso.string(from: today.addingTimeInterval(-3 * 3600))))
+        }
+        if free.count > 1, !logged.contains(free[1].id) {
+            let w = free[1]
+            aiPicks.append(AIPick(id: "p2", action: .log, kind: .film, title: w.title, year: w.year, workId: w.id, score: 8,
+                                  day: Stamp.dayString(today.addingTimeInterval(-86400)), note: "The ending still holds.",
+                                  from: "Grok", createdAt: iso.string(from: today.addingTimeInterval(-3600))))
         }
         for i in follows.indices where follows[i].createdAt == nil {
             follows[i].createdAt = iso.string(from: today.addingTimeInterval(-Double(i + 1) * 5 * 3600))

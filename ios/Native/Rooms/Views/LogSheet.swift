@@ -47,6 +47,11 @@ struct LogSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                if let p = target.pick, logged == nil, !queued {
+                    Text("FROM \(p.sender.uppercased()) · CHECK IT, THEN LOG")
+                        .font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(K.orange)
+                        .padding(.bottom, -12)
+                }
                 header
                 stars
                 if logged != nil || queued { loggedBar.transition(.move(edge: .top).combined(with: .opacity)) }
@@ -287,6 +292,16 @@ struct LogSheet: View {
             if logged != nil || queued || edit != nil {
                 Button("Done") { dismiss() }
                     .buttonStyle(.pill)
+            } else if let p = target.pick {
+                HStack(spacing: 10) {
+                    Button("Log it") { released() }.buttonStyle(.pill).disabled(score == 0 || saving)
+                    Button("Not this") {
+                        gone = true
+                        dismiss()
+                        Task { await model.decidePick(p, taken: false) }
+                    }
+                    .buttonStyle(GreyPillButtonStyle(wide: false))
+                }
             } else {
                 HStack(spacing: 6) {
                     Button("Still \(w.kind.nowVerb.lowercased()) it") {
@@ -314,6 +329,11 @@ struct LogSheet: View {
             day = Stamp.date(e.ratedOn) ?? Date()
             if case .object(let o) = e.context { ctx = o }
             who = e.private == true ? .me : e.roomOnly == true ? .room : .all
+        } else if let p = target.pick {
+            // your AI's log: filled in, and logged only when you say so
+            score = p.score ?? 0
+            note = p.note ?? ""
+            if let d = Stamp.date(p.day) { day = d }
         } else if let c = target.copy {
             // Me too: their stars and bubbles, logged at once; you just nudge them
             score = c.score
@@ -403,6 +423,9 @@ struct LogSheet: View {
         do {
             let e = try await model.saveLog(draft, work: w, parents: target.parents, edit: current, quiet: true)
             if let e { if edit == nil { logged = e } } else if current == nil { queued = true }
+            if let p = target.pick, logged != nil || queued, model.picks.contains(where: { $0.id == p.id }) {
+                await model.decidePick(p, taken: true)
+            }
         } catch {
             if !closing { Haptics.nope(); message = RoomsError.plain(error) }
             else { model.say("Couldn't save that change") }

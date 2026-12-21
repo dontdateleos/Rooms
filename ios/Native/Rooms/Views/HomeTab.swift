@@ -40,6 +40,11 @@ struct HomeTab: View {
             if let n = stale, let w = n.work ?? snap.work(n.workId) {
                 AskCard(now: n, work: w, hero: askHero).id("ask:" + w.id)
             }
+            // what your AI sent, one at a time
+            if start == nil, let p = model.picks.first {
+                PickRow(pick: p, work: model.pickWorks[p.id]).id("pick:" + p.id)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
             if let first = go.first, !askHero, let w = first.work ?? snap.work(first.workId) {
                 HeroNow(now: first, work: w)
             }

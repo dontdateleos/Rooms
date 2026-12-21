@@ -204,6 +204,18 @@ public protocol RoomsService: Sendable {
     /// whose handle it is (handles)
     func personId(handle: String) async -> String?
 
+    // MARK: your AI
+
+    /// keys you've made and not revoked, newest first
+    func aiKeys() async throws -> [AIKey]
+    /// a new key (create_ai_key); the key itself comes back this once
+    func makeAIKey(label: String, canRead: Bool) async throws -> String
+    func revokeAIKey(_ id: String) async throws
+    /// picks waiting for you, oldest first
+    func aiPicks() async throws -> [AIPick]
+    /// taken or let go (decide_ai_pick)
+    func decideAIPick(_ id: String, taken: Bool) async throws
+
     // MARK: the phone
 
     /// this phone's push address, so the worker can reach it (push_save)

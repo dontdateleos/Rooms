@@ -27,7 +27,9 @@ struct FrontSheet: View {
             .navigationDestination(for: ListRef.self) { ListPage(listId: $0.id) }
             .navigationDestination(for: CreatorRef.self) { CreatorPage(ref: $0) }
             .navigationDestination(for: PersonRef.self) { PersonPage(id: $0.id) }
-            .navigationDestination(for: YouStop.self) { _ in SettingsPage() }
+            .navigationDestination(for: YouStop.self) { stop in
+                switch stop { case .settings: SettingsPage(); case .ai: YourAIPage() }
+            }
         }
         .modifier(RankHost(here: model.logging == nil))
         .modifier(YearStoryHost(here: model.logging == nil))
@@ -36,9 +38,13 @@ struct FrontSheet: View {
         .environment(\.zoomSpace, nil)
         .task {
             // CI's shot of settings goes there from You, and a director's page from Heat
-            if start == .you, model.launch.screen == .settings {
+            if start == .you, let sc = model.launch.screen, [Launch.Screen.settings, .yourai, .aikey].contains(sc) {
                 try? await Task.sleep(for: .seconds(0.6))
                 path.append(YouStop.settings)
+                if sc != .settings {
+                    try? await Task.sleep(for: .seconds(0.5))
+                    path.append(YouStop.ai)
+                }
             }
             if case .title(let w) = start, model.launch.screen == .creator, let c = w.creator {
                 try? await Task.sleep(for: .seconds(0.8))
