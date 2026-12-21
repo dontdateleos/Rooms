@@ -62,14 +62,12 @@ struct TabScreen: View {
     var tab: Tab
     @State private var riseT = 1.0
     @State private var pull = Pull()
-    /// arriving on this tab opens the fan again
-    @State private var opened = Date()
 
     var body: some View {
         ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                TabHeader(title: tab == .home ? "" : tab.label, opened: opened, showing: model.tab == tab)
+                TabHeader(title: tab == .home ? "" : tab.label, opened: FanBanner.launched, showing: model.tab == tab)
                 if let snap = model.snapshot {
                     switch tab {
                     case .home: HomeTab(snap: snap)
@@ -107,7 +105,6 @@ struct TabScreen: View {
         .overlay(alignment: .top) { TopFade() }
         .onChange(of: model.tab) { was, now in
             guard now == tab, was != tab, !calm else { return }
-            opened = Date()
             withAnimation(.linear(duration: 0.34)) { riseT += 1 }
         }
         .task {
@@ -175,6 +172,8 @@ struct TabHeader: View {
 /// bottom-left corner over the site's grey. It opens when you arrive on a tab, then drifts,
 /// the way the site's fan does (fanner in site.js). Still for Reduce Motion.
 struct FanBanner: View {
+    /// the fan opens once, when the app starts; switching tabs doesn't open it again
+    static let launched = Date()
     @Environment(\.accessibilityReduceMotion) private var calm
     var opened: Date
     var running = true
@@ -202,8 +201,8 @@ struct FanBanner: View {
         // (preserveAspectRatio slice), so a wide banner doesn't squeeze the wedges into the corner
         let w = size.width, h = max(size.height, size.width * 7 / 23), n = 9.0, r = 3 * max(w, h)
         let lift = (h - size.height) / 2
-        let a0 = -Double.pi / 2 + 0.035 * sin(t * 0.31)
-        let sp = Double.pi / 2 * open * (1 + 0.05 * sin(t * 0.9))
+        let a0 = -Double.pi / 2 + 0.02 * sin(t * 0.22)
+        let sp = Double.pi / 2 * open * (1 + 0.025 * sin(t * 0.6))
         func a(_ q: Double) -> Double { a0 + sp * pow(q / n, 1.15) }
         var p = Path()
         for m in 0..<5 {
