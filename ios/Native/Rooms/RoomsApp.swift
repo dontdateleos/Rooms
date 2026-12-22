@@ -77,6 +77,8 @@ struct Launch {
         case roomsymbol
         // your 100th log, its number cut out
         case milestone
+        // your page as a picture, on the paper
+        case sharepage
         // a new arrival's Home: bring your people in, then log three
         case start
         // a director's page, from Heat

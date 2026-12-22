@@ -290,6 +290,20 @@ final class EyesTests: XCTestCase {
             let back = Blob(profileId: "x", handle: "x", avatar: Avatar(blob: "\(b.colourway)-\(b.getup)", tbg: 0, auto: false))
             XCTAssertEqual(back.head, h)
         }
-        XCTAssertEqual(Blob.heads.count, Blob.headHexes.count)
+        XCTAssertEqual(Blob.heads.count, Blob.defaultInks.count)
+        XCTAssertEqual(Blob.heads.count, Blob.eyeLines.count)
+    }
+
+    func testInkSavesAndFallsBack() {
+        // an ink you picked comes back as tbg 10-13
+        for ink in 0..<4 {
+            let b = Blob.of(head: 5, ink: ink)
+            let back = Blob(profileId: "x", handle: "x", avatar: Avatar(blob: "\(b.colourway)-\(b.getup)", tbg: b.inkTbg, auto: false))
+            XCTAssertEqual(back.head, 5); XCTAssertEqual(back.ink, ink)
+        }
+        // an old box colour, or nothing, gives the ink the head was drawn in
+        let old = Blob(profileId: "x", handle: "x", avatar: Avatar(blob: Blob.of(head: 2).colourway.description + "-" + Blob.of(head: 2).getup.description, tbg: 3, auto: false))
+        XCTAssertEqual(old.ink, Blob.defaultInks[2])
+        XCTAssertEqual(Blob.of(head: 7).ink, Blob.defaultInks[7])
     }
 }

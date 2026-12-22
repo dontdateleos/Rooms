@@ -1,46 +1,48 @@
 import SwiftUI
+import RoomsKit
 
-/// The opening, every launch, to the square-fan mark: on black, the block's bands spread out of
-/// its bottom-left corner one after another like a hand of cards, the mark gives a little
-/// settle, and PRINT RUN rises underneath in two lines, as the lockup. Then it all swells and
-/// fades, and the app is there. Under Reduce Motion it's the lockup, then a fade.
+/// The opening, every launch: on black, five heads land one after another from the left, each
+/// a little over the last, the way the site's symbols overlap, like a sheet going through the
+/// press; then Print Run comes up under them. Then it fades and the app is there. Under Reduce
+/// Motion it's the finished row, then a fade.
 struct SplashView: View {
     /// CI's shot holds it at the end, before it leaves
     var hold = false
     var done: () -> Void
     @Environment(\.accessibilityReduceMotion) private var calm
-    @State private var open = 0.0
-    @State private var settleT = 1.0
-    @State private var wordT = 0.0
-    @State private var runT = 0.0
+    @State private var landed = 0
+    @State private var word = false
     @State private var leaving = false
 
-    private static let settle: Frames = [(0, Pose()), (0.4, Pose(sx: 1.035, sy: 0.97)), (0.7, Pose(sx: 0.99, sy: 1.01)), (1, Pose())]
-    private static let word: Frames = [(0, Pose(dy: 14, o: 0)), (1, Pose())]
+    /// which heads, in which inks: the art direction's own run of colours
+    static let row: [Blob] = [Blob.of(head: 1, ink: 0), Blob.of(head: 2, ink: 1), Blob.of(head: 7, ink: 2),
+                              Blob.of(head: 13, ink: 1), Blob.of(head: 8, ink: 0)]
 
     var body: some View {
         GeometryReader { g in
-            let w = min(g.size.width * 0.5, 210.0)
+            let size = min(g.size.width / 4.6, 84.0)
             ZStack {
                 Color.black.ignoresSafeArea()
-                    .opacity(leaving ? 0 : 1)
-                VStack(alignment: .leading, spacing: w * 0.07) {
-                    FanMark(open: open)
-                        .fill(K.cream)
-                        .frame(width: w, height: w / FanMark.aspect)
-                        .modifier(Play(t: settleT, frames: Self.settle, unit: w, anchor: .bottomLeading))
-                    VStack(alignment: .leading, spacing: -w * 0.07) {
-                        Text("PRINT").modifier(Play(t: wordT, frames: Self.word))
-                        Text("RUN").modifier(Play(t: runT, frames: Self.word))
+                VStack(spacing: size * 0.3) {
+                    HStack(spacing: -size * 0.28) {
+                        ForEach(Self.row.indices, id: \.self) { i in
+                            CharacterView(character: Self.row[i], size: size)
+                                .blendMode(.multiply)
+                                .offset(y: i < landed ? 0 : -size * 0.5)
+                                .opacity(i < landed ? 1 : 0)
+                        }
                     }
-                    .font(.system(size: w * 0.27, weight: .black))
-                    .foregroundStyle(K.cream)
+                    .compositingGroup()
+                    Text("Print Run")
+                        .font(.system(size: size * 0.42, weight: .heavy)).tracking(-0.5)
+                        .foregroundStyle(.white)
+                        .offset(y: word ? 0 : 10).opacity(word ? 1 : 0)
                 }
-                .scaleEffect(leaving ? 1.3 : 1)
+                .scaleEffect(leaving ? 1.12 : 1)
                 .opacity(leaving ? 0 : 1)
-                .offset(y: -w * 0.08)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .opacity(leaving ? 0 : 1)
         }
         .allowsHitTesting(!leaving)
         .accessibilityHidden(true)
@@ -49,23 +51,24 @@ struct SplashView: View {
 
     private func play() async {
         if calm {
-            open = 1; wordT = 1; runT = 1
+            landed = Self.row.count; word = true
             if hold { return }
-            try? await Task.sleep(for: .milliseconds(600))
+            try? await Task.sleep(for: .milliseconds(700))
             withAnimation(.easeOut(duration: 0.3)) { leaving = true }
             try? await Task.sleep(for: .milliseconds(320))
             done(); return
         }
-        withAnimation(.linear(duration: 0.95).delay(0.12)) { open = 1 }
-        withAnimation(.linear(duration: 0.42).delay(1.0)) { settleT += 1 }
-        withAnimation(.linear(duration: 0.4).delay(0.85)) { wordT = 1 }
-        withAnimation(.linear(duration: 0.4).delay(0.97)) { runT = 1 }
-        try? await Task.sleep(for: .milliseconds(1100))
-        Haptics.tap()
+        try? await Task.sleep(for: .milliseconds(120))
+        for _ in Self.row.indices {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.62)) { landed += 1 }
+            Haptics.tap()
+            try? await Task.sleep(for: .milliseconds(150))
+        }
+        withAnimation(.easeOut(duration: 0.35)) { word = true }
         if hold { return }
-        try? await Task.sleep(for: .milliseconds(500))
-        withAnimation(.easeIn(duration: 0.42)) { leaving = true }
-        try? await Task.sleep(for: .milliseconds(440))
+        try? await Task.sleep(for: .milliseconds(700))
+        withAnimation(.easeIn(duration: 0.38)) { leaving = true }
+        try? await Task.sleep(for: .milliseconds(400))
         done()
     }
 }

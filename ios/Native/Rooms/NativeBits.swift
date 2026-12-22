@@ -209,11 +209,9 @@ extension AppModel {
     static func png(_ p: Profile?) -> Data? {
         guard let p else { return nil }
         let b = Blob(p)
-        let key = "head\(b.head)"
+        let key = "head\(b.head)-\(b.ink)"
         if let d = cache[key] { return d }
-        let size: CGFloat = 28
-        guard let img = CharacterImages.head(b.head) else { return nil }
-        let art = Image(uiImage: img).resizable().interpolation(.high).frame(width: size, height: size)
+        let art = CharacterView(character: b, size: 28)
         let r = ImageRenderer(content: art)
         r.scale = 3
         r.isOpaque = false

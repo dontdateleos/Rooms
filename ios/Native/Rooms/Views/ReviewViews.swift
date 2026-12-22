@@ -450,9 +450,7 @@ private struct AwardCard: View {
                         .multilineTextAlignment(.leading)
                     Text(line).font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                     Spacer(minLength: 2)
-                    HStack(spacing: -6) {
-                        ForEach(faces.prefix(5), id: \.id) { f in CharacterView(snap.person(f.id), size: FaceSize.small) }
-                    }
+                    FaceStack(people: faces.prefix(5).map { snap.person($0.id) })
                 }
                 Spacer(minLength: 0)
             }

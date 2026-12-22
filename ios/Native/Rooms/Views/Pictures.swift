@@ -137,15 +137,57 @@ struct Poke: ViewModifier {
 
 /// The four sizes a face comes in, and no others (the owner's call): small for stacks, the bell
 /// and replies, row for posts, comments and people, card for the log sheet and room members,
-/// big for someone's page and the year in review. Below small the clay turns into a dot.
+/// big for someone's page and the year in review. A flat head fills its box, so these sit a step under the old clay sizes.
 enum FaceSize {
-    static let small: CGFloat = 24
-    static let row: CGFloat = 36
-    static let card: CGFloat = 56
-    static let big: CGFloat = 120
+    static let small: CGFloat = 20
+    static let row: CGFloat = 30
+    static let card: CGFloat = 44
+    static let big: CGFloat = 88
 }
 
-/// Somebody's character: their clay head in its own coloured circle, at every size. The head
+/// whether a face is printed on the paper ground (share pictures, Your Year) rather than the
+/// app's black: Paper ink turns to the art's black there, and its eyes to paper
+private struct OnPaperKey: EnvironmentKey { static let defaultValue = false }
+/// the ink a face is printed on, if the ground is one of them (a card on orange): a head in
+/// that same ink would vanish, so it prints in black there instead
+private struct GroundInkKey: EnvironmentKey { static let defaultValue: Int? = nil }
+extension EnvironmentValues {
+    var faceGroundInk: Int? {
+        get { self[GroundInkKey.self] }
+        set { self[GroundInkKey.self] = newValue }
+    }
+    var facesOnPaper: Bool {
+        get { self[OnPaperKey.self] }
+        set { self[OnPaperKey.self] = newValue }
+    }
+}
+
+enum Inks {
+    static let paper = Color(hex: 0xE4DCCA)
+    static let black = Color(hex: 0x0D0D0D)
+    static func of(_ b: Blob, onPaper: Bool, ground: Int? = nil) -> (head: Color, eyes: Color) {
+        if let ground, ground == b.ink { return (black, Color(hexString: b.inkHex)) }
+        if b.ink == 3 { return onPaper ? (black, paper) : (paper, black) }
+        return (Color(hexString: b.inkHex), onPaper ? paper : .white)
+    }
+}
+
+/// a row of people's heads, overlapping a little, the way the site's symbols do; where two
+/// inks cross they darken, as printed inks would
+struct FaceStack: View {
+    var people: [Profile?]
+    var size: CGFloat = FaceSize.small
+    var body: some View {
+        HStack(spacing: -size * 0.28) {
+            ForEach(Array(people.enumerated()), id: \.offset) { _, p in
+                CharacterView(p, size: size).blendMode(.multiply)
+            }
+        }
+        .compositingGroup()
+    }
+}
+
+/// Somebody's character: their flat, hand-cut head in its ink, at every size. The head
 /// stays still; from 28pt up its eyes are alive: now and then they blink or glance aside (Life),
 /// and they react to a cue or a poke. Still under Reduce Motion.
 struct CharacterView: View {
@@ -178,25 +220,23 @@ struct CharacterView: View {
         .accessibilityHidden(true)
     }
 
+    @Environment(\.facesOnPaper) private var onPaper
+    @Environment(\.faceGroundInk) private var groundInk
+
     private var headBody: some View {
-        Group {
-            if alive, let bare = CharacterImages.head(character.head, "bare"), let eyes = CharacterImages.head(character.head, "eyes") {
-                ZStack {
-                    Image(uiImage: bare).resizable().interpolation(.high)
-                    Image(uiImage: eyes).resizable().interpolation(.high)
-                        .modifier(Play(t: mover.blinkT, frames: mover.twice ? Moves.blink2 : Moves.blink,
-                                       anchor: UnitPoint(x: 0.5, y: character.eyeLine)))
-                        .offset(x: mover.look * size * 0.03)
-                }
-            } else if let img = CharacterImages.head(character.head) {
-                Image(uiImage: img).resizable().interpolation(.high)
+        let ink = Inks.of(character, onPaper: onPaper, ground: groundInk)
+        return ZStack {
+            if let bare = CharacterImages.head(character.head, "bare"), let eyes = CharacterImages.head(character.head, "eyes") {
+                Image(uiImage: bare).renderingMode(.template).resizable().interpolation(.high).foregroundStyle(ink.head)
+                Image(uiImage: eyes).renderingMode(.template).resizable().interpolation(.high).foregroundStyle(ink.eyes)
+                    .modifier(Play(t: mover.blinkT, frames: mover.twice ? Moves.blink2 : Moves.blink,
+                                   anchor: UnitPoint(x: 0.5, y: character.eyeLine)))
+                    .offset(x: alive ? mover.look * size * 0.03 : 0)
             } else {
-                Circle().fill(Color(hexString: character.headHex))
+                Circle().fill(ink.head)
             }
         }
         .frame(width: size, height: size)
-        .clipShape(Circle())
-        .shadow(color: .black.opacity(size >= 24 ? 0.35 : 0), radius: size * 0.05, y: size * 0.03)
     }
 }
 
@@ -224,7 +264,8 @@ struct BadgeCut: Shape {
 }
 
 /// the 48 character pictures, from the web app's own icons/blob folder (copied in by project.yml),
-/// and the eight clay heads that now stand in for them (Resources/Heads)
+/// and the sixteen flat heads that now stand in for them (Resources/Heads: a solid "bare" layer and an
+/// "eyes" layer, both white, tinted with the person's ink)
 enum CharacterImages {
     private static let cache = NSCache<NSString, UIImage>()
     /// a head whole, or its "bare" (no eyes) or "eyes" layer

@@ -286,7 +286,7 @@ struct WaitingRow: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(work.title).font(K.row).foregroundStyle(K.text).lineLimit(1)
                         HStack(spacing: 6) {
-                            HStack(spacing: -6) { ForEach(item.lovers.prefix(3), id: \.self) { CharacterView(snap.person($0), size: 20) } }
+                            FaceStack(people: item.lovers.prefix(3).map { snap.person($0) })
                             Text("\(who) loved it").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                         }
                     }

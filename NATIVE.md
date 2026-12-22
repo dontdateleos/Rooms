@@ -79,7 +79,7 @@ them as `4½★`, never `4.5★` (`starNum`).
 
 Forced dark. Backgrounds `#000`, cards `#1c1c1e`, raised `#2c2c2e`, hairlines
 `#2c2c2e`/`#3a3a3c` at 0.5pt. Text white, secondary `#8e8e93`, tertiary `#636366`.
-Accent orange `#FC4B01`, "you'd likely" yellow `#FFD60A`. System font (SF Pro).
+Accent orange `#FF5B1C` (the site's; four inks for the heads: orange, blue `#2D69FE`, yellow `#FFC21C`, paper `#E4DCCA`), "you'd likely" yellow `#FFD60A`. System font (SF Pro).
 Titles 28–34 bold, section heads 20 bold, rows 16 semibold over 13 regular grey.
 White pill buttons with black text for the main action. Haptics on taps that change
 something. Motion: poster opens into its page, logged flies to Library with a +1, E7 rolls

@@ -23,7 +23,7 @@ struct YouPage: View {
                 VStack(alignment: .leading, spacing: 26) {
                     cover(s)
                     counts(s)
-                    Button("Change your character") { model.picking = true }
+                    Button("Change your head") { model.picking = true }
                         .buttonStyle(.greyPill).padding(.horizontal, K.gutter)
                     if let y = Review.storyYear(today: Stamp.today()) {
                         Button { Haptics.tap(); model.yearStoryAt = nil; model.yearStory = y } label: {
@@ -51,6 +51,17 @@ struct YouPage: View {
                         }
                         .buttonStyle(.plain).padding(.horizontal, K.gutter)
                     }
+                    Button { Haptics.tap(); picture = .page } label: {
+                        HStack(spacing: 12) {
+                            CharacterView(s.me, size: 24).frame(width: 22)
+                            Text("Share your page").font(K.row).foregroundStyle(K.text)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
+                        }
+                        .padding(16)
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+                    }
+                    .buttonStyle(.plain).padding(.horizontal, K.gutter)
                     favourites(s)
                     lists(s)
                     if model.service.isDemo {
@@ -66,8 +77,8 @@ struct YouPage: View {
             .sheet(isPresented: $model.picking) { CharacterPicker(start: Blob(s.me)) }
             .sharePicture($picture)
             .task {
-                guard model.launch.screen == .shareweek else { return }
-                try? await Task.sleep(for: .seconds(1)); picture = .week
+                guard model.launch.screen == .shareweek || model.launch.screen == .sharepage else { return }
+                try? await Task.sleep(for: .seconds(1)); picture = model.launch.screen == .sharepage ? .page : .week
             }
             .alert("A new run", isPresented: $naming) {
                 TextField("Two hours or less", text: $newTitle)
@@ -83,33 +94,32 @@ struct YouPage: View {
     /// character standing big, then the handle and what you say about yourself
     private func cover(_ s: Snapshot) -> some View {
         let c = Blob(s.me)
-        let ink = c.headIsLight ? Color(hex: 0x151320) : .white
+        let tone = Inks.of(c, onPaper: false).head
         return VStack(spacing: 4) {
             ZStack {
                 Text(s.me.handle).font(.system(size: 140, weight: .black)).tracking(-6)
-                    .foregroundStyle(.white.opacity(0.45))
+                    .foregroundStyle(tone.opacity(0.22))
                     .lineLimit(1).minimumScaleFactor(0.3)
                     .frame(maxWidth: .infinity)
-                    .offset(y: -34)
+                    .offset(y: -20)
                 CharacterView(character: c, size: FaceSize.big, poke: true)
-                    .shadow(color: .black.opacity(0.3), radius: 16, y: 10)
-                    .offset(y: 16)
+                    .offset(y: 20)
             }
-            .frame(height: 230)
-            Text(s.me.handle).font(.system(size: 26, weight: .heavy)).foregroundStyle(ink)
-            Text(RoomsKit.People.desk(s.mine)).font(K.sub).foregroundStyle(ink.opacity(0.6))
+            .frame(height: 200)
+            Text(s.me.handle).font(.system(size: 26, weight: .heavy)).foregroundStyle(K.text)
+            Text(RoomsKit.People.desk(s.mine)).font(K.sub).foregroundStyle(K.secondary)
             if let bio = s.me.bio, !bio.isEmpty {
-                Text(bio).font(K.body).foregroundStyle(ink.opacity(0.8)).multilineTextAlignment(.center).padding(.top, 2)
+                Text(bio).font(K.body).foregroundStyle(K.text.opacity(0.8)).multilineTextAlignment(.center).padding(.top, 2)
             }
         }
         .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 22)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color(hexString: c.headHex)))
+        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(K.card))
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay(alignment: .topTrailing) {
             NavigationLink(value: YouStop.settings) {
-                Image(systemName: "gearshape").font(.system(size: 17, weight: .semibold)).foregroundStyle(ink)
-                    .frame(width: 38, height: 38).background(Circle().fill(ink.opacity(0.1)))
+                Image(systemName: "gearshape").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.text)
+                    .frame(width: 38, height: 38).background(Circle().fill(.white.opacity(0.08)))
             }
             .accessibilityLabel("Settings")
             .padding(12)
@@ -181,47 +191,49 @@ struct CharacterPicker: View {
     private var blob: Blob { start }
     private let cols = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
 
-    /// who in your rooms already has each character, so two of you don't look the same
-    private var taken: [Int: String] {
-        guard let s = model.snapshot else { return [:] }
-        let mates = Set(s.roomMembers.map(\.userId)).subtracting([s.me.id])
-        var out: [Int: String] = [:]
-        for id in mates.sorted() {
-            guard let p = s.people[id] else { continue }
-            let h = Blob(p).head
-            if out[h] == nil { out[h] = p.handle }
-        }
-        return out
-    }
-
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             HStack {
                 Button("Cancel") { dismiss() }.buttonStyle(.quiet)
                 Spacer()
-                Text("Your character").font(K.row).foregroundStyle(K.text)
+                Text("Your head").font(K.row).foregroundStyle(K.text)
                 Spacer()
                 Button("Done") { let b = blob; dismiss(); Task { await model.saveCharacter(b) } }
                     .font(.system(size: 15, weight: .bold)).foregroundStyle(K.orange)
             }
             .padding(.top, 18)
-            CharacterView(character: blob, size: FaceSize.big, poke: true).id(blob.head)
-            Text(taken[blob.head].map { "\(blob.headName) · \($0) in your room has this one" } ?? blob.headName)
-                .font(K.sub).foregroundStyle(taken[blob.head] == nil ? K.secondary : K.orange)
+            CharacterView(character: blob, size: FaceSize.big, poke: true).id("\(blob.head)-\(blob.ink)")
+            Text("\(blob.headName) in \(blob.inkName.lowercased())").font(K.sub).foregroundStyle(K.secondary)
+            HStack(spacing: 18) {
+                ForEach(Blob.inks.indices, id: \.self) { i in
+                    let on = blob.ink == i
+                    Button { start = Blob.of(head: blob.head, ink: i); Haptics.tap() } label: {
+                        VStack(spacing: 5) {
+                            Circle().fill(Color(hexString: Blob.inkHexes[i])).frame(width: 34, height: 34)
+                                .overlay(Circle().strokeBorder(on ? .white : .clear, lineWidth: 2.5).padding(-5))
+                            Text(Blob.inks[i]).font(.system(size: 11, weight: .semibold)).foregroundStyle(on ? K.text : K.secondary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Blob.inks[i])
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
             ScrollView {
                 LazyVGrid(columns: cols, spacing: 14) {
                     ForEach(Blob.heads.indices, id: \.self) { i in
                         let on = blob.head == i
-                        Button { start = Blob.of(head: i); Haptics.tap() } label: {
+                        Button { start = Blob.of(head: i, ink: blob.ink); Haptics.tap() } label: {
                             VStack(spacing: 6) {
-                                CharacterView(character: Blob.of(head: i), size: FaceSize.card)
-                                    .overlay(Circle().strokeBorder(on ? .white : .clear, lineWidth: 3).padding(-4))
-                                Text(taken[i] ?? Blob.heads[i]).font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(on ? K.text : taken[i] != nil ? K.orange : K.secondary).lineLimit(1)
+                                CharacterView(character: Blob.of(head: i, ink: blob.ink), size: FaceSize.card)
+                                    .padding(6)
+                                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(on ? .white : .clear, lineWidth: 2.5))
+                                Text(Blob.heads[i]).font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(on ? K.text : K.secondary).lineLimit(1)
                             }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(taken[i].map { "\(Blob.heads[i]), \($0) has this one" } ?? Blob.heads[i])
+                        .accessibilityLabel(Blob.heads[i])
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
@@ -428,7 +440,7 @@ struct PersonPage: View {
             } else if failed {
                 ShelfEmpty(title: "Couldn't load them", text: "Pull down to try again.").padding(.top, 60)
             } else {
-                ProgressView().tint(.white).frame(maxWidth: .infinity).padding(.top, 120)
+                HeadsLoading().frame(maxWidth: .infinity).padding(.top, 120)
             }
         }
         .scrollIndicators(.hidden)
@@ -450,6 +462,29 @@ struct PersonPage: View {
         do { page = try await model.service.profilePage(id: id); failed = false } catch { failed = page == nil }
     }
 
+    /// your two heads overlapping, more the closer your taste is
+    private func matchCard(_ match: Int, _ p: ProfilePage, _ s: Snapshot) -> some View {
+        let size: CGFloat = 52
+        let mine = Set(s.mine.map(\.workId))
+        let both = Set(p.entries.map(\.workId)).intersection(mine).count
+        return HStack(spacing: 14) {
+            HStack(spacing: -size * (0.15 + 0.5 * CGFloat(match) / 100)) {
+                CharacterView(s.me, size: size).blendMode(.multiply)
+                CharacterView(p.profile, size: size).blendMode(.multiply)
+            }
+            .compositingGroup()
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(match)%").font(.system(size: 24, weight: .heavy)).monospacedDigit().foregroundStyle(K.text)
+                Text("you and \(p.profile.handle) agree" + (both > 0 ? ", across \(both) you've both logged" : ""))
+                    .font(K.sub).foregroundStyle(K.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .card(padding: 14)
+        .padding(.horizontal, K.gutter)
+        .accessibilityElement(children: .combine)
+    }
+
     private func content(_ p: ProfilePage, _ s: Snapshot) -> some View {
         let match = RoomsKit.People.match(mine: s.mine, theirs: p.entries)
         return VStack(alignment: .leading, spacing: 26) {
@@ -461,15 +496,12 @@ struct PersonPage: View {
                 if let bio = p.profile.bio, !bio.isEmpty {
                     Text(bio).font(K.body).foregroundStyle(K.text).multilineTextAlignment(.center).padding(.top, 2)
                 }
-                if let match {
-                    Text("\(match)% match").font(.system(size: 13, weight: .bold)).foregroundStyle(.black)
-                        .padding(.horizontal, 10).frame(height: 24).background(Capsule().fill(K.likely)).padding(.top, 4)
-                }
                 tally(p)
                 if p.profile.id != s.me.id { follow(p) }
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, K.gutter)
+            if let match, p.profile.id != s.me.id { matchCard(match, p, s) }
             if let r = RoomsKit.People.rates(p.entries) { RatesCard(rates: r, who: p.profile.handle) }
             meet(p, s)
             four(p)

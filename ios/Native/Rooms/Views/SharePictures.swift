@@ -8,8 +8,10 @@ enum ShareWhat: Identifiable {
     case log(Entry, Work)
     case week
     case roomYear(Room)
+    case page
     var id: String {
         switch self {
+        case .page: "page"
         case .log(let e, _): "log" + e.id
         case .week: "week"
         case .roomYear(let r): "year" + r.id
@@ -83,6 +85,7 @@ struct SharePictureSheet: View {
         case .log: "Share your log"
         case .week: "Share your week"
         case .roomYear(let r): "Share \(r.name)'s year"
+        case .page: "Share your page"
         }
     }
 
@@ -92,6 +95,7 @@ struct SharePictureSheet: View {
         case .log(_, let w): return [w]
         case .week: return (ShareCards.week(s, today: Stamp.today())?.entries ?? []).compactMap { $0.work ?? s.work($0.workId) }
         case .roomYear(let r): return ShareCards.roomYear(s, roomId: r.id, year: String(Stamp.today().prefix(4))).compactMap { s.work($0.workId) }
+        case .page: return []
         }
     }
 
@@ -109,7 +113,52 @@ struct SharePictureSheet: View {
             case .roomYear(let r):
                 RoomYearCard(room: r, picks: ShareCards.roomYear(s, roomId: r.id, year: String(Stamp.today().prefix(4))),
                              year: String(Stamp.today().prefix(4)), snap: s)
+            case .page: PageCard(snap: s)
             }
+        }
+    }
+}
+
+/// your page as a picture: on the paper, as the site prints it. Your head in your ink, your
+/// numbers, and the people you log with overlapping underneath
+struct PageCard: View {
+    var snap: Snapshot
+    private let ink = Color(hex: 0x0D0D0D)
+    var body: some View {
+        let year = String(Stamp.today().prefix(4))
+        let people = Array(Set(snap.roomMembers.map(\.userId)).subtracting([snap.me.id]).sorted().prefix(4))
+        let runs = snap.themeLists.filter { $0.owner == snap.me.id }.count
+        VStack(spacing: 0) {
+            Spacer(minLength: 30)
+            CharacterView(snap.me, size: 150)
+            Text(snap.me.handle).font(.system(size: 46, weight: .black)).tracking(-1.5).foregroundStyle(ink)
+                .lineLimit(1).minimumScaleFactor(0.5).padding(.top, 10)
+            Text("on Print Run").font(.system(size: 15, weight: .medium)).foregroundStyle(ink.opacity(0.6))
+            HStack(spacing: 30) {
+                stat("\(snap.mine.count)", "logged")
+                stat("\(snap.mine.filter { $0.ratedOn.hasPrefix(year) }.count)", "this year")
+                stat("\(runs)", runs == 1 ? "run" : "runs")
+            }
+            .padding(.top, 26)
+            if !people.isEmpty {
+                FaceStack(people: people.map { snap.person($0) }, size: 56).padding(.top, 34)
+                Text("and the people I log with").font(.system(size: 14, weight: .semibold)).foregroundStyle(ink.opacity(0.7)).padding(.top, 8)
+            }
+            Spacer(minLength: 20)
+            (Text("PRINT RUN ") + Text("1/1").foregroundColor(K.orange))
+                .font(.system(size: 14, weight: .heavy)).tracking(0.6).foregroundStyle(ink)
+        }
+        .padding(26)
+        .frame(width: 360, height: 640)
+        .background(Inks.paper)
+        .environment(\.facesOnPaper, true)
+        .environment(\.colorScheme, .light)
+    }
+
+    private func stat(_ n: String, _ label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(n).font(.system(size: 26, weight: .heavy)).monospacedDigit().foregroundStyle(ink)
+            Text(label).font(.system(size: 12, weight: .medium)).foregroundStyle(ink.opacity(0.6))
         }
     }
 }
@@ -182,6 +231,7 @@ struct LogCard: View {
         }
         .frame(width: 360, height: 640)
         .background(K.orange)
+        .environment(\.faceGroundInk, 0)
         .environment(\.colorScheme, .dark)
     }
 
@@ -283,9 +333,7 @@ struct RoomYearCard: View {
                                 .font(.system(size: 13)).foregroundStyle(.white.opacity(0.65))
                         }
                         Spacer(minLength: 4)
-                        HStack(spacing: -8) {
-                            ForEach(p.lovers.prefix(3), id: \.self) { id in CharacterView(snap.person(id), size: 26) }
-                        }
+                        FaceStack(people: p.lovers.prefix(3).map { snap.person($0) }, size: 26)
                     }
                     .padding(.vertical, 9)
                     .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.1)).frame(height: 0.5) }

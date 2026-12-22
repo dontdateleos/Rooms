@@ -54,7 +54,7 @@ struct CreatorPage: View {
                     .padding(.top, 18)
                 }
                 if works == nil {
-                    ProgressView().tint(K.secondary).frame(maxWidth: .infinity).padding(.top, 60)
+                    HeadsLoading().frame(maxWidth: .infinity).padding(.top, 60)
                 } else if all.isEmpty {
                     Text("Couldn't find what else they made.").font(K.body).foregroundStyle(K.secondary).padding(.top, 30)
                 } else {

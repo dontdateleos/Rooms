@@ -189,7 +189,7 @@ final class AppModel {
         case .addrun: titleOpen = .addRun; front = work("film:1").map(Front.title)
         case .tell: titleOpen = .tell; front = work("film:4").map(Front.title)
         case .sharelog: titleOpen = .share; front = work("film:7").map(Front.title)
-        case .shareweek: front = .you
+        case .shareweek, .sharepage: front = .you
         case .creator: front = work("film:1").map(Front.title)
         case .joinlink: openLink(URL(string: "https://\(DeepLink.host)/i/HEIST7/Rooms/?by=rue")!)
         case .watching: front = work("tv:2").map(Front.title)
@@ -354,7 +354,7 @@ struct RootView: View {
             K.ground.ignoresSafeArea()
             switch model.phase {
             case .starting:
-                ProgressView().tint(K.secondary)
+                HeadsLoading()
             case .signedOut:
                 SignInView()
                     .transition(.opacity)

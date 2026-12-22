@@ -70,7 +70,7 @@ struct SearchView: View {
                         if !theirs.isEmpty { Group_(title: p.label) { ForEach(theirs) { HitRow(work: $0) } } }
                     }
                     if searching && result.hits.isEmpty {
-                        ProgressView().tint(K.secondary).frame(maxWidth: .infinity).padding(.top, 30)
+                        LookingFace().frame(maxWidth: .infinity).padding(.top, 50)
                     } else if !searched.isEmpty && local.isEmpty && result.hits.isEmpty && result.person == nil && people.isEmpty {
                         VStack(spacing: 12) {
                             EmptyFace()
@@ -323,11 +323,7 @@ private struct SearchIdeasView: View {
                                     VStack(alignment: .leading, spacing: 6) {
                                         Poster(work: w, width: 96, radius: 6)
                                             .overlay(alignment: .bottomLeading) {
-                                                HStack(spacing: -8) {
-                                                    ForEach(p.who.prefix(3), id: \.self) { id in
-                                                        CharacterView(s.person(id), size: FaceSize.small)
-                                                    }
-                                                }
+                                                FaceStack(people: p.who.prefix(3).map { s.person($0) })
                                                 .padding(6)
                                             }
                                         Text(w.title).font(K.sub).foregroundStyle(K.text).lineLimit(2)

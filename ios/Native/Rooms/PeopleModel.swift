@@ -28,7 +28,7 @@ extension AppModel {
     /// a new character, kept the moment Done is tapped
     func saveCharacter(_ b: Blob) async {
         guard let me else { return }
-        let a = Avatar(blob: "\(b.colourway)-\(b.getup)", tbg: b.box, auto: false)
+        let a = Avatar(blob: "\(b.colourway)-\(b.getup)", tbg: b.inkTbg, auto: false)
         if let p = await saveProfile(handle: me.handle, bio: me.bio ?? "", avatar: a) { say(p) } else { say("Looking good") }
     }
 

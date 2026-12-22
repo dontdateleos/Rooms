@@ -484,34 +484,91 @@ struct PullKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
-/// your character in the gap as you pull a tab down: it grows into it, blinks twice when you've
-/// pulled far enough, and blinks while the tab reloads (pavHop, ptReady, pavBounce)
+/// your head in the gap as you pull a tab down: it rises out of the top, filling with its ink
+/// from the bottom as you pull; a little hop when you've pulled far enough, and it bobs while
+/// the tab reloads
 struct PullFace: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var calm
     var pull: Pull
-    @State private var cue = 0
     @State private var ready = false
+    @State private var bob = false
     private let far: CGFloat = 70
 
     var body: some View {
         let shown = pull.busy ? max(pull.by, 56) : pull.by
+        let fill = pull.busy ? 1 : min(1, shown / far)
+        let me = Blob(profileId: model.me?.id, handle: model.me?.handle, avatar: model.me?.avatar)
         if shown > 6 {
-            CharacterView(model.me, size: FaceSize.row, cue: cue, cueMove: ready && !pull.busy ? .boing : .hop)
-                .scaleEffect(min(1, 0.4 + 0.6 * shown / far))
-                .frame(height: shown, alignment: .center)
-                .frame(maxWidth: .infinity)
-                .allowsHitTesting(false)
-                .onChange(of: pull.by >= far) { _, now in
-                    if now && !ready { ready = true; cue += 1; Haptics.tap() }
-                    if !now && !pull.busy { ready = false }
-                }
-                .task(id: pull.busy) {
-                    guard pull.busy else { ready = false; return }
-                    while !Task.isCancelled && pull.busy {
-                        cue += 1
-                        try? await Task.sleep(for: .milliseconds(760))
-                    }
-                }
+            ZStack {
+                CharacterView(character: me, size: FaceSize.card).opacity(0.3)
+                CharacterView(character: me, size: FaceSize.card)
+                    .mask(alignment: .bottom) { Rectangle().frame(height: FaceSize.card * fill) }
+            }
+            .frame(width: FaceSize.card, height: FaceSize.card)
+            .offset(y: (1 - min(1, shown / far)) * 14 + (bob ? -6 : 0))
+            .frame(height: shown, alignment: .bottom)
+            .frame(maxWidth: .infinity)
+            .allowsHitTesting(false)
+            .onChange(of: pull.by >= far) { _, now in
+                if now && !ready { ready = true; Haptics.tap() }
+                if !now && !pull.busy { ready = false }
+            }
+            .task(id: pull.busy) {
+                guard pull.busy else { ready = false; bob = false; return }
+                guard !calm else { return }
+                withAnimation(.easeInOut(duration: 0.32).repeatForever(autoreverses: true)) { bob = true }
+            }
+        }
+    }
+}
+
+/// what stands in for a spinner: three heads, overlapping a little, bobbing in turn like someone
+/// typing. Still under Reduce Motion
+struct HeadsLoading: View {
+    var size: CGFloat = FaceSize.row
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var t = 0
+    static let three = [Blob.of(head: 1, ink: 0), Blob.of(head: 2, ink: 1), Blob.of(head: 7, ink: 2)]
+
+    var body: some View {
+        HStack(spacing: -size * 0.28) {
+            ForEach(Self.three.indices, id: \.self) { i in
+                CharacterView(character: Self.three[i], size: size)
+                    .blendMode(.multiply)
+                    .offset(y: !calm && t % 3 == i ? -size * 0.24 : 0)
+            }
+        }
+        .compositingGroup()
+        .padding(.top, size * 0.24)
+        .task {
+            guard !calm else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(220))
+                withAnimation(.easeInOut(duration: 0.2)) { t += 1 }
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Loading")
+    }
+}
+
+/// search at work: your head looks one way, then the other, until something comes back
+struct LookingFace: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var cue = 0
+    var body: some View {
+        VStack(spacing: 8) {
+            CharacterView(model.me, size: FaceSize.card, cue: cue, cueMove: .peek)
+            Text("Looking…").font(K.sub).foregroundStyle(K.secondary)
+        }
+        .task {
+            guard !calm else { return }
+            while !Task.isCancelled {
+                cue += 1
+                try? await Task.sleep(for: .milliseconds(1100))
+            }
         }
     }
 }

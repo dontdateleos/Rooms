@@ -112,7 +112,7 @@ private struct RoomStrip: View {
     var body: some View {
         let ids = snap.roomMembers.filter { $0.roomId == room.id }.sorted { ($0.joinedAt ?? "") < ($1.joinedAt ?? "") }.map(\.userId)
         HStack(spacing: 10) {
-            HStack(spacing: -8) { ForEach(ids, id: \.self) { CharacterView(snap.person($0), size: FaceSize.small) } }
+            FaceStack(people: ids.map { snap.person($0) })
             Text(Feed.list(ids.map { $0 == snap.me.id ? "you" : snap.person($0)?.handle ?? "someone" }, max: 4))
                 .font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
             Spacer(minLength: 8)
