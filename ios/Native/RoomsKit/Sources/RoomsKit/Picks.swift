@@ -88,6 +88,14 @@ public enum Stale {
     }
 }
 
+extension Now {
+    /// moved in the last fortnight: any longer and it isn't "right now"
+    public func recent(today: String) -> Bool {
+        guard let t = Stale.dayNo(today), let d = Stale.dayNo(String((updatedAt ?? startedOn ?? "").prefix(10))) else { return false }
+        return t - d <= 14
+    }
+}
+
 // MARK: For you
 
 public struct Pick: Identifiable, Hashable, Sendable {
@@ -102,11 +110,15 @@ public struct Pick: Identifiable, Hashable, Sendable {
     public var unseen: Int
     /// how close each person who scored it is to you
     public var near: [String: Double]
+    /// how many things you've both scored, for each of them
+    public var shared: [String: Int] = [:]
     public var id: String { work.id }
 
-    /// your closest fan and how close, as a percentage
-    public func closest(me: String) -> (id: String, match: Int)? {
+    /// your closest fan and how close, as a percentage; no percentage until you share three,
+    /// as on their page (People.match)
+    public func closest(me: String) -> (id: String, match: Int?)? {
         guard let f = fans.filter({ $0 != me }).max(by: { (near[$0] ?? 0) < (near[$1] ?? 0) }) else { return nil }
+        guard shared[f] ?? 0 >= People.shareAtLeast else { return (f, nil) }
         return (f, max(0, min(99, Int((50 + 50 * (near[f] ?? 0)).rounded()))))
     }
     /// how many more loved it than the closest
@@ -118,6 +130,12 @@ public struct Pick: Identifiable, Hashable, Sendable {
 public enum Picks {
     /// what's most likely to suit everyone in a room, five at most (roomPicks, every kind)
     public static func room(_ s: Snapshot, roomId: String, today: String) -> [Pick] {
+        Array(all(s, roomId: roomId, today: today, forMe: false).prefix(5))
+    }
+
+    /// everything somebody in the room loved, best for the room first. For the room, half of
+    /// it can't have seen it; for you, it's only that you haven't
+    static func all(_ s: Snapshot, roomId: String, today: String, forMe: Bool) -> [Pick] {
         let ids = s.members(of: roomId)
         guard ids.count >= 2 else { return [] }
         let idSet = Set(ids)
@@ -148,16 +166,21 @@ public enum Picks {
                   !w.title.isEmpty, !PartID.isPart(id), !Taste.unreleased(w, today: today) else { continue }
             let seen = ids.filter { scores[$0]![id] != nil }
             let unseen = ids.count - seen.count
-            guard unseen >= max(1, Int((Double(ids.count) / 2).rounded(.up))) else { continue }
+            if forMe { guard scores[s.me.id] != nil, scores[s.me.id]?[id] == nil else { continue } }
+            else { guard unseen >= max(1, Int((Double(ids.count) / 2).rounded(.up))) else { continue } }
             let each = ids.map { u in guess(u, id, seen: seen, scores: scores, mean: mean, sim: sim) }
             let avg = each.reduce(0, +) / Double(each.count), low = each.min() ?? 0
             let mine: Double? = scores[s.me.id]?[id] == nil ? ids.firstIndex(of: s.me.id).map { each[$0] } : nil
             var near: [String: Double] = [:]
-            for u in seen { near[u] = sim[s.me.id + "|" + u] ?? 0 }
+            var shared: [String: Int] = [:]
+            for u in seen {
+                near[u] = sim[s.me.id + "|" + u] ?? 0
+                shared[u] = scores[u]!.keys.filter { scores[s.me.id]?[$0] != nil }.count
+            }
             out.append(Pick(work: w, roomId: roomId, group: 0.6 * avg + 0.4 * low, mine: mine,
-                            fans: seen.filter { scores[$0]![id]! >= 8 }, unseen: unseen, near: near))
+                            fans: seen.filter { scores[$0]![id]! >= 8 }, unseen: unseen, near: near, shared: shared))
         }
-        return Array(out.sorted { ($0.group, $1.work.id) > ($1.group, $0.work.id) }.prefix(5))
+        return out.sorted { ($0.group, $1.work.id) > ($1.group, $0.work.id) }
     }
 
     /// someone's score, or a guess from the people whose scores move with theirs
@@ -176,10 +199,10 @@ public enum Picks {
 
     /// Home's three: what your people loved that you'd likely give three stars or more,
     /// across your rooms, with one you're partway through a list for coming in second
-    /// (homePicks)
-    public static func home(_ s: Snapshot, today: String, whys: [String: ListWhy] = [:]) -> [Pick] {
+    /// (homePicks). `without` is what Home already shows further up
+    public static func home(_ s: Snapshot, today: String, whys: [String: ListWhy] = [:], without: Set<String> = []) -> [Pick] {
         let rooms = s.rooms.filter { s.members(of: $0.id).count > 1 }.prefix(4)
-        let all = rooms.flatMap { room(s, roomId: $0.id, today: today) }
+        let all = rooms.flatMap { self.all(s, roomId: $0.id, today: today, forMe: true) }.filter { !without.contains($0.work.id) }
         var best: [String: Pick] = [:]
         for x in all {
             guard let m = x.mine, !x.fans.isEmpty, !s.logged(x.work.id), s.myNow(x.work.id) == nil else { continue }

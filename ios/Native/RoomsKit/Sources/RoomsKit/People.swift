@@ -39,10 +39,13 @@ public enum People {
         return by
     }
 
+    /// how many things you both have to have scored before a match means anything
+    public static let shareAtLeast = 3
+
     /// how close your scores run, as For you says it: "72% match"; nil until you share three
     public static func match(mine: [Entry], theirs: [Entry]) -> Int? {
         let a = latest(mine).mapValues(\.tasteScore), b = latest(theirs).mapValues(\.tasteScore)
-        guard a.keys.filter({ b[$0] != nil }).count >= 3 else { return nil }
+        guard a.keys.filter({ b[$0] != nil }).count >= shareAtLeast else { return nil }
         let ma = a.isEmpty ? 7 : Double(a.values.reduce(0, +)) / Double(a.count)
         let mb = b.isEmpty ? 7 : Double(b.values.reduce(0, +)) / Double(b.count)
         let r = Taste.corr(a, meanA: ma, b, meanB: mb)

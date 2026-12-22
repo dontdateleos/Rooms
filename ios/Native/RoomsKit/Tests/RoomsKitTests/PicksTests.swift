@@ -48,6 +48,50 @@ final class PicksTests: XCTestCase {
         XCTAssertEqual(top.first?.likely, "4½★")
     }
 
+    /// a room of five, "a" to "d" and you
+    private func five(_ entries: [(String, String, Int)]) -> Snapshot {
+        var works: [String: Work] = [:]
+        for e in entries { works[e.1] = Work(id: e.1, kind: .film, title: e.1) }
+        var s = Snapshot(me: Profile(id: "me", handle: "me"), works: works)
+        s.rooms = [Room(id: "r", name: "R", code: nil, createdBy: nil)]
+        s.roomMembers = ["me", "a", "b", "c", "d"].map { RoomMember(roomId: "r", userId: $0, joinedAt: nil) }
+        let es = entries.enumerated().map { i, e in Entry(id: "e\(i)", userId: e.0, workId: e.1, ratedOn: "2026-12-01", score: e.2) }
+        s.taste = es
+        s.mine = es.filter { $0.userId == "me" }
+        return s
+    }
+
+    func testForYouSaysWhatNearlyEveryoneLoved() {
+        let s = five([("a", "film:1", 10), ("b", "film:1", 9), ("c", "film:1", 9), ("d", "film:1", 9), ("me", "film:9", 8)])
+        // not for the room, most of which has seen it
+        XCTAssertFalse(Picks.room(s, roomId: "r", today: "2026-12-20").contains { $0.work.id == "film:1" })
+        XCTAssertEqual(Picks.home(s, today: "2026-12-20").map(\.work.id), ["film:1"])
+    }
+
+    func testForYouIsntEmptiedByWhatYouveLogged() {
+        var es: [(String, String, Int)] = []
+        for i in 1...6 { es.append(("a", "film:\(i)", 10)); es.append(("me", "film:\(i)", 10)) }
+        es += [("b", "film:7", 8), ("b", "film:8", 5)]
+        let s = five(es)
+        XCTAssertEqual(Picks.home(s, today: "2026-12-20").map(\.work.id), ["film:7"])
+        XCTAssertTrue(Picks.home(s, today: "2026-12-20", without: ["film:7"]).isEmpty)
+    }
+
+    func testNoMatchUntilYouShareThree() throws {
+        let two = five([("a", "film:1", 9), ("a", "film:2", 8), ("a", "film:3", 6), ("me", "film:2", 8), ("me", "film:3", 6)])
+        let c = try XCTUnwrap(Picks.home(two, today: "2026-12-20").first?.closest(me: "me"))
+        XCTAssertEqual(c.id, "a"); XCTAssertNil(c.match)
+        let three = five([("a", "film:1", 9), ("a", "film:2", 8), ("a", "film:3", 6), ("a", "film:4", 4),
+                          ("me", "film:2", 8), ("me", "film:3", 6), ("me", "film:4", 4)])
+        XCTAssertNotNil(Picks.home(three, today: "2026-12-20").first?.closest(me: "me")?.match)
+    }
+
+    func testRightNowIsTheLastFortnight() {
+        func now(_ d: String) -> Now { Now(userId: "a", workId: "film:1", startedOn: "2026-01-01", at: nil, updatedAt: d, work: nil) }
+        XCTAssertTrue(now("2026-12-06T10:00:00Z").recent(today: "2026-12-20"))
+        XCTAssertFalse(now("2026-12-05T10:00:00Z").recent(today: "2026-12-20"))
+    }
+
     func testListNextPickComesSecond() throws {
         let s = try demo().data.snapshot()
         let plain = Picks.home(s, today: Stamp.today())

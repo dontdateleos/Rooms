@@ -12,17 +12,13 @@ struct HomeTab: View {
     var snap: Snapshot
     @AppStorage("monthReviewed") private var reviewed = ""
     @State private var review: MonthSoFar?
+    /// put on Up next from For you just now: they stay, ticked, rather than vanish under your thumb
+    @State private var added: Set<String> = []
 
     /// what you're on, newest first, whole things only
     private var go: [Now] {
         snap.nows.filter { $0.userId == snap.me.id && !PartID.isPart($0.workId) && ($0.work ?? snap.work($0.workId)) != nil }
             .sorted { ($0.updatedAt ?? $0.startedOn ?? "") > ($1.updatedAt ?? $1.startedOn ?? "") }
-    }
-
-    private var upNext: [Work] {
-        let today = Stamp.today()
-        return snap.upNext.compactMap { $0.work ?? snap.work($0.workId) }
-            .filter { !PartID.isPart($0.id) && !snap.logged($0.id) && !(($0.release ?? "") > today) && snap.myNow($0.id) == nil }
     }
 
     var body: some View {
@@ -31,9 +27,15 @@ struct HomeTab: View {
         let start = StartState(snap)
         let stale = start == nil ? Stale.now(snap, today: Stamp.today(), snoozed: model.staleSnoozes) : nil
         let askHero = stale != nil && stale?.workId == go.first?.workId
+        // each title once, in the highest section that wants it. New episodes and what your
+        // people are on are news about a title, so they can say one again
+        let whys = Lists.whys(snap, pool: model.listPool)
+        let ai = start == nil ? model.picks.first.flatMap { model.pickWorks[$0.id]?.id } : nil
+        let queued = Set(snap.upNext.map(\.workId)).subtracting(added)
+        let forYou = Picks.home(snap, today: Stamp.today(), whys: whys, without: queued.union([ai].compactMap { $0 }))
+        let shown = Set(forYou.map(\.work.id) + [ai].compactMap { $0 })
         VStack(alignment: .leading, spacing: 30) {
-            // the same count Library's Up next shows, so the two never disagree
-            HomeHero(start: start, onTheGo: self.go.count, upNext: Library.upNext(snap, today: Stamp.today()).count, handle: snap.me.handle)
+            HomeHero(start: start, onTheGo: self.go.count, upNext: Library.waiting(snap, today: Stamp.today()), handle: snap.me.handle)
             if let start {
                 let room = StartState.preview != nil ? nil : snap.rooms.first
                 StartSteps(state: start, room: room, members: room.map { snap.members(of: $0.id).count } ?? 0)
@@ -53,11 +55,11 @@ struct HomeTab: View {
             if go.count > 1 { AlsoOnTheGo(nows: Array(go.dropFirst()), snap: snap) }
             TonightCard(snap: snap).id("tonight")
             // the next thing to start comes before news: For you right under Tonight
-            ForYou(snap: snap).id("foryou")
+            ForYou(snap: snap, picks: forYou, whys: whys) { added.insert($0) }.id("foryou")
             OutThisWeek(snap: snap)
             PeopleNow(snap: snap)
-            PopularRow(snap: snap).id("popular")
-            ComingOut(snap: snap).id("soon")
+            PopularRow(snap: snap, without: shown.union(queued)).id("popular")
+            ComingOut(snap: snap, without: shown).id("soon")
         }
         // the month just gone, once, in the first week of the next (CI's -screen month asks for it)
         .task(id: snap.mine.count) {
@@ -598,10 +600,11 @@ struct PeopleNow: View {
 
     private var nows: [Now] {
         let ids = Set(snap.roomMembers.map(\.userId)).subtracting([snap.me.id])
+        let today = Stamp.today()
         var seen = Set<String>()
         return snap.theirNows.filter { n in
             ids.contains(n.userId) && !PartID.isPart(n.workId) && (n.work ?? snap.work(n.workId)) != nil
-                && seen.insert(n.userId + n.workId).inserted
+                && n.recent(today: today) && seen.insert(n.userId + n.workId).inserted
         }
         .prefix(8).map { $0 }
     }
@@ -675,16 +678,17 @@ struct PersonNowCard: View {
 struct ForYou: View {
     @Environment(AppModel.self) private var model
     var snap: Snapshot
+    var picks: [Pick]
+    var whys: [String: ListWhy]
+    var onAdd: (String) -> Void
 
     var body: some View {
-        let whys = Lists.whys(snap, pool: model.listPool)
-        let picks = Picks.home(snap, today: Stamp.today(), whys: whys)
         if !picks.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHead(title: "For you") { Text("from your people").font(K.sub).foregroundStyle(K.secondary) }
                 VStack(spacing: 0) {
                     ForEach(picks) { p in
-                        ForYouRow(pick: p, why: whys[p.work.id], list: whys[p.work.id].flatMap { model.list($0.listId) }, snap: snap)
+                        ForYouRow(pick: p, why: whys[p.work.id], list: whys[p.work.id].flatMap { model.list($0.listId) }, snap: snap) { onAdd(p.work.id) }
                         if p.id != picks.last?.id { Hairline().padding(.leading, K.gutter + 86) }
                     }
                 }
@@ -699,6 +703,7 @@ struct ForYouRow: View {
     var why: ListWhy?
     var list: ListCard?
     var snap: Snapshot
+    var onAdd: () -> Void
     @State private var adding = false
 
     var body: some View {
@@ -719,6 +724,7 @@ struct ForYouRow: View {
                 Text("You'd likely give it \(pick.likely)").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.likely)
                 Button {
                     adding = true
+                    onAdd()
                     Task { await model.setUpNext(w, on: true, quiet: true); adding = false }
                 } label: {
                     Text(inUp ? "In Up next ✓" : "+ Up next").contentTransition(.numericText())
@@ -740,7 +746,7 @@ struct ForYouRow: View {
                 CharacterView(snap.person(c.id), size: FaceSize.small)
                 (Text(snap.person(c.id)?.handle ?? "someone").bold() + Text(" loved it")
                  + Text(others > 0 ? " +\(others)" : "").foregroundColor(K.secondary)
-                 + Text(c.match >= 55 ? " · \(c.match)% match" : ""))
+                 + Text(c.match.map { $0 >= 55 ? " · \($0)% match" : "" } ?? ""))
                     .font(.system(size: 14)).foregroundStyle(K.text).lineLimit(1)
             }
         }
@@ -777,10 +783,12 @@ struct UpNextChipStyle: ButtonStyle {
 struct PopularRow: View {
     @Environment(AppModel.self) private var model
     var snap: Snapshot
+    /// what Home already shows further up, or that's on your Up next
+    var without: Set<String> = []
 
     var body: some View {
         let soon = Set(model.soon.map(\.id))
-        let list = model.popular.filter { !snap.logged($0.id) && snap.myNow($0.id) == nil && !soon.contains($0.id) }.prefix(10)
+        let list = model.popular.filter { !snap.logged($0.id) && snap.myNow($0.id) == nil && !soon.contains($0.id) && !without.contains($0.id) }.prefix(10)
         VStack(alignment: .leading, spacing: 12) {
             if !list.isEmpty {
                 SectionHead(title: "Popular this week") {

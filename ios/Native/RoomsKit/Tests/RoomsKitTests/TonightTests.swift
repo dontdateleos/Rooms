@@ -20,6 +20,42 @@ final class TonightTests: XCTestCase {
         XCTAssertEqual(picks[2].reason, "From your Up next")
     }
 
+    func testTonightCountsABadScoreAgainstItAndKeepsYourOrder() {
+        var s = Snapshot(me: Profile(id: "me", handle: "me"), people: ["rue": Profile(id: "rue", handle: "rue")], works: works())
+        s.upNext = ["film:1", "film:2"].map { ListItem(listId: "l", workId: $0) }
+        s.feed = [Entry(id: "a", userId: "rue", workId: "film:1", ratedOn: "2026-12-01", score: 2)]
+        XCTAssertEqual(Tonight.picks(s, today: "2026-12-20").map(\.work.id), ["film:2", "film:1"])
+        // what they say now is what counts, not what they said first
+        s.feed = [Entry(id: "a", userId: "rue", workId: "film:1", ratedOn: "2026-11-01", score: 10),
+                  Entry(id: "b", userId: "rue", workId: "film:1", ratedOn: "2026-12-01", score: 3)]
+        XCTAssertEqual(Tonight.picks(s, today: "2026-12-20").first?.work.id, "film:2")
+        // nobody's said anything: your own order
+        s.feed = []
+        s.upNext = [ListItem(listId: "l", workId: "film:1", position: 1), ListItem(listId: "l", workId: "film:2", position: 0)]
+        XCTAssertEqual(Tonight.picks(s, today: "2026-12-20").map(\.work.id), ["film:2", "film:1"])
+    }
+
+    func testYourMonthLeavesOutWhatYouGaveUpOn() {
+        var s = Snapshot(me: Profile(id: "me", handle: "me"), works: works())
+        var gave = Entry(id: "b", userId: "me", workId: "film:2", ratedOn: "2026-12-09", score: 9)
+        gave.context = .object(["done": .string("Dropped it")])
+        var before = Entry(id: "c", userId: "me", workId: "film:4", ratedOn: "2026-12-09", score: 10)
+        before.context = .object(["before": .bool(true)])
+        s.mine = [Entry(id: "a", userId: "me", workId: "film:1", ratedOn: "2026-12-02", score: 7), gave, before]
+        let m = MonthSoFar.of(s, today: "2026-12-20")
+        XCTAssertEqual(m?.count, 1)
+        XCTAssertEqual(m?.best?.id, "a")
+    }
+
+    func testHeadlineDoesNotCountWhatYoureOnTwice() {
+        var s = Snapshot(me: Profile(id: "me", handle: "me"), works: works())
+        s.upNext = ["film:1", "film:2"].map { ListItem(listId: "l", workId: $0) }
+        s.nows = [Now(userId: "me", workId: "film:1", startedOn: "2026-12-19", at: nil, updatedAt: nil, work: nil),
+                  Now(userId: "me", workId: "book:3", startedOn: "2026-12-19", at: nil, updatedAt: nil, work: nil)]
+        XCTAssertEqual(Library.upNext(s, today: "2026-12-20").count, 3)
+        XCTAssertEqual(Library.waiting(s, today: "2026-12-20"), 1)
+    }
+
     func testYourMonthCountsWeeksBestAndMix() {
         var s = Snapshot(me: Profile(id: "me", handle: "me"), works: works())
         s.mine = [

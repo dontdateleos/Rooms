@@ -8,18 +8,23 @@ public enum Library {
     /// Up next "when" filter (P.when)
     public enum When: String, CaseIterable, Sendable { case all, out, now, soon, mine }
 
+    /// your list in the order you put it in; the newest first until you've moved one
+    public static func arranged(_ s: Snapshot) -> [ListItem] {
+        guard s.upNext.contains(where: { $0.position != nil }) else { return s.upNext }
+        return s.upNext.sorted { ($0.position ?? .max, $1.addedAt ?? "") < ($1.position ?? .max, $0.addedAt ?? "") }
+    }
+
+    /// how many are waiting, for Home's headline: what you're on is counted there already
+    public static func waiting(_ s: Snapshot, today: String) -> Int {
+        upNext(s, today: today).filter { s.myNow($0.id) == nil }.count
+    }
+
     /// what Up next holds: your list, plus anything you're in the middle of that isn't on
     /// it. Once you've moved one it keeps your order; until then what you're on comes first,
     /// then what's out before what's coming, then by release.
     public static func upNext(_ s: Snapshot, today: String) -> [Work] {
-        let listed = s.upNext.compactMap { i in (i.work ?? s.work(i.workId)).map { (i, $0) } }
         let arranged = s.upNext.contains { $0.position != nil }
-        var rows: [Work]
-        if arranged {
-            rows = listed.sorted { ($0.0.position ?? .max, $1.0.addedAt ?? "") < ($1.0.position ?? .max, $0.0.addedAt ?? "") }.map(\.1)
-        } else {
-            rows = listed.map(\.1)
-        }
+        var rows = self.arranged(s).compactMap { $0.work ?? s.work($0.workId) }
         let have = Set(rows.map(\.id))
         let nows = s.nows.filter { $0.userId == s.me.id && !PartID.isPart($0.workId) && !have.contains($0.workId) }
             .compactMap { $0.work ?? s.work($0.workId) }

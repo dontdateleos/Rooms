@@ -10,6 +10,8 @@ import RoomsKit
 struct TonightCard: View {
     @Environment(AppModel.self) private var model
     var snap: Snapshot
+    /// Library opens on whichever shelf it was left on, so this says which
+    @AppStorage("shelf") private var shelf = LibraryTab.Shelf.upNext
     @State private var at = 0
 
     var body: some View {
@@ -18,7 +20,7 @@ struct TonightCard: View {
             let p = picks[at % picks.count]
             VStack(alignment: .leading, spacing: 12) {
                 SectionHead(title: "Tonight") {
-                    Button("All of Up next") { model.tab = .library }
+                    Button("All of Up next") { shelf = .upNext; model.tab = .library }
                         .font(K.sub).foregroundStyle(K.secondary).buttonStyle(.plain)
                 }
                 card(p, more: picks.count > 1)
@@ -127,7 +129,7 @@ struct OutThisWeek: View {
                 .scrollIndicators(.hidden)
             }
         }
-        .task(id: snap.upNext.count + snap.nows.count) { episodes = await TVWeek.load(snap, catalog: model.catalog) }
+        .task(id: TVWeek.shows(snap, today: Stamp.today()).map(\.id)) { episodes = await TVWeek.load(snap, catalog: model.catalog) }
     }
 
     private func tile(_ i: Item) -> some View {
@@ -152,9 +154,11 @@ struct OutThisWeek: View {
 struct ComingOut: View {
     @Environment(AppModel.self) private var model
     var snap: Snapshot
+    /// what Home already shows further up
+    var without: Set<String> = []
 
     var body: some View {
-        let list = model.soon.filter { !snap.logged($0.id) }
+        let list = model.soon.filter { !snap.logged($0.id) && !without.contains($0.id) }
         VStack(alignment: .leading, spacing: 12) {
             if !list.isEmpty {
                 SectionHead(title: "Coming out") {

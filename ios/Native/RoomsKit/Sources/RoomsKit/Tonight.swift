@@ -15,20 +15,29 @@ public enum Tonight {
     /// Up next that's out, not logged and not on the go, best first.
     /// `on` says which of your services a title streams on, by name.
     public static func picks(_ s: Snapshot, today: String, on: (String) -> [String] = { _ in [] }) -> [Pick] {
-        let theirs = Dictionary(grouping: s.tasteEntries.filter { $0.userId != s.me.id }, by: \.workId)
+        // where each of them stands now: a second log replaces the first
+        var latest: [String: Entry] = [:]
+        for e in s.tasteEntries where e.userId != s.me.id {
+            let k = e.userId + "|" + e.workId
+            if let had = latest[k], (had.ratedOn, had.createdAt ?? "") >= (e.ratedOn, e.createdAt ?? "") { continue }
+            latest[k] = e
+        }
+        let theirs = Dictionary(grouping: latest.values, by: \.workId)
         var out: [Pick] = []
-        for (i, item) in s.upNext.enumerated() {
+        for (i, item) in Library.arranged(s).enumerated() {
             guard let w = item.work ?? s.work(item.workId), !PartID.isPart(w.id), !s.logged(w.id),
                   !((w.release ?? "") > today), s.myNow(w.id) == nil else { continue }
-            let best = (theirs[w.id] ?? []).max { ($0.score, $0.ratedOn) < ($1.score, $1.ratedOn) }
+            let best = (theirs[w.id] ?? []).max { ($0.tasteScore, $0.ratedOn, $0.id) < ($1.tasteScore, $1.ratedOn, $1.id) }
             let services = on(w.id)
-            var weight = best.map { $0.score * 10 } ?? 0
+            // three and a half stars or more lifts it; under three counts against it, so a
+            // friend's one star never beats something nobody's said anything about
+            var weight = best.map { $0.tasteScore >= 7 ? $0.tasteScore * 10 : min(0, $0.tasteScore - 6) * 10 } ?? 0
             if !services.isEmpty { weight += 30 }
             if w.kind == .film || w.kind == .tv { weight += 5 }
             weight -= min(i, 20)   // what you put on Up next first goes a little higher
             var bits: [String] = []
             var who: String?
-            if let best, best.score >= 7 {
+            if let best, best.tasteScore >= 7 {
                 who = best.userId
                 bits.append("\(s.person(best.userId)?.handle ?? "A friend") gave it \(Score.label(best.score))")
             }
@@ -54,13 +63,14 @@ public struct MonthSoFar: Sendable {
     public var best: Entry?
     public var mix: [(kind: Kind, n: Int)]
 
-    /// nil when nothing's been logged this month
+    /// nil when nothing's been finished this month
     public static func of(_ s: Snapshot, today: String) -> MonthSoFar? {
         guard let t = Stamp.date(today) else { return nil }
         let cal = Calendar(identifier: .gregorian)
         let ym = String(today.prefix(7))
         let prev = cal.date(byAdding: .month, value: -1, to: t).map { String(Stamp.dayString($0).prefix(7)) } ?? ""
-        let mine = s.mine.filter { $0.userId == s.me.id && !PartID.isPart($0.workId) }
+        // finished means finished: not what you gave up on, nor what you'd seen before you joined
+        let mine = s.mine.filter { $0.userId == s.me.id && !PartID.isPart($0.workId) && !$0.gaveUp && $0.context?["before"]?.bool != true }
         let now = mine.filter { $0.ratedOn.hasPrefix(ym) }
         guard !now.isEmpty else { return nil }
         let day = Int(today.dropFirst(8).prefix(2)) ?? 1

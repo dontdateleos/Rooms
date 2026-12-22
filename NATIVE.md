@@ -341,6 +341,11 @@ Each phase ends with screenshots sent to the owner before moving on.
   someone), then log three.
 - **Icons:** a tick or bookmark means on Up next; a star means log it.
 - **Push text:** anything a person sends is titled with their handle.
+- **Home's sums:** each title once, in the highest section that wants it (new episodes and
+  what people are on can repeat one). For you is what your people loved that *you* haven't
+  seen; the "half of it hasn't seen it" rule is only for a room's own picks. No match % until
+  you share three. Tonight counts a friend's bad score against a title. × hides a title from
+  Home for a week, whichever row it was in. "Right now" is the last fortnight.
 
 ## Rules carried over
 

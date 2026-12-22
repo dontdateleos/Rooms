@@ -77,20 +77,27 @@ extension AppModel {
 
     /// Home's row for what you're on, hidden for a week by its ×
     func hideNow(_ w: Work) {
-        nowHidden[w.id] = Date().timeIntervalSince1970
-        UserDefaults.standard.set(nowHidden, forKey: "nowHidden")
+        quiet(w)
         Haptics.tap()
         say("Hidden till next week")
+    }
+    /// off Home for a week, both ways it can turn up: the row for what you're on, and
+    /// "Finished it?". Hiding one used to bring the other back
+    private func quiet(_ w: Work) {
+        let now = Date().timeIntervalSince1970
+        nowHidden[w.id] = now
+        snoozed[w.id] = now
+        UserDefaults.standard.set(nowHidden, forKey: "nowHidden")
+        UserDefaults.standard.set(snoozed, forKey: "staleSnooze")
     }
     func nowIsHidden(_ id: String, at: Date = Date()) -> Bool {
         guard let t = nowHidden[id] else { return false }
         return at.timeIntervalSince1970 - t < 7 * 86400
     }
 
-    /// "Not yet": quiet for a fortnight
+    /// "Finished it?" waved off for a week
     func askLater(_ w: Work) {
-        snoozed[w.id] = Date().timeIntervalSince1970
-        UserDefaults.standard.set(snoozed, forKey: "staleSnooze")
+        quiet(w)
         Haptics.tap()
         say("Hidden till next week")
     }
