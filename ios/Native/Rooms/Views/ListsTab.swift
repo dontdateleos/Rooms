@@ -229,6 +229,8 @@ struct ListPage: View {
     @State private var hits: [Work] = []
     @State private var searching = false
     @State private var busy = false
+    /// how many get a card; any more are rows under them
+    static let cards = 12
 
     var body: some View {
         if let s = model.snapshot, let l = model.list(listId) {
@@ -247,15 +249,19 @@ struct ListPage: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 ListHead(list: l, snap: s)
+                let takeOff: (ThemeListItem) -> Bool = { owner || ($0.addedBy == s.me.id && !l.curated) }
+                if !l.items.isEmpty {
+                    RunCards(list: l, snap: s, items: Array(l.items.prefix(Self.cards)), canTakeOff: takeOff)
+                }
                 VStack(spacing: 0) {
                     if l.items.isEmpty {
                         Text(canAdd ? "Nothing on it yet. Search below to add the first one." : "Nothing on it yet.")
                             .font(K.sub).foregroundStyle(K.secondary).padding(.vertical, 20)
                     }
-                    ForEach(Array(l.items.enumerated()), id: \.element.workId) { n, item in
+                    // past the cards, the rest as rows, numbered on
+                    ForEach(Array(l.items.enumerated()).dropFirst(Self.cards), id: \.element.workId) { n, item in
                         if let w = model.work(item.workId) {
-                            ListItemRow(list: l, item: item, work: w, rank: l.ranked ? n + 1 : nil, snap: s,
-                                        canTakeOff: owner || (item.addedBy == s.me.id && !l.curated))
+                            ListItemRow(list: l, item: item, work: w, rank: n + 1, snap: s, canTakeOff: takeOff(item))
                         }
                     }
                 }
@@ -395,9 +401,7 @@ struct ListItemRow: View {
         let added = addedBy()
         NavigationLink(value: work) {
             HStack(spacing: 14) {
-                if let rank {
-                    Text("\(rank)").font(.system(size: 17, weight: .bold)).monospacedDigit().foregroundStyle(K.secondary).frame(width: 22)
-                }
+                if let rank { RunNumber(work: work, number: rank) }
                 Poster(work: work, width: 44, radius: 5)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(work.title).font(K.row).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
