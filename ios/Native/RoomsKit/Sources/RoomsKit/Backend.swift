@@ -288,15 +288,7 @@ extension SupabaseService {
         if went.isEmpty, let lastError { throw lastError }
         // a notification for each of them; the worker writes the words from the saved
         // handover, so all that goes is who and what. Never in the way if it doesn't go
-        guard let token = try? await client.auth.session.accessToken else { return }
-        for r in went {
-            var req = WorkerClient().request(WorkerClient.defaultBase.appendingPathComponent("push/send"))
-            req.httpMethod = "POST"
-            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
-            req.httpBody = try? JSONEncoder().encode(["to": r.recipient, "handover_work": workId])
-            _ = try? await URLSession.shared.data(for: req)
-        }
+        for r in went { await push(try? JSONEncoder().encode(["to": r.recipient, "handover_work": workId])) }
     }
 
     public func answerHandover(_ id: String, accepted: Bool) async throws {
@@ -398,6 +390,22 @@ extension SupabaseService {
 
     public func savePush(token: String) async throws {
         try await client.rpc("push_save", params: ["p_endpoint": "apns:" + token, "p_p256dh": "-", "p_auth": "-"]).execute()
+    }
+
+    public func tell(_ n: Ping) async {
+        guard let body = try? JSONEncoder().encode(n) else { return }
+        await push(body)
+    }
+
+    /// to the worker, as you
+    private func push(_ body: Data?) async {
+        guard let token = try? await client.auth.session.accessToken else { return }
+        var req = WorkerClient().request(WorkerClient.defaultBase.appendingPathComponent("push/send"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        req.httpBody = body
+        _ = try? await URLSession.shared.data(for: req)
     }
 
     public func dropPush(token: String) async throws {

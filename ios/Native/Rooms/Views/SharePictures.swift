@@ -73,8 +73,15 @@ struct SharePictureSheet: View {
         .sheet(item: $sending) { ActivitySheet(items: [$0.image]).presentationDetents([.medium, .large]) }
         // every picture on the card is fetched first, so the drawn copy has them all
         .task {
+            let want = urls
             await withTaskGroup(of: Void.self) { g in
-                for u in urls { g.addTask { _ = await ImageStore.shared.image(u) } }
+                // a picture that won't come doesn't hold the button up for good
+                g.addTask {
+                    await withTaskGroup(of: Void.self) { all in for u in want { all.addTask { _ = await ImageStore.shared.image(u) } } }
+                }
+                g.addTask { try? await Task.sleep(for: .seconds(6)) }
+                await g.next()
+                g.cancelAll()
             }
             ready = true
         }

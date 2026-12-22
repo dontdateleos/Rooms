@@ -122,7 +122,7 @@ struct RoomSheet: View {
         }
         .confirmationDialog("Leave \(room.name)?", isPresented: $leaving, titleVisibility: .visible) {
             Button(ids.count <= 1 ? "Leave and close it" : "Leave", role: .destructive) {
-                Task { await model.leaveRoom(room); dismiss() }
+                Task { if await model.leaveRoom(room) { dismiss() } }
             }
             Button("Not now", role: .cancel) {}
         } message: {
@@ -177,7 +177,8 @@ struct RoomSheet: View {
                 SectionHead("Lately in here").padding(.bottom, 6)
                 ForEach(list) { e in
                     if let w = e.work ?? s.work(e.workId) {
-                        NavigationLink(value: w) {
+                        // to what they said about it, where you can answer
+                        NavigationLink { EntryView(entry: e).environment(\.pushed, true) } label: {
                             HStack(spacing: 12) {
                                 CharacterView(s.person(e.userId), size: 30)
                                 Text(e.userId == s.me.id ? "You" : s.person(e.userId)?.handle ?? "someone").font(K.row).foregroundStyle(K.text)
@@ -208,7 +209,7 @@ struct RoomSheet: View {
                         Text(code).font(.fit(size: 28, weight: .heavy)).kerning(4).foregroundStyle(K.text).textSelection(.enabled)
                     }
                     Spacer()
-                    Button(copied ? "Copied" : "Copy") { UIPasteboard.general.string = code; copied = true; Haptics.done() }
+                    Button(copied ? "Copied" : "Copy") { UIPasteboard.general.string = code; copied = true; Haptics.done(); Task { try? await Task.sleep(for: .seconds(2)); copied = false } }
                         .font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text)
                         .padding(.horizontal, 16).frame(height: 36).background(Capsule().fill(K.raised))
                 }

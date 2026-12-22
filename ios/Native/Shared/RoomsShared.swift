@@ -62,6 +62,9 @@ struct RoomSnapshot: Codable {
         var cover: String?
         /// their badge as a PNG: the widget has no characters of its own to draw
         var face: Data? = nil
+        /// the title, so a tap opens it
+        var id: String? = nil
+        var link: URL? { id.flatMap { URL(string: "printrun://work/" + $0) } }
     }
     /// what you're on, newest first, for the widget's one-tap step
     struct On: Codable {

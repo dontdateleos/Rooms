@@ -129,7 +129,7 @@ class ShareViewController: UIViewController {
     /// a name to show: the shared title, or what's in quotes in "Watch 'Severance' on…"
     static func guess(title: String, text: String) -> String {
         if !title.isEmpty, !title.lowercased().hasPrefix("http") { return String(title.prefix(60)) }
-        for (o, c) in [("“", "”"), ("‘", "’"), ("\"", "\""), ("'", "'")] {
+        for (o, c) in [("“", "”"), ("‘", "’"), ("\"", "\""), (" '", "' "), (" '", "'")] {
             if let a = text.range(of: o), let b = text.range(of: c, range: a.upperBound..<text.endIndex) {
                 let s = text[a.upperBound..<b.lowerBound].trimmingCharacters(in: .whitespaces)
                 if !s.isEmpty { return String(s.prefix(60)) }

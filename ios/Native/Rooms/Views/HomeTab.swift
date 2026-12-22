@@ -444,7 +444,8 @@ struct NowAction: View {
                     }
                 }
                 .disabled(ticked)
-            } else if work.kind == .book {
+            } else if work.kind == .book || (work.kind == .tv && pr?.season == nil) {
+                // nowhere said yet: its page is where you say it
                 Button("Update") { model.open(.title(work)) }
             } else {
                 Button("Finished") { model.openLog(LogTarget(work: work)) }

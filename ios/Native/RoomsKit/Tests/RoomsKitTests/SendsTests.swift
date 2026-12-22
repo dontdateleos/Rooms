@@ -17,6 +17,20 @@ final class SendsTests: XCTestCase {
         XCTAssertEqual(snap().handTo, ["mo", "rue"])
     }
 
+    func testRepliesToYourLogReachTheBell() {
+        var s = snap()
+        var e = Entry(id: "e1", userId: "me", workId: "film:1", ratedOn: Stamp.today(), score: 8)
+        let at = Stamp.iso(Date())
+        e.replies = [Reply(id: "a", entryId: "e1", userId: "mo", body: "Agreed. ||He dies||", createdAt: at),
+                     Reply(id: "b", entryId: "e1", userId: "me", body: "Thought so", createdAt: at)]
+        s.mine = [e]
+        let n = Notes.list(s).filter { $0.kind == .reply }
+        XCTAssertEqual(n.map(\.personId), ["mo"], "your own words aren't news to you")
+        XCTAssertEqual(n[0].note, "Agreed. [spoiler]")
+        XCTAssertEqual(n[0].entryId, "e1")
+        XCTAssertEqual(Notes.line(n[0], title: "Heat"), "replied to you about Heat")
+    }
+
     func testAHandoverWaitsInTheBellUntilAnswered() {
         var s = snap()
         s.handovers = [Handover(id: "h", sender: "rue", recipient: "me", workId: "film:1", note: "the shootout", createdAt: "2026-12-19T10:00:00Z"),

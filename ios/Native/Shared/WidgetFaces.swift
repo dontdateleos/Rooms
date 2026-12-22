@@ -201,7 +201,7 @@ struct RoomFaces: View {
             }
             HStack(alignment: .top, spacing: 10) {
                 ForEach(Array(s.logs.prefix(3).enumerated()), id: \.offset) { _, l in
-                    VStack(alignment: .leading, spacing: 3) {
+                    Link(destination: l.link ?? URL(string: "printrun://open")!) { VStack(alignment: .leading, spacing: 3) {
                         TilePoster(url: l.cover, kind: l.kind, title: l.title, images: images)
                             .frame(height: on == nil ? 70 : 52)
                             .overlay(alignment: .bottomLeading) { FaceBadge(data: l.face, size: 22).padding(3) }
@@ -210,7 +210,7 @@ struct RoomFaces: View {
                             Text(l.who).font(.system(size: 10, weight: .bold)).foregroundColor(Look.mute).lineLimit(1)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading) }
                 }
             }
             Spacer(minLength: 0)

@@ -63,6 +63,8 @@ struct RoomWidgetView: View {
     var body: some View {
         RoomFaces(snap: entry.snap, images: entry.images, family: family)
             .widgetGround(Look.ground)
+            // the small one is one tap: the newest log's title
+            .widgetURL(family == .systemMedium ? nil : entry.snap?.logs.first?.link)
     }
 }
 

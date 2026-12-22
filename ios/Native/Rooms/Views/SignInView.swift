@@ -48,7 +48,8 @@ struct SignInView: View {
         .scrollDismissesKeyboard(.interactively)
         .animation(.easeInOut(duration: 0.2), value: codeSentTo)
         .animation(.easeInOut(duration: 0.2), value: message)
-        .onAppear { if let e = model.loadError { message = e } }
+        // signed in, but your page couldn't be fetched: say so, or it looks like nothing happened
+        .onChange(of: model.loadError, initial: true) { _, e in if let e { message = e } }
     }
 
     private var passwordStep: some View {
@@ -69,7 +70,7 @@ struct SignInView: View {
                 .buttonStyle(.pill).padding(.top, 10)
             Button("Make an account") { Task { await withPassword(make: true) } }
                 .buttonStyle(.greyPill)
-            Button("Email me a code instead") { Task { await sendCode() } }
+            Button("Forgot it? Get a code by email") { Task { await sendCode() } }
                 .buttonStyle(.quiet).frame(maxWidth: .infinity).padding(.top, 8)
         }
         .disabled(busy)
@@ -90,6 +91,8 @@ struct SignInView: View {
                 .keynoteField()
             Button("Sign in") { Task { await verify(to) } }
                 .buttonStyle(.pill).padding(.top, 10)
+            Button("Send it again") { Task { code = ""; await sendCode(); if message == nil { message = "Sent again." } } }
+                .buttonStyle(.greyPill)
             Button("Use my password instead") { codeSentTo = nil; code = ""; message = nil }
                 .buttonStyle(.quiet).frame(maxWidth: .infinity).padding(.top, 8)
         }

@@ -17,6 +17,26 @@ final class DeepLinkTests: XCTestCase {
         XCTAssertEqual(DeepLink.parse(URL(string: "printrun://run/\(id)")!), .run(id))
     }
 
+    func testATappedNotificationGoesWhereItsAbout() {
+        func go(_ s: String) -> DeepLink? { DeepLink.notified(s).flatMap(DeepLink.parse) }
+        XCTAssertEqual(go("/Rooms/#work=film%3A949"), .work("film:949"))
+        XCTAssertEqual(go("/Rooms/#room=0b6f2c1e-1111&sec=play"), .room("0b6f2c1e-1111"))
+        XCTAssertEqual(go("/Rooms/#bell"), .bell)
+        XCTAssertNil(go("./#clues"))
+        XCTAssertNil(go(""))
+        XCTAssertNil(DeepLink.parse(URL(string: "https://rooms.jordandf1.workers.dev/room/abc")!), "only notifications go to a room")
+    }
+
+    func testWhatARoomIsToldWhenYouLogSomething() {
+        let w = Work(id: "film:949", kind: .film, title: "Heat")
+        let p = Ping.logged(w, score: 9, note: "The diner. ||He dies||", by: "mo", room: "r1")
+        XCTAssertEqual(p.title, "mo watched Heat")
+        XCTAssertTrue(p.body.hasPrefix("★★★★½ · “The diner."))
+        XCTAssertFalse(p.body.contains("He dies"), "a spoiler never goes in a notification")
+        XCTAssertEqual(Ping.logged(w, score: 8, note: nil, by: "mo", room: "r1").body, "★★★★")
+        XCTAssertEqual(DeepLink.notified(p.url).flatMap(DeepLink.parse), .room("r1"))
+    }
+
     func testAnythingElseIsLeftAlone() {
         XCTAssertNil(DeepLink.parse(URL(string: "https://example.com/i/PIT42X")!))
         XCTAssertNil(DeepLink.parse(URL(string: "https://rooms.jordandf1.workers.dev/3/movie/1")!))

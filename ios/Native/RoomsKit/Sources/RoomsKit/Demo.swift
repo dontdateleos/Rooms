@@ -175,6 +175,7 @@ extension DemoService {
     }
 
     public func savePush(token: String) async throws {}
+    public func tell(_ n: Ping) async {}
 
     @discardableResult
     // MARK: rooms

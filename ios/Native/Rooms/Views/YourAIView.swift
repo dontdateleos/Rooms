@@ -11,6 +11,7 @@ struct YourAIPage: View {
     @AppStorage("aiCanRead") private var canRead = true
     @State private var keys: [AIKey] = []
     @State private var loaded = false
+    @State private var missed = false
     @State private var making = false
     @State private var revoking: AIKey?
 
@@ -61,22 +62,23 @@ struct YourAIPage: View {
                         }
                         .card(padding: 14)
                     }
+                } else if missed {
+                    // never "No keys yet" when we couldn't look: one could be out there
+                    HStack {
+                        Text("Couldn't load your keys.").font(K.sub).foregroundStyle(K.secondary)
+                        Spacer()
+                        Button("Try again") { Task { await reload() } }.buttonStyle(.quiet)
+                    }
                 } else if loaded {
                     Text("No keys yet.").font(K.sub).foregroundStyle(K.tertiary)
                 }
             }
-            .padding(.horizontal, K.gutter).padding(.top, 60).padding(.bottom, 40)
+            .padding(.horizontal, K.gutter).padding(.top, 14).padding(.bottom, 40)
         }
         .scrollIndicators(.hidden)
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
-        .overlay(alignment: .topLeading) {
-            HStack(spacing: 12) {
-                BackButton()
-                Text("Settings").font(K.row).foregroundStyle(K.text)
-            }
-            .padding(.leading, 14).padding(.top, 6)
-        }
+        .modifier(PageBar(title: "Settings"))
         .task {
             await reload()
             // CI's shot of a key just made
@@ -116,8 +118,8 @@ struct YourAIPage: View {
     }
 
     private func reload() async {
-        keys = (try? await model.service.aiKeys()) ?? keys
-        loaded = true
+        do { keys = try await model.service.aiKeys(); loaded = true; missed = false }
+        catch { missed = true }
     }
 }
 

@@ -238,7 +238,7 @@ public enum Sources {
             guard let n = x["season_number"]?.int, n > 0 else { return nil }
             var w = Work(id: "\(showId):s\(n)", kind: .tv, title: x["name"]?.string ?? "Season \(n)",
                          year: (x["air_date"]?.string).map { String($0.prefix(4)) }, cover: tmdbImage(x["poster_path"]))
-            w.parentId = showId; w.length = x["episode_count"]?.int
+            w.parentId = showId; w.length = x["episode_count"]?.int; w.release = x["air_date"]?.string
             w.meta = .object(["overview": .string(x["overview"]?.string ?? "")])
             return w
         }

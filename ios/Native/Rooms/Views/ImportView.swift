@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 import RoomsKit
 
@@ -17,6 +18,7 @@ struct ImportView: View {
     @State private var use: Kind?
     @State private var msg = ""
     @State private var running = false
+    @State private var stopping = false
     @State private var done = 0
     @State private var now = ""
     @State private var result: ImportResult?
@@ -39,7 +41,7 @@ struct ImportView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
-        .overlay(alignment: .topLeading) { BackButton().padding(.leading, 14).padding(.top, 6) }
+        .overlay(alignment: .topLeading) { if !running { BackButton().padding(.leading, 14).padding(.top, 6) } }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.commaSeparatedText, .json, .plainText, .text]) { r in
             guard case .success(let url) = r else { return }
             let open = url.startAccessingSecurityScopedResource()
@@ -50,7 +52,10 @@ struct ImportView: View {
             text = s; fileName = url.lastPathComponent; pasting = false; msg = ""
         }
         .task { await demo() }
-        .onDisappear { job?.cancel() }
+        .onDisappear { job?.cancel(); UIApplication.shared.isIdleTimerDisabled = false }
+        // a swipe down half way through would stop it, and the phone sleeping would too
+        .interactiveDismissDisabled(running)
+        .onChange(of: running) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
     }
 
     // MARK: choosing
@@ -118,12 +123,14 @@ struct ImportView: View {
             if running || done > 0 {
                 VStack(alignment: .leading, spacing: 8) {
                     Meter(fraction: items.isEmpty ? 0 : Double(done) / Double(items.count), height: 6)
-                    Text(running ? "\(done) of \(items.count) · \(now)" : " ").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
+                    Text(running ? "\(done) of \(items.count) · \(now)" : " ").font(K.sub).monospacedDigit().foregroundStyle(K.secondary).lineLimit(1)
+                    if running { Text("Keep Print Run open until it's done.").font(K.sub).foregroundStyle(K.tertiary) }
                 }
             }
             HStack(spacing: 10) {
                 Button(running ? "Importing" : "Import \(items.count)") { go(items, kind: use) }
                     .buttonStyle(.pill).disabled(running)
+                if running { Button("Stop") { stopping = true; job?.cancel() }.buttonStyle(.quiet).disabled(stopping) }
                 if !running { Button("Back") { self.read = nil }.buttonStyle(.quiet) }
             }
         }
@@ -214,7 +221,7 @@ struct ImportView: View {
             await model.load()
             running = false
             job = nil
-            if Task.isCancelled { return }
+            stopping = false
             Haptics.done()
             withAnimation { result = out }
         }

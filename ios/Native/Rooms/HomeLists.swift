@@ -71,7 +71,16 @@ extension AppModel {
     /// drag across the stars on Home: logged, and no longer something you're on
     func askLog(_ w: Work, score: Int) async -> Bool {
         let d = EntryDraft(workId: w.id, ratedOn: Stamp.today(), score: score, context: ["quick": .bool(true)], roomOnly: false)
-        do { try await saveLog(d, work: w, parents: [], edit: nil); return true }
+        do {
+            if let e = try await saveLog(d, work: w, parents: [], edit: nil) {
+                // once its Undo has gone, and only if it's still there
+                Task {
+                    try? await Task.sleep(for: .seconds(8))
+                    if snapshot?.mine.contains(where: { $0.id == e.id }) == true { tellRooms(w, score: score, note: nil, day: d.ratedOn, justMe: false) }
+                }
+            }
+            return true
+        }
         catch { Haptics.nope(); say(RoomsError.plain(error)); return false }
     }
 

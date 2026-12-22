@@ -16,6 +16,7 @@ struct TitlePage: View {
     @State private var aboutOpen = false
     @State private var scrolled = false
     @State private var sheet: TitleSheet?
+    @State private var deleting: Entry?
 
     private var w: Work { work ?? model.snapshot?.work(hit.id) ?? hit }
 
@@ -23,7 +24,7 @@ struct TitlePage: View {
         let snap = model.snapshot
         let mine = snap?.myEntry(w.id)
         let theirs = latestPerPerson(entries.filter { $0.userId != snap?.me.id })
-        ScrollView {
+        ScrollViewReader { reader in ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 hero
                     .background(GeometryReader { g in
@@ -37,7 +38,7 @@ struct TitlePage: View {
                     if mine != nil { PeopleSay(entries: theirs) }
                     if let now = snap?.myNow(w.id) { WatchingCard(work: w, now: now) }
                     if !theirs.isEmpty || !watchingNow.isEmpty { People(entries: theirs, watching: watchingNow, rated: mine != nil, work: w) }
-                    if w.kind == .tv && !w.isPart { Episodes(show: w) }
+                    if w.kind == .tv && !w.isPart { Episodes(show: w).id("episodes") }
                     if let watch, !(watch.included.isEmpty && watch.paid.isEmpty) { WhereToWatch(options: watch) }
                     if let series { SeriesRow(series: series, current: w.id) }
                     InLists(workId: w.id)
@@ -53,6 +54,10 @@ struct TitlePage: View {
                 .padding(.bottom, 50)
             }
         }
+        .task {
+            guard model.launch.screen == .titleseason else { return }
+            try? await Task.sleep(for: .seconds(1.5)); reader.scrollTo("episodes", anchor: .center)
+        } }
         .coordinateSpace(name: "page")
         .onPreferenceChange(ScrollKey.self) { y in
             let s = y < 90
@@ -65,6 +70,9 @@ struct TitlePage: View {
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .topLeading) { BackButton().padding(.leading, 14).padding(.top, 6).opacity(scrolled ? 0 : 1) }
         .task(id: hit.id) { await fill() }
+        .confirmationDialog("Delete this log?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { if let e = deleting { Task { await model.deleteLog(e) } } }
+        }
         .sheet(item: $sheet) { t in
             switch t {
             case .addRun: AddToRunSheet(work: w)
@@ -84,22 +92,36 @@ struct TitlePage: View {
     /// whoever you share things with who's on it now
     private var watchingNow: [Now] { (model.snapshot?.theirNows ?? []).filter { $0.workId == w.id } }
 
+    /// each part shows as it comes, so one slow answer doesn't hold up the rest
     private func fill() async {
-        let c = model.catalog, svc = model.service, hit = hit
-        async let full = c.detail(hit)
-        async let es = Self.entries(svc, hit.id)
-        async let wt = c.watch(hit, region: Locale.current.region?.identifier ?? "AU")
-        async let sim = c.similar(hit)
-        async let ser = c.series(hit)
-        work = await full
-        entries = await es
-        watch = await wt
-        like = await sim
-        series = await ser
+        async let a: Void = fillWork()
+        async let b: Void = fillEntries()
+        async let c: Void = fillWatch()
+        async let d: Void = fillLike()
+        async let e: Void = fillSeries()
+        _ = await (a, b, c, d, e)
+    }
+    private func fillWork() async { let got = await model.catalog.detail(hit); if !Task.isCancelled { work = got } }
+    private func fillEntries() async {
+        let got = await Self.entries(model.service, hit.id)
+        if !Task.isCancelled { entries = got ?? known }
+    }
+    private func fillWatch() async {
+        let got = await model.catalog.watch(hit, region: Locale.current.region?.identifier ?? "AU")
+        if !Task.isCancelled { watch = got }
+    }
+    private func fillLike() async { let got = await model.catalog.similar(hit); if !Task.isCancelled { like = got } }
+    private func fillSeries() async { let got = await model.catalog.series(hit); if !Task.isCancelled { series = got } }
+
+    /// what the app already has on it, for when they can't be fetched
+    private var known: [Entry] {
+        guard let s = model.snapshot else { return [] }
+        let feed = s.feed.filter { $0.workId == hit.id }, have = Set(feed.map(\.userId))
+        return feed + s.taste.filter { $0.workId == hit.id && !have.contains($0.userId) }
     }
 
-    private static func entries(_ svc: RoomsService, _ id: String) async -> [Entry] {
-        (try? await svc.entries(forWork: id)) ?? []
+    private static func entries(_ svc: RoomsService, _ id: String) async -> [Entry]? {
+        try? await svc.entries(forWork: id)
     }
 
     // MARK: the top
@@ -150,7 +172,22 @@ struct TitlePage: View {
                     .padding(.horizontal, K.gutter).padding(.top, 14)
                     .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { aboutOpen.toggle() } }
                     .accessibilityAddTraits(.isButton)
+                    .accessibilityHint(aboutOpen ? "Shows less" : "Shows all of it")
             }
+        }
+    }
+
+    /// not out yet: there's nothing to log, so keeping it for later leads
+    private func soonAction(queued: Bool) -> some View {
+        Group {
+            Button { Haptics.tap(); Task { await model.setUpNext(w, on: !queued) } } label: {
+                Text(queued ? "In Up next" : "Add to Up next")
+                    .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 10)
+            }
+            .buttonStyle(SoonPill(on: queued))
+            Text("Out " + Said.ahead(w.release ?? ""))
+                .font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.likely).lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, minHeight: 50)
         }
     }
 
@@ -158,7 +195,9 @@ struct TitlePage: View {
         let snap = model.snapshot
         let queued = snap?.inUpNext(w.id) == true
         let on = snap?.myNow(w.id) != nil
+        let soon = mine == nil && !on && (w.release ?? "") > Stamp.today()
         return HStack(spacing: 10) {
+            if soon { soonAction(queued: queued) } else {
             Button { model.logging = LogTarget(work: w, edit: nil) } label: {
                 Text(mine == nil ? "\(w.kind.verb) it" : "Log again")
                     .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 10)
@@ -193,7 +232,11 @@ struct TitlePage: View {
                 Haptics.tap()
                 Task { await model.setUpNext(w, on: !queued) }
             }
+            }
             Menu {
+                if soon {
+                    Button { model.logging = LogTarget(work: w, edit: nil) } label: { Label("\(w.kind.verb) it already", systemImage: "star") }
+                }
                 Button { sheet = .tell } label: { Label("Tell someone", systemImage: "paperplane") }
                 if let mine {
                     Button { model.logging = LogTarget(work: w, edit: mine) } label: { Label("Change your log", systemImage: "pencil") }
@@ -207,7 +250,7 @@ struct TitlePage: View {
                     Button { Task { await model.stopNow(w) } } label: { Label("Put it down", systemImage: "stop") }
                 }
                 if let mine {
-                    Button(role: .destructive) { Task { await model.deleteLog(mine) } } label: { Label("Delete your log", systemImage: "trash") }
+                    Button(role: .destructive) { deleting = mine } label: { Label("Delete your log", systemImage: "trash") }
                 }
             } label: {
                 RoundActionLabel(symbol: "ellipsis", label: "More", on: false)
@@ -245,15 +288,32 @@ struct RoundActionLabel: View {
     }
 }
 
+/// a page pushed on top of another goes back; the first one closes the sheet
+struct PushedKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var pushed: Bool { get { self[PushedKey.self] } set { self[PushedKey.self] = newValue } } }
+
+/// "Add to Up next" on something that isn't out: white until it's there, then grey
+struct SoonPill: ButtonStyle {
+    var on: Bool
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.foregroundStyle(on ? .white : .black)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(Capsule().fill(on ? K.raised : .white))
+            .scaleEffect(c.isPressed ? 0.97 : 1)
+    }
+}
+
 struct BackButton: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.pushed) private var pushed
     var body: some View {
         Button { dismiss() } label: {
-            Image(systemName: "chevron.down")
+            Image(systemName: pushed ? "chevron.left" : "chevron.down")
                 .font(.fit(size: 15, weight: .bold)).foregroundStyle(.white)
                 .frame(width: 36, height: 36).background(Circle().fill(.black.opacity(0.45)))
+                .contentShape(Circle().inset(by: -5))
         }
-        .accessibilityLabel("Close")
+        .accessibilityLabel(pushed ? "Back" : "Close")
     }
 }
 
@@ -407,20 +467,29 @@ struct WatchingCard: View {
 
     var body: some View {
         let p = Progress.of(now.at, work: work)
+        // knows where each season ends; with nowhere said yet, the first episode
+        let next = work.kind != .tv ? nil : p?.season == nil ? "S1 E1" : p?.nextUp(in: SeasonsOf.shared.of(work))
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(work.kind.nowVerb.uppercased()).font(K.caption).tracking(0.6).foregroundStyle(K.orange)
                 Spacer()
                 Text(sinceLine).font(K.sub).foregroundStyle(K.secondary)
             }
-            if work.kind == .tv, let next = p?.next {
+            if work.kind == .tv {
                 HStack {
-                    Text(now.at ?? "").font(.fit(size: 22, weight: .bold)).foregroundStyle(K.text)
+                    Text(now.at ?? "Just started").font(.fit(size: 22, weight: .bold)).foregroundStyle(K.text)
                     Spacer()
-                    Button("Watched E\((p?.episode ?? 0) + 1)") {
-                        Task { await model.startNow(work, at: next) }
+                    if let next {
+                        Button("Watched " + SeasonsOf.short(next, after: p)) {
+                            Task { if await model.startNow(work, at: next) { Haptics.done() } }
+                        }
+                        .buttonStyle(PillButtonStyle(wide: false))
+                    } else {
+                        Text("That's all of them").font(K.sub).foregroundStyle(K.secondary)
                     }
-                    .buttonStyle(PillButtonStyle(wide: false))
+                }
+                if p?.season == nil {
+                    Text("Further in? Tick the last one you watched, below.").font(K.sub).foregroundStyle(K.secondary)
                 }
             } else if work.kind == .book, let len = work.length, len > 0 {
                 VStack(alignment: .leading, spacing: 6) {
@@ -430,7 +499,7 @@ struct WatchingCard: View {
                     })
                     .tint(K.orange)
                 }
-                .onAppear { page = Double(p?.page ?? 0) }
+                .onChange(of: now.at, initial: true) { _, _ in page = Double(Progress.of(now.at, work: work)?.page ?? 0) }
             } else {
                 TextField("", text: $at, prompt: Text(work.kind.stopHint).foregroundStyle(K.tertiary))
                     .keynoteField()
@@ -438,7 +507,8 @@ struct WatchingCard: View {
                     .onSubmit { Task { await model.startNow(work, at: at.trimmingCharacters(in: .whitespaces).isEmpty ? nil : at) } }
                     .onAppear { at = now.at ?? "" }
             }
-            if let pct = p?.percent {
+            // a book's slider already shows how far
+            if let pct = p?.percent, !(work.kind == .book && (work.length ?? 0) > 0) {
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
                         Capsule().fill(K.raised)
@@ -455,6 +525,7 @@ struct WatchingCard: View {
         }
         .card()
         .padding(.horizontal, K.gutter)
+        .task(id: work.id) { await SeasonsOf.shared.fetch(work, catalog: model.catalog) }
     }
 
     /// nowLine in index.html, when no place is given
@@ -476,18 +547,23 @@ struct People: View {
     var rated: Bool
     var work: Work
 
+    /// one found from the app's own history may come without its title
+    private func whole(_ e: Entry) -> Entry { var x = e; x.work = x.work ?? work; return x }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHead("Your people")
             VStack(spacing: 0) {
                 ForEach(watching, id: \.userId) { n in
-                    PersonNowRow(now: n, work: work)
+                    NavigationLink(value: PersonRef(id: n.userId)) { PersonNowRow(now: n, work: work) }.buttonStyle(.plain)
                     Hairline().padding(.leading, 58)
                 }
                 ZStack {
                     VStack(spacing: 0) {
                         ForEach(entries) { e in
-                            TheirRow(entry: e)
+                            NavigationLink { EntryView(entry: whole(e)).environment(\.pushed, true) } label: { TheirRow(entry: e) }
+                                .buttonStyle(.plain)
+                                .accessibilityHint("Opens what they said")
                             if e.id != entries.last?.id { Hairline().padding(.leading, 58) }
                         }
                     }
@@ -525,6 +601,7 @@ private struct PersonNowRow: View {
             Spacer()
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
+        .contentShape(Rectangle())
     }
 }
 
@@ -550,6 +627,7 @@ private struct TheirRow: View {
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
+        .contentShape(Rectangle())
     }
 }
 
@@ -621,19 +699,54 @@ struct Episodes: View {
                 }
                 .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous).fill(K.card))
                 .padding(.horizontal, K.gutter)
+                if let season = seasons.first(where: { $0.id == picked }), (season.release ?? "") <= Stamp.today() { seasonRow(season) }
                 Text("Tap to tick one off. Hold to rate it.").font(K.sub).foregroundStyle(K.tertiary).padding(.horizontal, K.gutter)
             }
         }
         .task(id: show.id) {
             seasons = await model.catalog.seasons(showId: show.id)
-            // the season you're up to, else the first
-            let at = Progress.of(model.snapshot?.myNow(show.id)?.at, work: show)?.season
+            // the season you're up to, else the furthest you've ticked or rated, else the first
+            let snap = model.snapshot
+            let been = (Array(snap?.seen ?? []) + (snap?.myParts ?? []).map(\.workId)).compactMap(PartID.init).filter { $0.show == show.id }.map(\.season).max()
+            let at = Progress.of(snap?.myNow(show.id)?.at, work: show)?.season ?? been
             picked = seasons.first { PartID($0.id)?.season == at }?.id ?? seasons.first?.id
         }
         .task(id: picked) {
             guard let picked else { eps = []; return }
             eps = await model.catalog.episodes(seasonId: picked)
         }
+    }
+}
+
+extension Episodes {
+    /// the season as a whole: how many you've seen, and rating it (e5-ss in index.html)
+    fileprivate func seasonRow(_ s: Work) -> some View {
+        let snap = model.snapshot, mine = snap?.myEntry(s.id)
+        let n = PartID(s.id)?.season ?? 0
+        let done = eps.filter { snap?.seen.contains($0.id) == true || snap?.myEntry($0.id) != nil }.count
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text("Season \(n)").font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text)
+                    if let mine { ScoreText(score: mine.score, size: 15, colour: K.orange) }
+                }
+                if !eps.isEmpty { Text("\(done) of \(eps.count) seen").font(K.sub).monospacedDigit().foregroundStyle(K.secondary) }
+            }
+            Spacer()
+            // white once you've seen them all and haven't said
+            let ready = mine == nil && !eps.isEmpty && done == eps.count
+            Button(mine == nil ? "Rate the season" : "Change") {
+                Haptics.tap()
+                model.logging = LogTarget(work: s, edit: mine, parents: [show])
+            }
+            .font(.fit(size: 14, weight: .semibold)).foregroundStyle(ready ? .black : K.text)
+            .padding(.horizontal, 14).frame(height: 34)
+            .background(Capsule().fill(ready ? .white : K.raised))
+            .buttonStyle(.plain)
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous).fill(K.card))
+        .padding(.horizontal, K.gutter)
     }
 }
 
@@ -645,33 +758,42 @@ private struct EpisodeRow: View {
     var body: some View {
         let on = model.snapshot?.seen.contains(ep.id) == true
         let mine = model.snapshot?.myEntry(ep.id)
+        let soon = (ep.release ?? "") > Stamp.today()
         HStack(spacing: 14) {
             Image(systemName: on || mine != nil ? "checkmark.circle.fill" : "circle")
                 .font(.fit(size: 24)).foregroundStyle(on || mine != nil ? K.orange : K.tertiary)
             VStack(alignment: .leading, spacing: 2) {
                 Text("E\(PartID(ep.id)?.episode ?? 0) · \(ep.title)").font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
-                if let l = ep.length, l > 0 { Text("\(l) min").font(K.sub).foregroundStyle(K.secondary) }
+                if soon { Text("Out " + Said.ahead(ep.release ?? "")).font(K.sub).foregroundStyle(K.likely) }
+                else if let l = ep.length, l > 0 { Text("\(l) min").font(K.sub).foregroundStyle(K.secondary) }
             }
             Spacer()
             if let mine { ScoreText(score: mine.score, size: 14, colour: K.secondary) }
         }
         .padding(.horizontal, 14).padding(.vertical, 11)
         .contentShape(Rectangle())
-        .onTapGesture { Task { await model.tick(ep, season: season, show: show, on: !on) } }
-        .onLongPressGesture {
-            Haptics.tap()
-            model.logging = LogTarget(work: ep, edit: mine, parents: [show] + (season.map { [$0] } ?? []))
-        }
+        .opacity(soon ? 0.6 : 1)
+        // one you've rated is ticked for good: a tap opens your rating
+        .onTapGesture { if soon { return }; if mine != nil && !on { rate(mine) } else { Task { await model.tick(ep, season: season, show: show, on: !on) } } }
+        .onLongPressGesture { if !soon { Haptics.tap(); rate(mine) } }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction(named: "Rate it") { model.logging = LogTarget(work: ep, edit: mine, parents: [show] + (season.map { [$0] } ?? [])) }
+        .accessibilityAction(named: "Rate it") { if !soon { rate(mine) } }
+    }
+
+    private func rate(_ mine: Entry?) {
+        model.logging = LogTarget(work: ep, edit: mine, parents: [show] + (season.map { [$0] } ?? []))
     }
 }
 
 // MARK: where to watch, series, lists, more like this, details
 
 struct WhereToWatch: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
     var options: WatchOptions
+
+    private func mine(_ s: WatchOptions.Service) -> Bool { Services.keys([s.name]).contains { model.services.mine.contains($0) } }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHead("Where to watch")
@@ -689,14 +811,19 @@ struct WhereToWatch: View {
             Text(label).font(K.sub).foregroundStyle(K.secondary)
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    ForEach(services, id: \.self) { s in
-                        HStack(spacing: 6) {
+                    // the ones you pay for lead, ticked
+                    ForEach(services.filter(mine) + services.filter { !mine($0) }, id: \.self) { s in
+                        Button { if let u = options.link { openURL(u) } } label: { HStack(spacing: 6) {
                             if let logo = s.logo {
                                 WebImage(url: logo) { K.raised }.frame(width: 22, height: 22).clipShape(RoundedRectangle(cornerRadius: 5))
                             }
                             Text(s.name).font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text)
+                            if mine(s) { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(K.orange) }
                         }
-                        .padding(.horizontal, 10).frame(height: 34).background(Capsule().fill(K.raised))
+                        .padding(.horizontal, 10).frame(height: 34).background(Capsule().fill(K.raised)) }
+                        .buttonStyle(.plain)
+                        .disabled(options.link == nil)
+                        .accessibilityLabel(s.name + (mine(s) ? ", one of yours" : ""))
                     }
                 }
             }

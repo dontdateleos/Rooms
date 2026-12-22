@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import UserNotifications
 import RoomsKit
 
 // You (your character, counts, favourites, your lists, settings) and other people's pages,
@@ -12,6 +14,7 @@ enum YouStop: Hashable { case settings, ai }
 
 struct YouPage: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     @State private var picture: ShareWhat?
     @State private var naming = false
     @State private var newTitle = ""
@@ -25,43 +28,7 @@ struct YouPage: View {
                     counts(s)
                     Button("Change your head") { model.picking = true }
                         .buttonStyle(.greyPill).padding(.horizontal, K.gutter)
-                    if let y = Review.storyYear(today: Stamp.today()) {
-                        Button { Haptics.tap(); model.yearStoryAt = nil; model.yearStory = y } label: {
-                            HStack(spacing: 12) {
-                                FinShape().fill(K.orange).frame(width: 22, height: 18)
-                                Text("Your \(y) in review").font(K.row).foregroundStyle(K.text)
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
-                            }
-                            .padding(16)
-                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
-                        }
-                        .buttonStyle(.plain).padding(.horizontal, K.gutter)
-                    }
-                    if ShareCards.week(s, today: Stamp.today()) != nil {
-                        Button { Haptics.tap(); picture = .week } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "square.and.arrow.up").font(.system(size: 16, weight: .semibold)).foregroundStyle(K.orange).frame(width: 22)
-                                Text("Share your week").font(K.row).foregroundStyle(K.text)
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
-                            }
-                            .padding(16)
-                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
-                        }
-                        .buttonStyle(.plain).padding(.horizontal, K.gutter)
-                    }
-                    Button { Haptics.tap(); picture = .page } label: {
-                        HStack(spacing: 12) {
-                            CharacterView(s.me, size: 24).frame(width: 22)
-                            Text("Share your page").font(K.row).foregroundStyle(K.text)
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
-                        }
-                        .padding(16)
-                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
-                    }
-                    .buttonStyle(.plain).padding(.horizontal, K.gutter)
+                    share(s)
                     favourites(s)
                     lists(s)
                     if model.service.isDemo {
@@ -90,6 +57,37 @@ struct YouPage: View {
         }
     }
 
+    /// your year, and what you can send: one card, a line each
+    private func share(_ s: Snapshot) -> some View {
+        VStack(spacing: 0) {
+            if let y = Review.storyYear(today: Stamp.today()) {
+                shareRow("Your \(y) in review", { FinShape().fill(K.orange).frame(width: 22, height: 18) }) { model.yearStoryAt = nil; model.yearStory = y }
+                Hairline().padding(.leading, 50)
+            }
+            if ShareCards.week(s, today: Stamp.today()) != nil {
+                shareRow("Share your week", { Image(systemName: "square.and.arrow.up").font(.system(size: 16, weight: .semibold)).foregroundStyle(K.orange) }) { picture = .week }
+                Hairline().padding(.leading, 50)
+            }
+            shareRow("Share your page", { CharacterView(s.me, size: 24) }) { picture = .page }
+        }
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+        .padding(.horizontal, K.gutter)
+    }
+
+    private func shareRow<I: View>(_ title: String, @ViewBuilder _ icon: () -> I, go: @escaping () -> Void) -> some View {
+        Button { Haptics.tap(); go() } label: {
+            HStack(spacing: 12) {
+                icon().frame(width: 22)
+                Text(title).font(K.row).foregroundStyle(K.text)
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
+            }
+            .padding(.horizontal, 16).frame(minHeight: 50)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     /// who you are, in your colour (youhero in index.html): your handle huge behind your
     /// character standing big, then the handle and what you say about yourself
     private func cover(_ s: Snapshot) -> some View {
@@ -116,6 +114,14 @@ struct YouPage: View {
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(K.card))
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay(alignment: .topLeading) {
+            Button { dismiss() } label: {
+                Image(systemName: "chevron.down").font(.system(size: 15, weight: .bold)).foregroundStyle(K.text)
+                    .frame(width: 38, height: 38).background(Circle().fill(.white.opacity(0.08)))
+            }
+            .accessibilityLabel("Close")
+            .padding(12)
+        }
         .overlay(alignment: .topTrailing) {
             NavigationLink(value: YouStop.settings) {
                 Image(systemName: "gearshape").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.text)
@@ -219,7 +225,7 @@ struct CharacterPicker: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            ScrollView {
+            ScrollViewReader { reader in ScrollView {
                 LazyVGrid(columns: cols, spacing: 14) {
                     ForEach(Blob.heads.indices, id: \.self) { i in
                         let on = blob.head == i
@@ -240,6 +246,8 @@ struct CharacterPicker: View {
                 .padding(.vertical, 6)
             }
             .scrollIndicators(.hidden)
+            // open on the one you wear, wherever it is in the grid
+            .onAppear { reader.scrollTo(blob.head, anchor: .center) } }
         }
         .padding(.horizontal, K.gutter)
         .background(K.ground)
@@ -260,6 +268,8 @@ struct SettingsPage: View {
     @State private var blocked: [Profile] = []
     @State private var closing = ""
     @State private var closeSaid = ""
+    @State private var leaving = false
+    @State private var denied = false
 
     var body: some View {
         ScrollView {
@@ -274,7 +284,7 @@ struct SettingsPage: View {
                             .onChange(of: bio) { _, b in if b.count > 80 { bio = String(b.prefix(80)) } }
                     }
                     HStack {
-                        Button(saving ? "Saving" : "Save") { save() }.buttonStyle(PillButtonStyle(wide: false)).disabled(saving)
+                        Button(saving ? "Saving" : "Save") { save() }.buttonStyle(PillButtonStyle(wide: false)).disabled(saving || !changed)
                         Text(said).font(K.sub).foregroundStyle(said == "Saved" ? K.secondary : K.orange)
                     }
                 }
@@ -290,7 +300,7 @@ struct SettingsPage: View {
                 group("Bring your log") {
                     Text("Your ratings from Letterboxd, Goodreads, Steam, TV Time or Trakt, matched and logged here.")
                         .font(K.sub).foregroundStyle(K.secondary)
-                    NavigationLink { ImportView() } label: {
+                    NavigationLink { ImportView().environment(\.pushed, true) } label: {
                         Text("Import a log from another app").font(.fit(size: 17, weight: .semibold)).foregroundStyle(K.text)
                             .frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(K.raised))
                     }
@@ -310,14 +320,19 @@ struct SettingsPage: View {
                     .buttonStyle(.plain)
                 }
                 group("Notifications") {
-                    Toggle(isOn: Binding(get: { push }, set: { on in Task { push = await model.setPush(on) } })) {
+                    Toggle(isOn: Binding(get: { push }, set: { on in Task { push = await model.setPush(on); await look() } })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("When your people log something").font(K.body).foregroundStyle(K.text)
-                            Text("And when someone reacts or replies to you").font(K.sub).foregroundStyle(K.secondary)
+                            Text("And when someone reacts, replies or tells you to watch something").font(K.sub).foregroundStyle(K.secondary)
                         }
                     }
                     .tint(K.orange)
                     .card(padding: 14)
+                    if denied {
+                        Text("Your iPhone has them switched off for Print Run.").font(K.sub).foregroundStyle(K.secondary)
+                        Button("Open iPhone settings") { if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) } }
+                            .buttonStyle(GreyPillButtonStyle(wide: false))
+                    }
                 }
                 if !blocked.isEmpty {
                     group("Blocked · \(blocked.count)") {
@@ -344,9 +359,13 @@ struct SettingsPage: View {
                     .font(K.body).tint(K.orange)
                     Text("Film and TV information and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.\nWhere to watch: availability from JustWatch, via TMDB.\nGame information and covers from IGDB.com.\nBook information and covers from Open Library.")
                         .font(K.sub).foregroundStyle(K.tertiary).fixedSize(horizontal: false, vertical: true)
+                    Text(Self.version).font(K.sub).monospacedDigit().foregroundStyle(K.tertiary).textSelection(.enabled)
                 }
                 group("Account") {
-                    Button("Log out") { Task { await model.logOut() } }.buttonStyle(.greyPill)
+                    Button("Log out") { leaving = true }.buttonStyle(.greyPill)
+                        .confirmationDialog("Log out?", isPresented: $leaving, titleVisibility: .visible) {
+                            Button("Log out") { Task { await model.logOut() } }
+                        } message: { Text("Your log stays where it is. This phone stops getting notifications until you're back.") }
                 }
                 group("Close your account") {
                     Text("Everything you've logged, your runs and your rooms go, and it can't be undone. Type your handle to be sure.")
@@ -361,24 +380,38 @@ struct SettingsPage: View {
                     if !closeSaid.isEmpty { Text(closeSaid).font(K.sub).foregroundStyle(K.orange) }
                 }
             }
-            .padding(.horizontal, K.gutter).padding(.top, 60).padding(.bottom, 40)
+            .padding(.horizontal, K.gutter).padding(.top, 14).padding(.bottom, 40)
         }
         .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
-        .overlay(alignment: .topLeading) {
-            HStack(spacing: 12) {
-                BackButton()
-                Text("Settings").font(K.row).foregroundStyle(K.text)
-            }
-            .padding(.leading, 14).padding(.top, 6)
-        }
+        .modifier(PageBar(title: "Settings"))
         .onAppear {
             handle = model.me?.handle ?? ""
             bio = model.me?.bio ?? ""
             push = model.pushIsOn
         }
         .task { await loadBlocked() }
+        .task { await look() }
+        // back from the iPhone's own settings: it may be on now
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in Task { await look() } }
+    }
+
+    private static let version: String = {
+        let i = Bundle.main.infoDictionary
+        return "Print Run \(i?["CFBundleShortVersionString"] as? String ?? "") (\(i?["CFBundleVersion"] as? String ?? ""))"
+    }()
+
+    private var changed: Bool {
+        handle.lowercased().trimmingCharacters(in: .whitespaces) != model.me?.handle.lowercased()
+            || bio.trimmingCharacters(in: .whitespacesAndNewlines) != (model.me?.bio ?? "")
+    }
+
+    /// the switch says what's true: on only if the phone allows it too
+    private func look() async {
+        denied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+        push = model.pushIsOn && !denied
     }
 
     private var canClose: Bool {
@@ -392,9 +425,7 @@ struct SettingsPage: View {
 
     private func save() {
         let h = handle.lowercased().trimmingCharacters(in: .whitespaces)
-        if h.range(of: "^[a-z0-9_]{2,24}$", options: .regularExpression) == nil {
-            said = "two to twenty-four, lowercase, no spaces"; return
-        }
+        if let p = NameFilter.handleProblem(h) { Haptics.nope(); said = p; return }
         saving = true; said = ""
         Task {
             let p = await model.saveProfile(handle: h, bio: bio)
@@ -423,11 +454,30 @@ struct SettingsPage: View {
     }
 }
 
+/// a pushed page's bar: back, and what it is, on its own ground so the page scrolls under it
+struct PageBar: ViewModifier {
+    var title: String
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .top, spacing: 0) {
+            HStack(spacing: 12) {
+                BackButton()
+                Text(title).font(K.row).foregroundStyle(K.text)
+                Spacer()
+            }
+            .padding(.leading, 14).padding(.vertical, 8)
+            .background(K.ground)
+        }
+    }
+}
+
 // MARK: someone else
 
 struct PersonPage: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     var id: String
+    /// how many of their reviews are showing
+    @State private var upTo = 20
     @State private var page: ProfilePage?
     @State private var failed = false
     @State private var blocking = false
@@ -450,7 +500,7 @@ struct PersonPage: View {
         .overlay(alignment: .topLeading) { BackButton().padding(.leading, 14).padding(.top, 6) }
         .task { await fetch() }
         .confirmationDialog("Block \(page?.profile.handle ?? "them")?", isPresented: $blocking, titleVisibility: .visible) {
-            Button("Block \(page?.profile.handle ?? "them")", role: .destructive) { Task { _ = await model.block(id) } }
+            Button("Block \(page?.profile.handle ?? "them")", role: .destructive) { Task { if await model.block(id) { dismiss() } } }
             Button("Not now", role: .cancel) {}
         } message: {
             Text("You won't see anything they write, and they won't see anything you write. If either of you follows the other, that stops. You can undo this in settings.")
@@ -609,13 +659,17 @@ struct PersonPage: View {
     }
 
     private func reviews(_ p: ProfilePage) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        LazyVStack(alignment: .leading, spacing: 4) {
             SectionHead("Reviews")
             if p.entries.isEmpty {
                 Text("Nothing logged yet.").font(K.sub).foregroundStyle(K.secondary).padding(.horizontal, K.gutter)
             }
-            ForEach(p.entries.prefix(20)) { e in
-                NavigationLink { EntryView(entry: e) } label: { ReviewRow(entry: e) }.buttonStyle(.plain)
+            ForEach(p.entries.prefix(upTo)) { e in
+                NavigationLink { EntryView(entry: e).environment(\.pushed, true) } label: { ReviewRow(entry: e) }.buttonStyle(.plain)
+            }
+            if p.entries.count > upTo {
+                Button("Show more · \(p.entries.count - upTo) left") { upTo += 40 }
+                    .buttonStyle(.quiet).frame(maxWidth: .infinity, minHeight: 44)
             }
         }
     }
@@ -663,7 +717,7 @@ struct ReviewRow: View {
                 Text(entry.work?.title ?? "").font(K.row).foregroundStyle(K.text).lineLimit(1)
                 Text([entry.work?.kind.label, Said.day(entry.ratedOn)].compactMap { $0 }.joined(separator: " · ")).font(K.sub).foregroundStyle(K.secondary)
                 if let n = entry.note, !n.isEmpty {
-                    Text(n).font(.fit(size: 14)).foregroundStyle(K.text.opacity(0.85)).lineLimit(2)
+                    Text(Feed.noteText(n)).font(.fit(size: 14)).foregroundStyle(K.text.opacity(0.85)).lineLimit(2)
                 }
             }
             Spacer(minLength: 8)
@@ -700,7 +754,7 @@ struct ReportSheet: View {
                     ForEach(ReportReason.all) { r in Chip(text: r.label, on: why == r.id) { why = r.id; Haptics.tap() } }
                 }
                 Text("Anything else").font(K.caption).foregroundStyle(K.secondary).padding(.top, 6)
-                TextField("", text: $note, prompt: Text("Optional — what should they know?").foregroundColor(K.tertiary), axis: .vertical)
+                TextField("", text: $note, prompt: Text("If you like, what should they know?").foregroundColor(K.tertiary), axis: .vertical)
                     .lineLimit(3...6).font(K.body).foregroundStyle(K.text).tint(K.orange)
                     .padding(14).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(K.card))
                     .onChange(of: note) { _, n in if n.count > 400 { note = String(n.prefix(400)) } }

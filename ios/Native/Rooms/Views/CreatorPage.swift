@@ -12,6 +12,7 @@ struct CreatorPage: View {
     @State private var works: [Work]?
     @State private var shelf: Shelf = .all
     @State private var unseenFirst = false
+    @State private var tries = 0
 
     enum Shelf: String { case all, films, shows }
 
@@ -57,6 +58,7 @@ struct CreatorPage: View {
                     HeadsLoading().frame(maxWidth: .infinity).padding(.top, 60)
                 } else if all.isEmpty {
                     Text("Couldn't find what else they made.").font(K.body).foregroundStyle(K.secondary).padding(.top, 30)
+                    Button("Try again") { works = nil; tries += 1 }.buttonStyle(GreyPillButtonStyle(wide: false)).padding(.top, 14)
                 } else {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 14) {
                         ForEach(shown) { w in tile(w) }
@@ -73,7 +75,7 @@ struct CreatorPage: View {
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .topLeading) { BackButton().padding(.leading, 14).padding(.top, 6) }
-        .task(id: ref) {
+        .task(id: "\(ref.name)|\(tries)") {
             let got = await model.catalog.creator(ref.name, kind: ref.kind)
             // what you've logged by them that the source missed still counts
             var have = Set(got.map(\.id)), extra: [Work] = []

@@ -37,13 +37,14 @@ extension AppModel {
     func setFollow(_ id: String, on: Bool) async {
         guard let me else { return }
         Haptics.tap()
+        let before = snapshot?.follows
         if var s = snapshot {
             s.follows.removeAll { $0.follower == me.id && $0.followee == id }
             if on { s.follows.append(Follow(follower: me.id, followee: id)) }
             snapshot = s
         }
         do { try await service.setFollow(id, on: on, userId: me.id) }
-        catch { Haptics.nope(); say(on ? "Couldn't follow them" : "Couldn't unfollow") }
+        catch { if let before { snapshot?.follows = before }; Haptics.nope(); say(on ? "Couldn't follow them" : "Couldn't unfollow") }
         await load()
     }
 
@@ -85,6 +86,7 @@ extension AppModel {
             return true
         }
         await pushOff()
+        UserDefaults.standard.set(true, forKey: "pushStopped")
         say("Notifications off")
         return false
     }
@@ -145,6 +147,10 @@ extension AppModel {
             let r = try await service.joinRoom(code: c)
             UserDefaults.standard.set(r.id, forKey: "feedRoom")
             await load()
+            if !rooms.contains(where: { $0.id == r.id }), let me {
+                let n = Ping.joined(snapshot?.rooms.first { $0.id == r.id } ?? r, by: me.handle)
+                Task { await service.tell(n) }
+            }
             Haptics.done(); say("You're in \(snapshot?.rooms.first { $0.id == r.id }?.name ?? r.name)")
             return nil
         } catch { Haptics.nope(); let m = RoomsError.plain(error); return m.isEmpty ? "That code didn't work" : m }
@@ -172,13 +178,15 @@ extension AppModel {
         }
     }
 
-    func leaveRoom(_ r: Room) async {
+    /// true once you're out
+    func leaveRoom(_ r: Room) async -> Bool {
         do {
             try await service.leaveRoom(r.id)
             if UserDefaults.standard.string(forKey: "feedRoom") == r.id { UserDefaults.standard.set("", forKey: "feedRoom") }
             say("You left \(r.name)")
             await load()
-        } catch { Haptics.nope(); say(RoomsError.plain(error)) }
+            return true
+        } catch { Haptics.nope(); say(RoomsError.plain(error)); return false }
     }
 
     /// the link that brings someone in, through the worker so a chat shows the room and who

@@ -30,6 +30,9 @@ struct LogSheet: View {
     @State private var again = false
     @State private var later: Task<Void, Never>?
     @State private var gone = false
+    /// changed since it was last saved, and saved at all since it opened
+    @State private var pending = false
+    @State private var touched = false
     /// the edit's own values are in: changes from here on are yours
     @State private var filled = false
     /// "jumped the shark" was picked for you (and you haven't taken it off)
@@ -144,7 +147,7 @@ struct LogSheet: View {
                 .lineLimit(2).monospacedDigit()
             Spacer(minLength: 0)
             if saving { ProgressView().tint(K.secondary) }
-            else if logged != nil && edit == nil {
+            else if (logged != nil || queued) && edit == nil {
                 Button("Undo") { Task { await undo() } }
                     .font(.fit(size: 15, weight: .bold)).foregroundStyle(K.orange)
             }
@@ -252,6 +255,8 @@ struct LogSheet: View {
                         ctx["first"] = ctx["first"]?.string == rewatch.b ? nil : .string(rewatch.b)
                     }
                 }
+                Chip(text: "Just me", on: who == .me) { Haptics.tap(); who = who == .me ? .room : .me }
+                    .accessibilityHint("Keeps this one off everyone's feed")
             }
         }
         .scrollIndicators(.hidden)
@@ -312,10 +317,11 @@ struct LogSheet: View {
             } else {
                 HStack(spacing: 6) {
                     Button("Still \(w.kind.nowVerb.lowercased()) it") {
-                        let work = w
+                        // an episode means the show, and somewhere you've already said you're up to stays
+                        let work = show ?? w
                         gone = true
                         dismiss()
-                        Task { await model.startNow(work) }
+                        if model.snapshot?.myNow(work.id) == nil { Task { await model.startNow(work) } }
                     }
                     Text("·").foregroundStyle(K.tertiary)
                     Button("Not now") { gone = true; dismiss() }
@@ -388,6 +394,7 @@ struct LogSheet: View {
     /// a change saves itself a moment after you stop making it
     private func soon(_ seconds: Double) {
         guard filled, current != nil || queued else { return }
+        pending = true
         later?.cancel()
         later = Task {
             try? await Task.sleep(for: .seconds(seconds))
@@ -403,11 +410,14 @@ struct LogSheet: View {
         // new stars on an old log: its place in your ranking moves with them
         let rerate = !queued && score > 0 && edit.map { $0.score != score } == true
         let id = w.id
-        if later != nil || saving || queued {
-            later?.cancel()
-            Task { await save(closing: true); if rerate { await model.rerated(id) } }
-        } else if rerate {
-            Task { await model.rerated(id) }
+        // a new log, once its words are in: your rooms hear about it, unless it's just for you
+        let new = logged != nil && edit == nil, work = w
+        let score = score, note = note, day = Stamp.today(day), justMe = who == .me
+        later?.cancel()
+        Task {
+            if pending || saving { await save(closing: true) }
+            if rerate { await model.rerated(id) } else if touched { await model.load() }
+            if new { model.tellRooms(work, score: score, note: note, day: day, justMe: justMe) }
         }
         if logged != nil && !PartID.isPart(w.id) { model.flight = logged?.work ?? w }
     }
@@ -418,14 +428,21 @@ struct LogSheet: View {
         message = nil
         var context = ctx
         if let e = edit, e.score != score { context["was"] = .number(Double(e.score)); context["fixed"] = .string(Stamp.today()) }
-        let wasPrivate = edit?.private == true
+        let wasPrivate = current?.private == true
         let draft = EntryDraft(workId: w.id, ratedOn: Stamp.today(day), score: score,
                                note: note.trimmingCharacters(in: .whitespacesAndNewlines),
                                loved: loved, context: context, roomOnly: who == .room,
                                isPrivate: who == .me || wasPrivate ? who == .me : nil)
         if let p = draft.problem { if !closing { Haptics.nope(); message = p }; return }
         // no signal when you logged it: what you add waits with it
-        if queued { model.outbox.update(work: w.id, draft: draft); return }
+        pending = false
+        if queued {
+            if model.outbox.update(work: w.id, draft: draft) { return }
+            // it went while the sheet was open: the rest goes onto the log itself
+            guard let e = model.snapshot?.myEntry(w.id) else { return }
+            logged = e; queued = false
+        }
+        touched = touched || current != nil
         saving = true
         do {
             let e = try await model.saveLog(draft, work: w, parents: target.parents, edit: current, quiet: true)
@@ -443,11 +460,13 @@ struct LogSheet: View {
 
     private func undo() async {
         later?.cancel()
-        guard logged != nil else { return }
+        guard logged != nil || queued else { return }
         saving = true
-        await model.undoQuietLog()
+        let back = await model.undoQuietLog()
         saving = false
-        withAnimation { logged = nil; score = 0; loved = []; note = "" }
+        guard back else { return }
+        pending = false; touched = false
+        withAnimation { logged = nil; queued = false; score = 0; loved = []; note = ""; ctx = [:]; day = Date(); who = .room }
     }
 }
 

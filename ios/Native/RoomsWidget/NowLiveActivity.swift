@@ -46,8 +46,13 @@ struct NowLockView: View {
                 HStack {
                     if !state.detail.isEmpty { Text(state.detail) }
                     Spacer()
-                    Text(timerInterval: started...Date.distantFuture, countsDown: false).monospacedDigit()
-                        .multilineTextAlignment(.trailing).frame(maxWidth: 80, alignment: .trailing)
+                    // a clock for tonight's film; a show you've been on for days says since when
+                    if Date().timeIntervalSince(started) < 86400 {
+                        Text(timerInterval: started...Date.distantFuture, countsDown: false).monospacedDigit()
+                            .multilineTextAlignment(.trailing).frame(maxWidth: 80, alignment: .trailing)
+                    } else {
+                        Text("since \(started.formatted(.dateTime.day().month(.abbreviated)))")
+                    }
                 }
                 .font(.system(size: 12, weight: .semibold)).foregroundColor(Look.mute)
             }
@@ -94,6 +99,8 @@ struct NowLiveActivity: Widget {
             } compactTrailing: {
                 if ctx.state.progress >= 0 {
                     Text("\(Int((ctx.state.progress * 100).rounded()))%").font(.system(size: 12, weight: .bold)).monospacedDigit()
+                } else if !ctx.state.detail.isEmpty {
+                    Text(ctx.state.detail.components(separatedBy: " ").last ?? "").font(.system(size: 12, weight: .bold)).monospacedDigit()
                 } else {
                     Text(timerInterval: Date(timeIntervalSince1970: ctx.attributes.started / 1000)...Date.distantFuture, countsDown: false)
                         .monospacedDigit().font(.system(size: 12, weight: .bold)).frame(maxWidth: 46)

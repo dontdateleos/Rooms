@@ -18,6 +18,7 @@ struct SearchView: View {
     @State private var people: [Profile] = []
     @FocusState private var focused: Bool
     @State private var forPeople = false
+    @State private var tries = 0
 
     private var kinds: [Kind] { kindsRaw.split(separator: ",").compactMap { Kind(rawValue: String($0)) } }
 
@@ -30,7 +31,11 @@ struct SearchView: View {
                         .font(K.body).foregroundStyle(K.text).tint(K.orange)
                         .focused($focused).submitLabel(.search).autocorrectionDisabled()
                     if !term.isEmpty {
-                        Button { term = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(K.tertiary) }
+                        Button { term = ""; focused = true } label: {
+                            Image(systemName: "xmark.circle.fill").foregroundStyle(K.tertiary).frame(width: 40, height: 44).contentShape(Rectangle())
+                        }
+                        .padding(.trailing, -12)
+                        .accessibilityLabel("Clear")
                     }
                 }
                 .padding(.horizontal, 14).frame(height: 44)
@@ -69,13 +74,22 @@ struct SearchView: View {
                         let theirs = p.hits.filter { h in !local.contains { $0.id == h.id } }
                         if !theirs.isEmpty { Group_(title: p.label) { ForEach(theirs) { HitRow(work: $0) } } }
                     }
+                    // some came back and some didn't: say which, rather than let it look like there's nothing
+                    if !searching && !result.failed.isEmpty && !(local.isEmpty && result.hits.isEmpty) {
+                        Text("Couldn't reach \(failedNames).").font(K.sub).foregroundStyle(K.secondary).padding(.horizontal, K.gutter).padding(.top, 16)
+                        Button("Try again") { tries += 1 }.buttonStyle(.quiet).padding(.horizontal, K.gutter).padding(.top, 4)
+                    }
                     if searching && result.hits.isEmpty {
                         LookingFace().frame(maxWidth: .infinity).padding(.top, 50)
                     } else if !searched.isEmpty && local.isEmpty && result.hits.isEmpty && result.person == nil && people.isEmpty {
                         VStack(spacing: 12) {
                             EmptyFace()
-                            Text(result.failed.isEmpty ? "Nothing called that." : "Couldn't reach \(result.failed.map(\.plural).joined(separator: " or ")). Try again.")
+                            Text(result.failed.isEmpty ? "Nothing called that\(narrowed ? " in \(Feed.list(kinds.map { $0.plural.lowercased() }, max: 4))" : "")." : "Couldn't reach \(failedNames).")
                                 .font(K.body).foregroundStyle(K.secondary).multilineTextAlignment(.center)
+                            if !result.failed.isEmpty { Button("Try again") { tries += 1 }.buttonStyle(GreyPillButtonStyle(wide: false)) }
+                            else if narrowed {
+                                Button("Look in everything") { kindsRaw = Kind.allCases.map(\.rawValue).joined(separator: ",") }.buttonStyle(GreyPillButtonStyle(wide: false))
+                            }
                         }
                         .frame(maxWidth: .infinity).padding(K.gutter).padding(.top, 20)
                     } else if term.trimmingCharacters(in: .whitespaces).count < 2 {
@@ -92,7 +106,7 @@ struct SearchView: View {
         }
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: term + "|" + kindsRaw) { await search() }
+        .task(id: term + "|" + kindsRaw + "|\(tries)") { await search() }
         .onAppear {
             if model.peopleSearch { forPeople = true; model.peopleSearch = false }
             if let words = model.searchPrefill { term = words; model.searchPrefill = nil }
@@ -108,6 +122,8 @@ struct SearchView: View {
         }
     }
 
+    private var narrowed: Bool { kinds.count < Kind.allCases.count }
+    private var failedNames: String { result.failed.map { $0.plural.lowercased() }.joined(separator: " or ") }
     private var recent: [String] { recentRaw.split(separator: "\n").map(String.init) }
 
     /// what you've logged, have on Up next or are on now, that matches

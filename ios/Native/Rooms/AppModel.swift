@@ -57,7 +57,7 @@ final class AppModel {
     /// a poster on its way to Library once the sheets are down
     var flight: Work?
     /// the undo for a log the sheet made quietly (LogSheet shows its own Undo)
-    var quietUndo: (@MainActor () async -> Void)?
+    var quietUndo: (@MainActor () async -> Bool)?
     /// counts posters that have landed on Library, so its tab can pop and show +1
     var landed = 0
     /// Rooms' own lists' titles, found once and kept on the phone (rsHits)
@@ -164,7 +164,20 @@ final class AppModel {
         switch screen {
         case .search, .searchideas: front = .search
         case .findpeople: searchPrefill = "cas"; front = .search
-        case .bell: front = .notes
+        case .bell:
+            Task { @MainActor in
+                // someone's answered your newest log
+                if let e = snap.mine.first(where: { $0.note != nil }) ?? snap.mine.first {
+                    _ = try? await self.service.reply(entryId: e.id, body: "Right? That last twenty minutes.", userId: "u-mo")
+                    await self.load()
+                }
+                self.front = .notes
+            }
+        case .titlesoon:
+            var w = Work(id: "film:9001", kind: .film, title: "The Long Way Back", year: "2027")
+            w.release = Stamp.today(Date().addingTimeInterval(40 * 86400))
+            front = .title(w)
+        case .titleseason: front = work("tv:3").map(Front.title)
         case .importer, .imported: front = .importer
         case .toplace:
             Task { @MainActor in
@@ -284,6 +297,7 @@ final class AppModel {
 
     /// after any way of signing in: load you, or ask for a handle
     func enter(userId: String) async {
+        loadError = nil
         do {
             let me: Profile
             do {

@@ -266,6 +266,42 @@ public protocol RoomsService: Sendable {
     func savePush(token: String) async throws
     /// stop pushing to this phone (pushOff)
     func dropPush(token: String) async throws
+    /// a notification to a room you're in, or to one of your people (notify in index.html).
+    /// The worker checks who it may go to and that it says who sent it. Never in the way: if it
+    /// doesn't go, nothing else stops
+    func tell(_ n: Ping) async
+}
+
+public struct Ping: Encodable, Equatable, Sendable {
+    public var room: String?
+    public var to: String?
+    public var title: String
+    public var body: String
+    public var tag: String
+    /// "activity" is what someone can turn off for a room
+    public var kind: String?
+    public var url: String
+
+    static let home = "https://dontdateleos.github.io/Rooms/"
+
+    /// your rooms hear what you finished: "mo watched Heat", "★★★★½ · “…”". Spoilers stay hidden,
+    /// and the next one replaces it, so a busy evening is one notification
+    public static func logged(_ w: Work, score: Int, note: String?, by handle: String, room: String) -> Ping {
+        let words = String(Feed.noteText(note).prefix(90))
+        let stars = String(repeating: "★", count: score / 2) + (score % 2 == 1 ? "½" : "")
+        return Ping(room: room, title: "\(handle) \(w.kind.verb.lowercased()) \(w.title)", body: stars + (words.isEmpty ? "" : " · “\(words)”"),
+                    tag: "log-" + room, kind: "activity", url: home + "#room=" + room)
+    }
+    public static func reacted(_ kind: String, to e: Entry, title: String?, by handle: String) -> Ping {
+        Ping(to: e.userId, title: "\(handle) \(ReactionKind.verb(kind)) what you said", body: "About \(title ?? "something you logged").",
+             tag: "like-" + e.id, url: home + "#bell")
+    }
+    public static func replied(_ body: String, to e: Entry, by handle: String) -> Ping {
+        Ping(to: e.userId, title: "\(handle) replied", body: String(Feed.noteText(body).prefix(140)), tag: "reply-" + e.id, url: home + "#bell")
+    }
+    public static func joined(_ r: Room, by handle: String) -> Ping {
+        Ping(room: r.id, title: "\(handle) came into \(r.name)", body: "Say hello.", tag: "join-" + r.id, kind: "activity", url: home + "#room=" + r.id)
+    }
 }
 
 extension RoomsService {

@@ -181,8 +181,17 @@ extension AppModel {
             var d = draft; d.workId = saved.id
             entry = try await service.save(d, userId: me.id, editId: edit?.id)
         } catch where edit == nil && !service.isDemo && outbox.isOffline(error) {
+            let nows = snapshot?.nows ?? [], next = snapshot?.upNext ?? []
+            let kept = PendingLog(draft: draft, work: work, parents: parents, userId: me.id)
+            quietUndo = { [weak self] in
+                guard let self else { return false }
+                self.outbox.drop(kept.id)
+                self.optimistic { s in s.nows = nows; s.upNext = next }
+                self.say("Taken back")
+                return true
+            }
             withAnimation {
-                outbox.add(PendingLog(draft: draft, work: work, parents: parents, userId: me.id))
+                outbox.add(kept)
                 // out of what you're on and Up next here and now, as a sent log would be;
                 // the send takes them out on the server too
                 optimistic { s in
@@ -201,24 +210,30 @@ extension AppModel {
             if wasUpNext { try? await service.setUpNext(saved.id, on: false, userId: me.id, listId: snapshot?.upNextListId) }
             if wasNow != nil { try? await service.stopNow(saved.id, userId: me.id) }
             await load()
-            let undo: @MainActor () async -> Void = { [weak self] in
-                guard let self else { return }
-                try? await self.service.deleteEntry(id: entry.id)
+            let undo: @MainActor () async -> Bool = { [weak self] in
+                guard let self else { return false }
+                do { try await self.service.deleteEntry(id: entry.id) }
+                catch { self.oops(error, "Couldn't take that back"); return false }
                 if wasUpNext { try? await self.service.setUpNext(saved.id, on: true, userId: me.id, listId: self.snapshot?.upNextListId) }
                 if let n = wasNow { try? await self.service.startNow(saved.id, at: n.at, userId: me.id, started: false) }
                 await self.load()
                 self.say("Taken back")
+                return true
             }
             if quiet {
                 quietUndo = undo
             } else {
                 if !PartID.isPart(saved.id) { flight = saved }
-                say(wasUpNext ? "Logged · out of Up next" : "Logged", undo: undo)
+                say(wasUpNext ? "Logged · out of Up next" : "Logged", undo: { _ = await undo() })
             }
             checkMilestone(saved, score: entry.score)
+        } else if quiet {
+            // a bubble or a word added in the sheet: shown here now, and everything else is
+            // fetched once, as the sheet closes, not after each one
+            editEntry(entry.id) { $0 = entry }
         } else {
             await load()
-            if !quiet { say("Saved") }
+            say("Saved")
         }
         return entry
     }
@@ -234,10 +249,22 @@ extension AppModel {
     }
 
     /// takes back the log the sheet made when you let go of the stars
-    func undoQuietLog() async {
-        guard let u = quietUndo else { return }
-        quietUndo = nil
-        await u()
+    func undoQuietLog() async -> Bool {
+        guard let u = quietUndo else { return false }
+        let ok = await u()
+        if ok { quietUndo = nil }
+        return ok
+    }
+
+    /// your rooms hear what you finished. Not a season or an episode, not "just me", and not
+    /// something from weeks ago you're catching the diary up with
+    func tellRooms(_ w: Work, score: Int, note: String?, day: String, justMe: Bool) {
+        guard let s = snapshot, !justMe, !PartID.isPart(w.id),
+              day >= Stamp.today(Date().addingTimeInterval(-2 * 86400)) else { return }
+        for r in s.rooms where s.members(of: r.id).count > 1 {
+            let n = Ping.logged(w, score: score, note: note, by: s.me.handle, room: r.id)
+            Task { await service.tell(n) }
+        }
     }
 
     func deleteLog(_ e: Entry) async {
@@ -258,6 +285,7 @@ extension AppModel {
         guard var s = snapshot else { return }
         if let i = s.feed.firstIndex(where: { $0.id == id }) { f(&s.feed[i]) }
         if let i = s.mine.firstIndex(where: { $0.id == id }) { f(&s.mine[i]) }
+        if let i = s.myParts.firstIndex(where: { $0.id == id }) { f(&s.myParts[i]) }
         snapshot = s
         if let i = everyone.firstIndex(where: { $0.id == id }) { f(&everyone[i]) }
         for (k, es) in older { if let i = es.firstIndex(where: { $0.id == id }) { f(&older[k]![i]) } }
@@ -341,7 +369,14 @@ extension AppModel {
             x.reactions = (x.reactions ?? []).filter { $0.userId != me.id }
             if !off { x.reactions?.append(Reaction(entryId: e.id, userId: me.id, kind: kind == "like" ? nil : kind)) }
         }
-        do { try await service.react(entryId: e.id, kind: off ? nil : kind, userId: me.id) }
+        do {
+            try await service.react(entryId: e.id, kind: off ? nil : kind, userId: me.id)
+            // the first one only: changing your mind doesn't buzz them again
+            if cur == nil, e.userId != me.id {
+                let n = Ping.reacted(kind, to: e, title: (e.work ?? work(e.workId))?.title, by: me.handle)
+                Task { await service.tell(n) }
+            }
+        }
         catch {
             editEntry(e.id) { x in x.reactions = e.reactions }
             Haptics.nope(); say("Couldn't react to that")
@@ -355,6 +390,7 @@ extension AppModel {
         do {
             var r = try await service.reply(entryId: e.id, body: body, userId: me.id)
             r.profile = r.profile ?? me
+            if e.userId != me.id { let n = Ping.replied(body, to: e, by: me.handle); Task { await service.tell(n) } }
             editEntry(e.id) { x in x.replies = (x.replies ?? []) + [r] }
             Haptics.done()
             return true

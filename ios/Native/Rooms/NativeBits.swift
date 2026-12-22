@@ -27,11 +27,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         [.banner, .sound]
     }
 
-    /// tapped: "watch this" opens the title (its link ends #work=film:1)
+    /// tapped: it opens what it's about, a title, a room or the bell
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let link = response.notification.request.content.userInfo["url"] as? String,
-              let r = link.range(of: "#work="), let id = String(link[r.upperBound...]).removingPercentEncoding,
-              let u = URL(string: "printrun://work/" + id) else { return }
+        guard let link = response.notification.request.content.userInfo["url"] as? String, let u = DeepLink.notified(link) else { return }
         await MainActor.run {
             if let f = AppDelegate.opened { f(u) } else { AppDelegate.waiting = u }
         }
@@ -74,20 +72,21 @@ extension AppModel {
 
     /// what the widget shows (also drawn by the widget preview screen)
     func widgetSnapshot(_ s: Snapshot) -> RoomSnapshot? {
-        guard let room = s.rooms.first else { return nil }
-        let ids = Set(s.members(of: room.id))
+        // with no room yet it's you and whoever you follow
+        let room = s.rooms.first
+        let ids = room.map { Set(s.members(of: $0.id)) } ?? Set((s.mine + s.feed).map(\.userId))
         let es = (s.mine + s.feed).filter { ids.contains($0.userId) && !PartID.isPart($0.workId) && $0.private != true }
             .sorted { ($0.createdAt ?? $0.ratedOn) > ($1.createdAt ?? $1.ratedOn) }
         let logs: [RoomSnapshot.Log] = es.prefix(4).compactMap { e in
             guard let w = e.work ?? s.work(e.workId) else { return nil }
             let who = e.userId == s.me.id ? "You" : s.person(e.userId)?.handle ?? "Someone"
             return RoomSnapshot.Log(who: who, title: w.title, kind: w.kind.rawValue, stars: Double(e.score) / 2, cover: w.cover,
-                                    face: Faces.png(s.person(e.userId)))
+                                    face: Faces.png(s.person(e.userId)), id: w.id)
         }
         let today = Stamp.today()
         let next = s.myNow.flatMap { $0.work ?? s.work($0.workId) }
             ?? s.upNext.compactMap { $0.work ?? s.work($0.workId) }.first { !s.logged($0.id) && !(($0.release ?? "") > today) }
-        var snap = RoomSnapshot(room: room.name, colour: room.colour ?? "#F7B3CF", tonight: next?.title, tonightCover: next?.cover,
+        var snap = RoomSnapshot(room: room?.name ?? "Print Run", colour: room?.colour ?? "#F7B3CF", tonight: next?.title, tonightCover: next?.cover,
                                 logs: logs, updated: Date().timeIntervalSince1970 * 1000)
         snap.on = onTheGo.prefix(2).map { n, w in
             RoomSnapshot.On(key: w.id, title: w.title, kind: w.kind.rawValue, verb: w.kind.nowVerb, at: n.at, cover: w.cover)
@@ -183,6 +182,7 @@ extension AppModel {
         let c = UNUserNotificationCenter.current()
         let ok = (try? await c.requestAuthorization(options: [.alert, .badge, .sound])) ?? false
         guard ok else { return false }
+        UserDefaults.standard.set(false, forKey: "pushStopped")
         AppDelegate.token = { [weak self] tok in Task { @MainActor in await self?.savePush(tok) } }
         UIApplication.shared.registerForRemoteNotifications()
         return true
@@ -190,7 +190,8 @@ extension AppModel {
 
     /// on every start: if notifications are allowed, the address is saved again
     func refreshPush() async {
-        guard !service.isDemo else { return }
+        // switched off in settings stays off, whatever the phone allows
+        guard !service.isDemo, !UserDefaults.standard.bool(forKey: "pushStopped") else { return }
         let s = await UNUserNotificationCenter.current().notificationSettings()
         guard s.authorizationStatus == .authorized else { return }
         AppDelegate.token = { [weak self] tok in Task { @MainActor in await self?.savePush(tok) } }

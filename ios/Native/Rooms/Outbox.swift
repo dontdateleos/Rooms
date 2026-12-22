@@ -53,10 +53,12 @@ struct PendingLog: Codable, Identifiable {
     }
     /// what you added to a log after it went into the waiting list (bubbles, a word): it waits
     /// with it and goes in the same send
-    func update(work id: String, draft: EntryDraft) {
-        guard let i = waiting.lastIndex(where: { $0.work.id == id }) else { return }
+    /// false when it's already gone: what you added has to be saved onto the log itself
+    func update(work id: String, draft: EntryDraft) -> Bool {
+        guard let i = waiting.lastIndex(where: { $0.work.id == id }) else { return false }
         waiting[i].draft = draft
         save()
+        return true
     }
 
     /// did this fail for want of a connection? (not for something the server said no to)
@@ -101,6 +103,7 @@ extension AppModel {
                 if let list = snapshot?.upNextListId { _ = try? await service.setUpNext(saved.id, on: false, userId: me.id, listId: list) }
                 try? await service.stopNow(saved.id, userId: me.id)
                 outbox.drop(p.id); sent += 1
+                tellRooms(p.work, score: p.draft.score, note: p.draft.note, day: p.draft.ratedOn, justMe: p.draft.isPrivate == true)
             } catch {
                 if outbox.isOffline(error) { break }
                 // the server said no for good, or has fallen over six times: let it go. A

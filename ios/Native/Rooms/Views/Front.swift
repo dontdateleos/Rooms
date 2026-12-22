@@ -23,12 +23,12 @@ struct FrontSheet: View {
                 case .importer: ImportView()
                 }
             }
-            .navigationDestination(for: Work.self) { TitlePage(hit: $0) }
-            .navigationDestination(for: ListRef.self) { ListPage(listId: $0.id) }
-            .navigationDestination(for: CreatorRef.self) { CreatorPage(ref: $0) }
-            .navigationDestination(for: PersonRef.self) { PersonPage(id: $0.id) }
+            .navigationDestination(for: Work.self) { TitlePage(hit: $0).environment(\.pushed, true) }
+            .navigationDestination(for: ListRef.self) { ListPage(listId: $0.id).environment(\.pushed, true) }
+            .navigationDestination(for: CreatorRef.self) { CreatorPage(ref: $0).environment(\.pushed, true) }
+            .navigationDestination(for: PersonRef.self) { PersonPage(id: $0.id).environment(\.pushed, true) }
             .navigationDestination(for: YouStop.self) { stop in
-                switch stop { case .settings: SettingsPage(); case .ai: YourAIPage() }
+                Group { switch stop { case .settings: SettingsPage(); case .ai: YourAIPage() } }.environment(\.pushed, true)
             }
         }
         .modifier(RankHost(here: model.logging == nil))

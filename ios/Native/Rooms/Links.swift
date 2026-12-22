@@ -37,6 +37,11 @@ extension AppModel {
             let w = await catalog.detail(Work(id: id, kind: kind, title: ""))
             if w.title.isEmpty { say("Couldn't open that"); return }
             front = .title(w)
+        case .room(let id):
+            guard snapshot?.rooms.contains(where: { $0.id == id }) == true else { return }
+            UserDefaults.standard.set(id, forKey: "feedRoom")
+            front = nil; tab = .feed
+        case .bell: front = .notes
         case .run(let id):
             // the page fetches it if it isn't here yet
             front = .list(id)

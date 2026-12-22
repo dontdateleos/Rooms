@@ -37,6 +37,7 @@ struct NotesPage: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
+        .refreshable { await model.load() }
         .background(K.ground)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -66,7 +67,10 @@ private struct NoteRow: View {
             }
             .buttonStyle(.plain)
             Group {
-                if let work {
+                if note.kind == .reply || note.kind == .react, let e = (s?.mine ?? []).first(where: { $0.id == note.entryId }) ?? s?.myParts.first(where: { $0.id == note.entryId }) {
+                    // to the log they answered, where you can answer back
+                    NavigationLink { EntryView(entry: e).environment(\.pushed, true) } label: { words(person, work) }
+                } else if let work {
                     NavigationLink(value: work) { words(person, work) }
                 } else {
                     NavigationLink(value: PersonRef(id: note.personId)) { words(person, nil) }

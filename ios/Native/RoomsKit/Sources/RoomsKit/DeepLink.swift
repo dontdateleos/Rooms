@@ -8,6 +8,9 @@ public enum DeepLink: Equatable, Sendable {
     case person(String)
     case work(String)
     case run(String)
+    /// a room's feed, and the bell: where notifications go
+    case room(String)
+    case bell
 
     public static let host = "rooms.jordandf1.workers.dev"
     public static let scheme = "printrun"
@@ -20,6 +23,7 @@ public enum DeepLink: Equatable, Sendable {
         } else if url.scheme == "https", url.host == host {
             parts = url.pathComponents.filter { $0 != "/" }
         } else { return nil }
+        if url.scheme == scheme, parts.first == "bell" { return .bell }
         guard parts.count >= 2 else { return nil }
         let what = parts[0].lowercased(), raw = parts[1].removingPercentEncoding ?? parts[1]
         switch what {
@@ -36,8 +40,24 @@ public enum DeepLink: Equatable, Sendable {
         case "s", "run":
             let id = raw.lowercased().filter { $0.isLetter || $0.isNumber || $0 == "-" }
             return (3...60).contains(id.count) ? .run(id) : nil
+        case "room" where url.scheme == scheme:
+            let id = raw.filter { $0.isLetter || $0.isNumber || $0 == "-" }
+            return (2...60).contains(id.count) ? .room(id) : nil
         default: return nil
         }
+    }
+
+    /// where a tapped notification goes, from the page it was sent with: a title (#work=film:1),
+    /// a room (#room=…) or the bell. The rest (the web app's games) just opens the app
+    public static func notified(_ link: String) -> URL? {
+        guard let hash = link.range(of: "#") else { return nil }
+        let bits = link[hash.upperBound...].split(separator: "&").first.map(String.init) ?? ""
+        if bits == "bell" { return URL(string: "\(scheme)://bell") }
+        for (key, what) in [("work=", "work"), ("room=", "room")] where bits.hasPrefix(key) {
+            let id = String(bits.dropFirst(key.count))
+            return id.isEmpty ? nil : URL(string: "\(scheme)://\(what)/" + (id.removingPercentEncoding ?? id))
+        }
+        return nil
     }
 
     /// the link to send for a run: a chat shows its name, who made it and a cover

@@ -4,7 +4,7 @@ import Foundation
 /// answered something you wrote with a face, or finished a thing on your Up next. One list,
 /// newest first. The room games aren't ported.
 public struct Note: Identifiable, Hashable, Sendable {
-    public enum Kind: String, Sendable { case follow, react, upNext, handover }
+    public enum Kind: String, Sendable { case follow, react, reply, upNext, handover }
     public var kind: Kind
     public var id: String
     public var at: String
@@ -16,7 +16,7 @@ public struct Note: Identifiable, Hashable, Sendable {
     public var react: String?
     /// their score on the thing they finished
     public var score: Int?
-    /// the handover to answer, and the line that came with it
+    /// the handover to answer, and the line that came with it (or what they replied)
     public var handoverId: String?
     public var note: String?
 }
@@ -30,7 +30,11 @@ public enum Notes {
         for f in s.followers where f.follower != s.me.id && recent(f.createdAt) {
             out.append(Note(kind: .follow, id: "f" + f.follower, at: f.createdAt ?? "", personId: f.follower))
         }
-        for e in s.mine {
+        for e in s.mine + s.myParts {
+            for r in e.replies ?? [] where r.userId != s.me.id && recent(r.createdAt) {
+                out.append(Note(kind: .reply, id: "r" + r.id, at: r.createdAt ?? "", personId: r.userId,
+                                workId: e.workId, entryId: e.id, note: Feed.noteText(r.body)))
+            }
             for r in e.reactions ?? [] where r.userId != s.me.id && recent(r.createdAt) {
                 out.append(Note(kind: .react, id: "l" + e.id + r.userId, at: r.createdAt ?? "", personId: r.userId,
                                 workId: e.workId, entryId: e.id, react: ReactionKind.kind(r)))
@@ -59,6 +63,7 @@ public enum Notes {
         case .react:
             let verb = ReactionKind.verb(n.react ?? "like")
             return title.map { "\(verb) what you said about \($0)" } ?? "\(verb) something you wrote"
+        case .reply: return title.map { "replied to you about \($0)" } ?? "replied to you"
         case .upNext:
             return "finished \(title ?? "something"), which is on your Up next" + (n.score.map { " · " + Score.label($0) } ?? "")
         case .handover:
