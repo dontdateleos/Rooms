@@ -356,8 +356,8 @@ Each phase ends with screenshots sent to the owner before moving on.
   scores for different episodes aren't averaged.
 - **A room's awards (the owner's pick, 1A):** one low row with the days left beside the month;
   a tap opens them all, with who gave what, sharing and the cut-out number. The orange New line stays as it was.
-- **The top of every tab:** the full-size fan right under the clock, with the bell and your head
-  sitting on it.
+- **The top of every tab:** the fan as a band from edge to edge (the owner's pick, C), square
+  corners, right under the clock, with the bell and your head sitting on it.
 - **Runs (the owner's picks, 1A and 2B):** the tab leads with the run you're closest to finishing
   and the next thing on it, then your people's, yours, ones picked for you, popular. A run of
   yours is edited on its own page; nothing saves until Done. Numbers show on numbered runs and

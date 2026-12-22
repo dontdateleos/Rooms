@@ -134,11 +134,11 @@ struct TabHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // the fan's the top of every tab, with the bell and your head sitting on it
+            // the fan's a band across the top of every tab, right under the clock, with the bell
+            // and your head sitting on it (the owner's pick, C)
             FanBanner(opened: opened, running: showing)
                 .frame(height: 60)
-                .overlay(alignment: .trailing) { buttons.padding(.trailing, 11) }
-                .padding(.horizontal, K.gutter)
+                .overlay(alignment: .trailing) { buttons.padding(.trailing, K.gutter) }
             if !title.isEmpty {
                 HStack(alignment: .center) {
                     Text(title).font(K.display).foregroundStyle(K.text)
@@ -150,7 +150,6 @@ struct TabHeader: View {
                 .padding(.horizontal, K.gutter).padding(.top, 12)
             }
         }
-        .padding(.top, 8)
         .padding(.bottom, 18)
     }
 
@@ -196,7 +195,7 @@ struct FanBanner: View {
                 ctx.fill(Self.wedges(size, open: open, t: drift), with: .color(Color(hex: 0x0D0D0D)))
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipped()
         .accessibilityHidden(true)
     }
 
@@ -391,15 +390,19 @@ struct RankHost: ViewModifier {
 }
 
 /// what scrolls up goes under a fade, not straight under the clock: solid behind the status
-/// bar, fading out just below it
+/// bar, gone by its bottom edge
 struct TopFade: View {
     var body: some View {
-        LinearGradient(stops: [.init(color: K.ground, location: 0), .init(color: K.ground, location: 0.72), .init(color: K.ground.opacity(0), location: 1)],
-                       startPoint: .top, endPoint: .bottom)
-            .frame(height: 74)
-            .ignoresSafeArea(edges: .top)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        // only as tall as the clock's strip, so it never darkens the fan's top edge
+        GeometryReader { g in
+            let top = g.safeAreaInsets.top
+            LinearGradient(stops: [.init(color: K.ground, location: 0), .init(color: K.ground, location: 0.8), .init(color: K.ground.opacity(0), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: top)
+                .offset(y: -top)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
