@@ -85,7 +85,7 @@ struct RunCard: View {
                 }
                 .padding(.horizontal, 14)
             }
-            .frame(width: Self.width, height: 344)
+            .frame(width: Self.width, height: 318)
             .background(t.ground)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.06), lineWidth: 0.5))
@@ -123,10 +123,9 @@ struct RunCard: View {
                 Text("On your Up next").font(.system(size: 15, weight: .semibold)).foregroundStyle(t.muted)
                 Spacer()
             } else {
-                Text("Not seen yet").font(.system(size: 15, weight: .semibold)).foregroundStyle(t.muted)
-                Spacer()
                 Button("+ Up next") { Task { await model.setUpNext(work, on: true, quiet: true) } }
                     .buttonStyle(UpNextChipStyle(on: false))
+                Spacer()
             }
         }
     }
