@@ -117,12 +117,13 @@ struct Still: View {
     var work: Work?
     var body: some View {
         if StoreShots.drawn {
-            // a drawn cover stretched wide would print its title under the card's own
-            DrawnCover(work: work).scaleEffect(1.6).blur(radius: 30).saturation(1.3).brightness(-0.2)
+            drawn
         } else {
-            WebImage(url: work?.backdropURL ?? work?.coverURL) { DrawnCover(work: work) }
+            WebImage(url: work?.backdropURL ?? work?.coverURL) { drawn }
         }
     }
+    /// a drawn cover stretched wide would print its title under the page's own
+    private var drawn: some View { DrawnCover(work: work).scaleEffect(1.6).blur(radius: 30).saturation(1.3).brightness(-0.2) }
 }
 
 /// a tap that boings a character, added only where it's wanted (a gesture on a button's

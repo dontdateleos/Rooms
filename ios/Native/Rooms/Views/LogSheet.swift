@@ -227,6 +227,11 @@ struct LogSheet: View {
                     note = Spoiler.toggleWhole(note)
                 }
                 .disabled(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                // changing a log has the whole choice, under When and how
+                if edit == nil {
+                    Chip(text: "Just me", on: who == .me) { Haptics.tap(); who = who == .me ? .room : .me }
+                        .accessibilityHint("Keeps this one off everyone's feed")
+                }
                 Spacer()
             }
         }
@@ -255,8 +260,6 @@ struct LogSheet: View {
                         ctx["first"] = ctx["first"]?.string == rewatch.b ? nil : .string(rewatch.b)
                     }
                 }
-                Chip(text: "Just me", on: who == .me) { Haptics.tap(); who = who == .me ? .room : .me }
-                    .accessibilityHint("Keeps this one off everyone's feed")
             }
         }
         .scrollIndicators(.hidden)

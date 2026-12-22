@@ -822,7 +822,7 @@ struct WhereToWatch: View {
                         }
                         .padding(.horizontal, 10).frame(height: 34).background(Capsule().fill(K.raised)) }
                         .buttonStyle(.plain)
-                        .disabled(options.link == nil)
+                        .allowsHitTesting(options.link != nil)
                         .accessibilityLabel(s.name + (mine(s) ? ", one of yours" : ""))
                     }
                 }

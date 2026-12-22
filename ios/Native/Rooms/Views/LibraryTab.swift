@@ -298,7 +298,7 @@ struct OnCard: View {
             }
         case .episode(let r):
             line(r.work, sub: TVWeek.label(r.episode)) {
-                Text(TVWeek.when(r.gap)).font(.fit(size: 12, weight: .bold)).foregroundStyle(K.text)
+                Text(TVWeek.when(r.gap)).font(.fit(size: 12, weight: .bold)).foregroundStyle(K.text).lineLimit(1).fixedSize()
                     .padding(.horizontal, 10).frame(height: 24)
                     .background(Capsule().fill(r.gap <= 0 ? K.orange : K.raised))
             }
@@ -310,7 +310,7 @@ struct OnCard: View {
         return HStack(spacing: 14) {
             Poster(work: w, width: lead ? 62 : 40, radius: lead ? 6 : 5)
             VStack(alignment: .leading, spacing: 3) {
-                Text(NowRow.kick(n, w, pr)).font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
+                Text(NowRow.kick(n, w, pr)).font(K.sub).foregroundStyle(K.secondary).lineLimit(1).minimumScaleFactor(0.7)
                 Text(w.title).font(.fit(size: lead ? 17 : 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
                 if let f = fraction(pr, w) { Meter(fraction: f, colour: K.orange, height: 4).frame(maxWidth: 140).padding(.top, 4) }
             }
@@ -829,7 +829,7 @@ struct RankList: View {
                 if let w = model.work(id) { Button("Open") { model.open(.title(w)) } }
             }
         } message: { Text("Placing it again asks a few quick this-or-that questions.") }
-        .task {
+        .task(id: placed.count > 4) {
             // CI's picture of a row on its way up
             guard model.launch.screen == .rankdrag, placed.count > 4 else { return }
             took(Self.row * 3.5); try? await Task.sleep(for: .seconds(0.4)); carried(Self.row * 1.7)

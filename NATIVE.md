@@ -382,7 +382,7 @@ Each phase ends with screenshots sent to the owner before moving on.
 - **The title page:** something not out leads with Up next and its date. A season is rated under
   its episodes; an episode you've rated opens your rating instead of unticking. Your people's
   lines open their log. The services you pay for come first and open.
-- **The log sheet:** "Just me" sits with the day. What you add after the stars shows at once and
+- **The log sheet:** "Just me" sits under the words, beside Hide a spoiler. What you add after the stars shows at once and
   the rest is fetched when the sheet closes. "Still watching it" never loses your place.
 - **You:** the year, the week and the page to share are one card.
 

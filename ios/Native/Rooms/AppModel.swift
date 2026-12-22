@@ -177,7 +177,7 @@ final class AppModel {
             var w = Work(id: "film:9001", kind: .film, title: "The Long Way Back", year: "2027")
             w.release = Stamp.today(Date().addingTimeInterval(40 * 86400))
             front = .title(w)
-        case .titleseason: front = work("tv:3").map(Front.title)
+        case .titleseason: front = work("tv:1").map(Front.title)
         case .importer, .imported: front = .importer
         case .toplace:
             Task { @MainActor in
