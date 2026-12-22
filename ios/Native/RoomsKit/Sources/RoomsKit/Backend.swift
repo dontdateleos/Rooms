@@ -129,7 +129,7 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         async let items: [ThemeListItem] = listIds.isEmpty ? [] : db.from("theme_list_items").select("list_id,work_id,added_by,position,added_at").in("list_id", values: listIds).execute().value
         async let likes: [ThemeListLike] = listIds.isEmpty ? [] : db.from("theme_list_likes").select("list_id,user_id").in("list_id", values: listIds).execute().value
         let roomIds = myRooms.map(\.roomId)
-        async let rooms: [Room] = roomIds.isEmpty ? [] : db.from("rooms").select("id,name,code,created_by").in("id", values: roomIds).execute().value
+        async let rooms: [Room] = roomIds.isEmpty ? [] : db.from("rooms").select("id,name,code,created_by,symbol").in("id", values: roomIds).execute().value
         async let roomPeople: [RoomMember] = roomIds.isEmpty ? [] : db.from("room_members").select("room_id,user_id,joined_at").in("room_id", values: roomIds).execute().value
         let topIds = snap.topLists.map(\.id)
         async let topItems: [TopListItem] = topIds.isEmpty ? [] : db.from("top_list_items").select("top_list_id,work_id,rank").in("top_list_id", values: topIds).execute().value
@@ -373,6 +373,10 @@ extension SupabaseService {
         let m: Maybe? = try await client.rpc("join_room", params: ["p_code": c]).execute().value
         guard let m, let id = m.id else { throw RoomsError.message("No room has that code.") }
         return Room(id: id, name: m.name ?? "", code: m.code, createdBy: m.created_by)
+    }
+
+    public func setRoomSymbol(_ roomId: String, symbol: String) async throws {
+        try await client.rpc("set_room_symbol", params: ["p_room": roomId, "p_symbol": symbol]).execute()
     }
 
     public func newRoomCode(_ roomId: String) async throws -> Room {

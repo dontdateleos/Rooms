@@ -90,7 +90,7 @@ final class AppModel {
         if launch.screen != nil { Life.shared.still = true }
         if launch.demo && ProcessInfo.processInfo.arguments.contains("-drawn") { StoreShots.drawn = true }
         switch launch.screen {
-        case .feed, .feedroom, .room, .newroom, .awards, .everyone, .shareyear:
+        case .feed, .feedroom, .room, .newroom, .awards, .everyone, .shareyear, .roomsymbol:
             tab = .feed
             // the demo's room is The Pit (r1); the plain feed shot is Friends
             UserDefaults.standard.set(launch.screen == .everyone ? "everyone" : launch.screen == .feed || launch.screen == .newroom ? "" : "r1", forKey: "feedRoom")
@@ -213,10 +213,10 @@ final class AppModel {
             }
         // a show that fell off in season 3, for the year in review and the room's awards
         case .awards: Task { @MainActor in await self.seedSeasons() }
-        case .yearstory, .yearshark:
+        case .yearstory, .yearshark, .yearsymbols:
             Task { @MainActor in
                 await self.seedSeasons()
-                self.yearStoryAt = screen == .yearshark ? .shark : nil
+                self.yearStoryAt = screen == .yearshark ? .shark : screen == .yearsymbols ? .symbols : nil
                 self.yearStory = Review.storyYear(today: Stamp.today()) ?? String(Stamp.today().prefix(4))
             }
         // rating Slow Horses' third season well below the first: the shark comes picked

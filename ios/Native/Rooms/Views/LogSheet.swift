@@ -165,7 +165,7 @@ struct LogSheet: View {
                 .animation(.easeOut(duration: 0.2), value: Reasons.band(score))
             Wrap(spacing: 8) {
                 ForEach(list + extra, id: \.self) { c in
-                    Chip(text: c, on: loved.contains(c), dot: usual.contains(c)) { toggle(c) }
+                    Chip(text: c, on: loved.contains(c), dot: usual.contains(c), symbol: Symbols.reason(c)) { toggle(c) }
                 }
                 ForEach(people, id: \.name) { p in
                     let key = "person:" + p.name

@@ -217,6 +217,13 @@ extension DemoService {
 
     static func newCode() -> String { String((0..<8).map { _ in "ABCDEFGHJKMNPQRSTUVWXYZ23456789".randomElement()! }) }
 
+    public func setRoomSymbol(_ roomId: String, symbol: String) async throws {
+        try change { d in
+            guard Symbols.rooms.contains(symbol), let i = d.rooms.firstIndex(where: { $0.id == roomId }) else { return }
+            d.rooms[i].symbol = symbol
+        }
+    }
+
     public func newRoomCode(_ roomId: String) async throws -> Room {
         try change { d in
             guard let i = d.rooms.firstIndex(where: { $0.id == roomId }) else { throw RoomsError.message("That room has gone.") }

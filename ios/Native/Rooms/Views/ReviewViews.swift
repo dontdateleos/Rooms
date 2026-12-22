@@ -33,7 +33,7 @@ struct YearStoryView: View {
     @State private var sharing: ShareImage?
 
     struct Slide: Identifiable {
-        enum Name: String { case intro, numbers, top, shark, worst, gaveUp, outro }
+        enum Name: String { case intro, numbers, top, symbols, shark, worst, gaveUp, outro }
         var name: Name
         var colour: Color
         var id: String { name.rawValue }
@@ -125,11 +125,22 @@ struct YearStoryView: View {
             out.append(Slide(name: .numbers, colour: Color(hexString: "#C8430B")))
             out.append(Slide(name: .top, colour: Color(hexString: "#4F0D45")))
         }
+        if Symbols.year(mineThisYear).count >= 3 { out.append(Slide(name: .symbols, colour: Color(hexString: "#2B2620"))) }
         if y.shark != nil { out.append(Slide(name: .shark, colour: Color(hexString: "#0B2A4A"))) }
         if y.roomWorst != nil, room != nil { out.append(Slide(name: .worst, colour: Color(hexString: "#710527"))) }
         if !y.gaveUp.isEmpty { out.append(Slide(name: .gaveUp, colour: Color(hexString: "#013D4E"))) }
         out.append(Slide(name: .outro, colour: Color(hexString: "#151320")))
         return out
+    }
+
+    /// your own logs this year, for why you loved things
+    private var mineThisYear: [Entry] {
+        (model.snapshot?.mine ?? []).filter { $0.ratedOn.hasPrefix(year) }
+    }
+
+    /// what you said most, in words: "kept me hooked", 12 times
+    private var mostSaid: (key: String, n: Int)? {
+        Reasons.tally(mineThisYear).first { !$0.key.hasPrefix("person:") && Symbols.reason($0.key) != nil }
     }
 
     private func big(_ t: String, _ size: CGFloat = 40) -> some View {
@@ -181,6 +192,15 @@ struct YearStoryView: View {
                     }
                 }
                 Spacer()
+            }
+        case .symbols:
+            VStack(alignment: .leading, spacing: 14) {
+                big("Why you\nliked things", 38).frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
+                SymbolScatter(items: Symbols.year(mineThisYear)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let m = mostSaid {
+                    Text("\u{201C}\(m.key)\u{201D}, \(m.n == 1 ? "once" : "\(m.n) times").")
+                        .font(.system(size: 22, weight: .heavy)).foregroundStyle(.white)
+                }
             }
         case .shark:
             if let sh = y.shark {
@@ -245,6 +265,31 @@ struct YearStoryView: View {
                 Spacer()
             }
         }
+    }
+}
+
+/// your reasons as cut-out symbols scattered across the slide, bigger the more you picked them
+struct SymbolScatter: View {
+    var items: [(symbol: String, n: Int)]
+    /// where each goes, biggest first: x, y as a share of the space, and a slight turn
+    private static let spots: [(CGFloat, CGFloat, Double)] = [
+        (0.30, 0.38, -8), (0.74, 0.22, 6), (0.70, 0.66, -4), (0.18, 0.78, 10), (0.50, 0.10, -12),
+        (0.14, 0.12, 8), (0.88, 0.46, -10), (0.46, 0.86, 4), (0.90, 0.88, 12), (0.50, 0.58, -6),
+    ]
+    var body: some View {
+        GeometryReader { g in
+            let top = Double(items.first?.n ?? 1)
+            let unit = min(g.size.width, g.size.height)
+            ForEach(Array(items.prefix(Self.spots.count).enumerated()), id: \.offset) { i, item in
+                let s = Self.spots[i]
+                let size = unit * (0.14 + 0.2 * CGFloat(Double(item.n) / top))
+                Cut(name: item.symbol, size: size).foregroundStyle(.white)
+                    .rotationEffect(.degrees(s.2))
+                    .position(x: g.size.width * s.0, y: g.size.height * s.1)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(items.map(\.symbol).joined(separator: ", "))
     }
 }
 

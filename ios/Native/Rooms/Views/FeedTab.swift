@@ -22,7 +22,7 @@ struct FeedTab: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     Chip(text: "Friends", on: roomId == nil && !all) { pick("") }
-                    ForEach(snap.rooms) { r in Chip(text: r.name, on: roomId == r.id) { pick(r.id) } }
+                    ForEach(snap.rooms) { r in Chip(text: r.name, on: roomId == r.id, symbol: Symbols.room(r)) { pick(r.id) } }
                     Chip(text: "Everyone", on: all) { pick(Self.everyoneKey) }
                     AddChip(text: "+ Room") { Haptics.tap(); adding = true }
                 }
@@ -90,7 +90,7 @@ struct FeedTab: View {
             model.feedSeen()
             // CI's shots of a room and of + Room
             switch model.launch.screen {
-            case .room, .shareyear: opened = snap.rooms.first { $0.id == "r1" }
+            case .room, .shareyear, .roomsymbol: opened = snap.rooms.first { $0.id == "r1" }
             case .newroom: adding = true
             default: break
             }
@@ -297,7 +297,10 @@ struct FeedCard: View {
             if !(e.loved ?? []).isEmpty {
                 HStack(spacing: 8) {
                     ForEach((e.loved ?? []).prefix(3), id: \.self) { k in
-                        Text(k.hasPrefix("person:") ? String(k.dropFirst(7)) : k.replacingOccurrences(of: "the ", with: ""))
+                        HStack(spacing: 4) {
+                            if let s = Symbols.reason(k) { Cut(name: s, size: 14) }
+                            Text(k.hasPrefix("person:") ? String(k.dropFirst(7)) : k.replacingOccurrences(of: "the ", with: ""))
+                        }
                             .font(.system(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
                             .padding(.horizontal, 9).frame(height: 22).background(Capsule().fill(K.raised))
                     }
@@ -600,7 +603,7 @@ struct EntryView: View {
                 if !ticks.isEmpty || !(e.loved ?? []).isEmpty {
                     Wrap(spacing: 8) {
                         ForEach(ticks + (e.loved ?? []).map { $0.hasPrefix("person:") ? String($0.dropFirst(7)) : $0 }, id: \.self) { t in
-                            Text(t).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text)
+                            ReasonLabel(reason: t, size: 13).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text)
                                 .padding(.horizontal, 12).frame(height: 30).background(Capsule().fill(K.raised))
                         }
                     }

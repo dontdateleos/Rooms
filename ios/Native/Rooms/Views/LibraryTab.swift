@@ -80,11 +80,14 @@ struct ShelfHero<Actions: View>: View {
 struct ShelfEmpty: View {
     var title: String
     var text: String
+    /// one cut-out symbol in place of the dozing face
+    var symbol: String? = nil
     var action: String? = nil
     var go: () -> Void = {}
     var body: some View {
         VStack(spacing: 10) {
-            EmptyFace().padding(.bottom, 6)
+            if let symbol { Cut(name: symbol, size: 96).foregroundStyle(K.text).padding(.bottom, 14) }
+            else { EmptyFace().padding(.bottom, 6) }
             Text(title).font(K.section).foregroundStyle(K.text)
             Text(text).font(K.body).foregroundStyle(K.secondary).multilineTextAlignment(.center)
             if let action { Button(action, action: go).buttonStyle(PillButtonStyle(wide: false)).padding(.top, 8) }
@@ -136,6 +139,7 @@ struct UpNextShelf: View {
             if all.isEmpty {
                 ShelfEmpty(title: "Nothing up next",
                            text: "Everything you meant to get to, in one place — out now or still coming. Tap a medium above, or search for it.",
+                           symbol: "popcorn",
                            action: "Search for something") { model.open(.search) }
             } else {
                 hero(rows, today: today)
@@ -143,8 +147,8 @@ struct UpNextShelf: View {
                 if editing { dock(all) }
                 grid(rows, today: today)
                 if rows.isEmpty {
-                    VStack(spacing: 10) {
-                        EmptyFace()
+                    VStack(spacing: 12) {
+                        Cut(name: "qmark", size: 44).foregroundStyle(K.secondary)
                         Text("Nothing here with these filters.").font(K.sub).foregroundStyle(K.secondary)
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -188,7 +192,7 @@ struct UpNextShelf: View {
             ChipRow {
                 Chip(text: "Everything", on: kind == nil) { kind = nil; Haptics.tap() }
                 ForEach(kinds, id: \.self) { k in
-                    Chip(text: "\(k.plural) · \(all.filter { $0.kind == k }.count)", on: kind == k) { kind = kind == k ? nil : k; Haptics.tap() }
+                    Chip(text: "\(k.plural) · \(all.filter { $0.kind == k }.count)", on: kind == k, symbol: Symbols.kind(k)) { kind = kind == k ? nil : k; Haptics.tap() }
                 }
             }
             ChipRow {
@@ -274,6 +278,13 @@ struct UpNextCell: View {
         VStack(alignment: .leading, spacing: 5) {
             FlexPoster(work: work)
                 .overlay(alignment: .topLeading) { corner }
+                .overlay(alignment: .bottomLeading) {
+                    // what kind it is, in the cut-out set
+                    if !editing {
+                        Cut(name: Symbols.kind(work.kind), size: 20).foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.6), radius: 3).padding(8)
+                    }
+                }
                 .overlay(alignment: .bottomTrailing) { tick }
             Text(work.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
             Text(caption).font(.system(size: 12)).foregroundStyle(soon ? K.orange : K.secondary).lineLimit(1)
@@ -363,6 +374,7 @@ struct JournalShelf: View {
             if snap.mine.isEmpty {
                 ShelfEmpty(title: "Nothing in the diary yet",
                            text: "Every time you finish something it goes here, under the day you finished it.",
+                           symbol: "chair",
                            action: "Log something you've finished") { model.open(.search) }
             } else {
                 bar
@@ -394,7 +406,7 @@ struct JournalShelf: View {
             ChipRow {
                 Chip(text: "All", on: kind == nil) { kind = nil; Haptics.tap() }
                 ForEach(Kind.allCases, id: \.self) { k in
-                    Chip(text: k.plural, on: kind == k) { kind = kind == k ? nil : k; Haptics.tap() }
+                    Chip(text: k.plural, on: kind == k, symbol: Symbols.kind(k)) { kind = kind == k ? nil : k; Haptics.tap() }
                 }
             }
             Button { asGrid.toggle(); Haptics.tap() } label: {
@@ -502,16 +514,17 @@ struct RankedShelf: View {
             if snap.mine.isEmpty && snap.myParts.isEmpty {
                 ShelfEmpty(title: "Nothing finished yet",
                            text: "Log something and it stands here, with its own cover on it. Up next is what you mean to get to; this is what you've finished.",
+                           symbol: "crown",
                            action: "Log something") { model.open(.search) }
             } else {
                 ChipRow {
                     ForEach(Kind.allCases, id: \.self) { k in
                         let n = Rank.seed(snap, kind: k).count
-                        Chip(text: n > 0 ? "\(k.plural) · \(n)" : k.plural, on: kind == k) { kind = k; Haptics.tap() }
+                        Chip(text: n > 0 ? "\(k.plural) · \(n)" : k.plural, on: kind == k, symbol: Symbols.kind(k)) { kind = k; Haptics.tap() }
                     }
                 }
                 if r.placed.isEmpty && r.unplaced.isEmpty {
-                    ShelfEmpty(title: "No \(kind.plural.lowercased()) yet", text: "Log one and it takes its place here.",
+                    ShelfEmpty(title: "No \(kind.plural.lowercased()) yet", text: "Log one and it takes its place here.", symbol: Symbols.kind(kind),
                                action: "Log \(Self.one(kind))") { model.open(.search) }
                 } else {
                     if r.unplaced.isEmpty { hero(r.placed) } else { toPlace(r.unplaced) }

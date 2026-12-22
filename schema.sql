@@ -2795,3 +2795,23 @@ begin
 end $$;
 revoke all on function ai_send(text, jsonb) from public;
 grant execute on function ai_send(text, jsonb) to anon, authenticated;
+
+-- ---------- v62: a room's symbol ----------
+-- One of the app's cut-out symbols (tools/symbols), on the room's pill in the Feed, its page
+-- and its code. Anyone in the room can change it, like the colour; the function is the only
+-- way to, and the list is Symbols.rooms in the app. A room with none gets one from its id.
+alter table rooms add column if not exists symbol text;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'rooms_symbol_ok') then
+    alter table rooms add constraint rooms_symbol_ok check (symbol is null or symbol in
+      ('disco','cloche','popcorn','couch','moon','ticket','cocktail','cup','ghost','cat','shark','flame',
+       'note','reel','tome','pad','globe','mountain','heart','star','crown','skull','bolt','bulb')); end if;
+end $$;
+create or replace function set_room_symbol(p_room uuid, p_symbol text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_room not in (select my_room_ids()) then raise exception 'not in this room'; end if;
+  update rooms set symbol = p_symbol where id = p_room;
+end $$;
+revoke all on function set_room_symbol(uuid, text) from public, anon;
+grant execute on function set_room_symbol(uuid, text) to authenticated;

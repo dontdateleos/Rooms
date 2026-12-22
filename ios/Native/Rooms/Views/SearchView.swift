@@ -42,7 +42,7 @@ struct SearchView: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(Kind.allCases, id: \.self) { k in
-                        Chip(text: k.plural, on: kinds.contains(k)) { toggle(k) }
+                        Chip(text: k.plural, on: kinds.contains(k), symbol: Symbols.kind(k)) { toggle(k) }
                     }
                 }
                 .padding(.horizontal, K.gutter)
@@ -221,12 +221,18 @@ struct Chip: View {
     var tint = false
     /// a small orange dot before it: one of your usual reasons
     var dot = false
+    /// a cut-out symbol before the words (a log reason's)
+    var symbol: String? = nil
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            (dot ? Text("• ").foregroundColor(K.orange) + Text(text) : Text(text)).font(.system(size: 14, weight: .semibold))
+            HStack(spacing: 6) {
+                if let symbol { Cut(name: symbol, size: 17) }
+                (dot ? Text("• ").foregroundColor(K.orange) + Text(text) : Text(text))
+            }
+            .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(on ? .black : tint ? K.orange : K.text)
-                .padding(.horizontal, 14).frame(height: 34)
+                .padding(.leading, symbol == nil ? 14 : 11).padding(.trailing, 14).frame(height: 34)
                 .background(Capsule().fill(on ? .white : tint ? K.orange.opacity(0.16) : K.card))
                 .modifier(Land(on: on, frames: Moves.chipPop, duration: 0.32))
         }

@@ -394,7 +394,7 @@ export function demoSeed() {
     list_items:["film:2","film:4","tv:2","book:3","game:2","film:20","game:20"]
       .map((work_id, i) => ({ list_id:"L1", work_id, added_at:ago(30 - i), position:null })),
 
-    rooms:[{ id:"r1", name:"The Pit", code:"PIT42X", created_at:ago(300) }],
+    rooms:[{ id:"r1", name:"The Pit", code:"PIT42X", symbol:"disco", created_at:ago(300) }],
     room_members:[["me",300],["u-mo",298],["u-ali",240],["u-cass",120],["u-rue",90]]
       .map(([user_id, d]) => ({ room_id:"r1", user_id, joined_at:ago(d) })),
 

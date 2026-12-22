@@ -197,6 +197,8 @@ public protocol RoomsService: Sendable {
     func leaveRoom(_ roomId: String) async throws
     /// a new code for a room you opened; the old one stops working (room_new_code)
     func newRoomCode(_ roomId: String) async throws -> Room
+    /// the room's cut-out symbol, one of Symbols.rooms; anyone in it can (set_room_symbol)
+    func setRoomSymbol(_ roomId: String, symbol: String) async throws
     /// anybody by their handle, closest first (find_people)
     func findPeople(_ query: String) async throws -> [Profile]
     /// a room by its code, before you're in it: its name and who's there (peek_room)

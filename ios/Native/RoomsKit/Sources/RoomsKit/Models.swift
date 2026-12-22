@@ -364,10 +364,12 @@ public struct Room: Codable, Hashable, Identifiable, Sendable {
     public var colour: String?
     /// whoever opened it: they can change its code
     public var createdBy: String?
-    public init(id: String, name: String, code: String? = nil, colour: String? = nil, createdBy: String? = nil) {
-        self.id = id; self.name = name; self.code = code; self.colour = colour; self.createdBy = createdBy
+    /// its cut-out symbol (Symbols.rooms); nil until someone picks one
+    public var symbol: String?
+    public init(id: String, name: String, code: String? = nil, colour: String? = nil, createdBy: String? = nil, symbol: String? = nil) {
+        self.id = id; self.name = name; self.code = code; self.colour = colour; self.createdBy = createdBy; self.symbol = symbol
     }
-    enum CodingKeys: String, CodingKey { case id, name, code, colour, createdBy = "created_by" }
+    enum CodingKeys: String, CodingKey { case id, name, code, colour, createdBy = "created_by", symbol }
 }
 
 public struct RoomMember: Codable, Hashable, Sendable {

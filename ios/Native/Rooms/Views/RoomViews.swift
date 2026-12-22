@@ -60,6 +60,7 @@ struct RoomSheet: View {
     @State private var copied = false
     @State private var picture: ShareWhat?
     @State private var recoding = false
+    @State private var picking = false
 
     /// the room as it is now, so a new code shows straight away
     private var live: Room { model.snapshot?.rooms.first { $0.id == room.id } ?? room }
@@ -71,6 +72,18 @@ struct RoomSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(spacing: 12) {
+                    Button { Haptics.tap(); picking = true } label: {
+                        Cut(name: Symbols.room(live), size: 76).foregroundStyle(K.text)
+                            .frame(width: 112, height: 112)
+                            .background(Circle().fill(K.card))
+                            .overlay(alignment: .bottomTrailing) {
+                                Image(systemName: "pencil").font(.system(size: 12, weight: .bold)).foregroundStyle(K.secondary)
+                                    .frame(width: 28, height: 28).background(Circle().fill(K.raised)).offset(x: -2, y: -2)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("The room's symbol")
+                    .accessibilityHint("Change it")
                     Text(room.name).font(K.title).foregroundStyle(K.text).multilineTextAlignment(.center)
                     HStack(spacing: 10) {
                         ForEach(ids, id: \.self) { id in
@@ -99,7 +112,9 @@ struct RoomSheet: View {
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
         .sharePicture($picture)
+        .sheet(isPresented: $picking) { RoomSymbolPicker(room: live) }
         .task {
+            if model.launch.screen == .roomsymbol { try? await Task.sleep(for: .seconds(0.8)); picking = true }
             guard model.launch.screen == .shareyear else { return }
             try? await Task.sleep(for: .seconds(1)); picture = .roomYear(room)
         }
@@ -184,7 +199,8 @@ struct RoomSheet: View {
         let room = live
         return VStack(spacing: 12) {
             if let code = room.code {
-                HStack {
+                HStack(spacing: 14) {
+                    Cut(name: Symbols.room(room), size: 34).foregroundStyle(K.text)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("THE CODE").font(K.caption).foregroundStyle(K.secondary)
                         Text(code).font(.system(size: 28, weight: .heavy)).kerning(4).foregroundStyle(K.text).textSelection(.enabled)
@@ -216,6 +232,40 @@ struct RoomSheet: View {
             Button("Leave \(room.name)") { leaving = true }
                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(hex: 0xFF453A)).padding(.top, 4)
         }
+    }
+}
+
+/// the room's symbol: anyone in it picks one, and everyone sees it on the pill and the page
+struct RoomSymbolPicker: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    var room: Room
+    private let cols = Array(repeating: GridItem(.flexible(), spacing: 10), count: 6)
+
+    var body: some View {
+        let now = Symbols.room(model.snapshot?.rooms.first { $0.id == room.id } ?? room)
+        VStack(alignment: .leading, spacing: 16) {
+            Text("\(room.name)'s symbol").font(K.title).foregroundStyle(K.text).padding(.top, 26)
+            Text("Everyone in the room sees it, and anyone in it can change it.").font(K.sub).foregroundStyle(K.secondary)
+            LazyVGrid(columns: cols, spacing: 10) {
+                ForEach(Symbols.rooms, id: \.self) { s in
+                    Button { Task { await model.setRoomSymbol(room, s) }; dismiss() } label: {
+                        Cut(name: s, size: 28).foregroundStyle(s == now ? Color.black : K.text)
+                            .frame(maxWidth: .infinity).frame(height: 50)
+                            .background(RoundedRectangle(cornerRadius: 14).fill(s == now ? Color.white : K.card))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(s)
+                    .accessibilityAddTraits(s == now ? .isSelected : [])
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, K.gutter)
+        .background(K.ground)
+        .presentationDetents([.height(380)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(K.ground)
     }
 }
 

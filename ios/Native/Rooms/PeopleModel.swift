@@ -159,6 +159,19 @@ extension AppModel {
         } catch { Haptics.nope(); say(RoomsError.plain(error)) }
     }
 
+    /// anyone in it; shows straight away, and goes back if it didn't save (set_room_symbol)
+    func setRoomSymbol(_ r: Room, _ symbol: String) async {
+        guard let i = snapshot?.rooms.firstIndex(where: { $0.id == r.id }) else { return }
+        let was = snapshot?.rooms[i].symbol
+        snapshot?.rooms[i].symbol = symbol
+        Haptics.tap()
+        do { try await service.setRoomSymbol(r.id, symbol: symbol) }
+        catch {
+            if let j = snapshot?.rooms.firstIndex(where: { $0.id == r.id }) { snapshot?.rooms[j].symbol = was }
+            Haptics.nope(); say(RoomsError.plain(error))
+        }
+    }
+
     func leaveRoom(_ r: Room) async {
         do {
             try await service.leaveRoom(r.id)

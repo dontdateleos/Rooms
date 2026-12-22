@@ -579,7 +579,10 @@ struct SayTag: View {
     var body: some View {
         let person = key.hasPrefix("person:")
         let word = person ? String(key.dropFirst(7)) : key
-        (Text(word) + (n > 1 ? Text("  ×\(n)").foregroundColor(K.secondary) : Text("")))
+        HStack(spacing: big ? 6 : 4) {
+            if !person, let s = Symbols.reason(key) { Cut(name: s, size: big ? 17 : 14) }
+            (Text(word) + (n > 1 ? Text("  ×\(n)").foregroundColor(K.secondary) : Text("")))
+        }
             .font(.system(size: big ? 14 : 12, weight: .semibold))
             .foregroundStyle(person ? K.orange : K.text)
             .padding(.horizontal, big ? 13 : 9).frame(height: big ? 32 : 24)

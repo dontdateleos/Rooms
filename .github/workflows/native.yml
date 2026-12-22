@@ -18,7 +18,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     env:
-      SCREENS: signin claim home feed lists library you styles search searchideas title titletv titlenew watching log logged feedroom entry homenow homebook foryou list listmine curated newlist journal journallist ranked rankask rankask2 settings character profile room newroom findpeople bell upnextmore splash waiting widgets awards yearstory yearshark sharknudge metoo importer imported rerank everyone popular tonight month soon toplace addrun tell sharelog shareweek shareyear creator joinlink start yourai aikey ailog
+      SCREENS: signin claim home feed lists library you styles search searchideas title titletv titlenew watching log logged feedroom entry homenow homebook foryou list listmine curated newlist journal journallist ranked rankask rankask2 settings character profile room newroom findpeople bell upnextmore splash waiting widgets awards yearstory yearshark sharknudge metoo importer imported rerank everyone popular tonight month soon toplace addrun tell sharelog shareweek shareyear creator joinlink start yourai aikey ailog roomsymbol yearsymbols
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode on the runner
