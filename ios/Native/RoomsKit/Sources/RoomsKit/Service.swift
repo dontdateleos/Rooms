@@ -239,6 +239,10 @@ public protocol RoomsService: Sendable {
     func leaveRoom(_ roomId: String) async throws
     /// a new code for a room you opened; the old one stops working (room_new_code)
     func newRoomCode(_ roomId: String) async throws -> Room
+    /// a new name for a room you opened (rename_room)
+    func renameRoom(_ roomId: String, name: String) async throws -> Room
+    /// someone out of a room you opened; they can't come back with its code (room_remove_member)
+    func removeMember(_ roomId: String, userId: String) async throws
     /// the room's cut-out symbol, one of Symbols.rooms; anyone in it can (set_room_symbol)
     func setRoomSymbol(_ roomId: String, symbol: String) async throws
     /// anybody by their handle, closest first (find_people)

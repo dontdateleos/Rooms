@@ -17,6 +17,19 @@ final class SendsTests: XCTestCase {
         XCTAssertEqual(snap().handTo, ["mo", "rue"])
     }
 
+    func testARoomYouOpenedCanBeRenamedAndSomeoneTakenOut() async throws {
+        let u = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../Rooms/Resources/demo.json").standardized
+        let svc = try DemoService(json: Data(contentsOf: u))
+        let room = try XCTUnwrap(svc.data.rooms.first)
+        let renamed = try await svc.renameRoom(room.id, name: "  The Back Row ")
+        XCTAssertEqual(renamed.name, "The Back Row")
+        do { _ = try await svc.renameRoom(room.id, name: " "); XCTFail("an empty name went through") } catch {}
+        let other = try XCTUnwrap(svc.data.roomMembers.first { $0.roomId == room.id && $0.userId != svc.data.me.id }?.userId)
+        try await svc.removeMember(room.id, userId: other)
+        XCTAssertFalse(svc.data.roomMembers.contains { $0.roomId == room.id && $0.userId == other })
+        do { try await svc.removeMember(room.id, userId: svc.data.me.id); XCTFail("you took yourself out") } catch {}
+    }
+
     func testRepliesToYourLogReachTheBell() {
         var s = snap()
         var e = Entry(id: "e1", userId: "me", workId: "film:1", ratedOn: Stamp.today(), score: 8)

@@ -433,6 +433,15 @@ extension SupabaseService {
         try await client.rpc("set_room_symbol", params: ["p_room": roomId, "p_symbol": symbol]).execute()
     }
 
+    public func renameRoom(_ roomId: String, name: String) async throws -> Room {
+        if let p = Self.roomProblem(name) { throw RoomsError.message(p) }
+        return try await client.rpc("rename_room", params: ["p_room": roomId, "p_name": name.trimmingCharacters(in: .whitespacesAndNewlines)]).execute().value
+    }
+
+    public func removeMember(_ roomId: String, userId: String) async throws {
+        try await client.rpc("room_remove_member", params: ["p_room": roomId, "p_user": userId]).execute()
+    }
+
     public func newRoomCode(_ roomId: String) async throws -> Room {
         try await client.rpc("room_new_code", params: ["p_room": roomId]).execute().value
     }

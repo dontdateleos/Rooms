@@ -489,6 +489,11 @@ struct JournalShelf: View {
             }
         }
         .onAppear { if model.launch.screen == .journalfind { finding = true; kind = .film } }
+        // a count tapped on your page: that kind, with the filters showing so it can be undone
+        .onChange(of: model.journalAsk, initial: true) { _, k in
+            guard let k else { return }
+            kind = k; finding = true; model.journalAsk = nil
+        }
     }
 
     private var finder: some View {

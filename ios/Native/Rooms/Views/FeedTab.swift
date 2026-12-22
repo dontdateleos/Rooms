@@ -115,7 +115,7 @@ struct FeedTab: View {
             model.feedSeen()
             // CI's shots of a room and of + Room
             switch model.launch.screen {
-            case .room, .shareyear, .roomsymbol: opened = snap.rooms.first { $0.id == "r1" }
+            case .room, .shareyear, .roomsymbol, .roompeople: opened = snap.rooms.first { $0.id == "r1" }
             case .newroom: adding = true
             default: break
             }

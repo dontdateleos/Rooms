@@ -2815,3 +2815,19 @@ begin
 end $$;
 revoke all on function set_room_symbol(uuid, text) from public, anon;
 grant execute on function set_room_symbol(uuid, text) to authenticated;
+
+-- ---------- v63: renaming a room ----------
+-- Whoever opened the room can rename it, as they can change its code. The name passes the
+-- same checks a new room's does (rooms_name_clean), and everyone in it sees the new one.
+create or replace function rename_room(p_room uuid, p_name text)
+returns rooms language plpgsql security definer set search_path = public as $$
+declare r rooms; n text := trim(coalesce(p_name, ''));
+begin
+  if not exists (select 1 from rooms where id = p_room and created_by = auth.uid()) then raise exception 'Only whoever opened the room can rename it.'; end if;
+  if n = '' or char_length(n) > 40 then raise exception 'A room''s name is 1 to 40 letters.'; end if;
+  if bad_name(n) then raise exception 'That name doesn''t go up here. Everyone in the room has to read it.'; end if;
+  update rooms set name = n where id = p_room returning * into r;
+  return r;
+end $$;
+revoke all on function rename_room(uuid, text) from public, anon;
+grant execute on function rename_room(uuid, text) to authenticated;

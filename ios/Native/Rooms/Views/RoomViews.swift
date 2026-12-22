@@ -61,6 +61,15 @@ struct RoomSheet: View {
     @State private var picture: ShareWhat?
     @State private var recoding = false
     @State private var picking = false
+    @State private var renaming = false
+    @State private var newName = ""
+    @State private var nameSaid = ""
+    @State private var managing = false
+
+    /// you opened it: its name, its code and who's in it are yours to change
+    private var mine: Bool {
+        (live.createdBy != nil && live.createdBy == model.snapshot?.me.id) || model.launch.screen == .roompeople
+    }
 
     /// the room as it is now, so a new code shows straight away
     private var live: Room { model.snapshot?.rooms.first { $0.id == room.id } ?? room }
@@ -84,7 +93,19 @@ struct RoomSheet: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("The room's symbol")
                     .accessibilityHint("Change it")
-                    Text(room.name).font(K.title).foregroundStyle(K.text).multilineTextAlignment(.center)
+                    if mine {
+                        Button { newName = live.name; nameSaid = ""; renaming = true } label: {
+                            HStack(spacing: 8) {
+                                Text(live.name).font(K.title).foregroundStyle(K.text).multilineTextAlignment(.center)
+                                Image(systemName: "pencil").font(.system(size: 14, weight: .bold)).foregroundStyle(K.secondary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Rename the room")
+                    } else {
+                        Text(live.name).font(K.title).foregroundStyle(K.text).multilineTextAlignment(.center)
+                    }
+                    if !nameSaid.isEmpty { Text(nameSaid).font(K.sub).foregroundStyle(K.orange).multilineTextAlignment(.center) }
                     HStack(spacing: -FaceSize.card * 0.25) {
                         ForEach(ids, id: \.self) { id in
                             if id == s?.me.id { CharacterView(s?.me, size: FaceSize.card).printed() }
@@ -99,6 +120,12 @@ struct RoomSheet: View {
                     .compositingGroup()
                     Text(Feed.list(names, max: 6) + " · \(ids.count) \(ids.count == 1 ? "person" : "people")")
                         .font(K.sub).foregroundStyle(K.secondary).multilineTextAlignment(.center)
+                    if mine && ids.count > 1 {
+                        Button("Who's in it") { Haptics.tap(); managing = true }
+                            .font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text)
+                            .padding(.horizontal, 14).frame(height: 32).background(Capsule().fill(K.raised))
+                            .buttonStyle(.plain)
+                    }
                 }
                 .frame(maxWidth: .infinity).padding(.top, 28)
                 if let s {
@@ -115,7 +142,14 @@ struct RoomSheet: View {
         .toolbar(.hidden, for: .navigationBar)
         .sharePicture($picture)
         .sheet(isPresented: $picking) { RoomSymbolPicker(room: live) }
+        .sheet(isPresented: $managing) { RoomPeopleSheet(room: live, ids: ids) }
+        .alert("Rename the room", isPresented: $renaming) {
+            TextField(room.name, text: $newName)
+            Button("Rename") { Task { nameSaid = await model.renameRoom(live, to: newName) ?? "" } }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Everyone in it sees the new name.") }
         .task {
+            if model.launch.screen == .roompeople { try? await Task.sleep(for: .seconds(0.8)); managing = true }
             if model.launch.screen == .roomsymbol { try? await Task.sleep(for: .seconds(0.8)); picking = true }
             guard model.launch.screen == .shareyear else { return }
             try? await Task.sleep(for: .seconds(1)); picture = .roomYear(room)
@@ -214,7 +248,7 @@ struct RoomSheet: View {
                         .padding(.horizontal, 16).frame(height: 36).background(Capsule().fill(K.raised))
                 }
                 .card(padding: 16)
-                if room.createdBy != nil && room.createdBy == model.snapshot?.me.id {
+                if mine {
                     Button("Give it a new code") { recoding = true }
                         .font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
                         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -235,6 +269,53 @@ struct RoomSheet: View {
             Button("Leave \(room.name)") { leaving = true }
                 .font(.fit(size: 15, weight: .semibold)).foregroundStyle(Color(hex: 0xFF453A)).padding(.top, 4)
         }
+    }
+}
+
+/// who's in a room you opened, each with a way out of it
+struct RoomPeopleSheet: View {
+    @Environment(AppModel.self) private var model
+    var room: Room
+    var ids: [String]
+    @State private var going: String?
+
+    var body: some View {
+        let s = model.snapshot
+        let others = ids.filter { $0 != s?.me.id }
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Who's in \(room.name)").font(K.title).foregroundStyle(K.text).padding(.top, 26)
+            Text("You opened it, so you can take someone out. They can't come back with the code.")
+                .font(K.sub).foregroundStyle(K.secondary).fixedSize(horizontal: false, vertical: true)
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(others.enumerated()), id: \.element) { i, id in
+                        if i > 0 { Hairline().padding(.leading, 58) }
+                        HStack(spacing: 12) {
+                            CharacterView(s?.person(id), size: FaceSize.row)
+                            Text(s?.person(id)?.handle ?? "someone").font(K.row).foregroundStyle(K.text).lineLimit(1)
+                            Spacer()
+                            Button("Remove") { going = id }
+                                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(Color(hex: 0xFF453A))
+                                .padding(.horizontal, 14).frame(height: 32).background(Capsule().fill(K.raised))
+                                .buttonStyle(.plain)
+                        }
+                        .padding(.horizontal, 14).frame(minHeight: 56)
+                    }
+                }
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+            }
+            .scrollIndicators(.hidden)
+        }
+        .padding(.horizontal, K.gutter)
+        .background(K.ground)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(K.ground)
+        .confirmationDialog("Take \(going.flatMap { s?.person($0)?.handle } ?? "them") out of \(room.name)?",
+                            isPresented: Binding(get: { going != nil }, set: { if !$0 { going = nil } }), titleVisibility: .visible) {
+            Button("Remove", role: .destructive) { if let id = going { Task { await model.removeFromRoom(room, id) } } }
+            Button("Not now", role: .cancel) {}
+        } message: { Text("They leave the room and its code stops working for them. What they've logged stays theirs.") }
     }
 }
 

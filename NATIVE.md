@@ -384,7 +384,9 @@ Each phase ends with screenshots sent to the owner before moving on.
   lines open their log. The services you pay for come first and open.
 - **The log sheet:** "Just me" sits under the words, beside Hide a spoiler. What you add after the stars shows at once and
   the rest is fetched when the sheet closes. "Still watching it" never loses your place.
-- **You:** the year, the week and the page to share are one card.
+- **You:** the year, the week and the page to share are one card. A count opens the Journal on that kind.
+- **A room you opened** (the owner's call): tap its name to rename it; "Who's in it" takes someone
+  out, and its code stops working for them. Search rows have a star that goes straight to the stars.
 
 ## Rules carried over
 

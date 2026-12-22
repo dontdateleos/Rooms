@@ -177,7 +177,7 @@ private struct Group_<Content: View>: View {
     }
 }
 
-/// a search hit: tap for its page; + puts it on Up next; your score if you've logged it
+/// a search hit: tap for its page; the star logs it, + puts it on Up next; your score if you've logged it
 struct HitRow: View {
     @Environment(AppModel.self) private var model
     var work: Work
@@ -197,6 +197,19 @@ struct HitRow: View {
                 if let mine {
                     ScoreText(score: mine.score, size: 15, colour: K.secondary)
                 } else {
+                    // seen it already: straight to the stars, without its page
+                    if (work.release ?? "") <= Stamp.today() {
+                        Button { Haptics.tap(); model.logging = LogTarget(work: work, edit: nil) } label: {
+                            Image(systemName: "star.fill")
+                                .font(.fit(size: 13, weight: .bold)).foregroundStyle(K.text)
+                                .frame(width: 32, height: 32)
+                                .background(Circle().fill(K.raised))
+                                .frame(width: 40, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.trailing, -6)
+                        .accessibilityLabel("\(work.kind.verb) it")
+                    }
                     Button {
                         Task { await model.setUpNext(work, on: !queued) }
                     } label: {

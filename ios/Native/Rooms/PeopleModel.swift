@@ -165,6 +165,28 @@ extension AppModel {
         } catch { Haptics.nope(); say(RoomsError.plain(error)) }
     }
 
+    /// only whoever opened it. Nil once it's renamed, else what was wrong (rename_room)
+    func renameRoom(_ r: Room, to name: String) async -> String? {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if n == r.name { return nil }
+        do {
+            let now = try await service.renameRoom(r.id, name: n)
+            if let i = snapshot?.rooms.firstIndex(where: { $0.id == r.id }) { snapshot?.rooms[i].name = now.name }
+            Haptics.done(); say("It's \(now.name) now")
+            return nil
+        } catch { Haptics.nope(); return RoomsError.plain(error) }
+    }
+
+    /// only whoever opened it; they're out, and the code won't let them back (room_remove_member)
+    func removeFromRoom(_ r: Room, _ id: String) async {
+        let name = snapshot?.person(id)?.handle ?? "They"
+        do {
+            try await service.removeMember(r.id, userId: id)
+            await load()
+            Haptics.done(); say("\(name) is out of \(r.name)")
+        } catch { Haptics.nope(); say(RoomsError.plain(error)) }
+    }
+
     /// anyone in it; shows straight away, and goes back if it didn't save (set_room_symbol)
     func setRoomSymbol(_ r: Room, _ symbol: String) async {
         guard let i = snapshot?.rooms.firstIndex(where: { $0.id == r.id }) else { return }

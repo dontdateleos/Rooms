@@ -138,11 +138,25 @@ struct YouPage: View {
         let order = Kind.allCases
         return HStack(spacing: 0) {
             ForEach(order, id: \.self) { k in
-                VStack(spacing: 2) {
-                    CountTo(n: t.first { $0.kind == k }?.count ?? 0).font(.fit(size: 22, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
-                    Text(k.plural).font(K.sub).foregroundStyle(K.secondary)
+                let n = t.first { $0.kind == k }?.count ?? 0
+                // to the Journal, on that kind
+                Button {
+                    Haptics.tap()
+                    model.journalAsk = k
+                    UserDefaults.standard.set(LibraryTab.Shelf.journal.rawValue, forKey: "shelf")
+                    model.tab = .library
+                    dismiss()
+                } label: {
+                    VStack(spacing: 2) {
+                        CountTo(n: n).font(.fit(size: 22, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
+                        Text(k.plural).font(K.sub).foregroundStyle(K.secondary)
+                    }
+                    .frame(maxWidth: .infinity).contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity)
+                .buttonStyle(.plain)
+                .disabled(n == 0)
+                .accessibilityLabel("\(n) \(k.plural.lowercased())")
+                .accessibilityHint("Opens them in your Journal")
             }
         }
         .card(padding: 16)

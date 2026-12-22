@@ -68,6 +68,8 @@ final class AppModel {
     var nowHidden: [String: Double] = UserDefaults.standard.dictionary(forKey: "nowHidden") as? [String: Double] ?? [:]
     /// words to search for, from something shared to Rooms
     var searchPrefill: String?
+    /// a count tapped on your page: the Journal opens on that kind
+    var journalAsk: Kind?
     /// search was opened from Feed's find-people button
     var peopleSearch = false
     /// "Which do you like more?", while Ranked is asking
@@ -104,7 +106,7 @@ final class AppModel {
         if launch.screen != nil { Life.shared.still = true }
         if launch.demo && ProcessInfo.processInfo.arguments.contains("-drawn") { StoreShots.drawn = true }
         switch launch.screen {
-        case .feed, .feedroom, .room, .newroom, .awards, .awardsall, .everyone, .shareyear, .roomsymbol:
+        case .feed, .feedroom, .room, .newroom, .awards, .awardsall, .everyone, .shareyear, .roomsymbol, .roompeople:
             tab = .feed
             // the demo's room is The Pit (r1); the plain feed shot is Friends
             UserDefaults.standard.set(launch.screen == .everyone ? "everyone" : launch.screen == .feed || launch.screen == .newroom ? "" : "r1", forKey: "feedRoom")

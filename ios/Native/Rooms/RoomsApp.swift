@@ -75,6 +75,8 @@ struct Launch {
         case sharelog, shareweek, shareyear
         // the room page's symbol picker
         case roomsymbol
+        // whoever opened the room, looking at who's in it
+        case roompeople
         // your 100th log, its number cut out
         case milestone
         // your page as a picture, on the paper

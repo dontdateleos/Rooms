@@ -225,6 +225,22 @@ extension DemoService {
         }
     }
 
+    public func renameRoom(_ roomId: String, name: String) async throws -> Room {
+        if let p = Self.roomProblem(name) { throw RoomsError.message(p) }
+        return try change { d in
+            guard let i = d.rooms.firstIndex(where: { $0.id == roomId }) else { throw RoomsError.message("That room has gone.") }
+            d.rooms[i].name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            return d.rooms[i]
+        }
+    }
+
+    public func removeMember(_ roomId: String, userId: String) async throws {
+        try change { d in
+            if userId == d.me.id { throw RoomsError.message("Leave the room instead.") }
+            d.roomMembers.removeAll { $0.roomId == roomId && $0.userId == userId }
+        }
+    }
+
     public func newRoomCode(_ roomId: String) async throws -> Room {
         try change { d in
             guard let i = d.rooms.firstIndex(where: { $0.id == roomId }) else { throw RoomsError.message("That room has gone.") }
