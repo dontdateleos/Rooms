@@ -258,8 +258,8 @@ struct ListPage: View {
                         Text(canAdd ? "Nothing on it yet. Search below to add the first one." : "Nothing on it yet.")
                             .font(K.sub).foregroundStyle(K.secondary).padding(.vertical, 20)
                     }
-                    // past the cards, the rest as rows, numbered on
-                    ForEach(Array(l.items.enumerated()).dropFirst(Self.cards), id: \.element.workId) { n, item in
+                    // the whole run again as rows under the cards, numbered, without covers
+                    ForEach(Array(l.items.enumerated()), id: \.element.workId) { n, item in
                         if let w = model.work(item.workId) {
                             ListItemRow(list: l, item: item, work: w, rank: n + 1, snap: s, canTakeOff: takeOff(item))
                         }
@@ -401,8 +401,7 @@ struct ListItemRow: View {
         let added = addedBy()
         NavigationLink(value: work) {
             HStack(spacing: 14) {
-                if let rank { RunNumber(work: work, number: rank) }
-                Poster(work: work, width: 44, radius: 5)
+                if let rank { RunNumber(work: work, number: rank) } else { Poster(work: work, width: 44, radius: 5) }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(work.title).font(K.row).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
                     Text(subline(added))
@@ -411,7 +410,7 @@ struct ListItemRow: View {
                 Spacer(minLength: 8)
                 trailing(mine)
             }
-            .padding(.horizontal, K.gutter).padding(.vertical, 8)
+            .padding(.horizontal, K.gutter).padding(.vertical, rank == nil ? 8 : 11)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
