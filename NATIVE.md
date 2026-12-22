@@ -346,6 +346,15 @@ Each phase ends with screenshots sent to the owner before moving on.
   seen; the "half of it hasn't seen it" rule is only for a room's own picks. No match % until
   you share three. Tonight counts a friend's bad score against a title. × hides a title from
   Home for a week, whichever row it was in. "Right now" is the last fortnight.
+- **Top of Home (the owner's pick, A):** the fan sits beside the bell, the counts are one line,
+  and every row with a question in it (finished it, what you're on, what your AI sent) shares
+  one card. "Watched E9" knows how long the season is.
+- **Feed's sums:** imports and what you loved when you joined are history, not news, so they're
+  in no feed and no awards. A room's awards come from its whole month, and never from a private
+  log. A feed loads older posts as you reach the bottom, never shows a gap, and says "caught
+  up" only at the end. On a season, each person's score says which episodes it's for, and
+  scores for different episodes aren't averaged.
+- **Me too** fills in their stars but logs nothing until you say so.
 
 ## Rules carried over
 

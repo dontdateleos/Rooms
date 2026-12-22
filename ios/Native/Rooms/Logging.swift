@@ -33,7 +33,8 @@ struct LogTarget: Identifiable, Equatable {
     var edit: Entry? = nil
     /// a season or episode's show (and season), saved before it
     var parents: [Work] = []
-    /// "Me too": a friend's log of it, whose stars and bubbles this one starts from
+    /// "Me too": a friend's log of it, whose stars and bubbles this one starts from. Nothing
+    /// is logged until you say so
     var copy: Entry? = nil
     /// a log your AI sent: filled in, waiting for you to check it and log it
     var pick: AIPick? = nil
@@ -259,13 +260,62 @@ extension AppModel {
         if let i = s.mine.firstIndex(where: { $0.id == id }) { f(&s.mine[i]) }
         snapshot = s
         if let i = everyone.firstIndex(where: { $0.id == id }) { f(&everyone[i]) }
+        for (k, es) in older { if let i = es.firstIndex(where: { $0.id == id }) { f(&older[k]![i]) } }
+    }
+
+    /// the entry as we hold it now, so a reaction or a reply shows at once
+    func live(_ e: Entry) -> Entry {
+        if let s = snapshot, let x = s.feed.first(where: { $0.id == e.id }) ?? s.mine.first(where: { $0.id == e.id })
+            ?? s.myParts.first(where: { $0.id == e.id }) { return x }
+        if let x = everyone.first(where: { $0.id == e.id }) { return x }
+        for es in older.values { if let x = es.first(where: { $0.id == e.id }) { return x } }
+        return e
+    }
+
+    // MARK: further down a feed
+
+    /// the next lot below what we have, for Friends (nil) or a room; false when it couldn't
+    func loadOlder(_ room: String?) async -> Bool {
+        let key = room ?? "", size = 60
+        guard let s = snapshot, !feedEnds.contains(key), let from = Feed.bottom(s, older: older[key] ?? []) else { return true }
+        do {
+            let got = try await service.older(than: from, by: Array(Feed.people(s, room: room).subtracting([s.me.id])), limit: size)
+            // the feed was reloaded meanwhile: these may not join on any more
+            guard let now = snapshot, Feed.bottom(now, older: older[key] ?? []) == from else { return true }
+            older[key, default: []] += got
+            if got.count < size { feedEnds.insert(key) }
+            return true
+        } catch { return false }
+    }
+
+    /// the newest came in again: keep what's below them where the two still meet
+    func keepOlder(under was: Snapshot?, new: Snapshot) {
+        for key in Set(older.keys).union(feedEnds) {
+            let room = key.isEmpty ? nil : key
+            let same = was.map { Feed.people($0, room: room) == Feed.people(new, room: room) } ?? false
+            let kept = same ? Feed.keep(older[key] ?? [], under: was?.feed ?? [], new: new) : []
+            older[key] = kept.isEmpty ? nil : kept
+            if kept.isEmpty { feedEnds.remove(key) }
+        }
+    }
+
+    /// everything a room logged this month and last
+    func loadMonth(_ room: String) async {
+        guard let s = snapshot else { return }
+        let now = Calendar.current.dateComponents([.year, .month], from: Date())
+        guard let y = now.year, let m = now.month else { return }
+        let since = String(format: "%04d-%02d-01", m == 1 ? y - 1 : y, m == 1 ? 12 : m - 1)
+        let who = Array(Feed.people(s, room: room).subtracting([s.me.id]))
+        if let es = try? await service.month(of: who, since: since) { monthLogs[room] = es }
     }
 
     /// the Everyone feed: a week of public posts from anyone
     func loadEveryone() async {
         guard let me else { return }
         let since = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-7 * 86400))
-        if let es = try? await service.everyone(userId: me.id, since: since) { everyone = es }
+        if everyone.isEmpty { everyoneIs = .busy }
+        do { everyone = try await service.everyone(userId: me.id, since: since); everyoneIs = .done }
+        catch { if everyone.isEmpty { everyoneIs = Task.isCancelled ? .idle : .failed } }
     }
 
     /// Popular this week, kept for twelve hours

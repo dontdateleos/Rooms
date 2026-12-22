@@ -12,6 +12,8 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
     public static let anonKey = "sb_publishable_zvZhatlvUg6F_CDzTmxX9A_Vlv0n3PX"
     /// the entry select the app uses everywhere (ENTRY_SEL in index.html)
     /// enough of an entry to read taste from
+    /// how many of your people's newest logs come with the snapshot
+    static let feedSize = 150
     public static let tasteSelect = "id,user_id,work_id,rated_on,score,context,created_at,private,works(*)"
     public static let entrySelect = "id,user_id,work_id,rated_on,score,note,loved,breakdown,context,created_at,room_only,private,part,profiles!entries_user_id_fkey(id,handle,bio,avatar),works(*),reactions(*),replies(id,user_id,body,created_at,profiles(id,handle,avatar))"
 
@@ -145,8 +147,11 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         // security lets every public entry through, so asking for everyone's newest would
         // fill up with strangers once the app has them
         let myPeople = Array(Set(snap.follows.map(\.followee) + snap.roomMembers.map(\.userId)).subtracting([me.id]))
+        // what they brought in from another app is history, not news, and a big import would
+        // push everyone else out of the newest 150
         snap.feed = myPeople.isEmpty ? [] : try await db.from("entries").select(Self.entrySelect).in("user_id", values: myPeople)
-            .order("created_at", ascending: false).limit(150).execute().value
+            .is("context->imported", value: nil).order("created_at", ascending: false).limit(Self.feedSize).execute().value
+        snap.feedWhole = snap.feed.count < Self.feedSize
 
         // For you reads every room member's whole-thing scores (roomPicks); lists you
         // saved, and the handles of whoever made the lists, come with them
@@ -477,7 +482,27 @@ extension SupabaseService {
 
     public func everyone(userId: String, since: String) async throws -> [Entry] {
         try await client.from("entries").select(Self.entrySelect).neq("user_id", value: userId).eq("room_only", value: false)
-            .gte("created_at", value: since).order("created_at", ascending: false).limit(150).execute().value
+            .is("context->imported", value: nil).gte("created_at", value: since).order("created_at", ascending: false).limit(150).execute().value
+    }
+
+    public func older(than before: String, by people: [String], limit: Int) async throws -> [Entry] {
+        guard !people.isEmpty else { return [] }
+        return try await client.from("entries").select(Self.entrySelect).in("user_id", values: people)
+            .is("context->imported", value: nil)
+            // a plus in a query string can arrive as a space
+            .lt("created_at", value: before.replacingOccurrences(of: "+00:00", with: "Z"))
+            .order("created_at", ascending: false).limit(limit).execute().value
+    }
+
+    public func month(of people: [String], since: String) async throws -> [Entry] {
+        guard !people.isEmpty else { return [] }
+        let db = client
+        async let whole: [Entry] = db.from("entries").select(Self.entrySelect).in("user_id", values: people)
+            .eq("private", value: false).gte("rated_on", value: since).order("rated_on", ascending: false).limit(1000).execute().value
+        // a show falls off against its best season, which can be from any time
+        async let parts: [Entry] = db.from("entries").select(Self.tasteSelect).in("user_id", values: people)
+            .eq("private", value: false).eq("part", value: true).order("rated_on", ascending: false).limit(1000).execute().value
+        return try await whole + parts
     }
 
     public func deleteMe() async throws {

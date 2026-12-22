@@ -316,12 +316,20 @@ struct AwardsRow: View {
     @Environment(AppModel.self) private var model
     var snap: Snapshot
     var room: Room
+    /// everything the room logged in the month, and the seasons they've scored before it
+    var logs: [Entry]
     var month: String
     /// false: this month's, so far
     var final = true
     var daysLeft = 0
     @State private var sharing: ShareImage?
 
+    /// the snapshot, knowing the titles only the month's logs have
+    private var named: Snapshot {
+        var s = snap
+        for e in logs { if let w = e.work, s.works[w.id] == nil { s.works[w.id] = w } }
+        return s
+    }
     private var monthName: String { Self.name(month) }
     private static func name(_ m: String) -> String {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM"
@@ -335,7 +343,8 @@ struct AwardsRow: View {
     }
 
     var body: some View {
-        let aw = Review.awards(month: month, entries: snap.mine + snap.myParts + snap.feed, members: Set(snap.members(of: room.id)))
+        let snap = named
+        let aw = Review.awards(month: month, entries: logs, members: Set(snap.members(of: room.id))).filter { snap.work($0.workId) != nil }
         if !aw.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {

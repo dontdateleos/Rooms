@@ -10,6 +10,8 @@ public struct Snapshot: Sendable {
     public var mine: [Entry]
     /// your people's, newest first, with their work and profile attached
     public var feed: [Entry]
+    /// is that everything they've logged, or only the newest of it?
+    public var feedWhole = true
     public var nows: [Now]
     public var upNext: [ListItem]
     public var themeLists: [ThemeList]
@@ -147,6 +149,11 @@ public protocol RoomsService: Sendable {
 
     /// public posts from anyone since that day, newest first (the Everyone feed)
     func everyone(userId: String, since: String) async throws -> [Entry]
+    /// these people's logs from before then, newest first: further down a feed
+    func older(than before: String, by people: [String], limit: Int) async throws -> [Entry]
+    /// everything these people logged since that day (yyyy-MM-dd), and every season and episode
+    /// they've scored, for a room's awards
+    func month(of people: [String], since: String) async throws -> [Entry]
 
     /// your one reaction to an entry: "like", "laugh", "wow" or "cry"; nil takes it back
     func react(entryId: String, kind: String?, userId: String) async throws

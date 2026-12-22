@@ -139,7 +139,10 @@ public enum Review {
 
     /// Best, Most argued, Jumped the shark and Gave up, for one room's month ("2026-11");
     /// any that nothing earned is left out
+    /// what the room can't see (a log kept to yourself) and what isn't news don't count
     public static func awards(month: String, entries: [Entry], members: Set<String>) -> [Award] {
+        var had = Set<String>()
+        let entries = entries.filter { $0.private != true && !Feed.quiet($0) && had.insert($0.id).inserted }
         let inMonth = entries.filter { $0.ratedOn.hasPrefix(month) && members.contains($0.userId) }
         let ps = picks(latest(inMonth))
         var out: [Award] = []

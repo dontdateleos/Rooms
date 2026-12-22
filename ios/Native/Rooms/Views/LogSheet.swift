@@ -48,8 +48,8 @@ struct LogSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if let p = target.pick, logged == nil, !queued {
-                    Text("FROM \(p.sender.uppercased()) · CHECK IT, THEN LOG")
-                        .font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(K.orange)
+                    Text("From \(p.sender). Check it, then log it.")
+                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(K.orange)
                         .padding(.bottom, -12)
                 }
                 header
@@ -123,9 +123,11 @@ struct LogSheet: View {
             }
             // once the logged bar says "Logged · 4★", the stars don't say it again above it
             if logged == nil && !queued {
-            Text(score == 0 ? "Press and drag across the stars. Let go and it's logged." : Score.label(score))
-                .font(score == 0 ? K.sub : .system(size: 15, weight: .bold))
-                .foregroundStyle(score == 0 ? K.secondary : K.text)
+            let theirs = target.copy.map { $0.score == score } == true
+            Text(score == 0 ? "Press and drag across the stars. Let go and it's logged."
+                 : theirs ? "\(Score.label(score)), as \(model.name(target.copy?.userId ?? "") ?? "they") gave it. Drag to make it yours." : Score.label(score))
+                .font(score == 0 || theirs ? K.sub : .system(size: 15, weight: .bold))
+                .foregroundStyle(score == 0 || theirs ? K.secondary : K.text)
                 .monospacedDigit()
             }
         }
@@ -302,6 +304,11 @@ struct LogSheet: View {
                     }
                     .buttonStyle(GreyPillButtonStyle(wide: false))
                 }
+            } else if target.copy != nil {
+                HStack(spacing: 10) {
+                    Button("Log it") { released() }.buttonStyle(.pill).disabled(score == 0 || saving)
+                    Button("Not now") { gone = true; dismiss() }.buttonStyle(GreyPillButtonStyle(wide: false))
+                }
             } else {
                 HStack(spacing: 6) {
                     Button("Still \(w.kind.nowVerb.lowercased()) it") {
@@ -335,11 +342,11 @@ struct LogSheet: View {
             note = p.note ?? ""
             if let d = Stamp.date(p.day) { day = d }
         } else if let c = target.copy {
-            // Me too: their stars and bubbles, logged at once; you just nudge them
+            // Me too: their stars and bubbles to start from. Logged when you say so, or when you
+            // drag your own, so a tap never puts their score down as yours
             score = c.score
             loved = (c.loved ?? [])
             ctx["with"] = .string(c.userId)
-            Task { await save() }
         } else if model.launch.screen == .sharknudge {
             score = 4
             released()

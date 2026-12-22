@@ -53,6 +53,10 @@ final class ReviewTests: XCTestCase {
         XCTAssertEqual(aw.map(\.kind), [.best, .argued, .shark, .gaveUp])
         XCTAssertEqual(aw.map(\.workId), ["film:1", "film:2", "tv:3", "film:3"])
         XCTAssertEqual(aw[3].quit, ["a", "c"])
+        // a log kept to yourself, or brought in from another app, wins nothing
+        var hid = e("a", "film:7", 10, "2026-11-09"); hid.private = true
+        var brought = e("b", "film:7", 10, "2026-11-09"); brought.context = .object(["imported": .bool(true)])
+        XCTAssertEqual(Review.awards(month: "2026-11", entries: es + [hid, brought], members: ms), aw)
         let jan = Review.awardsShown(today: "2027-01-03")
         XCTAssertEqual(jan?.month, "2026-12"); XCTAssertEqual(jan?.final, true)
         let dec = Review.awardsShown(today: "2026-12-18")

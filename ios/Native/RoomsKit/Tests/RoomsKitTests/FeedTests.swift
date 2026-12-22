@@ -65,9 +65,92 @@ final class FeedTests: XCTestCase {
         XCTAssertEqual(rows.map(\.id), ["g:film:1", "l:2", "g:tv:1:s1", "c:8"])
         guard case .group(let g) = rows[0], case .line(let run) = rows[1], case .group(let season) = rows[2] else { return XCTFail() }
         XCTAssertEqual(g.entries.map(\.id), ["1", "4"]); XCTAssertEqual(g.names(me: "me"), "rue and mo")
-        XCTAssertEqual(g.scoreLine, "avg 5★"); XCTAssertEqual(g.said?.id, "1")
+        XCTAssertEqual(g.scoreLine, "avg 5★"); XCTAssertEqual(g.sayings.map(\.id), ["1"])
         XCTAssertEqual(run.map(\.id), ["2", "3"])
         XCTAssertEqual(season.workId, "tv:1")
+        // different episodes: each says which, and they don't average
+        XCTAssertNil(season.scoreLine)
+        XCTAssertEqual(season.given(by: season.entries[0]).bit, "E2")
+    }
+
+    func testASeasonIsNotItsLastEpisode() {
+        let es = [
+            e("1", "ali", "tv:1:s1e3", 2, at: "2026-12-16T10:00:00Z"),
+            e("2", "ali", "tv:1:s1e2", 8, note: "Better.", at: "2026-12-15T10:00:00Z"),
+            e("3", "mo", "tv:1:s1e5", 10, note: "Wow.", at: "2026-12-14T10:00:00Z"),
+            e("4", "mo", "tv:1:s1", 7, at: "2026-12-13T10:00:00Z"),
+        ]
+        guard case .group(let g) = Feed.rows(es)[0] else { return XCTFail() }
+        XCTAssertEqual(g.entries.map(\.id), ["1", "4"])   // mo's score for the season wins over the episode
+        XCTAssertEqual(g.given(by: g.entries[0]).score, 5); XCTAssertEqual(g.given(by: g.entries[0]).bit, "2 eps")
+        XCTAssertEqual(g.given(by: g.entries[1]).score, 7); XCTAssertNil(g.given(by: g.entries[1]).bit)
+        XCTAssertEqual(g.sayings.map(\.id), ["2", "3"])
+    }
+
+    private func snap(_ feed: [Entry], whole: Bool) -> Snapshot {
+        var s = Snapshot(me: Profile(id: "me", handle: "jord"))
+        s.follows = [Follow(follower: "me", followee: "rue"), Follow(follower: "me", followee: "ali")]
+        s.roomMembers = ["me", "ali"].map { RoomMember(roomId: "r1", userId: $0) }
+        s.feed = feed; s.feedWhole = whole
+        return s
+    }
+
+    func testImportsAreNotNews() {
+        var a = e("1", "rue", "film:1", at: "2026-12-16T10:00:00Z"); a.context = .object(["imported": .bool(true)])
+        var b = e("2", "rue", "film:2", at: "2026-12-15T10:00:00Z"); b.context = .object(["before": .bool(true)])
+        let c = e("3", "rue", "film:3", at: "2026-12-14T10:00:00Z")
+        XCTAssertEqual(Feed.entries(snap([a, b, c], whole: true)).map(\.id), ["3"])
+        XCTAssertTrue(Feed.everyone([a, b, c], me: "me").map(\.id) == ["3"])
+    }
+
+    func testAFeedNeverHasAGapInIt() {
+        let new = e("1", "rue", "film:1", at: "2026-12-16T10:00:00Z"), mid = e("2", "ali", "film:2", at: "2026-12-10T10:00:00Z")
+        let old = e("3", "ali", "film:3", at: "2026-12-01T10:00:00Z")
+        var s = snap([new, mid], whole: false)
+        s.mine = [e("m", "me", "film:9", at: "2026-12-05T10:00:00Z")]
+        // yours from the 5th waits until the room's logs back to then are here
+        XCTAssertEqual(Feed.entries(s, room: "r1").map(\.id), ["2"])
+        XCTAssertEqual(Feed.bottom(s, older: []), "2026-12-10T10:00:00Z")
+        XCTAssertEqual(Feed.entries(s, room: "r1", older: [old]).map(\.id), ["2", "m", "3"])
+        XCTAssertEqual(Feed.entries(s, room: "r1", ended: true).map(\.id), ["2", "m"])
+        s.feedWhole = true
+        XCTAssertEqual(Feed.entries(s, room: "r1").map(\.id), ["2", "m"])
+    }
+
+    func testOlderLogsAreKeptWhenTheFeedReloads() {
+        let a = e("1", "rue", "film:1", at: "2026-12-16T10:00:00Z"), b = e("2", "ali", "film:2", at: "2026-12-10T10:00:00Z")
+        let c = e("3", "ali", "film:3", at: "2026-12-01T10:00:00Z"), n = e("4", "rue", "film:4", at: "2026-12-17T10:00:00Z")
+        // one came in and pushed b out of the newest: b joins the older ones
+        XCTAssertEqual(Feed.keep([c], under: [a, b], new: snap([n, a], whole: false)).map(\.id), ["2", "3"])
+        // everything in the feed is new: there may be logs between, so start again
+        XCTAssertEqual(Feed.keep([c], under: [a, b], new: snap([n], whole: false)).count, 0)
+    }
+
+    func testPagesDontDisturbWhatsAbove() {
+        let es = (0..<Feed.page).map { e("\($0)", "rue", "film:\($0)", note: "x", at: "2026-12-16T10:00:00Z") }
+            + [e("a", "ali", "film:0", note: "y", at: "2026-11-01T10:00:00Z"), e("b", "mo", "film:0", at: "2026-10-01T10:00:00Z")]
+        let one = Feed.pages(es, count: 1), two = Feed.pages(es, count: 2)
+        XCTAssertEqual(two.prefix(one.count).map(\.id), one.map(\.id))
+        XCTAssertEqual(two.last?.id, "g:film:0:1")
+    }
+
+    func testCorrectionsSayWhen() {
+        var x = e("1", "me", "film:1", 8, at: "2026-12-01T10:00:00Z")
+        x.context = .object(["was": .number(6), "fixed": .string("2026-12-18")])
+        XCTAssertTrue(Feed.correction(x, mine: true, today: "2026-12-18")!.hasPrefix("Earlier today you gave it 3★"))
+        XCTAssertTrue(Feed.correction(x, mine: true, today: "2026-12-20")!.hasPrefix("Until Friday"))
+        XCTAssertFalse(Feed.correction(x, mine: true, today: "2027-02-20")!.contains("Friday"))
+        x.context = .object(["was": .number(6)])
+        XCTAssertTrue(Feed.correction(x, mine: true, today: "2026-12-20")!.hasPrefix("Earlier you gave it"))
+    }
+
+    func testTheEndOfASeason() {
+        func season(_ n: Int, _ eps: Int) -> Work { var w = Work(id: "tv:1:s\(n)", kind: .tv, title: "Season \(n)"); w.length = eps; return w }
+        let ss = [season(1, 10), season(2, 8)]
+        XCTAssertEqual(RoomsKit.Progress(season: 1, episode: 6).nextUp(in: ss), "S1 E7")
+        XCTAssertEqual(RoomsKit.Progress(season: 1, episode: 10).nextUp(in: ss), "S2 E1")
+        XCTAssertNil(RoomsKit.Progress(season: 2, episode: 8).nextUp(in: ss))
+        XCTAssertEqual(RoomsKit.Progress(season: 2, episode: 8).nextUp(in: []), "S2 E9")
     }
 
     func testScoreLines() {

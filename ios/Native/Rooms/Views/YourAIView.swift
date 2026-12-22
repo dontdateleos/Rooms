@@ -216,8 +216,8 @@ struct PickRow: View {
                 else { RoundedRectangle(cornerRadius: 5, style: .continuous).fill(K.raised).frame(width: 40, height: 60) }
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(pick.sender.uppercased()) \(pick.action == .log ? "SENT A LOG" : "SUGGESTS")")
-                    .font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(K.orange).lineLimit(1)
+                Text("\(pick.sender) \(pick.action == .log ? "sent a log" : "suggests")")
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(K.orange).lineLimit(1)
                 Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(pick.line).font(K.sub).foregroundStyle(K.secondary).lineLimit(2)
@@ -232,16 +232,9 @@ struct PickRow: View {
             .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white.opacity(busy ? 0.5 : 1)))
             .buttonStyle(.plain)
             .disabled(busy)
-            Button { Task { await model.decidePick(pick, taken: false) } } label: {
-                Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(K.secondary)
-                    .frame(width: 28, height: 28).background(Circle().fill(K.raised))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Not now")
+            RowX(label: "Not now") { Task { await model.decidePick(pick, taken: false) } }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
         .accessibilityElement(children: .contain)
-        .padding(.horizontal, K.gutter)
     }
 }

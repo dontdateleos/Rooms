@@ -14,7 +14,7 @@ public enum FeedRow: Identifiable, Sendable {
 
     public var id: String {
         switch self {
-        case .group(let g): "g:" + g.key
+        case .group(let g): "g:" + g.key + (g.page > 0 ? ":\(g.page)" : "")
         case .line(let es): "l:" + (es.first?.id ?? "")
         case .card(let e): "c:" + e.id
         }
@@ -25,8 +25,32 @@ public enum FeedRow: Identifiable, Sendable {
 public struct FeedGroup: Sendable {
     /// the work id, or the season's for episodes
     public var key: String
-    /// newest first, one per person
+    /// newest first, one per person: what they gave the thing itself, else their newest episode
     public var entries: [Entry]
+    /// everything each of them logged under this title, newest first (a season's episodes)
+    public var logs: [Entry]
+    /// which forty of the feed it's in: a title can come up again further down
+    public var page = 0
+
+    public init(key: String, entries: [Entry], logs: [Entry]? = nil) {
+        self.key = key; self.entries = entries; self.logs = logs ?? entries
+    }
+
+    /// what one of them makes of it, and the bit of it that's about: their score for the season,
+    /// or for the episodes they've scored ("E3", or "4 eps" and the average of them)
+    public func given(by e: Entry) -> (score: Int, bit: String?) {
+        guard e.workId != key, PartID.isPart(key) else { return (e.score, nil) }
+        var had = Set<String>()
+        let eps = logs.filter { $0.userId == e.userId && PartID($0.workId)?.isEpisode == true && had.insert($0.workId).inserted }
+        guard eps.count > 1 else { return (e.score, PartID(e.workId).flatMap(\.episode).map { "E\($0)" }) }
+        return (Int((Double(eps.map(\.score).reduce(0, +)) / Double(eps.count)).rounded()), "\(eps.count) eps")
+    }
+
+    /// everyone who said something about it, newest first, one each
+    public var sayings: [Entry] {
+        var had = Set<String>()
+        return logs.filter { !($0.note ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && had.insert($0.userId).inserted }
+    }
 
     /// the title page this opens
     public var workId: String { PartID.isPart(key) ? PartID.showOf(key) : key }
@@ -37,8 +61,10 @@ public struct FeedGroup: Sendable {
         return Feed.list(who, max: 3)
     }
 
-    /// "both 4½★", "all 4★", "avg 4★"
+    /// "both 4½★", "all 4★", "avg 4★"; nothing when they scored different episodes, which
+    /// don't average into anything
     public var scoreLine: String? {
+        guard Set(entries.map(\.workId)).count == 1 else { return nil }
         let sc = entries.map(\.score).filter { $0 > 0 }
         guard !sc.isEmpty else { return nil }
         if sc.count == entries.count && sc.allSatisfy({ $0 == sc[0] }) {
@@ -46,9 +72,6 @@ public struct FeedGroup: Sendable {
         }
         return "avg " + Score.label(Int((Double(sc.reduce(0, +)) / Double(sc.count)).rounded()))
     }
-
-    /// the first thing anyone said about it
-    public var said: Entry? { entries.first { !Feed.noteText($0.note).isEmpty } }
 }
 
 public enum ReactionKind {
@@ -73,18 +96,67 @@ public enum Feed {
         return ids
     }
 
-    /// what a feed shows: your people's (or a room's, yours included), newest first
-    public static func entries(_ s: Snapshot, room: String? = nil, limit: Int = 40) -> [Entry] {
-        let es: [Entry]
-        if let room {
-            let members = Set(s.roomMembers.filter { $0.roomId == room }.map(\.userId))
-            let mine = s.mine.filter { $0.private != true }
-            es = (s.feed + mine).filter { members.contains($0.userId) }
-        } else {
-            let ids = friendIds(s)
-            es = s.feed.filter { ids.contains($0.userId) }
+    /// history, not news: what you told it you loved when you joined, and anything brought in
+    /// from another app, never turn up in a feed or a month's awards (isQuiet)
+    public static func quiet(_ e: Entry) -> Bool {
+        e.context?["before"]?.bool == true || e.context?["imported"]?.bool == true
+    }
+
+    /// when a log was posted, as something to sort by
+    static func at(_ e: Entry) -> String { e.createdAt ?? e.ratedOn }
+
+    /// whose logs a feed is: a room's people, or everyone you follow and share a room with
+    public static func people(_ s: Snapshot, room: String? = nil) -> Set<String> {
+        room.map { r in Set(s.roomMembers.filter { $0.roomId == r }.map(\.userId)) } ?? friendIds(s)
+    }
+
+    /// What a feed shows: your people's (or a room's, yours included), newest first. `older` is
+    /// what was fetched below the snapshot's newest, and `ended` says there's no more to fetch.
+    /// Until then nothing is shown from before the oldest log we have, so there's never a gap
+    /// that looks like nobody said anything
+    public static func entries(_ s: Snapshot, room: String? = nil, older: [Entry] = [], ended: Bool = false) -> [Entry] {
+        let who = people(s, room: room)
+        let mine = room == nil ? [] : (s.mine + s.myParts).filter { $0.private != true }
+        let floor = ended ? nil : bottom(s, older: older)
+        var had = Set<String>()
+        return (s.feed + older + mine)
+            .filter { who.contains($0.userId) && !quiet($0) && (floor == nil || at($0) >= floor!) && had.insert($0.id).inserted }
+            .sorted { at($0) > at($1) }
+    }
+
+    /// the oldest log we have everything after; nil when we have the lot
+    public static func bottom(_ s: Snapshot, older: [Entry]) -> String? {
+        if let o = older.map(at).min() { return o }
+        return s.feedWhole ? nil : s.feed.map(at).min()
+    }
+
+    /// The older logs to keep when the newest are fetched again: none if so much came in that
+    /// there'd be a gap between the two, else what's below the new ones (anything taken down
+    /// since goes with the rest). `had` is the feed the older ones were under
+    public static func keep(_ older: [Entry], under had: [Entry], new s: Snapshot) -> [Entry] {
+        guard !older.isEmpty, !s.feedWhole, let floor = s.feed.map(at).min() else { return [] }
+        let all = had + older
+        guard let top = all.map(at).max(), top >= floor else { return [] }
+        var seen = Set<String>()
+        return all.filter { at($0) < floor && seen.insert($0.id).inserted }.sorted { at($0) > at($1) }
+    }
+
+    /// how many logs a feed lays out at a time
+    public static let page = 40
+    /// rows for a long feed, forty logs at a time, so an old log further down never moves a
+    /// title that's already on the page
+    public static func pages(_ es: [Entry], count: Int) -> [FeedRow] {
+        var out: [FeedRow] = []
+        for p in 0..<max(1, count) {
+            let part = Array(es.dropFirst(p * page).prefix(page))
+            guard !part.isEmpty else { break }
+            out += rows(part).map { row in
+                guard case .group(var g) = row else { return row }
+                g.page = p
+                return .group(g)
+            }
         }
-        return Array(es.sorted { ($0.createdAt ?? $0.ratedOn) > ($1.createdAt ?? $1.ratedOn) }.prefix(limit))
+        return out
     }
 
     /// episodes count toward their season
@@ -97,16 +169,20 @@ public enum Feed {
 
     public static func rows(_ es: [Entry], maxLine: Int = 4) -> [FeedRow] {
         // titles two or more people logged
-        var byKey: [String: [Entry]] = [:]
+        var byKey: [String: [Entry]] = [:], logs: [String: [Entry]] = [:]
         for e in es {
             let k = groupKey(e.workId)
-            if !(byKey[k] ?? []).contains(where: { $0.userId == e.userId }) { byKey[k, default: []].append(e) }
+            logs[k, default: []].append(e)
+            if let i = (byKey[k] ?? []).firstIndex(where: { $0.userId == e.userId }) {
+                // a score for the season itself says more than their newest episode
+                if e.workId == k, byKey[k]![i].workId != k { byKey[k]![i] = e }
+            } else { byKey[k, default: []].append(e) }
         }
         var rows: [FeedRow] = [], drawn = Set<String>()
         for e in es {
             let k = groupKey(e.workId)
             if let g = byKey[k], g.count >= 2 {
-                if drawn.insert(k).inserted { rows.append(.group(FeedGroup(key: k, entries: g))) }
+                if drawn.insert(k).inserted { rows.append(.group(FeedGroup(key: k, entries: g, logs: logs[k]))) }
                 continue
             }
             if plain(e), case .line(let run)? = rows.last, run[0].userId == e.userId, run.count < maxLine {
@@ -153,11 +229,18 @@ public enum Feed {
         return "\(names.joined(separator: ", ")) and \(rest) other\(rest == 1 ? "" : "s") \(verb)"
     }
 
-    /// "Earlier today you gave it 3★. You now say 4★." (the correction under a changed score)
+    /// "Earlier today you gave it 3★. You now say 4★." (the correction under a changed score):
+    /// the day's name within the week, the date after that
     public static func correction(_ e: Entry, mine: Bool, today: String) -> String? {
         guard let was = e.context?["was"]?.int, was != e.score else { return nil }
-        let when = e.context?["fixed"]?.string.flatMap { $0 == today ? nil : Stamp.date($0) }
-            .map { "On " + $0.formatted(.dateTime.weekday(.wide)) } ?? "Earlier today"
+        var when = "Earlier"
+        if let day = e.context?["fixed"]?.string {
+            if day == today { when = "Earlier today" }
+            else if let d = Stamp.date(day), let t = Stamp.date(today) {
+                let week = t.timeIntervalSince(d) < 6.5 * 86400
+                when = "Until " + d.formatted(week ? .dateTime.weekday(.wide) : .dateTime.day().month(.abbreviated))
+            }
+        }
         let who = mine ? "you" : e.profile?.handle ?? "they"
         return "\(when) \(who) gave it \(Score.label(was)). \(mine ? "You now say" : (e.profile?.handle ?? "They") + " now says") \(Score.label(e.score))."
     }
@@ -169,7 +252,7 @@ extension FeedRow {
     /// everyone's logs in the row
     public var entries: [Entry] {
         switch self {
-        case .group(let g): g.entries
+        case .group(let g): g.logs
         case .line(let es): es
         case .card(let e): [e]
         }

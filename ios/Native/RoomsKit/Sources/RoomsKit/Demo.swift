@@ -307,6 +307,10 @@ extension DemoService {
     public func everyone(userId: String, since: String) async throws -> [Entry] {
         data.snapshot().feed.filter { $0.userId != userId && $0.roomOnly != true }
     }
+    public func older(than before: String, by people: [String], limit: Int) async throws -> [Entry] { [] }
+    public func month(of people: [String], since: String) async throws -> [Entry] {
+        data.snapshot().feed.filter { people.contains($0.userId) }
+    }
     public func dropPush(token: String) async throws {}
 
     public func saveRank(_ kind: Kind, items: [String], userId: String, listId: String?) async throws -> String {

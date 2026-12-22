@@ -17,7 +17,7 @@ struct Shell: View {
         item.normal.iconColor = UIColor(red: 0.39, green: 0.39, blue: 0.40, alpha: 1)
         item.normal.titleTextAttributes = [.foregroundColor: UIColor(red: 0.39, green: 0.39, blue: 0.40, alpha: 1)]
         // the tab you're on is in the app's orange, as the web app's nav is
-        let orange = UIColor(red: 0xFC / 255, green: 0x4B / 255, blue: 0x01 / 255, alpha: 1)
+        let orange = UIColor(K.orange)
         item.selected.iconColor = orange
         item.selected.titleTextAttributes = [.foregroundColor: orange]
         a.stackedLayoutAppearance = item
@@ -100,6 +100,7 @@ struct TabScreen: View {
         .refreshable {
             pull.busy = true
             await model.load()
+            if tab == .feed, model.everyoneIs != .idle { await model.loadEveryone() }
             pull.busy = false
         }
         .background(K.ground)
@@ -134,10 +135,12 @@ struct TabHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             buttons
-            FanBanner(opened: opened, running: showing)
-                .frame(height: 60)
-                .padding(.horizontal, K.gutter)
-                .padding(.top, 10)
+            if !title.isEmpty {
+                FanBanner(opened: opened, running: showing)
+                    .frame(height: 60)
+                    .padding(.horizontal, K.gutter)
+                    .padding(.top, 10)
+            }
             if !title.isEmpty {
                 Text(title).font(K.display).foregroundStyle(K.text)
                     .padding(.horizontal, K.gutter).padding(.top, 12)
@@ -149,7 +152,8 @@ struct TabHeader: View {
 
     private var buttons: some View {
         HStack(alignment: .center, spacing: 14) {
-            Spacer()
+            // Home's fan sits beside the bell, so Tonight's buttons are on the first screen
+            if title.isEmpty { FanBanner(opened: opened, running: showing).frame(height: 34) } else { Spacer() }
             if title == Tab.feed.label {
                 // finding your people lives where your people are
                 Button {

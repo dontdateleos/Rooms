@@ -14,6 +14,8 @@ struct HomeTab: View {
     @State private var review: MonthSoFar?
     /// put on Up next from For you just now: they stay, ticked, rather than vanish under your thumb
     @State private var added: Set<String> = []
+    /// the same from Popular
+    @State private var addedPopular: Set<String> = []
 
     /// what you're on, newest first, whole things only
     private var go: [Now] {
@@ -31,26 +33,36 @@ struct HomeTab: View {
         // people are on are news about a title, so they can say one again
         let whys = Lists.whys(snap, pool: model.listPool)
         let ai = start == nil ? model.picks.first.flatMap { model.pickWorks[$0.id]?.id } : nil
-        let queued = Set(snap.upNext.map(\.workId)).subtracting(added)
+        let queued = Set(snap.upNext.map(\.workId)).subtracting(added).union(addedPopular)
         let forYou = Picks.home(snap, today: Stamp.today(), whys: whys, without: queued.union([ai].compactMap { $0 }))
         let shown = Set(forYou.map(\.work.id) + [ai].compactMap { $0 })
-        VStack(alignment: .leading, spacing: 30) {
+        let ask = stale.flatMap { n in (n.work ?? snap.work(n.workId)).map { (now: n, work: $0) } }
+        let on = askHero ? nil : go.first.flatMap { n in (n.work ?? snap.work(n.workId)).map { (now: n, work: $0) } }
+        let pick = start == nil ? model.picks.first : nil
+        VStack(alignment: .leading, spacing: 28) {
             HomeHero(start: start, onTheGo: self.go.count, upNext: Library.waiting(snap, today: Stamp.today()), handle: snap.me.handle)
             if let start {
                 let room = StartState.preview != nil ? nil : snap.rooms.first
                 StartSteps(state: start, room: room, members: room.map { snap.members(of: $0.id).count } ?? 0)
             }
-            if let n = stale, let w = n.work ?? snap.work(n.workId) {
-                AskCard(now: n, work: w, hero: askHero).id("ask:" + w.id)
-            }
-            // what your AI sent, one at a time
-            if start == nil, let p = model.picks.first {
-                PickRow(pick: p, work: model.pickWorks[p.id]).id("pick:" + p.id)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-            if let first = go.first, !askHero, let w = first.work ?? snap.work(first.workId) {
-                NowRow(now: first, work: w).id("now:" + w.id)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+            // everything with a question in it shares one card: what you've finished, what you're
+            // on, and what your AI sent, one at a time
+            if ask != nil || on != nil || pick != nil {
+                VStack(spacing: 0) {
+                    if let ask { AskCard(now: ask.now, work: ask.work, hero: askHero).id("ask:" + ask.work.id) }
+                    if let on {
+                        if ask != nil { Hairline().padding(.leading, 64) }
+                        NowRow(now: on.now, work: on.work).id("now:" + on.work.id).transition(.opacity)
+                    }
+                    if let pick {
+                        if ask != nil || on != nil { Hairline().padding(.leading, 64) }
+                        PickRow(pick: pick, work: model.pickWorks[pick.id]).id("pick:" + pick.id).transition(.opacity)
+                    }
+                }
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding(.horizontal, K.gutter)
+                .padding(.top, -10)
             }
             if go.count > 1 { AlsoOnTheGo(nows: Array(go.dropFirst()), snap: snap) }
             TonightCard(snap: snap).id("tonight")
@@ -58,7 +70,7 @@ struct HomeTab: View {
             ForYou(snap: snap, picks: forYou, whys: whys) { added.insert($0) }.id("foryou")
             OutThisWeek(snap: snap)
             PeopleNow(snap: snap)
-            PopularRow(snap: snap, without: shown.union(queued)).id("popular")
+            PopularRow(snap: snap, without: shown.union(queued).subtracting(addedPopular)) { addedPopular.insert($0) }.id("popular")
             ComingOut(snap: snap, without: shown).id("soon")
         }
         // the month just gone, once, in the first week of the next (CI's -screen month asks for it)
@@ -75,7 +87,7 @@ struct HomeTab: View {
     }
 }
 
-/// "Thursday", then how much is on the go and up next, as big as the page will take
+/// "Thursday", then how much is on the go and up next, on one line
 struct HomeHero: View {
     /// one line of the headline: the word fills the width, whatever its length (fitWord)
     /// a headline line; the second one slams in just after the first (wordSlam in index.html)
@@ -98,10 +110,13 @@ struct HomeHero: View {
                 Self.big("Two things to start.", K.text)
                 Self.big("\(start.done) of 2 done.", K.secondary, line: 1)
             } else {
-                Text(Date().formatted(.dateTime.weekday(.wide))).font(.system(size: 17, weight: .semibold)).foregroundStyle(K.secondary)
-                    .padding(.bottom, 6)
-                Self.big(onTheGo > 0 ? "\(onTheGo) on the go." : "Nothing on the go.", K.text)
-                if upNext > 0 { Self.big("\(upNext) up next.", K.secondary, line: 1) }
+                Text(Date().formatted(.dateTime.weekday(.wide))).font(.system(size: 15, weight: .semibold)).foregroundStyle(K.secondary)
+                    .padding(.bottom, 2)
+                (Text(onTheGo > 0 ? "\(onTheGo) on the go." : "Nothing on the go.").foregroundColor(K.text)
+                 + Text(upNext > 0 ? " \(upNext) up next." : "").foregroundColor(K.secondary))
+                    .font(.system(size: 31, weight: .bold)).tracking(-0.9)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .modifier(Intro(frames: Moves.slam, duration: 0.5, delay: 0.05, anchor: .leading))
             }
         }
         .padding(.horizontal, K.gutter)
@@ -265,7 +280,7 @@ struct AskCard: View {
     @State private var busy = false
 
     private var progress: RoomsKit.Progress? { Progress.of(now.at, work: work) }
-    private var next: String? { hero && work.kind == .tv ? progress?.next : nil }
+    private var next: String? { hero && work.kind == .tv ? progress?.nextUp(in: SeasonsOf.shared.of(work)) : nil }
 
     private var kick: String {
         if hero, work.kind == .tv, let s = progress?.season, let e = progress?.episode {
@@ -290,7 +305,7 @@ struct AskCard: View {
             }
             Spacer(minLength: 4)
             if let next {
-                Button("Watched \(next.replacingOccurrences(of: #"^S\d+\s*"#, with: "", options: .regularExpression))") {
+                Button("Watched \(SeasonsOf.short(next, after: progress))") {
                     Task { await model.watched(work, next: next) }
                 }
                 .font(.system(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
@@ -299,21 +314,15 @@ struct AskCard: View {
                 .buttonStyle(.plain)
                 .disabled(busy)
             }
-            Button { withAnimation(.spring(duration: 0.3)) { model.askLater(work) } } label: {
-                Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(K.secondary)
-                    .frame(width: 28, height: 28).background(Circle().fill(K.raised))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Hide till next week")
+            RowX(label: "Hide till next week") { withAnimation(.spring(duration: 0.3)) { model.askLater(work) } }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+        .task(id: work.id) { await SeasonsOf.shared.fetch(work, catalog: model.catalog) }
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .contextMenu {
             Button { withAnimation { model.askLater(work) } } label: { Label("Hide till next week", systemImage: "clock") }
             Button { Task { await model.askStop(work) } } label: { Label("I gave up on it", systemImage: "xmark.circle") }
         }
-        .padding(.horizontal, K.gutter)
     }
 
     private func log() async {
@@ -346,7 +355,8 @@ struct AskStars: View {
             }
         }
         .opacity(busy ? 0.5 : 1)
-        .contentShape(Rectangle())
+        // small stars take a finger a little above and below them
+        .contentShape(Rectangle().inset(by: size < 30 ? -7 : 0))
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged { v in
                 guard !busy else { return }
@@ -382,8 +392,8 @@ struct NowRow: View {
 
     var body: some View {
         let pr = Progress.of(now.at, work: work)
-        let next = work.kind == .tv ? pr?.next : nil
-        let short = next?.replacingOccurrences(of: #"^S\d+\s*"#, with: "", options: .regularExpression)
+        let next = work.kind == .tv ? pr?.nextUp(in: SeasonsOf.shared.of(work)) : nil
+        let short = next.map { SeasonsOf.short($0, after: pr) }
         HStack(spacing: 12) {
             Poster(work: work, width: 40, radius: 5)
             VStack(alignment: .leading, spacing: 3) {
@@ -394,22 +404,16 @@ struct NowRow: View {
             }
             Spacer(minLength: 4)
             action(next: next, short: short)
-            Button { withAnimation(.spring(duration: 0.3)) { model.hideNow(work) } } label: {
-                Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(K.secondary)
-                    .frame(width: 28, height: 28).background(Circle().fill(K.raised))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Hide till next week")
+            RowX(label: "Hide till next week") { withAnimation(.spring(duration: 0.3)) { model.hideNow(work) } }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+        .task(id: work.id) { await SeasonsOf.shared.fetch(work, catalog: model.catalog) }
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .onTapGesture { model.open(.title(work)) }
         .contextMenu {
             Button { withAnimation { model.hideNow(work) } } label: { Label("Hide till next week", systemImage: "clock") }
             Button { Task { await model.askStop(work) } } label: { Label("I gave up on it", systemImage: "xmark.circle") }
         }
-        .padding(.horizontal, K.gutter)
     }
 
     private func kick(_ pr: RoomsKit.Progress?) -> String {
@@ -444,97 +448,54 @@ struct NowRow: View {
     }
 }
 
-struct HeroNow: View {
-    @Environment(AppModel.self) private var model
-    var now: Now
-    var work: Work
-    @State private var ticked = false
-
+/// the × at the end of a row: small to look at, a full finger to tap
+struct RowX: View {
+    var label: String
+    var action: () -> Void
     var body: some View {
-        let pr = Progress.of(now.at, work: work)
-        let next = work.kind == .tv ? pr?.next : nil
-        let short = next?.replacingOccurrences(of: #"^S\d+\s*"#, with: "", options: .regularExpression)
-        let still = Stills.shared.url(work)
-        ZStack(alignment: .bottomLeading) {
-            if still != nil {
-                Color.clear.frame(maxWidth: .infinity).frame(height: 240)
-                    .overlay { WebImage(url: still) { Rectangle().fill(K.raised) } }.clipped()
-                LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .init(x: 0.5, y: 0.3), endPoint: .bottom)
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .bottom) {
-                        words(pr, short: short)
-                        Spacer(minLength: 12)
-                        action(next: next, short: short)
-                    }
-                    if let p = pr?.percent { Meter(fraction: Double(p) / 100, colour: K.orange) }
-                }
-                .padding(16)
-            } else {
-                // a book, or anything without a wide still: its cover stood up on a blurred,
-                // darkened copy of itself, as the Feed does (a cover stretched wide is a mess)
-                Color.clear.frame(maxWidth: .infinity).frame(height: 240)
-                    .overlay {
-                        WebImage(url: work.coverURL) { DrawnCover(work: work) }
-                            .scaleEffect(1.6).blur(radius: 30).saturation(1.35).brightness(-0.32)
-                    }
-                    .clipped()
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .top, spacing: 14) {
-                        Poster(work: work, width: 98, radius: 4)
-                            .shadow(color: .black.opacity(0.55), radius: 14, y: 10)
-                            .modifier(Drift(seed: work.id))
-                        words(pr, short: short).padding(.top, 2)
-                        Spacer(minLength: 0)
-                    }
-                    HStack(alignment: .center, spacing: 14) {
-                        if let p = pr?.percent { Meter(fraction: Double(p) / 100, colour: K.orange) } else { Spacer(minLength: 0) }
-                        action(next: next, short: short)
-                    }
-                }
-                .padding(16)
-                .frame(height: 240, alignment: .top)
-            }
+        Button(action: action) {
+            Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(K.secondary)
+                .frame(width: 28, height: 28).background(Circle().fill(K.raised))
+                .frame(width: 44, height: 44).contentShape(Rectangle())
         }
-        .task(id: work.id) { await Stills.shared.fetch(work, catalog: model.catalog, demo: model.service.isDemo) }
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .contentShape(Rectangle())
-        .onTapGesture { model.open(.title(work)) }
-        .padding(.horizontal, K.gutter)
+        .buttonStyle(.plain)
+        .padding(-8)
+        .accessibilityLabel(label)
     }
+}
 
-    private func words(_ pr: RoomsKit.Progress?, short: String?) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(kick(pr)).font(K.caption).foregroundStyle(.white.opacity(0.75))
-            Text(work.title).font(K.title).foregroundStyle(.white).lineLimit(3).minimumScaleFactor(0.8)
-            if let short { Text("Next: \(short)").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.8)) }
-            else if let c = work.creator?.split(separator: ",").first { Text(String(c)).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.8)) }
+/// how many episodes each season of what you're on has, asked once, so "Watched E9" isn't
+/// offered for a season of eight
+@MainActor @Observable final class SeasonsOf {
+    static let shared = SeasonsOf()
+    private var found: [String: [Work]] = [:]
+    func of(_ w: Work) -> [Work] { found[w.id] ?? [] }
+    func fetch(_ w: Work, catalog: Catalog) async {
+        guard w.kind == .tv, !w.isPart, found[w.id] == nil else { return }
+        let ss = await catalog.seasons(showId: w.id)
+        if !ss.isEmpty { found[w.id] = ss }
+    }
+    /// "E7", or "S2 E1" when it's the next season
+    static func short(_ next: String, after pr: RoomsKit.Progress?) -> String {
+        guard let s = pr?.season, next.hasPrefix("S\(s) ") else { return next }
+        return String(next.dropFirst("S\(s) ".count))
+    }
+}
+
+/// the round + on a cover: onto Up next, then a bookmark once it's there
+struct AddCircle: View {
+    var on: Bool
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: on ? "bookmark.fill" : "plus").font(.system(size: 13, weight: .bold))
+                .foregroundStyle(on ? Color.white : Color.black)
+                .frame(width: 30, height: 30).background(Circle().fill(on ? K.orange : Color.white))
+                .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
         }
-    }
-
-    private func kick(_ pr: RoomsKit.Progress?) -> String {
-        if work.kind == .tv, let s = pr?.season, let e = pr?.episode { return "Season \(s) · episode \(e)" }
-        if let p = pr?.page, let of = pr?.of { return "p. \(p) of \(of)" }
-        if let p = pr?.percent { return "\(p)% through" }
-        return "\(work.kind.nowVerb) · since \(dayMonth(now.startedOn))"
-    }
-
-    @ViewBuilder private func action(next: String?, short: String?) -> some View {
-        if let next, let short {
-            Button {
-                withAnimation(.spring(duration: 0.3)) { ticked = true }
-                Task {
-                    await model.watched(work, next: next)
-                    try? await Task.sleep(for: .milliseconds(400))
-                    ticked = false
-                }
-            } label: { Text(ticked ? "✓ Watched \(short)" : "Watched \(short)") }
-            .buttonStyle(PillButtonStyle(wide: false))
-            .disabled(ticked)
-        } else if work.kind == .book {
-            Button("Update") { model.open(.title(work)) }.buttonStyle(PillButtonStyle(wide: false))
-        } else {
-            Button("Finished") { model.openLog(LogTarget(work: work)) }.buttonStyle(PillButtonStyle(wide: false))
-        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(on ? "In Up next" : "Add to Up next")
     }
 }
 
@@ -785,6 +746,7 @@ struct PopularRow: View {
     var snap: Snapshot
     /// what Home already shows further up, or that's on your Up next
     var without: Set<String> = []
+    var onAdd: (String) -> Void = { _ in }
 
     var body: some View {
         let soon = Set(model.soon.map(\.id))
@@ -806,6 +768,14 @@ struct PopularRow: View {
                                 .frame(width: 112, alignment: .leading)
                             }
                             .buttonStyle(.plain)
+                            .overlay(alignment: .top) {
+                                let on = snap.inUpNext(w.id)
+                                AddCircle(on: on) {
+                                    if !on { onAdd(w.id) }
+                                    Task { await model.setUpNext(w, on: !on, quiet: true) }
+                                }
+                                .frame(width: 112, height: 168, alignment: .bottomTrailing)
+                            }
                         }
                     }
                     .padding(.horizontal, K.gutter)

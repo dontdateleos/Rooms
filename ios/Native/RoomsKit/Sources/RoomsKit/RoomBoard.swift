@@ -51,8 +51,8 @@ public enum RoomBoard {
     /// the room's latest logs, yours too, newest first
     public static func lately(_ s: Snapshot, roomId: String, limit: Int = 8) -> [Entry] {
         let all = members(s, roomId)
-        let mine = s.mine.filter { $0.private != true && !PartID.isPart($0.workId) }
-        return (s.feed.filter { all.contains($0.userId) && !PartID.isPart($0.workId) } + (all.contains(s.me.id) ? mine : []))
+        let mine = s.mine.filter { $0.private != true && !PartID.isPart($0.workId) && !Feed.quiet($0) }
+        return (s.feed.filter { all.contains($0.userId) && !PartID.isPart($0.workId) && !Feed.quiet($0) } + (all.contains(s.me.id) ? mine : []))
             .sorted { ($0.createdAt ?? $0.ratedOn) > ($1.createdAt ?? $1.ratedOn) }
             .prefix(limit).map { $0 }
     }

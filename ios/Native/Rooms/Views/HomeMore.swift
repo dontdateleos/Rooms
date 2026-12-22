@@ -20,8 +20,15 @@ struct TonightCard: View {
             let p = picks[at % picks.count]
             VStack(alignment: .leading, spacing: 12) {
                 SectionHead(title: "Tonight") {
-                    Button("All of Up next") { shelf = .upNext; model.tab = .library }
-                        .font(K.sub).foregroundStyle(K.secondary).buttonStyle(.plain)
+                    Button { shelf = .upNext; model.tab = .library } label: {
+                        HStack(spacing: 3) {
+                            Text("All of Up next")
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                        }
+                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text)
+                        .contentShape(Rectangle().inset(by: -10))
+                    }
+                    .buttonStyle(.plain)
                 }
                 card(p, more: picks.count > 1)
                     .id(p.id)
@@ -190,15 +197,7 @@ struct ComingOut: View {
             }
             .buttonStyle(.plain)
             .overlay(alignment: .bottomTrailing) {
-                Button { Task { await model.setUpNext(i.work, on: !on, quiet: true) } } label: {
-                    Image(systemName: on ? "bookmark.fill" : "plus").font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(on ? Color.white : Color.black)
-                        .frame(width: 30, height: 30).background(Circle().fill(on ? K.orange : Color.white))
-                        .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
-                }
-                .buttonStyle(.plain)
-                .padding(6)
-                .accessibilityLabel(on ? "In Up next" : "Add to Up next")
+                AddCircle(on: on) { Task { await model.setUpNext(i.work, on: !on, quiet: true) } }
             }
             Text(i.work.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
             Text([i.work.kind.label, i.place].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 12)).foregroundStyle(K.secondary).lineLimit(1)

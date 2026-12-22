@@ -86,6 +86,16 @@ public struct Progress: Equatable, Sendable {
     /// "S2 E5"
     public var next: String? { season.flatMap { s in episode.map { "S\(s) E\($0 + 1)" } } }
 
+    /// The next one to watch, knowing the show's seasons: past a season's last episode it's the
+    /// next season's first, and past the last season there isn't one (nil). With no seasons to
+    /// go on it's simply one more
+    public func nextUp(in seasons: [Work]) -> String? {
+        guard let s = season, let e = episode else { return nil }
+        guard let here = seasons.first(where: { PartID($0.id)?.season == s }), let many = here.length, many > 0, e >= many else { return next }
+        let after = seasons.contains { PartID($0.id)?.season == s + 1 && ($0.length ?? 0) > 0 }
+        return after ? "S\(s + 1) E1" : nil
+    }
+
     public static func of(_ at: String?, work: Work?) -> Progress? {
         let s = (at ?? "").trimmingCharacters(in: .whitespaces)
         guard !s.isEmpty else { return nil }

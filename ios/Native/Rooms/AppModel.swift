@@ -21,6 +21,14 @@ final class AppModel {
     var snapshot: Snapshot?
     /// the Everyone feed's posts, fetched when you open it
     var everyone: [Entry] = []
+    enum Fetch { case idle, busy, failed, done }
+    var everyoneIs = Fetch.idle
+    /// logs further down each feed than the snapshot goes, by room ("" is Friends), and which
+    /// feeds have been read to the bottom
+    var older: [String: [Entry]] = [:]
+    var feedEnds: Set<String> = []
+    /// each room's last two months in full, for its awards
+    var monthLogs: [String: [Entry]] = [:]
     /// popular this week, beyond your people; asked again after twelve hours
     var popular: [Work] = []
     /// coming out in the next four months; asked again after twelve hours
@@ -235,7 +243,7 @@ final class AppModel {
                 try? await Task.sleep(for: .seconds(1))
                 self.logging = LogTarget(work: s3, parents: [show])
             }
-        // Me too on someone's post: logged with their stars and bubbles
+        // Me too on someone's post: their stars and bubbles filled in, not logged yet
         case .metoo:
             if let e = snap.feed.first(where: { $0.userId != snap.me.id && $0.work != nil && !PartID.isPart($0.workId)
                                                 && snap.myEntry($0.workId) == nil && !($0.loved ?? []).isEmpty }),
@@ -313,7 +321,9 @@ final class AppModel {
     func load(_ me: Profile? = nil) async {
         guard let me = me ?? self.me else { return }
         do {
-            snapshot = try await service.snapshot(for: me)
+            let new = try await service.snapshot(for: me)
+            keepOlder(under: snapshot, new: new)
+            snapshot = new
             loadError = nil
             findCurated()
             syncNative()
@@ -339,6 +349,7 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: "keptProfile")
         forgetOnPhone()
         snapshot = nil
+        older = [:]; feedEnds = []; monthLogs = [:]; everyone = []; everyoneIs = .idle
         front = nil
         tab = .home
         phase = .signedOut

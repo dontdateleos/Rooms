@@ -43,7 +43,7 @@ extension Feed {
     public static func everyone(_ es: [Entry], me: String, limit: Int = 60) -> [Entry] {
         func heat(_ e: Entry) -> Int { (e.reactions?.count ?? 0) + 2 * (e.replies?.count ?? 0) }
         var seen = Set<String>()
-        return Array(es.filter { $0.userId != me && $0.roomOnly != true && $0.private != true && seen.insert($0.id).inserted }
+        return Array(es.filter { $0.userId != me && $0.roomOnly != true && $0.private != true && !quiet($0) && seen.insert($0.id).inserted }
             .sorted { (heat($0), $0.createdAt ?? $0.ratedOn) > (heat($1), $1.createdAt ?? $1.ratedOn) }
             .prefix(limit))
     }

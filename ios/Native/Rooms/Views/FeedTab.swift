@@ -13,11 +13,19 @@ struct FeedTab: View {
     @State private var opened: Room?
     /// where you'd got to last time, held while you're here (the mark moves on as you arrive)
     @State private var lastLook: Date?
+    /// how many forties of the feed are laid out
+    @State private var pages = 1
 
     var body: some View {
         let all = room == Self.everyoneKey
         let roomId = snap.rooms.contains { $0.id == room } ? room : nil
-        let rows = all ? Feed.everyone(model.everyone, me: snap.me.id).map { FeedRow.card($0) } : Feed.rows(Feed.entries(snap, room: roomId))
+        let key = roomId ?? ""
+        let ended = snap.feedWhole || model.feedEnds.contains(key)
+        let older = model.older[key] ?? []
+        let logs = all ? [] : Feed.entries(snap, room: roomId, older: older, ended: ended)
+        let rows = all ? Feed.everyone(model.everyone, me: snap.me.id).map { FeedRow.card($0) } : Feed.pages(logs, count: pages)
+        // nothing to show, and nothing more to look through
+        let quiet = rows.isEmpty && (all ? model.everyoneIs == .done : ended)
         VStack(alignment: .leading, spacing: 16) {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
@@ -37,11 +45,15 @@ struct FeedTab: View {
                 // that (CI's shot always shows this month's)
                 if let shown = Review.awardsShown(today: Stamp.today()) {
                     let ci = model.launch.screen == .awards
-                    AwardsRow(snap: snap, room: r, month: ci ? String(Stamp.today().prefix(7)) : shown.month,
-                              final: ci ? false : shown.final, daysLeft: shown.daysLeft)
+                    // worked out from the whole month, never from whatever part of it the feed has
+                    if let theirs = snap.feedWhole ? snap.feed : model.monthLogs[roomId] {
+                        AwardsRow(snap: snap, room: r, logs: snap.mine + snap.myParts + theirs,
+                                  month: ci ? String(Stamp.today().prefix(7)) : shown.month,
+                                  final: ci ? false : shown.final, daysLeft: shown.daysLeft)
+                    }
                 }
             }
-            if rows.isEmpty {
+            if quiet {
                 VStack(alignment: .leading, spacing: 6) {
                     EmptyFace().padding(.bottom, 8)
                     Text("It's quiet in here").font(K.section).foregroundStyle(K.text)
@@ -49,6 +61,11 @@ struct FeedTab: View {
                         .font(K.body).foregroundStyle(K.secondary)
                 }
                 .padding(.horizontal, K.gutter).padding(.top, 20)
+            }
+            if all && rows.isEmpty && !quiet {
+                if model.everyoneIs == .failed {
+                    TryAgain(text: "Couldn't load what everyone's posted.") { Task { await model.loadEveryone() } }
+                } else { HeadsLoading().frame(maxWidth: .infinity).padding(.top, 60) }
             }
             if all && !rows.isEmpty {
                 Text("Public posts from anyone this week, the most talked about first.")
@@ -64,11 +81,19 @@ struct FeedTab: View {
                     case .card(let e): FeedCard(entry: e)
                     }
                 }
-                if !rows.isEmpty { CaughtUp() }
+                if !all && logs.count > pages * Feed.page {
+                    HeadsLoading().padding(.vertical, 26).id(pages).onAppear { pages += 1 }
+                } else if !all && !ended {
+                    // the next lot is fetched as you reach the bottom
+                    OlderLogs(room: roomId).id(key + (Feed.bottom(snap, older: older) ?? ""))
+                } else if !rows.isEmpty { CaughtUp() }
             }
             .padding(.horizontal, K.gutter)
         }
         .task(id: all) { if all { await model.loadEveryone() } }
+        .task(id: "\(key)|\(snap.feed.first?.id ?? "")") {
+            if let roomId, !snap.feedWhole { await model.loadMonth(roomId) }
+        }
         .sheet(isPresented: $adding) { NewRoomSheet() }
         .sheet(item: $opened) { r in
             NavigationStack {
@@ -101,9 +126,42 @@ struct FeedTab: View {
 
     private func pick(_ id: String) {
         Haptics.tap()
+        pages = 1
         withAnimation(.easeOut(duration: 0.2)) { room = id }
     }
 }
+
+/// the bottom of what's loaded: fetches the next lot when you get here
+private struct OlderLogs: View {
+    @Environment(AppModel.self) private var model
+    var room: String?
+    @State private var failed = false
+    var body: some View {
+        Group {
+            if failed {
+                TryAgain(text: "Couldn't load the older posts.") { failed = false }
+            } else {
+                HeadsLoading().padding(.vertical, 26)
+                    // its own task: scrolling back up mustn't cancel it half way
+                    .task { let ok = await Task { await model.loadOlder(room) }.value; failed = !ok }
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+private struct TryAgain: View {
+    var text: String
+    var again: () -> Void
+    var body: some View {
+        VStack(spacing: 10) {
+            Text(text).font(K.sub).foregroundStyle(K.secondary)
+            Button("Try again", action: again).buttonStyle(GreyPillButtonStyle(wide: false))
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 26)
+    }
+}
+
 
 /// the room's people across the top, so you know whose feed this is
 private struct RoomStrip: View {
@@ -130,6 +188,7 @@ struct GroupCard: View {
     @Environment(AppModel.self) private var model
     var group: FeedGroup
     @State private var dealt = false
+    @State private var all = false
 
     /// "Heat", or "The Wire · Season 1" when it's episodes
     static func title(_ g: FeedGroup, show: Work?) -> String {
@@ -143,6 +202,10 @@ struct GroupCard: View {
         let first = group.entries[0]
         let show = snap?.work(group.workId) ?? first.work
         let title = Self.title(group, show: show)
+        let me = snap?.me.id ?? ""
+        let sayings = group.sayings
+        // seen it as well? log it from here, with your own stars
+        let meToo = !PartID.isPart(group.key) && !group.entries.contains { $0.userId == me } && snap?.logged(group.key) == false
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 14) {
                 Poster(work: show ?? first.work, width: 58, radius: 6)
@@ -152,7 +215,7 @@ struct GroupCard: View {
                     Button { if let w = show ?? first.work { model.open(.title(w)) } } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
-                            Text([group.names(me: snap?.me.id ?? ""), group.scoreLine].compactMap { $0 }.joined(separator: " · "))
+                            Text([group.names(me: me), group.scoreLine].compactMap { $0 }.joined(separator: " · "))
                                 .font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                         }
                     }
@@ -160,21 +223,22 @@ struct GroupCard: View {
                     ScrollView(.horizontal) {
                         HStack(spacing: 12) {
                             ForEach(Array(group.entries.prefix(8).enumerated()), id: \.element.id) { i, e in
-                                Face(entry: e, index: i, dealt: dealt)
+                                Face(entry: e, given: group.given(by: e), index: i, dealt: dealt)
                             }
                         }
                     }
                     .scrollIndicators(.hidden)
                 }
             }
-            if let said = group.said {
-                Button { model.open(.entry(said)) } label: {
-                    (Text(model.name(said.userId) ?? "someone").bold() + Text(" “\(String(Feed.noteText(said.note).prefix(160)))”"))
-                        .font(.system(size: 15)).foregroundStyle(K.text.opacity(0.9))
-                        .multilineTextAlignment(.leading).lineLimit(3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(all ? sayings : Array(sayings.prefix(2))) { SaidRow(entry: $0) }
+            if (!all && sayings.count > 2) || meToo {
+                HStack {
+                    if !all && sayings.count > 2 {
+                        Button("See all \(sayings.count)") { withAnimation { all = true } }.buttonStyle(.quiet)
+                    }
+                    Spacer(minLength: 0)
+                    if meToo, let w = show ?? first.work { MeToo(label: "Me too") { model.openLog(LogTarget(work: w)) } }
                 }
-                .buttonStyle(.plain)
             }
         }
         .card()
@@ -182,11 +246,86 @@ struct GroupCard: View {
     }
 }
 
-/// one person's face with their score under it, dealt in and counted up
+/// what one of them said about a title several of you logged, with its own heart and replies
+private struct SaidRow: View {
+    @Environment(AppModel.self) private var model
+    var entry: Entry
+
+    var body: some View {
+        let e = model.live(entry)
+        let mine = e.userId == model.me?.id
+        let replies = e.replies?.count ?? 0, hearts = e.reactions?.count ?? 0
+        HStack(alignment: .top, spacing: 10) {
+            WhoButton(entry: e, size: FaceSize.small)
+            VStack(alignment: .leading, spacing: 6) {
+                Button { model.open(.entry(e)) } label: {
+                    (Text(model.name(e.userId) ?? "someone").bold() + Text(" “\(String(Feed.noteText(e.note).prefix(160)))”"))
+                        .font(.system(size: 15)).foregroundStyle(K.text.opacity(0.9))
+                        .multilineTextAlignment(.leading).lineLimit(3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                Button { model.open(.entry(e)) } label: {
+                    Text(replies == 0 ? "Reply" : "\(replies) \(replies == 1 ? "reply" : "replies")")
+                }
+                .buttonStyle(.quiet)
+            }
+            VStack(spacing: 0) {
+                if !mine { ReactButton(entry: e).padding(.top, -8) }
+                if hearts > 0 {
+                    HStack(spacing: 3) {
+                        if mine { Image(systemName: "heart.fill").foregroundStyle(K.orange) }
+                        Text("\(hearts)").monospacedDigit()
+                    }
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
+                    .accessibilityLabel("\(hearts) \(hearts == 1 ? "reaction" : "reactions")")
+                }
+            }
+        }
+    }
+}
+
+/// a head that opens its person's page
+struct WhoButton: View {
+    @Environment(AppModel.self) private var model
+    var entry: Entry
+    var size: CGFloat = FaceSize.row
+    var name: String?
+    var body: some View {
+        Button { model.open(entry.userId == model.me?.id ? .you : .person(entry.userId)) } label: {
+            HStack(spacing: 10) {
+                CharacterView(entry.profile ?? model.snapshot?.person(entry.userId), size: size)
+                if let name { Text(name).font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(model.name(entry.userId) ?? entry.profile?.handle ?? "Their") page")
+    }
+}
+
+private struct MeToo: View {
+    var label: String
+    var action: () -> Void
+    var body: some View {
+        Button { Haptics.tap(); action() } label: {
+            Text("+ " + label).font(.system(size: 13, weight: .bold)).foregroundStyle(K.orange)
+                .padding(.horizontal, 12).frame(height: 30)
+                .background(Capsule().fill(K.orange.opacity(0.16)))
+                .contentShape(Rectangle().inset(by: -7))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Me too: log it")
+    }
+}
+
+/// one person's face with their score under it, dealt in and counted up; on a season, with
+/// the episodes it's for
 private struct Face: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var calm
     var entry: Entry
+    var given: (score: Int, bit: String?)
     var index: Int
     var dealt: Bool
     @State private var shown = 0
@@ -196,6 +335,7 @@ private struct Face: View {
             VStack(spacing: 4) {
                 CharacterView(entry.profile ?? model.snapshot?.person(entry.userId), size: FaceSize.row)
                 Text(shown > 0 ? Score.label(shown) : " ").font(.system(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
+                if let bit = given.bit { Text(bit).font(.system(size: 11, weight: .medium)).foregroundStyle(K.secondary) }
             }
         }
         .buttonStyle(.plain)
@@ -203,13 +343,13 @@ private struct Face: View {
         .animation(.spring(response: 0.45, dampingFraction: 0.6).delay(0.14 + Double(index) * 0.12), value: dealt)
         .task(id: dealt) {
             guard dealt, shown == 0 else { return }
-            if calm { shown = entry.score; return }
+            if calm { shown = given.score; return }
             try? await Task.sleep(for: .seconds(0.14 + Double(index) * 0.12))
-            let to = entry.score
+            let to = given.score
             for n in 1...max(1, to) { shown = n; try? await Task.sleep(for: .milliseconds(420 / max(1, to))) }
             shown = to
         }
-        .accessibilityLabel("\(model.name(entry.userId) ?? "someone"), \(Score.stars(entry.score)) stars")
+        .accessibilityLabel("\(model.name(entry.userId) ?? "someone"), \(Score.stars(given.score)) stars\(given.bit.map { ", " + $0 } ?? "")")
     }
 }
 
@@ -224,7 +364,7 @@ struct LogLine: View {
         let verbs = Set(entries.compactMap { $0.work?.kind.verb.lowercased() })
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                CharacterView(e.profile ?? model.snapshot?.person(e.userId), size: FaceSize.row)
+                WhoButton(entry: e)
                 (Text(model.name(e.userId) ?? "someone").bold().foregroundColor(K.text)
                  + Text(" \(verbs.count == 1 ? verbs.first! : "logged")").foregroundColor(K.text)
                  + Text(" · \(Said.ago(e.createdAt))").foregroundColor(K.tertiary))
@@ -259,13 +399,13 @@ struct FeedCard: View {
     @State private var shown = false
 
     var body: some View {
-        let e = live
+        let e = model.live(entry)
+        let stranger = model.snapshot.map { !Feed.friendIds($0).contains(e.userId) } ?? false
         let mine = e.userId == model.me?.id
         let note = e.note ?? ""
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                CharacterView(e.profile ?? model.snapshot?.person(e.userId), size: FaceSize.row)
-                Text(mine ? "you" : e.profile?.handle ?? "someone").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text)
+                WhoButton(entry: e, name: mine ? "you" : e.profile?.handle ?? "someone")
                 Text(Said.ago(e.createdAt)).font(.system(size: 14)).foregroundStyle(K.tertiary)
                 Spacer()
                 if mine {
@@ -281,6 +421,7 @@ struct FeedCard: View {
                     Button("Edit") { if let w = e.work { model.openLog(LogTarget(work: w, edit: e)) } }
                         .buttonStyle(.quiet)
                 } else {
+                    if stranger { Button("Follow") { Task { await model.setFollow(e.userId, on: true) } }.buttonStyle(.quiet) }
                     PostMenu(entry: e)
                 }
             }
@@ -302,8 +443,10 @@ struct FeedCard: View {
                             Text(k.hasPrefix("person:") ? String(k.dropFirst(7)) : k.replacingOccurrences(of: "the ", with: ""))
                         }
                             .font(.system(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
+                            .lineLimit(1)
                             .padding(.horizontal, 9).frame(height: 22).background(Capsule().fill(K.raised))
                     }
+                    if let n = e.loved?.count, n > 3 { Text("+\(n - 3)").font(.system(size: 12, weight: .semibold)).foregroundStyle(K.tertiary).fixedSize() }
                 }
             }
 
@@ -326,7 +469,7 @@ struct FeedCard: View {
             }
 
             let likes = Feed.likeLine(e, me: model.me?.id ?? "", name: { model.name($0) })
-            // watched it with them? log it from here with their stars and bubbles
+            // seen it as well? log it from here, starting from their stars and bubbles
             let meToo = !mine && e.work != nil && model.snapshot?.myEntry(e.workId) == nil
             if !mine || likes != nil {
                 HStack(spacing: 8) {
@@ -337,16 +480,7 @@ struct FeedCard: View {
                     }
                     Spacer(minLength: 0)
                     if meToo, let w = e.work {
-                        Button {
-                            Haptics.tap()
-                            model.openLog(LogTarget(work: w, copy: e))
-                        } label: {
-                            Text("+ Me too").font(.system(size: 13, weight: .bold)).foregroundStyle(K.orange)
-                                .padding(.horizontal, 12).frame(height: 30)
-                                .background(Capsule().fill(K.orange.opacity(0.16)))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Me too: log it with their stars")
+                        MeToo(label: "Me too") { model.openLog(LogTarget(work: w, copy: e)) }
                     }
                 }
             }
@@ -359,12 +493,6 @@ struct FeedCard: View {
     /// under the big picture the words stay plain: short ones a touch larger (fp-q under fp-wide)
     static func quoteFont(_ n: Int) -> Font {
         n < 70 ? .system(size: 18, weight: .medium) : .system(size: 16)
-    }
-
-    /// the entry as the snapshot holds it now, so a reaction shows at once
-    private var live: Entry {
-        model.snapshot.flatMap { s in s.feed.first { $0.id == entry.id } ?? s.mine.first { $0.id == entry.id } }
-            ?? model.everyone.first { $0.id == entry.id } ?? entry
     }
 }
 
@@ -449,14 +577,17 @@ struct ReactedFaces: View {
     var entry: Entry
     var body: some View {
         let rs = (entry.reactions ?? []).prefix(3)
-        HStack(spacing: -6) {
+        HStack(spacing: 5) {
             ForEach(Array(rs.enumerated()), id: \.offset) { _, r in
                 CharacterView(model.snapshot?.person(r.userId), size: FaceSize.small)
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: ReactionSymbol.symbol(ReactionKind.kind(r)))
-                            .font(.system(size: 8, weight: .bold)).foregroundStyle(ReactionSymbol.colour(ReactionKind.kind(r)))
-                            .padding(2).background(Circle().fill(K.card))
-                            .offset(x: 3, y: 3)
+                            // white on its colour, with the card's own colour round it: an orange
+                            // heart straight onto an orange head couldn't be seen
+                            .font(.system(size: 6.5, weight: .black)).foregroundStyle(.white)
+                            .frame(width: 12, height: 12).background(Circle().fill(ReactionSymbol.colour(ReactionKind.kind(r))))
+                            .padding(1.5).background(Circle().fill(K.card))
+                            .offset(x: 5, y: 4)
                     }
             }
         }
@@ -575,8 +706,7 @@ struct EntryView: View {
     @State private var reporting = false
 
     var body: some View {
-        let e = model.snapshot.flatMap { s in s.feed.first { $0.id == entry.id } ?? s.mine.first { $0.id == entry.id } }
-            ?? model.everyone.first { $0.id == entry.id } ?? entry
+        let e = model.live(entry)
         let mine = e.userId == model.me?.id
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
