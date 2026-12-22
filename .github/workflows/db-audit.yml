@@ -71,4 +71,11 @@ jobs:
           q "401 403 404" "the newsletter list"   -X POST --data '{}' "$S/rpc/newsletter_list"
           q 200 "a made-up room code"     -X POST --data '{"p_code":"ZZZZ9999"}' "$S/rpc/peek_room"; [ "$(cat /tmp/o.txt)" = "[]" ] && echo "ok   and it names no room" || { echo "FAIL $(head -c 100 /tmp/o.txt)"; bad=1; }
           q "400 401 403 404" "Your AI with a made-up key" -X POST --data '{"p_token":"nope"}' "$S/rpc/ai_read"
+          echo "-- the other app that shares the database can still reach its own functions"
+          for f in sc_status sc_waiting; do
+            got=$(curl -s -o /tmp/o.txt -w '%{http_code}' -m 25 -H "apikey: $K" -H "Authorization: Bearer $K" -H "Content-Type: application/json" -X POST --data '{"p_device":"audit-check-not-a-device"}' "$S/rpc/$f")
+            if grep -qi "permission denied" /tmp/o.txt || [ "$got" = 401 ] || [ "$got" = 403 ]; then echo "FAIL $got $f is closed: $(head -c 200 /tmp/o.txt)"; bad=1; else echo "ok   $got $f answers"; fi
+          done
+          got=$(curl -s -o /tmp/o.txt -w '%{http_code}' -m 25 -H "apikey: $K" -H "Authorization: Bearer $K" -H "Content-Type: application/json" -X POST --data '{"p_token":"audit-check-not-a-key"}' "$S/rpc/sc_read")
+          if grep -qi "permission denied" /tmp/o.txt || [ "$got" = 401 ] || [ "$got" = 403 ]; then echo "FAIL $got sc_read is closed: $(head -c 200 /tmp/o.txt)"; bad=1; else echo "ok   $got sc_read answers"; fi
           exit $bad

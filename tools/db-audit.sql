@@ -43,6 +43,9 @@ select 'function ' || p.proname || '(' || pg_get_function_identity_arguments(p.o
 select length(code) as letters, count(*) as rooms from rooms group by 1 order by 1;
 \echo '== 8c. rooms nobody holds (should be none)'
 select count(*) from rooms r where created_by is null or not exists (select 1 from room_members m where m.room_id = r.id and m.user_id = r.created_by);
+\echo '== 8d. the other app in this database (sc_): who may call what'
+select p.proname, p.prosecdef as definer, has_function_privilege('anon', p.oid, 'execute') as anyone, has_function_privilege('authenticated', p.oid, 'execute') as signed_in
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname ~ '^_?sc_' order by 1;
 \echo '== 9. storage buckets and whether they are public'
 select id, public from storage.buckets order by 1;
 \echo '== 10. tables sent over realtime'
