@@ -287,12 +287,12 @@ extension RoomsService {
         return nil
     }
 
-    /// what a list's name has to pass
     /// a run's line, up to 300 letters
     public static func listNoteProblem(_ note: String) -> String? {
         if note.count > 300 { return "Keep the line under 300." }
         return NameFilter.willNotPost(note) ? "That word doesn't go up here. Say it another way." : nil
     }
+    /// what a list's name has to pass
     public static func listProblem(_ title: String) -> String? {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if t.isEmpty { return "It needs a name" }
