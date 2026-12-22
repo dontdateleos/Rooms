@@ -75,6 +75,8 @@ struct Launch {
         case sharelog, shareweek, shareyear
         // the room page's symbol picker
         case roomsymbol
+        // your 100th log, its number cut out
+        case milestone
         // a new arrival's Home: bring your people in, then log three
         case start
         // a director's page, from Heat

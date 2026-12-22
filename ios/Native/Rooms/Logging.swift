@@ -214,11 +214,22 @@ extension AppModel {
                 if !PartID.isPart(saved.id) { flight = saved }
                 say(wasUpNext ? "Logged · out of Up next" : "Logged", undo: undo)
             }
+            checkMilestone(saved, score: entry.score)
         } else {
             await load()
             if !quiet { say("Saved") }
         }
         return entry
+    }
+
+    /// your 100th, 250th, 500th… log: once the sheets are down, the number, cut out
+    func checkMilestone(_ w: Work, score: Int) {
+        guard !PartID.isPart(w.id), let n = snapshot?.mine.count, Milestone.hit(n), !Milestone.seen(n) else { return }
+        Milestone.mark(n)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.2))
+            self.milestone = Milestone(n: n, work: w, score: score)
+        }
     }
 
     /// takes back the log the sheet made when you let go of the stars

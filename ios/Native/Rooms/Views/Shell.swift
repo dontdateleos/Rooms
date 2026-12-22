@@ -49,6 +49,7 @@ struct Shell: View {
         .modifier(RankHost(here: model.front == nil))
         .sheet(item: $model.invite) { InviteSheet(offer: $0) }
         .modifier(YearStoryHost(here: model.front == nil))
+        .modifier(MilestoneHost(here: model.front == nil))
         .overlay(alignment: .bottom) { WaitingNote().padding(.bottom, TabBar.height + 26) }
         .overlay { if model.front == nil { ToastView(bottom: 96) } }
         .overlay { FlightView() }
@@ -397,6 +398,17 @@ struct TopFade: View {
 
 /// the year in review, full screen, from whichever sheet is on top: a cover asked for from
 /// under an open sheet never shows (You lives in one)
+/// a milestone's sheet, from wherever is on top (as YearStoryHost)
+struct MilestoneHost: ViewModifier {
+    @Environment(AppModel.self) private var model
+    var here: Bool
+    func body(content: Content) -> some View {
+        content.sheet(item: Binding(get: { here ? model.milestone : nil }, set: { if $0 == nil { model.milestone = nil } })) {
+            MilestoneSheet(m: $0)
+        }
+    }
+}
+
 struct YearStoryHost: ViewModifier {
     @Environment(AppModel.self) private var model
     var here: Bool

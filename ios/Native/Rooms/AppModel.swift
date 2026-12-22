@@ -40,6 +40,8 @@ final class AppModel {
     /// an invite tapped in a chat, waiting on Join
     var invite: InviteOffer?
     var toast: Toast?
+    /// a round number of logs just reached (100, 250, 500…)
+    var milestone: Milestone?
     /// a poster on its way to Library once the sheets are down
     var flight: Work?
     /// the undo for a log the sheet made quietly (LogSheet shows its own Undo)
@@ -213,6 +215,11 @@ final class AppModel {
             }
         // a show that fell off in season 3, for the year in review and the room's awards
         case .awards: Task { @MainActor in await self.seedSeasons() }
+        case .milestone:
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1.5))
+                if let w = self.work("film:4") { self.milestone = Milestone(n: 100, work: w, score: 8) }
+            }
         case .yearstory, .yearshark, .yearsymbols:
             Task { @MainActor in
                 await self.seedSeasons()

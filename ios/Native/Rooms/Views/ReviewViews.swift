@@ -120,7 +120,7 @@ struct YearStoryView: View {
     }
 
     private func slides(_ y: Review.Year, room: Room?) -> [Slide] {
-        var out = [Slide(name: .intro, colour: Color(hexString: "#0022E3"))]
+        var out = [Slide(name: .intro, colour: K.orange)]
         if y.finished > 0 {
             out.append(Slide(name: .numbers, colour: Color(hexString: "#C8430B")))
             out.append(Slide(name: .top, colour: Color(hexString: "#4F0D45")))
@@ -131,6 +131,15 @@ struct YearStoryView: View {
         if !y.gaveUp.isEmpty { out.append(Slide(name: .gaveUp, colour: Color(hexString: "#013D4E"))) }
         out.append(Slide(name: .outro, colour: Color(hexString: "#151320")))
         return out
+    }
+
+    /// "88 films · 31 shows · 17 books · 6 games", leaving out the kinds you had none of
+    private func kinds(_ y: Review.Year) -> String {
+        Kind.allCases.compactMap { k in
+            let n = y.byKind[k] ?? 0
+            let p = k.plural.lowercased()
+            return n > 0 ? "\(n) \(n == 1 ? String(p.dropLast()) : p)" : nil
+        }.joined(separator: " · ")
     }
 
     /// your own logs this year, for why you loved things
@@ -156,11 +165,17 @@ struct YearStoryView: View {
     private func slide(_ n: Slide.Name, _ y: Review.Year, _ s: Snapshot, room: Room?, forShare: Bool = false) -> some View {
         switch n {
         case .intro:
-            VStack(spacing: 22) {
+            // the year as a badge: its last two digits cut out of black blocks
+            VStack(spacing: 0) {
                 Spacer()
-                CharacterView(s.me, size: FaceSize.big)
-                big(y.finished == 0 ? "Your \(year)" : "\(y.finished) things\nfinished", 46)
-                if !forShare { small(y.finished == 0 ? "Log what you finish and your year fills in here." : "Swipe or tap to see your year.") }
+                CutNumber(text: String(year.suffix(2)), height: 190, colour: .black, rolls: !forShare)
+                Text(y.finished == 0 ? "Your \(year)" : "\(y.finished) \(y.finished == 1 ? "thing" : "things"),\nfinished.")
+                    .font(.system(size: 38, weight: .black)).tracking(-1).foregroundStyle(.black)
+                    .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
+                    .padding(.top, 34)
+                Text(y.finished == 0 ? "Log what you finish and your year fills in here." : kinds(y))
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(.black.opacity(0.65))
+                    .multilineTextAlignment(.center).padding(.top, 10)
                 Spacer()
             }
         case .numbers:
@@ -359,9 +374,19 @@ struct AwardsRow: View {
                 .contentMargins(.horizontal, K.gutter, for: .scrollContent)
                 .scrollIndicators(.hidden)
                 if !final {
-                    Text("\(daysLeft) \(daysLeft == 1 ? "day" : "days") to go · final on 1 \(nextMonthName)")
-                        .font(K.sub).foregroundStyle(K.tertiary)
-                        .padding(.horizontal, K.gutter)
+                    // the days left, cut out; the last digit rolls down into place each time you come
+                    HStack(spacing: 14) {
+                        CutNumber(text: "\(daysLeft)", height: 64, colour: K.orange, down: true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(daysLeft == 1 ? "day to go" : "days to go").font(.system(size: 18, weight: .bold)).foregroundStyle(K.text)
+                            Text("Final on 1 \(nextMonthName).").font(K.sub).foregroundStyle(K.secondary)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(14)
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(K.card))
+                    .padding(.horizontal, K.gutter)
+                    .accessibilityElement(children: .combine)
                 }
             }
             .sheet(item: $sharing) { ActivitySheet(items: [$0.image]).presentationDetents([.medium, .large]) }
