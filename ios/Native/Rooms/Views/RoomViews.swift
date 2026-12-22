@@ -85,16 +85,18 @@ struct RoomSheet: View {
                     .accessibilityLabel("The room's symbol")
                     .accessibilityHint("Change it")
                     Text(room.name).font(K.title).foregroundStyle(K.text).multilineTextAlignment(.center)
-                    HStack(spacing: 10) {
+                    HStack(spacing: -FaceSize.card * 0.25) {
                         ForEach(ids, id: \.self) { id in
-                            if id == s?.me.id { CharacterView(s?.me, size: FaceSize.card) }
+                            if id == s?.me.id { CharacterView(s?.me, size: FaceSize.card).printed() }
                             else {
                                 NavigationLink(value: PersonRef(id: id)) { CharacterView(s?.person(id), size: FaceSize.card) }
                                     .buttonStyle(.plain)
+                                    .printed()
                                     .accessibilityLabel(s?.person(id)?.handle ?? "someone")
                             }
                         }
                     }
+                    .compositingGroup()
                     Text(Feed.list(names, max: 6) + " · \(ids.count) \(ids.count == 1 ? "person" : "people")")
                         .font(K.sub).foregroundStyle(K.secondary).multilineTextAlignment(.center)
                 }

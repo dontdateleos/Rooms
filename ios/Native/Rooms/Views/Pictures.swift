@@ -172,6 +172,12 @@ enum Inks {
     }
 }
 
+extension View {
+    /// a head as one print: drawn whole first, so its eyes stay its own, then multiplied over
+    /// whatever it overlaps. The row it stands in needs a compositingGroup of its own
+    func printed() -> some View { compositingGroup().blendMode(.multiply) }
+}
+
 /// a row of people's heads, overlapping a little, the way the site's symbols do; where two
 /// inks cross they darken, as printed inks would
 struct FaceStack: View {
@@ -180,7 +186,7 @@ struct FaceStack: View {
     var body: some View {
         HStack(spacing: -size * 0.28) {
             ForEach(Array(people.enumerated()), id: \.offset) { _, p in
-                CharacterView(p, size: size).blendMode(.multiply)
+                CharacterView(p, size: size).printed()
             }
         }
         .compositingGroup()

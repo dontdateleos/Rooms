@@ -362,7 +362,7 @@ struct RootView: View {
                 ClaimView(userId: id)
                     .transition(.opacity)
             case .ready:
-                if model.launch.screen == .styles { StylesView() } else if model.launch.screen == .widgets { WidgetGallery() } else { Shell() }
+                if model.launch.screen == .styles { StylesView() } else if model.launch.screen == .widgets { WidgetGallery() } else if model.launch.screen == .loading { LoadingGallery() } else { Shell() }
             }
         }
         .animation(.easeInOut(duration: 0.25), value: model.phase)

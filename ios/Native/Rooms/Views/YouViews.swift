@@ -469,8 +469,8 @@ struct PersonPage: View {
         let both = Set(p.entries.map(\.workId)).intersection(mine).count
         return HStack(spacing: 14) {
             HStack(spacing: -size * (0.15 + 0.5 * CGFloat(match) / 100)) {
-                CharacterView(s.me, size: size).blendMode(.multiply)
-                CharacterView(p.profile, size: size).blendMode(.multiply)
+                CharacterView(s.me, size: size).printed()
+                CharacterView(p.profile, size: size).printed()
             }
             .compositingGroup()
             VStack(alignment: .leading, spacing: 2) {

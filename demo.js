@@ -203,10 +203,10 @@ works["tv:3"].meta.next_ep = { last:{ s:5, e:3, air:day(1), name:"Hello Goodbye"
 works["book:1"].meta.series = DUNE; works["book:5"].meta.series = DUNE;
 
 const PEOPLE = [
-  { id:"u-mo",   handle:"mo",   bio:"Watches everything twice.", goals:{ "2026":{ film:12, tv:6 } } },
-  { id:"u-ali",  handle:"ali",  bio:"Books mostly. Films under duress.", goals:{ "2026":8 } },
-  { id:"u-cass", handle:"cass", bio:"", goals:{ "2026":9 } },
-  { id:"u-rue",  handle:"rue",  bio:"Here for the arguments." },
+  { id:"u-mo",   handle:"mo",   avatar:{ blob:"2-0", tbg:11 }, bio:"Watches everything twice.", goals:{ "2026":{ film:12, tv:6 } } },
+  { id:"u-ali",  handle:"ali",  avatar:{ blob:"3-0", tbg:12 }, bio:"Books mostly. Films under duress.", goals:{ "2026":8 } },
+  { id:"u-cass", handle:"cass", avatar:{ blob:"5-1", tbg:13 }, bio:"", goals:{ "2026":9 } },
+  { id:"u-rue",  handle:"rue",  avatar:{ blob:"4-1", tbg:10 }, bio:"Here for the arguments." },
   /* not in the room and not followed: what "everyone" on the Feed looks like */
   { id:"u-juno", handle:"juno", bio:"Cinema twice a week." },
   { id:"u-pip",  handle:"pip",  bio:"Reading my way through the shortlist." },
@@ -370,14 +370,14 @@ const roomVotes = [
 
 export function demoSeed() {
   return {
-    profile:{ id:"me", handle:"jord", bio:"Four mediums, one shelf.", avatar:null, goals:{ "2026":{ total:20, film:10, book:4 } },
+    profile:{ id:"me", handle:"jord", bio:"Four mediums, one shelf.", avatar:{ blob:"1-0", tbg:10 }, goals:{ "2026":{ total:20, film:10, book:4 } },
       created_at:ago(1180) },
     signedOut:false,
     /* heads-ups people have flagged on the scary ones */
     work_warnings:[["film:31","Death of a child",["u-ali","u-mo","u-cass"]],["film:31","Gore",["u-ali","u-rue"]],["film:31","Jump scares",["u-mo"]],
       ["film:32","Animal harm",["u-cass","u-rue"]],["film:30","Gore",["u-mo","u-ali","u-rue"]],["film:30","Animal harm",["u-mo","u-cass"]],["film:6","Death of a child",["u-rue"]]]
       .flatMap(([work_id, warning, who]) => who.map(user_id => ({ work_id, warning, user_id, created_at:ago(20) }))),
-    profiles:PEOPLE.map(p => ({ ...p, avatar:null, created_at:ago(900) })),
+    profiles:PEOPLE.map(p => ({ avatar:null, ...p, created_at:ago(900) })),
     works,
     entries,
     seen:[{ user_id:"me", work_id:"tv:1:s1e1" }, { user_id:"me", work_id:"tv:1:s1e2" }],

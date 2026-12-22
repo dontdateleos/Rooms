@@ -535,7 +535,7 @@ struct HeadsLoading: View {
         HStack(spacing: -size * 0.28) {
             ForEach(Self.three.indices, id: \.self) { i in
                 CharacterView(character: Self.three[i], size: size)
-                    .blendMode(.multiply)
+                    .printed()
                     .offset(y: !calm && t % 3 == i ? -size * 0.24 : 0)
             }
         }
@@ -570,5 +570,21 @@ struct LookingFace: View {
                 try? await Task.sleep(for: .milliseconds(1100))
             }
         }
+    }
+}
+
+/// CI's shot of the three waits side by side: the page, the pull (half way, then reloading), search
+struct LoadingGallery: View {
+    @State private var half = Pull()
+    @State private var busy = Pull()
+    var body: some View {
+        VStack(spacing: 60) {
+            HeadsLoading()
+            PullFace(pull: half)
+            PullFace(pull: busy)
+            LookingFace()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear { half.by = 40; busy.busy = true }
     }
 }

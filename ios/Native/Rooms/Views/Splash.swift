@@ -27,7 +27,7 @@ struct SplashView: View {
                     HStack(spacing: -size * 0.28) {
                         ForEach(Self.row.indices, id: \.self) { i in
                             CharacterView(character: Self.row[i], size: size)
-                                .blendMode(.multiply)
+                                .printed()
                                 .offset(y: i < landed ? 0 : -size * 0.5)
                                 .opacity(i < landed ? 1 : 0)
                         }

@@ -79,6 +79,8 @@ struct Launch {
         case milestone
         // your page as a picture, on the paper
         case sharepage
+        // the waits: a page, a pull, a search
+        case loading
         // a new arrival's Home: bring your people in, then log three
         case start
         // a director's page, from Heat
