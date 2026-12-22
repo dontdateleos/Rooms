@@ -194,7 +194,9 @@ struct MakeKeySheet: View {
     }
 
     private func copy(_ s: String) {
-        UIPasteboard.general.string = s
+        // a key: on this phone only, and gone from the clipboard in ten minutes
+        UIPasteboard.general.setItems([["public.utf8-plain-text": s]],
+                                      options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
         Haptics.tap()
         copied = true
     }

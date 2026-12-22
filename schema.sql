@@ -2831,3 +2831,415 @@ begin
 end $$;
 revoke all on function rename_room(uuid, text) from public, anon;
 grant execute on function rename_room(uuid, text) to authenticated;
+
+-- ---------- v64: locks and brakes ----------
+-- A pass over the whole backend after an audit. Nothing here changes what the app does for
+-- someone using it as intended. It closes the ways round: a handle taken by writing the
+-- row directly, a room code found by guessing, rows moved between rooms, text with no
+-- upper size, writes with no upper rate, and anything someone who isn't signed in could
+-- reach that they have no use for. Safe to re-run.
+
+-- 1. A handle is held through the profile row too, not only through claim_handle. Both apps
+-- write the row directly when someone first picks a name; before this, that skipped the
+-- list of names that are taken, reserved or retired.
+create or replace function profiles_handle_free() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare holder uuid;
+begin
+  if new.handle is null or (tg_op = 'UPDATE' and new.handle is not distinct from old.handle) then return new; end if;
+  select owner into holder from handles where handle = new.handle;
+  if found and holder is distinct from new.id then raise exception 'that handle is taken'; end if;
+  return new;
+end $$;
+create or replace function profiles_handle_keep() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.handle ~ '^[a-z0-9_]{2,24}$' then
+    insert into handles (handle, owner) values (new.handle, new.id) on conflict (handle) do nothing;
+  end if;
+  return null;
+end $$;
+drop trigger if exists profiles_handle_free on profiles;
+create trigger profiles_handle_free before insert or update of handle on profiles
+  for each row execute function profiles_handle_free();
+drop trigger if exists profiles_handle_keep on profiles;
+create trigger profiles_handle_keep after insert or update of handle on profiles
+  for each row execute function profiles_handle_keep();
+
+-- 2. Rooms. Someone always holds the room: when whoever opened it leaves or deletes their
+-- account, it passes to whoever has been in it longest, so it can still be renamed, given a
+-- new code and kept in order.
+create or replace function room_hand_on(p_room uuid) returns void
+language sql security definer set search_path = public as $$
+  update rooms r set created_by = (select m.user_id from room_members m where m.room_id = r.id order by m.joined_at, m.user_id limit 1)
+  where r.id = p_room
+    and (r.created_by is null or not exists (select 1 from room_members m where m.room_id = r.id and m.user_id = r.created_by))
+    and exists (select 1 from room_members m where m.room_id = r.id);
+$$;
+revoke all on function room_hand_on(uuid) from public, anon, authenticated;
+do $$ begin
+  perform room_hand_on(id) from rooms r
+   where created_by is null or not exists (select 1 from room_members m where m.room_id = r.id and m.user_id = r.created_by);
+end $$;
+
+create or replace function leave_room(p_room_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  delete from room_members where room_id = p_room_id and user_id = auth.uid();
+  -- the last one out closes the room behind them; its clubs cascade with it
+  delete from rooms r where r.id = p_room_id
+    and not exists (select 1 from room_members m where m.room_id = r.id);
+  perform room_hand_on(p_room_id);
+end $$;
+
+-- Looking a room up by its code, before you're in it. It used to answer anyone as often as
+-- they asked, which made a code something to guess at. Now a wrong guess is counted: twenty
+-- an hour for someone signed in (shared with joining), and for people who aren't signed in,
+-- forty a minute between all of them. Over that it says nothing until the count falls.
+alter table join_tries alter column user_id drop not null;
+create index if not exists join_tries_at on join_tries (at);
+create or replace function peek_room(p_code text)
+returns table (name text, members int, logged bigint, handles text[], covers text[])
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); rid uuid; c text := upper(trim(coalesce(p_code, '')));
+begin
+  if c !~ '^[A-Z0-9]{4,16}$' then return; end if;
+  if me is not null then
+    if (select count(*) from join_tries t where t.user_id = me and t.at > now() - interval '1 hour') >= 20 then return; end if;
+  elsif coalesce(auth.role(), '') <> 'service_role' then
+    if (select count(*) from join_tries t where t.user_id is null and t.at > now() - interval '1 minute') >= 40 then return; end if;
+  end if;
+  select r.id into rid from rooms r where upper(r.code) = c limit 1;
+  if rid is null then
+    if coalesce(auth.role(), '') <> 'service_role' then
+      insert into join_tries (user_id) values (me);
+      delete from join_tries t where t.at < now() - interval '1 day';
+    end if;
+    return;
+  end if;
+  return query
+  select r.name,
+         (select count(*)::int from room_members m where m.room_id = r.id),
+         (select count(*) from entries e
+            where e.user_id in (select m.user_id from room_members m where m.room_id = r.id)
+              and not e.part and not e.private),
+         (select coalesce(array_agg(p.handle order by p.handle), '{}')
+            from room_members m join profiles p on p.id = m.user_id where m.room_id = r.id),
+         (select coalesce(array_agg(c2.cover), '{}') from (
+            select w.cover from entries e join works w on w.id = e.work_id
+            where e.user_id in (select m.user_id from room_members m where m.room_id = r.id)
+              and not e.part and not e.private and coalesce(e.room_only, false) = false
+              and w.cover like 'https://%'
+            order by e.created_at desc limit 3) c2)
+  from rooms r where r.id = rid;
+end $$;
+create index if not exists rooms_code_upper on rooms (upper(code));
+create index if not exists rooms_code_lower on rooms (lower(code));
+
+-- 3. Clubs became runs a long time ago and the app only reads what's left of them. Nothing
+-- writes them any more, so nothing may: the old rules let anyone add a club to any room.
+drop policy if exists clubs_write on clubs;
+drop policy if exists clubs_update on clubs;
+drop policy if exists clubs_delete on clubs;
+drop policy if exists club_members_mine on club_members;
+drop policy if exists club_votes_mine on club_votes;
+-- room_invites was never used by either app; the same goes for it
+drop policy if exists room_invites_write on room_invites;
+drop policy if exists room_invites_update on room_invites;
+
+-- 4. The shared catalogue. Anyone signed in still adds titles and fills in what's missing,
+-- but a title can't be hung under another one it isn't part of (that hides every log of it
+-- from the Feed), and a part stays under what it was put under.
+create or replace function works_keep_title() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'UPDATE' then
+    new.id := old.id; new.kind := old.kind;
+    if coalesce(old.title, '') <> '' then new.title := old.title; end if;
+    if old.parent_id is not null then new.parent_id := old.parent_id; end if;
+  end if;
+  -- a season's id starts with its show's, an episode's with its season's
+  if new.parent_id is not null and not (length(new.id) > length(new.parent_id) and left(new.id, length(new.parent_id)) = new.parent_id) then
+    new.parent_id := case when tg_op = 'UPDATE' then old.parent_id else null end;
+  end if;
+  return new;
+end $$;
+drop trigger if exists works_keep_title on works;
+create trigger works_keep_title before insert or update on works for each row execute function works_keep_title();
+
+-- whether a log is of a part is worked out here on every write, never taken from the app
+drop trigger if exists entries_part_trg on entries;
+create trigger entries_part_trg before insert or update on entries
+  for each row execute function entries_mark_part();
+
+-- 5. What you posted in a room stays in that room, and is yours to change only while
+-- you're in it. Before, a row could be moved to a room you were never in.
+drop policy if exists room_asks_own on room_asks;
+create policy room_asks_own on room_asks for update to authenticated
+  using (user_id = auth.uid() and room_id in (select my_room_ids()))
+  with check (user_id = auth.uid() and room_id in (select my_room_ids()));
+drop policy if exists room_ask_answers_own on room_ask_answers;
+create policy room_ask_answers_own on room_ask_answers for update to authenticated
+  using (user_id = auth.uid() and ask_id in (select id from room_asks where room_id in (select my_room_ids())))
+  with check (user_id = auth.uid() and ask_id in (select id from room_asks where room_id in (select my_room_ids())));
+drop policy if exists room_nights_cancel on room_nights;
+create policy room_nights_cancel on room_nights for delete to authenticated
+  using (created_by = auth.uid() and room_id in (select my_room_ids()));
+drop policy if exists room_rounds_end on room_rounds;
+create policy room_rounds_end on room_rounds for delete to authenticated
+  using (created_by = auth.uid() and room_id in (select my_room_ids()));
+drop policy if exists room_alongs_drop on room_alongs;
+create policy room_alongs_drop on room_alongs for delete to authenticated
+  using (created_by = auth.uid() and room_id in (select my_room_ids()));
+
+-- 6. Blocking. Someone you've blocked can't follow you again, and a blocked room-mate's log
+-- is never the morning edition's headline. room_entries read a room's logs without looking
+-- at blocks, and neither app has called it since entries got their own rules.
+drop policy if exists follows_mine on follows;
+create policy follows_mine on follows for all to authenticated
+  using (follower = auth.uid()) with check (follower = auth.uid() and not apart_from(followee));
+drop function if exists room_entries(uuid);
+create or replace function morning_edition(p_hour int)
+returns table (endpoint text, p256dh text, auth text, headline text, room text, puzzle_done boolean)
+language sql security definer stable set search_path = public as $$
+  select s.endpoint, s.p256dh, s.auth, h.headline, h.room,
+    exists (select 1 from daily_scores d where d.user_id = s.user_id and d.game like 'clues%'
+            and d.created_at > now() - interval '18 hours')
+  from push_subs s
+  join clue_reminders c on c.user_id = s.user_id
+  left join lateral (
+    select p.handle || ' gave ' || w.title || ' ' || repeat('★', e.score / 2) || case when e.score % 2 = 1 then '½' else '' end as headline,
+           r.name as room
+    from room_members mine
+    join room_members m on m.room_id = mine.room_id and m.user_id <> mine.user_id
+    join rooms r on r.id = mine.room_id
+    join entries e on e.user_id = m.user_id
+    join works w on w.id = e.work_id
+    join profiles p on p.id = e.user_id
+    where mine.user_id = s.user_id and e.created_at > now() - interval '24 hours'
+      and not e.private and not e.part
+      and not exists (select 1 from blocks b where (b.blocker = s.user_id and b.blocked = e.user_id)
+                                              or (b.blocker = e.user_id and b.blocked = s.user_id))
+    order by e.created_at desc limit 1
+  ) h on true
+  where c.hour_utc = p_hour;
+$$;
+revoke all on function morning_edition(int) from public, anon, authenticated;
+grant execute on function morning_edition(int) to service_role;
+
+-- 7. Notifications. How often one person may send is counted here, where a new sign-in or
+-- another copy of the worker can't reset it: thirty in ten minutes, three hundred a day.
+create table if not exists push_sends (
+  user_id uuid not null,
+  at timestamptz not null default now()
+);
+create index if not exists push_sends_user_at on push_sends (user_id, at);
+alter table push_sends enable row level security;
+create or replace function push_ok(p_sender uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from push_sends where user_id = p_sender and at > now() - interval '10 minutes') >= 30
+     or (select count(*) from push_sends where user_id = p_sender and at > now() - interval '1 day') >= 300 then return false; end if;
+  insert into push_sends (user_id) values (p_sender);
+  if random() < 0.02 then delete from push_sends where at < now() - interval '2 days'; end if;
+  return true;
+end $$;
+revoke all on function push_ok(uuid) from public, anon, authenticated;
+grant execute on function push_ok(uuid) to service_role;
+
+-- A message straight to one person reaches them if they follow the sender, or the two share
+-- a room that person hasn't muted. Before, muting a room didn't stop its members.
+create or replace function push_targets_for(p_sender uuid, p_room uuid default null, p_user uuid default null, p_kind text default null)
+returns table (endpoint text, p256dh text, auth text)
+language sql security definer stable set search_path = public as $$
+  select s.endpoint, s.p256dh, s.auth from push_subs s
+  where s.user_id <> p_sender
+    and not exists (select 1 from blocks b where (b.blocker = p_sender and b.blocked = s.user_id)
+                                            or (b.blocker = s.user_id and b.blocked = p_sender))
+    and (p_room is null or not exists (select 1 from room_notification_preferences np
+          where np.room_id = p_room and np.user_id = s.user_id
+            and (np.muted or (p_kind = 'activity' and not np.activity) or (p_kind = 'reminders' and not np.reminders))))
+    and ((p_room is not null
+          and exists (select 1 from room_members m where m.room_id = p_room and m.user_id = p_sender)
+          and s.user_id in (select user_id from room_members where room_id = p_room))
+      or (p_room is null and p_user is not null and s.user_id = p_user
+          and (exists (select 1 from room_members a join room_members b on b.room_id = a.room_id
+                        where a.user_id = p_sender and b.user_id = p_user
+                          and not exists (select 1 from room_notification_preferences np
+                                           where np.room_id = a.room_id and np.user_id = p_user and np.muted))
+            or exists (select 1 from follows f where f.follower = p_user and f.followee = p_sender))));
+$$;
+revoke all on function push_targets_for(uuid, uuid, uuid, text) from public, anon, authenticated;
+grant execute on function push_targets_for(uuid, uuid, uuid, text) to service_role;
+
+-- one person's phones and browsers: the ten most recent are kept
+create or replace function push_save(p_endpoint text, p_p256dh text, p_auth text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  insert into push_subs (endpoint, user_id, p256dh, auth) values (p_endpoint, auth.uid(), p_p256dh, p_auth)
+  on conflict (endpoint) do update set user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth, created_at = now();
+  delete from push_subs s where s.user_id = auth.uid()
+    and s.endpoint not in (select endpoint from push_subs where user_id = auth.uid() order by created_at desc limit 10);
+end $$;
+revoke all on function push_save(text, text, text) from public, anon;
+grant execute on function push_save(text, text, text) to authenticated;
+create or replace function push_subs_cap() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from push_subs where user_id = new.user_id) >= 10 then
+    delete from push_subs s where s.user_id = new.user_id
+      and s.endpoint in (select endpoint from push_subs where user_id = new.user_id order by created_at limit 1);
+  end if;
+  return new;
+end $$;
+drop trigger if exists push_subs_cap on push_subs;
+create trigger push_subs_cap before insert on push_subs for each row execute function push_subs_cap();
+
+-- 8. Deleting your account takes the last of it: a game round that quoted your review, the
+-- count of codes you tried, anything your phone reported, and your address on the list.
+-- Rooms you opened pass to whoever has been in them longest.
+create or replace function delete_me() returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare
+  me uuid := auth.uid();
+  was uuid[];
+  r uuid;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+
+  select coalesce(array_agg(room_id), '{}') into was from room_members where user_id = me;
+  delete from room_members where user_id = me;
+  delete from rooms r where r.id = any(was)
+    and not exists (select 1 from room_members m where m.room_id = r.id);
+  foreach r in array was loop perform room_hand_on(r); end loop;
+
+  delete from room_rounds where id in (select round_id from round_secrets where answer = me::text);
+  delete from join_tries where user_id = me;
+  delete from push_sends where user_id = me;
+  delete from client_errors where user_id = me;
+  delete from newsletter_web where lower(email) = (select lower(email) from auth.users where id = me);
+
+  delete from auth.users where id = me;
+end $$;
+revoke all on function delete_me() from public, anon;
+grant execute on function delete_me() to authenticated;
+
+-- 9. An upper size on everything someone types or sends. Far above what either app writes,
+-- so nobody meets one by using the app; they stop one account filling the database, and
+-- the word filter being run over megabytes. NOT VALID: what's there already is left alone.
+do $$
+declare x record; def text; nm text;
+begin
+  for x in select * from (values
+      ('entries', 'note', 10000), ('entries', 'context', 16000), ('entries', 'breakdown', 8000), ('entries', 'loved', 4000),
+      ('profiles', 'bio', 1000), ('profiles', 'avatar', 4000), ('profiles', 'goals', 8000),
+      ('handovers', 'note', 1000), ('nows', 'at', 200), ('rooms', 'name', 80),
+      ('lists', 'name', 200), ('top_lists', 'name', 200),
+      ('room_votes', 'game', 200), ('room_votes', 'choice', 400), ('daily_scores', 'game', 80),
+      ('room_rounds', 'payload', 40000), ('room_activity', 'metadata', 8000),
+      ('room_nights', 'options', 4000), ('room_brackets', 'seeds', 4000),
+      ('works', 'title', 500), ('works', 'creator', 500), ('works', 'year', 20), ('works', 'length', 80),
+      ('works', 'meta', 60000), ('works', 'credits', 60000)
+    ) as t(tbl, col, max)
+  loop
+    select case when c.data_type in ('text', 'character varying') then format('char_length(%I) <= %s', x.col, x.max)
+                else format('pg_column_size(%I) <= %s', x.col, x.max) end
+      into def from information_schema.columns c
+     where c.table_schema = 'public' and c.table_name = x.tbl and c.column_name = x.col;
+    nm := x.tbl || '_' || x.col || '_size';
+    if def is not null and not exists (select 1 from pg_constraint where conname = nm) then
+      execute format('alter table %I add constraint %I check (%I is null or %s) not valid', x.tbl, nm, x.col, def);
+    end if;
+  end loop;
+end $$;
+
+-- 10. An upper rate on the writes that reach other people. Well above what a person does;
+-- a loop hits it in seconds. The message is what the app shows.
+create or replace function slow_down() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n int; who uuid;
+begin
+  execute format('select ($1).%I', tg_argv[0]) into who using new;
+  if who is null then return new; end if;
+  execute format('select count(*) from %I where %I = $1 and %I > now() - interval ''1 hour''', tg_table_name, tg_argv[0], tg_argv[1])
+    into n using who;
+  if n >= tg_argv[2]::int then raise exception 'That''s a lot at once. Give it a little while and try again.'; end if;
+  return new;
+end $$;
+do $$
+declare x record;
+begin
+  for x in select * from (values
+      ('reports', 'reporter', 'created_at', 30), ('replies', 'user_id', 'created_at', 200),
+      ('handovers', 'sender', 'created_at', 100), ('follows', 'follower', 'created_at', 300),
+      ('room_asks', 'user_id', 'created_at', 60), ('theme_lists', 'owner', 'created_at', 60)
+    ) as t(tbl, who, at, max)
+  loop
+    if (select count(*) from information_schema.columns c where c.table_schema = 'public' and c.table_name = x.tbl and c.column_name in (x.who, x.at)) = 2 then
+      execute format('drop trigger if exists slow_down on %I', x.tbl);
+      execute format('create trigger slow_down before insert on %I for each row execute function slow_down(%L, %L, %L)', x.tbl, x.who, x.at, x.max);
+    end if;
+  end loop;
+end $$;
+
+-- The two things someone who isn't signed in may write (a crash report, an address for the
+-- newsletter) have a ceiling for everyone together, and crash reports are kept sixty days.
+create or replace function anon_brake() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  execute format('select count(*) from %I where %I > now() - interval ''1 hour''', tg_table_name, tg_argv[0]) into n;
+  if n >= tg_argv[1]::int then raise exception 'Try again later.'; end if;
+  return new;
+end $$;
+create index if not exists client_errors_at on client_errors (at);
+drop trigger if exists anon_brake on client_errors;
+create trigger anon_brake before insert on client_errors for each row execute function anon_brake('at', '2000');
+drop trigger if exists anon_brake on newsletter_web;
+create trigger anon_brake before insert on newsletter_web for each row execute function anon_brake('created_at', '200');
+delete from client_errors where at < now() - interval '60 days';
+
+-- 11. The lookups nearly every rule makes, indexed. my_room_ids() runs for almost every row
+-- the app reads, and room_members was only indexed from the room's side.
+create index if not exists room_members_user on room_members (user_id);
+create index if not exists replies_entry on replies (entry_id);
+create index if not exists replies_user on replies (user_id);
+create index if not exists follows_followee on follows (followee);
+create index if not exists theme_list_saves_user on theme_list_saves (user_id);
+create index if not exists theme_list_likes_user on theme_list_likes (user_id);
+create index if not exists lists_owner on lists (owner);
+
+-- 12. Who may reach what, set last so it holds whatever came before it in this file.
+-- Someone who isn't signed in gets the two inserts above and the functions listed here, and
+-- nothing else: no row of any table, no other function to call. Row level security was
+-- already keeping them out; this is the second lock on the same door. Someone signed in
+-- keeps exactly what they had, less the rights no app uses (truncate, references, trigger).
+do $$
+declare f record; had_user boolean; had_service boolean;
+begin
+  revoke all on all tables in schema public from anon;
+  -- reading stays allowed at this level and is answered by the rules above (which give them
+  -- no rows), so a page that looks before sign-in gets an empty answer, as it always has
+  grant select on all tables in schema public to anon;
+  revoke all on all sequences in schema public from anon;
+  revoke truncate, references, trigger on all tables in schema public from authenticated;
+  for f in select p.oid::regprocedure as sig, p.oid from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.prokind in ('f', 'p')
+              and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+  loop
+    had_user := has_function_privilege('authenticated', f.oid, 'execute');
+    had_service := has_function_privilege('service_role', f.oid, 'execute');
+    execute format('revoke all on function %s from public, anon', f.sig);
+    if had_user then execute format('grant execute on function %s to authenticated', f.sig); end if;
+    if had_service then execute format('grant execute on function %s to service_role', f.sig); end if;
+  end loop;
+end $$;
+grant insert on client_errors, newsletter_web to anon;
+grant execute on function peek_room(text), peek_stack(uuid), public_profile(text), ai_read(text), ai_send(text, jsonb),
+  bad_word(text), bare_text(text), flat_text(text) to anon;
+-- and whatever is added later starts closed to them
+alter default privileges in schema public revoke all on tables from anon;
+alter default privileges in schema public revoke all on sequences from anon;
+alter default privileges in schema public revoke execute on functions from anon, public;
+revoke all on push_sends from anon, authenticated;

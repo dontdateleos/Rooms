@@ -13,6 +13,9 @@ on:
         type: choice
         options: [status, apply, submit, apply-submit, resubmit, rename, manual, release, certs, free-cert]
 concurrency: appstore
+# the token GitHub hands each run can read the repo and nothing more
+permissions:
+  contents: read
 jobs:
   listing:
     runs-on: ubuntu-latest
@@ -43,7 +46,9 @@ jobs:
         run: node tools/review-account.mjs
       - name: App Store Connect (${{ inputs.mode }})
         if: inputs.mode != 'certs' && inputs.mode != 'free-cert'
-        run: node tools/asc-listing.mjs ${{ inputs.mode }}
+        env:
+          MODE: ${{ inputs.mode }}
+        run: node tools/asc-listing.mjs "$MODE"
       # read only: the team's distribution certificates and whose they are
       - name: Signing certificates
         if: inputs.mode == 'certs'

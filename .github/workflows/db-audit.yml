@@ -1,0 +1,26 @@
+# A read-only look at the live database (tools/db-audit.sql): what has no row level security,
+# what someone who isn't signed in can reach, and anything in the database that schema.sql
+# doesn't know about. Names and settings only, never anyone's data. Run it by hand.
+name: Audit the database
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look, without changing anything
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB" ]; then echo "::notice::SUPABASE_DB_URL isn't set."; exit 0; fi
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          PGOPTIONS="-c default_transaction_read_only=on" psql "$DB" -v ON_ERROR_STOP=1 -q -f tools/db-audit.sql 2>&1 | grep -v "^psql.*NOTICE" | tee /tmp/audit.txt
+          # anything live that schema.sql never mentions was made by hand, or is left from something removed
+          echo "== 12. in the database but not in schema.sql"
+          grep -oE "^ (table|function) [a-z_0-9]+" /tmp/audit.txt | sort -u | while read -r kind name; do
+            grep -qE "\b$name\b" schema.sql || echo "$kind $name"
+          done

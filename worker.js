@@ -1,4 +1,5 @@
-/* feature feature — one proxy for four mediums.
+/* Print Run's worker — one proxy for four mediums, the pages a link previews as, and
+ * the notifications.
  *
  *   wrangler secret put TMDB_KEY          # tmdb v3 api key
  *   wrangler secret put IGDB_CLIENT_ID    # twitch developer app
@@ -10,11 +11,19 @@
  *   /3/*            → tmdb, key added server-side          (film, tv)
  *   /ol/*           → open library                          (books)
  *   /igdb/<endpoint>→ igdb, POST body passed through        (games)
+ *   /wd/series      → a book's series, from Wikidata (the query is written here)
  *   /push/key       → the public half of the push key       (notifications)
  *   /push/send      → sends a notification to a room or a person, as the signed-in sender
  *   /i/<code>/<app path> → an invite page with the room's name for chat previews,
  *                     which then sends people on to the app
+ *   /w/<id>, /s/<id>, /c/<kind> → the same for a title, a run and Five Clues
  *   /u/<handle>     → somebody's public profile page, only if they switched it on
+ *   /.well-known/apple-app-site-association → the links the iPhone app opens itself
+ *
+ * what keeps it from being abused: only the app's origins are served; each upstream has
+ * a list of the paths and questions the app really asks; answers kept in memory have a
+ * size limit; one address can only ask so often; every page carries a content policy;
+ * and a notification's sender is whoever Supabase says the token belongs to.
  *
  * and once an hour, on its own (the [triggers] cron in wrangler.toml), the room's
  * reminders: this week's question is up, voting's open, watch night tonight
@@ -24,6 +33,7 @@
  *   wrangler secret put VAPID_PUBLIC
  *   wrangler secret put VAPID_PRIVATE
  *   wrangler secret put SUPABASE_SERVICE_KEY   # Supabase → Settings → API → service_role
+ * and for the iPhone app's: APNS_KEY_P8, APNS_KEY_ID, APPLE_TEAM_ID
  *
  * igdb is the reason this exists: it needs a client secret and an oauth token,
  * neither of which can live on a phone.
@@ -32,9 +42,14 @@
 const CACHE = { tmdb: 60 * 60 * 24, ol: 60 * 60 * 24, igdb: 60 * 60 * 12, wd: 60 * 60 * 24 * 7 };
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(runSchedule(env).catch(() => {})); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(runSchedule(env).catch(e => console.error("schedule", e?.message || e))); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    /* one address asking far more than a person would is turned away before anything is
+       fetched for it. Kept in this copy of the worker's memory, so it's a brake, not a wall */
+    const ip = request.headers.get("CF-Connecting-IP") || "?";
+    if (tooMany("ip:" + ip, 400, 60e3)) return json({ error: "slow down" }, 429, { "Retry-After": "60" });
+    if (!["GET", "HEAD", "POST", "OPTIONS"].includes(request.method)) return json({ error: "not a way in" }, 405);
 
     /* an invite is opened by a chat app's preview fetcher and then by a person tapping
        it — neither says where it came from, so this one route comes before the origin
@@ -42,8 +57,13 @@ export default {
     /* Apple's list of the addresses the iPhone app opens itself: an invite, someone's
        page, a title. Tapped on an iPhone with the app, they never reach this worker. */
     if (url.pathname === "/.well-known/apple-app-site-association" || url.pathname === "/apple-app-site-association") return appLinks(env);
+    if (/^\/[iwcsu]\//.test(url.pathname)) {
+      if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "not a way in" }, 405);
+      /* looking up a room by its code is the one thing here worth guessing at */
+      if (tooMany("page:" + ip, url.pathname.startsWith("/i/") ? 30 : 120, 60e3)) return json({ error: "slow down" }, 429, { "Retry-After": "60" });
+    }
     if (url.pathname.startsWith("/i/")) return await invitePage(request, url, env);
-    if (url.pathname.startsWith("/w/")) return titlePage(request, url, env);
+    if (url.pathname.startsWith("/w/")) return await titlePage(request, url, env);
     if (url.pathname.startsWith("/c/") || url.pathname.startsWith("/s/")) return await sharePage(request, url, env);
     if (url.pathname.startsWith("/u/")) return await profilePage(request, url, env);
 
@@ -78,21 +98,51 @@ export default {
       if (url.pathname === "/push/send" && request.method === "POST") return await pushSend(request, env, ctx, cors);
       return json({ error: "unknown route" }, 404, cors);
     } catch (e) {
-      console.error(e);
+      console.error(url.pathname, e?.message || e);
       return json({ error: "the source didn't answer" }, 502, cors);
     }
   }
 };
 
 const json = (body, status, cors) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...cors } });
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", ...cors } });
+
+/* how often something has been asked lately: true once it's over */
+const HITS = new Map();
+function tooMany(key, max, windowMs) {
+  const now = Date.now(), h = HITS.get(key);
+  if (!h || now - h.t > windowMs) { if (HITS.size > 20000) HITS.clear(); HITS.set(key, { t:now, n:1 }); return false; }
+  return ++h.n > max;
+}
+
+/* a page a browser shows. It may load pictures and our two fonts and nothing else, runs only
+   the scripts written into it here (each named by its hash), and can't be framed. */
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const sha256 = async t => "'sha256-" + b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))) + "'";
+async function page(request, html, { status = 200, cache = "public, max-age=300", index = false, open = false } = {}) {
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  const marks = await Promise.all(scripts.map(sha256));
+  /* the one inline handler: a cover that won't load takes itself away */
+  if (html.includes('onerror="this.remove()"')) marks.push("'unsafe-hashes'", await sha256("this.remove()"));
+  const headers = { "Content-Type":"text/html; charset=utf-8", "Cache-Control":cache,
+    "Content-Security-Policy":`default-src 'none'; script-src ${marks.join(" ") || "'none'"}; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+    "X-Content-Type-Options":"nosniff", "X-Frame-Options":"DENY",
+    "Referrer-Policy":index ? "strict-origin-when-cross-origin" : "no-referrer",
+    "Permissions-Policy":"camera=(), microphone=(), geolocation=(), interest-cohort=()",
+    "Strict-Transport-Security":"max-age=31536000; includeSubDomains",
+    ...(index ? {} : { "X-Robots-Tag":"noindex, nofollow" }),
+    ...(open ? { "Access-Control-Allow-Origin":"*" } : {}) };
+  return new Response(request.method === "HEAD" ? null : html, { status, headers });
+}
 
 /* Two layers. Cloudflare's cache does nothing on a *.workers.dev address, so a small
    memory of recent answers sits in front of it: it lives as long as this copy of the
    worker does (minutes to hours), which is plenty to stop twenty people searching the
    same new release from asking the source twenty times. Only good answers are kept — a
    "slow down" or an error is passed on once and then forgotten, never served for hours. */
-const MEM = new Map(), MEM_MAX = 400;
+const MEM = new Map(), MEM_MAX = 400, KEEP_MAX = 600e3, MEM_BYTES_MAX = 24e6;
+let memBytes = 0;
+const memDrop = k => { const m = MEM.get(k); if (m) { memBytes -= m.body.byteLength; MEM.delete(k); } };
 async function cached(key, ctx, ttl, make) {
   const now = Date.now(), m = MEM.get(key);
   if (m && m.until > now) return new Response(m.body, { status:m.status, headers:m.headers });
@@ -101,12 +151,19 @@ async function cached(key, ctx, ttl, make) {
   const hit = await cache.match(req);
   if (hit) return hit;
   const res = await make();
-  if (!res.ok) return res;
-  const body = await res.arrayBuffer(), headers = new Headers(res.headers);
-  headers.set("Cache-Control", `public, max-age=${ttl}`);
-  if (MEM.size >= MEM_MAX) MEM.delete(MEM.keys().next().value);
-  MEM.set(key, { body, status:res.status, headers:[...headers], until:now + Math.min(ttl, 60 * 60 * 6) * 1000 });
+  /* nothing of the source's own headers is passed on or kept: only what kind of thing it is */
+  const type = res.headers.get("Content-Type") || "application/json";
+  if (!res.ok) return new Response(res.body, { status:res.status, headers:{ "Content-Type":type, "Cache-Control":"no-store" } });
+  /* an answer far bigger than the app ever asks for isn't read into memory at all */
+  if (+(res.headers.get("Content-Length") || 0) > 4e6) return json({ error: "too much" }, 502);
+  const body = await res.arrayBuffer();
+  const headers = new Headers({ "Content-Type":type, "Cache-Control":`public, max-age=${ttl}`, "X-Content-Type-Options":"nosniff" });
   const out = new Response(body, { status:res.status, headers });
+  if (body.byteLength > KEEP_MAX) return out;
+  if (m) memDrop(key);
+  while (MEM.size >= MEM_MAX || (MEM.size && memBytes + body.byteLength > MEM_BYTES_MAX)) memDrop(MEM.keys().next().value);
+  MEM.set(key, { body, status:res.status, headers:[...headers], until:now + Math.min(ttl, 60 * 60 * 6) * 1000 });
+  memBytes += body.byteLength;
   ctx.waitUntil(cache.put(req, out.clone()).catch(() => {}));
   return out;
 }
@@ -114,12 +171,22 @@ async function cached(key, ctx, ttl, make) {
 /* only the lookups the app actually makes. The Origin check above stops browsers on other
    sites, not a script that sets the header itself, so the paths are the second fence:
    whatever else TMDB or IGDB can answer, this worker won't spend its keys asking. */
-const TMDB_OK = /^\/3\/(search\/(movie|tv|person|multi|keyword)|discover\/(movie|tv)|find\/[\w-]+|genre\/(movie|tv)\/list|movie\/upcoming|person\/\d+\/combined_credits|collection\/\d+|(movie|tv)\/\d+(\/(images|recommendations|credits|keywords|watch\/providers|season\/\d+))?)$/;
+const TMDB_OK = /^\/3\/(trending\/(all|movie|tv)\/(day|week)|search\/(movie|tv|person|multi|keyword)|discover\/(movie|tv)|find\/[\w-]+|genre\/(movie|tv)\/list|movie\/upcoming|person\/\d+\/combined_credits|collection\/\d+|(movie|tv)\/\d+(\/(images|recommendations|credits|keywords|watch\/providers|season\/\d+))?)$/;
+const TMDB_NO = new Set(["api_key", "session_id", "guest_session_id", "callback"]);
+const TMDB_MORE = new Set(["credits", "keywords", "images", "recommendations", "external_ids", "release_dates", "content_ratings"]);
 const IGDB_OK = new Set(["games", "genres", "themes"]);
+/* Open Library: search, what's trending, a subject, and one work, book, author or ISBN */
+const OL_OK = /^\/(search\.json|trending\/(now|daily|weekly|monthly|yearly)\.json|subjects\/[a-z0-9_-]{1,60}\.json|isbn\/[0-9Xx-]{9,17}\.json|(works|books|authors)\/OL\d{1,12}[WMA](\/editions)?\.json)$/;
 async function tmdb(url, env, ctx, cors) {
   if (!env.TMDB_KEY) return json({ error: "no TMDB_KEY set" }, 500, cors);
   if (!TMDB_OK.test(url.pathname)) return json({ error: "not a lookup this app makes" }, 404, cors);
-  const up = new URL("https://api.themoviedb.org" + url.pathname + url.search);
+  /* the question is rebuilt from the plain parts of what was asked, in one order, so junk
+     can't be added to get past the memory of recent answers, or to ask TMDB for more */
+  const up = new URL("https://api.themoviedb.org" + url.pathname);
+  const asked = [...url.searchParams].filter(([k, v]) => /^[a-z_.]{1,40}$/.test(k) && !TMDB_NO.has(k) && v.length <= 200).slice(0, 16).sort(([a], [b]) => a < b ? -1 : 1);
+  for (const [k, v] of asked) {
+    if (k === "append_to_response") { const parts = v.split(",").filter(x => TMDB_MORE.has(x)); if (parts.length) up.searchParams.set(k, parts.join(",")); }
+    else up.searchParams.set(k, v); }
   up.searchParams.set("api_key", env.TMDB_KEY);
   const res = await cached(up.toString(), ctx, CACHE.tmdb, () => fetch(up.toString()));
   return withCors(res, cors);
@@ -128,9 +195,12 @@ async function tmdb(url, env, ctx, cors) {
 /* Open Library asks every app to say what it is and how to reach whoever runs it, and
    throttles or blocks requests that don't. CONTACT (an email address, ideally) is set with
    `wrangler secret put CONTACT`; until it is, the app's own address stands in. */
-const whoWeAre = env => `Rooms/1.0 (${(env.CONTACT || (env.ORIGIN || "").split(",")[0] || "").trim() || "no contact set"})`;
+const whoWeAre = env => `PrintRun/2.0 (${(env.CONTACT || (env.ORIGIN || "").split(",")[0] || "").trim() || "no contact set"})`;
 async function openLibrary(url, env, ctx, cors) {
-  const up = "https://openlibrary.org" + url.pathname.replace(/^\/ol/, "") + url.search;
+  const path = url.pathname.replace(/^\/ol/, "");
+  if (!OL_OK.test(path)) return json({ error: "not a lookup this app makes" }, 404, cors);
+  const q = new URLSearchParams([...url.searchParams].filter(([k, v]) => /^[a-z_]{1,30}$/.test(k) && v.length <= 600).slice(0, 12).sort(([a], [b]) => a < b ? -1 : 1));
+  const up = "https://openlibrary.org" + path + (q.size ? "?" + q : "");
   const res = await cached(up, ctx, CACHE.ol, () => fetch(up, { headers: { "User-Agent": whoWeAre(env) } }));
   return withCors(res, cors);
 }
@@ -153,11 +223,16 @@ async function wikidataSeries(url, env, ctx, cors) {
 }
 
 /* igdb: swap the client credentials for a token, keep it in the cache api until it expires */
+let igdbTok = null;
 async function igdbToken(env) {
+  if (igdbTok && igdbTok.until > Date.now()) return igdbTok.token;
+  const token = await igdbTokenAsk(env);
+  return token; }
+async function igdbTokenAsk(env) {
   const cache = caches.default;
   const key = new Request("https://igdb.token/internal");
   const hit = await cache.match(key);
-  if (hit) return (await hit.json()).access_token;
+  if (hit) { const t = (await hit.json()).access_token; igdbTok = { token:t, until:Date.now() + 10 * 60e3 }; return t; }
   const r = await fetch("https://id.twitch.tv/oauth2/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -172,7 +247,8 @@ async function igdbToken(env) {
   const keep = new Response(JSON.stringify(tok), {
     headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${Math.max(60, (tok.expires_in || 3600) - 300)}` }
   });
-  await cache.put(key, keep);
+  await cache.put(key, keep).catch(() => {});
+  igdbTok = { token:tok.access_token, until:Date.now() + Math.max(60, (tok.expires_in || 3600) - 300) * 1000 };
   return tok.access_token;
 }
 
@@ -182,8 +258,11 @@ async function igdb(request, url, env, ctx, cors) {
   if (request.method !== "POST") return json({ error: "igdb wants POST with an apicalypse body" }, 405, cors);
   const endpoint = url.pathname.replace(/^\/igdb\//, "");
   if (!IGDB_OK.has(endpoint)) return json({ error: "not a lookup this app makes" }, 404, cors);
-  const body = await request.text();
+  if (+(request.headers.get("Content-Length") || 0) > 4000) return json({ error: "too long" }, 413, cors);
+  const body = (await request.text()).trim();
   if (body.length > 2000) return json({ error: "too long" }, 413, cors);
+  /* the app always names the fields it wants; "everything" is somebody else asking */
+  if (!/\bfields\s+[a-z]/i.test(body) || /\bfields\s*\*/i.test(body)) return json({ error: "not a lookup this app makes" }, 400, cors);
   /* IGDB allows four requests a second across everybody using the app, so the same question
      is answered from memory, and a "too many" gets one polite retry rather than an error */
   const key = "https://igdb.cache/" + endpoint + "?q=" + encodeURIComponent(body);
@@ -201,6 +280,7 @@ async function igdb(request, url, env, ctx, cors) {
 }
 
 function withCors(res, cors) {
+  if (!cors) return res;
   const out = new Response(res.body, res);
   Object.entries(cors).forEach(([k, v]) => out.headers.set(k, v));
   return out;
@@ -252,7 +332,7 @@ async function invitePage(request, url, env) {
 </head><body><p>${escHTML(title)}…<br><a href="${escHTML(to)}">Open Print Run</a></p>
 <script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
   /* a public page, so anyone may look — the app checks it's there before using it */
-  return new Response(request.method === "HEAD" ? null : html, { headers:{ "Content-Type":"text/html; charset=utf-8", "Cache-Control":"public, max-age=300", "Access-Control-Allow-Origin":"*" } });
+  return page(request, html, { open:true });
 }
 
 /* ---------- links that open the iPhone app ---------- */
@@ -261,16 +341,26 @@ const onIPhone = request => /iPhone|iPad|iPod/.test(request.headers.get("User-Ag
 function appLinks(env) {
   const id = `${env.APPLE_TEAM_ID || "M6AXSFYX2W"}.com.touringgroup.rooms`;
   return new Response(JSON.stringify({ applinks:{ details:[{ appIDs:[id], components:[{ "/":"/i/*" }, { "/":"/u/*" }, { "/":"/w/*" }] }] } }),
-    { headers:{ "Content-Type":"application/json", "Cache-Control":"public, max-age=3600" } });
+    { headers:{ "Content-Type":"application/json", "Cache-Control":"public, max-age=3600", "X-Content-Type-Options":"nosniff" } });
 }
 /* a title sent from the app: its name and cover for the chat's preview, then on to the
    App Store on an iPhone (the app opens the link itself when it's there) or the web app */
-function titlePage(request, url, env) {
+const decoded = raw => { try { return decodeURIComponent(raw); } catch { return ""; } };
+/* the words on a preview come from the link, so anyone can write a link. They get the same
+   filter a note does, and anything that reads like a web address is dropped */
+async function cleanWords(env, t) {
+  if (!t) return "";
+  if (/https?:|www\.|[\w-]+\.(com|net|org|io|co|ru|xyz|app|link)\b/i.test(t)) return "";
+  try { const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bad_word`, { method:"POST",
+      headers:{ "Content-Type":"application/json", apikey:env.SUPABASE_ANON || SUPABASE_ANON, Authorization:`Bearer ${env.SUPABASE_ANON || SUPABASE_ANON}` },
+      body:JSON.stringify({ t }) });
+    return r.ok && (await r.json()) === false ? t : ""; } catch { return ""; } }
+async function titlePage(request, url, env) {
   const [, , raw = "", ...rest] = url.pathname.split("/");
-  const id = decodeURIComponent(raw).replace(/[^\w:-]/g, "").slice(0, 60);
+  const id = decoded(raw).replace(/[^\w:-]/g, "").slice(0, 60);
   const home = (env.ORIGIN || "").split(",")[0].trim();
   const path = ("/" + rest.join("/").replace(/[^A-Za-z0-9._\/-]/g, "")).replace(/\/{2,}/g, "/");
-  const name = (url.searchParams.get("t") || "").slice(0, 120), by = (url.searchParams.get("by") || "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24);
+  const name = request.method === "HEAD" ? "" : await cleanWords(env, (url.searchParams.get("t") || "").replace(/\s+/g, " ").trim().slice(0, 100)), by = (url.searchParams.get("by") || "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24);
   const cover = okCover(url.searchParams.get("img"));
   const title = name ? (by ? `${by} says try ${name}` : name) : "Something to try";
   const desc = "On Print Run 1/1, where friends log what they watch, read and play.";
@@ -285,12 +375,12 @@ function titlePage(request, url, env) {
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16131C;color:#F4EDE2;font:600 16px system-ui,sans-serif;text-align:center;padding:24px}a{color:#FF6B1A}</style>
 </head><body><p>${escHTML(title)}…<br><a href="${escHTML(to)}">Open Print Run</a></p>
 <script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
-  return new Response(request.method === "HEAD" ? null : html, { headers:{ "Content-Type":"text/html; charset=utf-8", "Cache-Control":"public, max-age=300" } });
+  return page(request, html);
 }
 
 /* ---------- a shared Five Clues or stack ----------
    The same as an invite: a page a chat app can read for its preview, that sends a person
-   straight on to the app. /c/<medium> is today's Five Clues; /s/<id> is a stack, with its
+   straight on to the app. /c/<medium> is today's Five Clues; /s/<id> is a run (a "stack" in the code and the database), with its
    name, who made it and its first poster. */
 async function sharePage(request, url, env) {
   const [, kindOf, raw = "", ...rest] = url.pathname.split("/");
@@ -301,14 +391,14 @@ async function sharePage(request, url, env) {
     const what = { film:"film", tv:"show", book:"book", game:"game", any:"film, show, book or game" }[k];
     title = "Five Clues · Print Run"; desc = `Can you guess today's ${what} in five clues? One a day, the same for everyone.`;
     to = `${home}${path}#clues${k === "any" ? "" : "-" + k}`; }
-  else { const id = decodeURIComponent(raw).replace(/[^\w:-]/g, "").slice(0, 60);
-    to = `${home}${path}#stack=${id}`; title = "A stack on Print Run"; desc = "Films, shows, books and games, stacked by someone on Print Run.";
+  else { const id = decoded(raw).replace(/[^\w:-]/g, "").slice(0, 60);
+    to = `${home}${path}#stack=${id}`; title = "A run on Print Run"; desc = "Films, shows, books and games, put in a run by someone on Print Run.";
     if (/^[0-9a-f-]{36}$/.test(id) && request.method !== "HEAD") try {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/peek_stack`, { method:"POST",
         headers:{ "Content-Type":"application/json", apikey:env.SUPABASE_ANON || SUPABASE_ANON, Authorization:`Bearer ${env.SUPABASE_ANON || SUPABASE_ANON}` },
         body:JSON.stringify({ p_id:id }) });
       const st = r.ok ? (await r.json())[0] : null;
-      if (st) { title = st.title; desc = `A stack of ${st.n} by ${st.handle} on Print Run${st.note ? ` — ${st.note}` : ""}`;
+      if (st) { title = st.title; desc = `A run of ${st.n} by ${st.handle} on Print Run${st.note ? ` — ${st.note}` : ""}`;
         cover = (st.covers || []).find(c => /^https:\/\/(image\.tmdb\.org|images\.igdb\.com|covers\.openlibrary\.org)\//.test(c)); } } catch {}
     if (cover) img = cover.replace("/t/p/w342/", "/t/p/w780/"); }
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -321,7 +411,7 @@ async function sharePage(request, url, env) {
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16131C;color:#F4EDE2;font:600 16px system-ui,sans-serif;text-align:center;padding:24px}a{color:#FFE066}</style>
 </head><body><p>${escHTML(title)}…<br><a href="${escHTML(to)}">Open Print Run</a></p>
 <script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
-  return new Response(request.method === "HEAD" ? null : html, { headers:{ "Content-Type":"text/html; charset=utf-8", "Cache-Control":"public, max-age=300", "Access-Control-Allow-Origin":"*" } });
+  return page(request, html, { open:true });
 }
 
 /* ---------- a public profile page ----------
@@ -350,8 +440,7 @@ async function profilePage(request, url, env) {
   const found = !!(d && d.handle);
   const html = found ? profileHTML(d, `${url.origin}/u/${d.handle}`) : notPublicHTML(failed);
   /* short-lived, so switching the page off takes effect within a couple of minutes */
-  return new Response(request.method === "HEAD" ? null : html, { status:found ? 200 : failed ? 503 : 404,
-    headers:{ "Content-Type":"text/html; charset=utf-8", "Cache-Control":found ? "public, max-age=120" : "no-store" } });
+  return page(request, html, { status:found ? 200 : failed ? 503 : 404, cache:found ? "public, max-age=120" : "no-store", index:found });
 }
 
 const ROOMS_LOGO = `<svg viewBox="10 10 80 80" aria-hidden="true"><path d="M25.00 14.00L37.00 14.00L38.44 14.09L39.85 14.37L41.21 14.84L42.50 15.47L43.70 16.27L44.78 17.22L45.73 18.30L46.53 19.50L47.16 20.79L47.63 22.15L47.91 23.56L48.00 25.00L48.00 37.00L47.91 38.44L47.63 39.85L47.16 41.21L46.53 42.50L45.73 43.70L45.00 44.53L45.00 40.00L44.91 38.56L44.63 37.15L44.16 35.79L43.53 34.50L42.73 33.30L41.78 32.22L40.70 31.27L39.50 30.47L38.21 29.84L36.85 29.37L35.44 29.09L34.00 29.00L28.00 29.00L26.56 29.09L25.15 29.37L23.79 29.84L22.50 30.47L21.30 31.27L20.22 32.22L19.27 33.30L18.47 34.50L17.84 35.79L17.37 37.15L17.09 38.56L17.00 40.00L17.00 44.53L16.27 43.70L15.47 42.50L14.84 41.21L14.37 39.85L14.09 38.44L14.00 37.00L14.00 25.00L14.09 23.56L14.37 22.15L14.84 20.79L15.47 19.50L16.27 18.30L17.22 17.22L18.30 16.27L19.50 15.47L20.79 14.84L22.15 14.37L23.56 14.09Z" fill="#3a3445"/><path d="M18.30 45.73L17.22 44.78L17.00 44.53L17.00 40.00L17.09 38.56L17.37 37.15L17.84 35.79L18.47 34.50L19.27 33.30L20.22 32.22L21.30 31.27L22.50 30.47L23.79 29.84L25.15 29.37L26.56 29.09L28.00 29.00L34.00 29.00L34.81 29.05L34.81 29.05L35.16 29.75L35.48 30.47L35.77 31.22L36.03 31.98L36.27 32.78L36.48 33.60L36.66 34.44L36.81 35.30L36.94 36.19L37.03 37.11L37.10 38.05L37.15 39.01L37.16 40.00L37.16 47.99L37.00 48.00L25.00 48.00L23.56 47.91L22.15 47.63L20.79 47.16L19.50 46.53Z" fill="#F4EDE2"/><path d="M38.44 47.91L37.16 47.99L37.16 40.00L37.15 39.01L37.10 38.05L37.03 37.11L36.94 36.19L36.81 35.30L36.66 34.44L36.48 33.60L36.27 32.78L36.03 31.98L35.77 31.22L35.48 30.47L35.16 29.75L34.81 29.05L34.81 29.05L35.44 29.09L36.85 29.37L38.21 29.84L39.50 30.47L40.70 31.27L41.78 32.22L42.73 33.30L43.53 34.50L44.16 35.79L44.63 37.15L44.91 38.56L45.00 40.00L45.00 44.53L44.78 44.78L43.70 45.73L42.50 46.53L41.21 47.16L39.85 47.63Z" fill="#d9cbb9"/><rect class="eye" x="27.80" y="33.50" width="4.4" height="9" rx="2.2" fill="#151320"/><rect class="eye" x="35.80" y="33.50" width="4.4" height="9" rx="2.2" fill="#151320"/><path d="M63.00 14.00L75.00 14.00L76.44 14.09L77.85 14.37L79.21 14.84L80.50 15.47L81.70 16.27L82.78 17.22L83.73 18.30L84.53 19.50L85.16 20.79L85.63 22.15L85.91 23.56L86.00 25.00L86.00 37.00L85.91 38.44L85.63 39.85L85.16 41.21L84.53 42.50L83.73 43.70L83.00 44.53L83.00 40.00L82.91 38.56L82.63 37.15L82.16 35.79L81.53 34.50L80.73 33.30L79.78 32.22L78.70 31.27L77.50 30.47L76.21 29.84L74.85 29.37L73.44 29.09L72.00 29.00L66.00 29.00L64.56 29.09L63.15 29.37L61.79 29.84L60.50 30.47L59.30 31.27L58.22 32.22L57.27 33.30L56.47 34.50L55.84 35.79L55.37 37.15L55.09 38.56L55.00 40.00L55.00 44.53L54.27 43.70L53.47 42.50L52.84 41.21L52.37 39.85L52.09 38.44L52.00 37.00L52.00 25.00L52.09 23.56L52.37 22.15L52.84 20.79L53.47 19.50L54.27 18.30L55.22 17.22L56.30 16.27L57.50 15.47L58.79 14.84L60.15 14.37L61.56 14.09Z" fill="#3a3445"/><path d="M56.30 45.73L55.22 44.78L55.00 44.53L55.00 40.00L55.09 38.56L55.37 37.15L55.84 35.79L56.47 34.50L57.27 33.30L58.22 32.22L59.30 31.27L60.50 30.47L61.79 29.84L63.15 29.37L64.56 29.09L66.00 29.00L72.00 29.00L72.81 29.05L72.81 29.05L73.16 29.75L73.48 30.47L73.77 31.22L74.03 31.98L74.27 32.78L74.48 33.60L74.66 34.44L74.81 35.30L74.94 36.19L75.03 37.11L75.10 38.05L75.15 39.01L75.16 40.00L75.16 47.99L75.00 48.00L63.00 48.00L61.56 47.91L60.15 47.63L58.79 47.16L57.50 46.53Z" fill="#F4EDE2"/><path d="M76.44 47.91L75.16 47.99L75.16 40.00L75.15 39.01L75.10 38.05L75.03 37.11L74.94 36.19L74.81 35.30L74.66 34.44L74.48 33.60L74.27 32.78L74.03 31.98L73.77 31.22L73.48 30.47L73.16 29.75L72.81 29.05L72.81 29.05L73.44 29.09L74.85 29.37L76.21 29.84L77.50 30.47L78.70 31.27L79.78 32.22L80.73 33.30L81.53 34.50L82.16 35.79L82.63 37.15L82.91 38.56L83.00 40.00L83.00 44.53L82.78 44.78L81.70 45.73L80.50 46.53L79.21 47.16L77.85 47.63Z" fill="#d9cbb9"/><rect class="eye" x="59.80" y="33.50" width="4.4" height="9" rx="2.2" fill="#151320"/><rect class="eye" x="67.80" y="33.50" width="4.4" height="9" rx="2.2" fill="#151320"/><path d="M25.00 52.00L37.00 52.00L38.44 52.09L39.85 52.37L41.21 52.84L42.50 53.47L43.70 54.27L44.78 55.22L45.73 56.30L46.53 57.50L47.16 58.79L47.63 60.15L47.91 61.56L48.00 63.00L48.00 75.00L47.91 76.44L47.63 77.85L47.16 79.21L46.53 80.50L45.73 81.70L45.00 82.53L45.00 78.00L44.91 76.56L44.63 75.15L44.16 73.79L43.53 72.50L42.73 71.30L41.78 70.22L40.70 69.27L39.50 68.47L38.21 67.84L36.85 67.37L35.44 67.09L34.00 67.00L28.00 67.00L26.56 67.09L25.15 67.37L23.79 67.84L22.50 68.47L21.30 69.27L20.22 70.22L19.27 71.30L18.47 72.50L17.84 73.79L17.37 75.15L17.09 76.56L17.00 78.00L17.00 82.53L16.27 81.70L15.47 80.50L14.84 79.21L14.37 77.85L14.09 76.44L14.00 75.00L14.00 63.00L14.09 61.56L14.37 60.15L14.84 58.79L15.47 57.50L16.27 56.30L17.22 55.22L18.30 54.27L19.50 53.47L20.79 52.84L22.15 52.37L23.56 52.09Z" fill="#3a3445"/><path d="M18.30 83.73L17.22 82.78L17.00 82.53L17.00 78.00L17.09 76.56L17.37 75.15L17.84 73.79L18.47 72.50L19.27 71.30L20.22 70.22L21.30 69.27L22.50 68.47L23.79 67.84L25.15 67.37L26.56 67.09L28.00 67.00L34.00 67.00L34.81 67.05L34.81 67.05L35.16 67.75L35.48 68.47L35.77 69.22L36.03 69.98L36.27 70.78L36.48 71.60L36.66 72.44L36.81 73.30L36.94 74.19L37.03 75.11L37.10 76.05L37.15 77.01L37.16 78.00L37.16 85.99L37.00 86.00L25.00 86.00L23.56 85.91L22.15 85.63L20.79 85.16L19.50 84.53Z" fill="#F4EDE2"/><path d="M38.44 85.91L37.16 85.99L37.16 78.00L37.15 77.01L37.10 76.05L37.03 75.11L36.94 74.19L36.81 73.30L36.66 72.44L36.48 71.60L36.27 70.78L36.03 69.98L35.77 69.22L35.48 68.47L35.16 67.75L34.81 67.05L34.81 67.05L35.44 67.09L36.85 67.37L38.21 67.84L39.50 68.47L40.70 69.27L41.78 70.22L42.73 71.30L43.53 72.50L44.16 73.79L44.63 75.15L44.91 76.56L45.00 78.00L45.00 82.53L44.78 82.78L43.70 83.73L42.50 84.53L41.21 85.16L39.85 85.63Z" fill="#d9cbb9"/><rect class="eye" x="27.80" y="71.50" width="4.4" height="9" rx="2.2" fill="#151320"/><rect class="eye" x="35.80" y="71.50" width="4.4" height="9" rx="2.2" fill="#151320"/><path d="M63.00 52.00L75.00 52.00L76.44 52.09L77.85 52.37L79.21 52.84L80.50 53.47L81.70 54.27L82.78 55.22L83.73 56.30L84.53 57.50L85.16 58.79L85.63 60.15L85.91 61.56L86.00 63.00L86.00 75.00L85.91 76.44L85.63 77.85L85.16 79.21L84.53 80.50L83.73 81.70L83.00 82.53L83.00 78.00L82.91 76.56L82.63 75.15L82.16 73.79L81.53 72.50L80.73 71.30L79.78 70.22L78.70 69.27L77.50 68.47L76.21 67.84L74.85 67.37L73.44 67.09L72.00 67.00L66.00 67.00L64.56 67.09L63.15 67.37L61.79 67.84L60.50 68.47L59.30 69.27L58.22 70.22L57.27 71.30L56.47 72.50L55.84 73.79L55.37 75.15L55.09 76.56L55.00 78.00L55.00 82.53L54.27 81.70L53.47 80.50L52.84 79.21L52.37 77.85L52.09 76.44L52.00 75.00L52.00 63.00L52.09 61.56L52.37 60.15L52.84 58.79L53.47 57.50L54.27 56.30L55.22 55.22L56.30 54.27L57.50 53.47L58.79 52.84L60.15 52.37L61.56 52.09Z" fill="#3a3445"/><path d="M56.30 83.73L55.22 82.78L55.00 82.53L55.00 78.00L55.09 76.56L55.37 75.15L55.84 73.79L56.47 72.50L57.27 71.30L58.22 70.22L59.30 69.27L60.50 68.47L61.79 67.84L63.15 67.37L64.56 67.09L66.00 67.00L72.00 67.00L72.81 67.05L72.81 67.05L73.16 67.75L73.48 68.47L73.77 69.22L74.03 69.98L74.27 70.78L74.48 71.60L74.66 72.44L74.81 73.30L74.94 74.19L75.03 75.11L75.10 76.05L75.15 77.01L75.16 78.00L75.16 85.99L75.00 86.00L63.00 86.00L61.56 85.91L60.15 85.63L58.79 85.16L57.50 84.53Z" fill="#F4EDE2"/><path d="M76.44 85.91L75.16 85.99L75.16 78.00L75.15 77.01L75.10 76.05L75.03 75.11L74.94 74.19L74.81 73.30L74.66 72.44L74.48 71.60L74.27 70.78L74.03 69.98L73.77 69.22L73.48 68.47L73.16 67.75L72.81 67.05L72.81 67.05L73.44 67.09L74.85 67.37L76.21 67.84L77.50 68.47L78.70 69.27L79.78 70.22L80.73 71.30L81.53 72.50L82.16 73.79L82.63 75.15L82.91 76.56L83.00 78.00L83.00 82.53L82.78 82.78L81.70 83.73L80.50 84.53L79.21 85.16L77.85 85.63Z" fill="#d9cbb9"/><rect class="eye" x="59.80" y="71.50" width="4.4" height="9" rx="2.2" fill="#151320"/><rect class="eye" x="67.80" y="71.50" width="4.4" height="9" rx="2.2" fill="#151320"/></svg>`;
@@ -562,7 +651,6 @@ async function encryptFor(sub, payload) {
   const rs = new Uint8Array([0, 0, 16, 0]);                       /* record size 4096 */
   return cat(salt, rs, new Uint8Array([asPub.length]), asPub, sealed); }
 /* a sender who sends too much is told to wait, per copy of the worker — enough to stop a loop */
-const SENT = new Map();
 /* ---------- the iPhone app ----------
    The App Store app gets its notifications from Apple's push service rather than the web's.
    One key does it (Certificates, Identifiers & Profiles → Keys, with APNs ticked): the
@@ -606,17 +694,21 @@ async function pushSend(request, env, ctx, cors) {
   let url = ""; try { const u = new URL(clip(b.url, 300)); if (u.origin === home) url = u.pathname + u.hash.replace(/[^\w#=&-]/g, ""); } catch {}
   let note = { title:clip(b.title, 80) || "Print Run", body:clip(b.body, 180), url, tag:clip(b.tag, 60) };
   if (!b.room && !b.to) return json({ error:"who to?" }, 400, cors);
-  const who = auth.slice(-40), now = Date.now(), log = (SENT.get(who) || []).filter(t => now - t < 10 * 60e3);
-  if (log.length >= 20) return json({ error:"slow down" }, 429, cors);
-  SENT.set(who, [...log, now]); if (SENT.size > 2000) SENT.delete(SENT.keys().next().value);
+  if ((b.room && !UUID.test(String(b.room))) || (b.to && !UUID.test(String(b.to)))) return json({ error:"who to?" }, 400, cors);
+  /* a token is checked with Supabase, so one address can only offer so many */
+  if (tooMany("push:" + (request.headers.get("CF-Connecting-IP") || "?"), 40, 10 * 60e3)) return json({ error:"slow down" }, 429, cors);
   /* who's sending, from Supabase itself — not from anything the request says */
   const anon = env.SUPABASE_ANON || SUPABASE_ANON;
   const meR = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers:{ apikey:anon, Authorization:auth } });
   if (!meR.ok) return json({ error:"sign in again" }, 401, cors);
-  const sender = (await meR.json())?.id; if (!sender) return json({ error:"sign in again" }, 401, cors);
+  const sender = (await meR.json())?.id; if (!sender || !UUID.test(sender)) return json({ error:"sign in again" }, 401, cors);
   const svc = env.SUPABASE_SERVICE_KEY;
-  const rpc = (fn, args) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method:"POST",
-    headers:{ "Content-Type":"application/json", apikey:svc, Authorization:`Bearer ${svc}` }, body:JSON.stringify(args) });
+  /* how often one person may send, counted in the database so a new token or another copy
+     of the worker doesn't start them again (push_ok). If the count can't be read, this
+     copy's own memory stands in. */
+  const ok = await svcRpc(env, "push_ok", { p_sender:sender }).then(async r => r.ok ? (await r.json()) !== false : null).catch(() => null);
+  if (ok === false || (ok === null && tooMany("sender:" + sender, 20, 10 * 60e3))) return json({ error:"slow down" }, 429, cors);
+  const rpc = (fn, args) => svcRpc(env, fn, args);
   const read = path => fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers:{ apikey:svc, Authorization:`Bearer ${svc}` } }).then(r => r.ok ? r.json() : []).catch(() => []);
   const handle = (await read(`profiles?select=handle&id=eq.${encodeURIComponent(sender)}`))[0]?.handle || "Someone";
   if (b.handover_work) {
@@ -627,9 +719,10 @@ async function pushSend(request, env, ctx, cors) {
     const verb = { book:"read", game:"play" }[h.works?.kind] || "watch";
     note = { title:clip(`${handle} says ${verb} ${h.works?.title || "this"}`, 80), body:h.note ? clip(`“${h.note}”`, 180) : "It's in your bell. One tap puts it on Up next.",
       url:`${(() => { try { return new URL(home).pathname; } catch { return "/"; } })()}#work=${encodeURIComponent(b.handover_work)}`, tag:clip(`hand-${b.handover_work}`, 60) };
-  } else if (!note.title.toLowerCase().startsWith(handle.toLowerCase())) {
-    /* everything else names who sent it, so nobody can send words as if from the app */
-    note.title = clip(`${handle} · ${note.title}`, 80);
+  } else {
+    /* everything else names who sent it, so nobody can send words as if from the app or
+       from somebody whose name starts the same way */
+    if (!note.title.toLowerCase().startsWith(handle.toLowerCase() + " ")) note.title = clip(`${handle} · ${note.title}`, 80);
     /* the words came from the sender's phone, so they go through the same filter as a
        note or a reply. If either fails, or the check can't run, it still goes, plainly */
     const bad = async t => { if (!t) return false;
@@ -639,12 +732,14 @@ async function pushSend(request, env, ctx, cors) {
   }
   /* "activity" (somebody finished something) and "reminders" can be turned off per room;
      anything else is about the person themselves */
-  const kind = b.kind === "activity" || b.kind === "reminders" ? b.kind : null;
+  const kind = b.kind === "activity" || b.kind === "reminders" ? b.kind : b.room ? "activity" : null;
   const r = await rpc("push_targets_for", { p_sender:sender, p_room:b.room || null, p_user:b.to || null, p_kind:kind });
   if (!r.ok) return json({ error:"couldn't check who to tell" }, 502, cors);
-  const out = await deliver(env, await r.json(), note, ctx);
-  return json(out, 200, cors);
+  await deliver(env, await r.json(), note, ctx);
+  /* not how many phones it reached: that would say who has turned you off */
+  return json({ ok:true }, 200, cors);
 }
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PUSH_HOSTS = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
 const svcRpc = (env, fn, args) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method:"POST",
   headers:{ "Content-Type":"application/json", apikey:env.SUPABASE_SERVICE_KEY, Authorization:`Bearer ${env.SUPABASE_SERVICE_KEY}` }, body:JSON.stringify(args) });
@@ -658,7 +753,7 @@ async function deliver(env, targets, note, ctx) {
         "Content-Encoding":"aes128gcm", "Content-Type":"application/octet-stream", TTL:"86400", Urgency:"normal",
         ...(note.tag ? { Topic:note.tag.replace(/[^\w-]/g, "").slice(0, 32) } : {}),
         Authorization:`vapid t=${await vapidJWT(env, s.endpoint)}, k=${env.VAPID_PUBLIC}` } });
-      if (res.status === 404 || res.status === 410) { const gone = svcRpc(env, "push_gone", { p_endpoint:s.endpoint }).catch(() => {}); if (ctx) ctx.waitUntil(gone); else await gone; }
+      if (res.status === 404 || res.status === 410) await forget(s);
       return res.ok; } catch { return false; } }));
   return { sent:results.filter(Boolean).length, of:subs.length };
 }

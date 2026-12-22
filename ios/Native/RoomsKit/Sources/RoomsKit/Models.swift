@@ -127,9 +127,16 @@ public struct Work: Codable, Hashable, Identifiable, Sendable {
         return u
     }
 
+    public static let imageHosts: Set<String> = ["image.tmdb.org", "images.igdb.com", "covers.openlibrary.org"]
+
     public static func imageURL(_ s: String?, size: String) -> URL? {
         guard let s, !s.isEmpty, !s.hasPrefix("data:") else { return nil }
-        if s.hasPrefix("http") { return URL(string: s) }
+        // a full address only from the three places covers come from, so a title someone
+        // added can't make every phone that shows it call a server of their choosing
+        if s.hasPrefix("http") {
+            guard let u = URL(string: s), u.scheme == "https", let h = u.host, imageHosts.contains(h) else { return nil }
+            return u
+        }
         if s.hasPrefix("/") { return URL(string: "https://image.tmdb.org/t/p/\(size)\(s)") }
         return nil
     }

@@ -1,9 +1,12 @@
 # Runs the demo walk-through on every push, so a change that breaks the app shows up as
 # a red cross on the commit rather than on somebody's phone.
-name: smoke
+name: Web app smoke test
 on:
   push:
   pull_request:
+# the token GitHub hands each run can read the repo and nothing more
+permissions:
+  contents: read
 jobs:
   smoke:
     runs-on: ubuntu-latest

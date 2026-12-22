@@ -8,6 +8,9 @@ on:
         description: "Searches to try, separated by |"
         required: false
         default: ""
+# the token GitHub hands each run can read the repo and nothing more
+permissions:
+  contents: read
 jobs:
   probe:
     runs-on: ubuntu-latest

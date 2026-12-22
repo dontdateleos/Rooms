@@ -24,6 +24,9 @@ on:
     paths: [schema.sql, worker.js, wrangler.toml, tools/push-keys.mjs, .github/workflows/backend.yml]
   workflow_dispatch:
 concurrency: backend
+# the token GitHub hands each run can read the repo and nothing more
+permissions:
+  contents: read
 jobs:
   database:
     runs-on: ubuntu-latest
@@ -60,7 +63,8 @@ jobs:
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::notice::CLOUDFLARE_API_TOKEN isn't set, so the worker was left alone."; exit 0; fi
           [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && unset CLOUDFLARE_ACCOUNT_ID
-          W="npx --yes wrangler@4"
+          # one exact version, so a new release of the tool can't run with these keys unseen
+          W="npx --yes wrangler@4.177.0"
           $W deploy
           # if the list can't be read, stop: guessing "none" would make new notification keys and
           # quietly switch off every phone that already said yes

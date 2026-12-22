@@ -30,10 +30,14 @@ jobs:
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           STACK_OWNER: ${{ inputs.owner }}
-        run: node tools/stack-post.mjs "${{ inputs.spec }}"
+          SPEC: ${{ inputs.spec }}
+        # what was typed into the form arrives as a value, never as part of the command
+        run: node tools/stack-post.mjs "$SPEC"
       - name: The post
+        env:
+          SPEC: ${{ inputs.spec }}
         run: |
-          slug=$(node -e "console.log(JSON.parse(require('fs').readFileSync('${{ inputs.spec }}','utf8')).post?.slug||'stack')")
+          slug=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.env.SPEC,'utf8')).post?.slug||'stack')")
           echo "SLUG=$slug" >> "$GITHUB_ENV"
           npm i --no-save --no-audit --no-fund playwright@1.49.1 >/dev/null
           npx playwright install --with-deps chromium >/dev/null

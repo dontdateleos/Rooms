@@ -3,6 +3,9 @@
 name: Tester status
 on:
   workflow_dispatch:
+# the token GitHub hands each run can read the repo and nothing more
+permissions:
+  contents: read
 jobs:
   status:
     runs-on: ubuntu-latest

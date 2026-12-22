@@ -1,5 +1,5 @@
 # deploy with: wrangler deploy
-# then the four secrets, ORIGIN included or the worker serves 503 to everything:
+# then its secrets, ORIGIN included or the worker serves 503 to everything:
 #   wrangler secret put TMDB_KEY
 #   wrangler secret put IGDB_CLIENT_ID
 #   wrangler secret put IGDB_CLIENT_SECRET
