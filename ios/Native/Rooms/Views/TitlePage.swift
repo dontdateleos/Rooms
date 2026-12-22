@@ -182,7 +182,7 @@ struct TitlePage: View {
         Group {
             Button { Haptics.tap(); Task { await model.setUpNext(w, on: !queued) } } label: {
                 Text(queued ? "In Up next" : "Add to Up next")
-                    .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 10)
+                    .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, K.textScale > 1.1 ? 6 : 10)
             }
             .buttonStyle(SoonPill(on: queued))
             Text("Out " + Said.ahead(w.release ?? ""))
@@ -200,7 +200,7 @@ struct TitlePage: View {
             if soon { soonAction(queued: queued) } else {
             Button { model.logging = LogTarget(work: w, edit: nil) } label: {
                 Text(mine == nil ? "\(w.kind.verb) it" : "Log again")
-                    .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 10)
+                    .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, K.textScale > 1.1 ? 6 : 10)
             }
             .buttonStyle(PillButtonStyle())
             // a pill of its own that says what it does (the owner's pick, B): "Start watching",
@@ -213,7 +213,7 @@ struct TitlePage: View {
                         Circle().fill(K.orange).frame(width: 9, height: 9)
                         Text(w.kind.nowVerb).foregroundStyle(K.orange)
                     }
-                    .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 10)
+                    .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, K.textScale > 1.1 ? 6 : 10)
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .background(Capsule().fill(K.raised))
                 }
@@ -222,7 +222,7 @@ struct TitlePage: View {
                 Button { Task { await model.startNow(w) } } label: {
                     // the words alone: with a play mark in front they ran to the pill's edges
                     Text("Start " + w.kind.verbTo + "ing")
-                        .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 10)
+                        .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, K.textScale > 1.1 ? 6 : 10)
                 }
                 .buttonStyle(GreyPillButtonStyle())
             }

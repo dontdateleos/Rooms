@@ -375,6 +375,16 @@ Each phase ends with screenshots sent to the owner before moving on.
   for now: add `/s/*` to the worker's appLinks once the version that reads it is out, since
   older ones would open and do nothing.
 - **Me too** fills in their stars but logs nothing until you say so.
+- **Notifications:** your rooms hear when you finish something (the newest replaces the last, so
+  an evening is one buzz; never "just me", seasons, episodes or old logs), and you hear about
+  reactions, replies and "watch this". A tap goes to the title, the room or the bell. Off in
+  settings stays off.
+- **The title page:** something not out leads with Up next and its date. A season is rated under
+  its episodes; an episode you've rated opens your rating instead of unticking. Your people's
+  lines open their log. The services you pay for come first and open.
+- **The log sheet:** "Just me" sits with the day. What you add after the stars shows at once and
+  the rest is fetched when the sheet closes. "Still watching it" never loses your place.
+- **You:** the year, the week and the page to share are one card.
 
 ## Rules carried over
 

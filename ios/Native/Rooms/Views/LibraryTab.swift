@@ -397,7 +397,7 @@ struct UpNextCell: View {
             .accessibilityLabel("Take it out of Up next")
             .padding(6)
         } else if let fresh {
-            Text(fresh).font(.fit(size: 11, weight: .bold)).foregroundStyle(.white)
+            Text(fresh).lineLimit(1).minimumScaleFactor(0.7).font(.fit(size: 11, weight: .bold)).foregroundStyle(.white)
                 .padding(.horizontal, 7).frame(height: 20).background(Capsule().fill(K.orange)).padding(6)
         } else if soon {
             Text("Soon").font(.fit(size: 11, weight: .bold)).foregroundStyle(.black)
@@ -664,7 +664,7 @@ struct JournalRow: View {
                 Text(d.map { "\(Calendar.current.component(.day, from: $0))" } ?? "").font(.fit(size: 20, weight: .bold)).monospacedDigit()
                 Text(d?.formatted(.dateTime.weekday(.abbreviated)) ?? "").font(.fit(size: 11, weight: .semibold)).foregroundStyle(K.secondary)
             }
-            .foregroundStyle(K.text).frame(width: 34)
+            .lineLimit(1).foregroundStyle(K.text).frame(width: 34 * K.textScale)
             Poster(work: w, width: 40, radius: 5)
             VStack(alignment: .leading, spacing: 2) {
                 Text(w?.title ?? "").font(K.row).foregroundStyle(K.text).lineLimit(1)
@@ -884,7 +884,7 @@ struct RankRow: View {
     var body: some View {
         HStack(spacing: 14) {
             Text("\(rank)").font(.fit(size: 20, weight: .bold)).monospacedDigit()
-                .foregroundStyle(rank == 1 ? K.orange : K.secondary).frame(width: 30)
+                .lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(rank == 1 ? K.orange : K.secondary).frame(width: 30 * K.textScale)
             Poster(work: work, width: 40, radius: 5)
             VStack(alignment: .leading, spacing: 2) {
                 Text(work?.title ?? "").font(K.row).foregroundStyle(K.text).lineLimit(1)
