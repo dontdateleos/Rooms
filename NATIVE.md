@@ -281,8 +281,8 @@ as a row of cards you swipe across.
   Ranked, `RowHold` puts its own recognisers on the page's scroll view so a held row can take
   the page with it past the edge; `RoomsUITests` drags one with a real finger on CI.
 - **The phone's own bits:** the widget (`RoomsWidget`), the share extension
-  (`RoomsShare`) and `Shared/RoomsShared.swift` are copied in from `ios/App` (the
-  Capacitor ones stay as they are until the switch). `NativeBits.swift` writes the widget's
+  (`RoomsShare`) and `Shared/RoomsShared.swift` came from the old wrapper app, which has
+  since been removed. `NativeBits.swift` writes the widget's
   snapshot, starts, updates and ends the Live Activity, takes Lock Screen "Watched" ticks
   and shared links when the app comes forward, and saves the APNs token with `push_save`
   (`apns:` + hex, as the Capacitor app did). Not ported: daily clue reminders, episode
@@ -309,10 +309,9 @@ as a row of cards you swipe across.
   ported: the separate Find button (+ already finds people as well as titles).
 - **Names:** the character type is `Blob` (as `blobOf` in index.html), because `Character`
   would shadow Swift's own.
-- **TestFlight:** `.github/workflows/testflight.yml` archives `ios/App/App.xcodeproj`
-  scheme `App` with manual signing and the App Store Connect key in secrets. Point it at
-  the native project when the Swift app is ready for testers (same bundle id, so testers
-  get it as the next build while the App Store keeps the current version).
+- **TestFlight:** `.github/workflows/testflight-native.yml` archives the native project
+  with manual signing and the App Store Connect key in secrets. The old wrapper app
+  (`ios/App`, Capacitor) and its workflows were removed once 2.0 was on the store.
 - **Before every push:** the build and unit tests pass on CI, screenshots reviewed.
 
 ## Phases

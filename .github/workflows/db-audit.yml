@@ -55,6 +55,7 @@ jobs:
             curl -s -I -m 25 "$B/i/ZZZZ9999" | grep -qi "^$h:" || { echo "FAIL the page has no $h"; bad=1; }
           done
           grep -q "invited to a room" /tmp/page.html && echo "ok   a made-up code names no room" || { echo "FAIL a made-up code got an answer"; bad=1; }
+          grep -q "location.replace\|http-equiv" /tmp/page.html && { echo "FAIL a link page still sends people to the web app"; bad=1; } || echo "ok   link pages stand on their own"
           echo "-- the public key against the database, as someone who isn't signed in"
           S=https://caaxycmobhssxclrakim.supabase.co/rest/v1; K=sb_publishable_zvZhatlvUg6F_CDzTmxX9A_Vlv0n3PX
           q() { want=$1; what=$2; shift 2; got=$(curl -s -o /tmp/o.txt -w '%{http_code}' -m 25 -H "apikey: $K" -H "Authorization: Bearer $K" -H "Content-Type: application/json" "$@")

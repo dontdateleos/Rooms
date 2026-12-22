@@ -304,10 +304,10 @@ async function ask(env, fn, args) {
 const onward = (env, rest) => { const home = (env.ORIGIN || "").split(",")[0].trim();
   const path = ("/" + rest.join("/").replace(/[^A-Za-z0-9._\/-]/g, "")).replace(/\/{2,}/g, "/");
   return { home, path, pics:`${home}${path.replace(/[^/]*$/, "")}` }; };
-/* LAND_HERE off: a link page is a stop on the way to the web app, as it has been.
-   On: it is a page of its own, and nothing sends anyone to the web app. ?look=1 shows
-   the new page either way, to see it before the switch. */
-const LAND_HERE = false;
+/* LAND_HERE on: a link page is a page of its own, and nothing sends anyone to the web app.
+   Off: it is a stop on the way to the web app, as it was while that was the app
+   (?look=1 then shows the new page anyway). */
+const LAND_HERE = true;
 const landing = url => LAND_HERE || url.searchParams.get("look") === "1";
 /* the stop on the way: what a chat app reads for its preview, then straight on */
 function hopHTML({ title, desc, img, sized, to }) {
@@ -332,7 +332,7 @@ ${code ? `<div class="code"><span>The code</span><b>${escHTML(code)}</b></div>` 
 <div class="btns"><a class="btn" href="${APP_STORE}">Get Print Run</a></div>
 <ol class="how">${(steps || []).map(t => `<li>${escHTML(t)}</li>`).join("")}</ol>
 <p class="what">Print Run is where a few friends log the films, shows, books and games they finish.${phone ? "" : " It's an iPhone app."}</p></main>`;
-  return profileShell({ title, desc, img, body, noindex:true, extra:LAND_CSS, app:APP_STORE });
+  return profileShell({ title, desc, img, body, noindex:true, extra:LAND_CSS });
 }
 const LAND_CSS = `.land{text-align:center;padding:22px 0 0}
 .kick{font:800 12.5px var(--head);letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
@@ -539,7 +539,7 @@ footer a{text-decoration:none;font-weight:600}
 .gone .btn{background:var(--butter);color:var(--on)}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}`;
 
-function profileShell({ title, desc, img, canonical, body, noindex, ld, extra = "", app = APP_HOME }) {
+function profileShell({ title, desc, img, canonical, body, noindex, ld, extra = "" }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${escHTML(title)}</title><meta name="description" content="${escHTML(desc)}">${noindex ? `<meta name="robots" content="noindex">` : ""}
 ${canonical ? `<link rel="canonical" href="${escHTML(canonical)}"><meta property="og:url" content="${escHTML(canonical)}">` : ""}
@@ -551,7 +551,7 @@ ${canonical ? `<link rel="canonical" href="${escHTML(canonical)}"><meta property
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}
 <style>${PROFILE_CSS}${extra}</style></head><body><div class="wrap">
-<header class="top"><a class="logo" href="${app}" aria-label="Print Run">${ROOMS_LOGO}Print Run</a><a class="btn sm" href="${app}">Get Print Run</a></header>
+<header class="top"><a class="logo" href="${APP_STORE}" aria-label="Print Run">${ROOMS_LOGO}Print Run</a><a class="btn sm" href="${APP_STORE}">Get Print Run</a></header>
 ${body}
 <footer>Print Run · <a href="${APP_HOME}privacy.html">Privacy</a><br>Film and TV covers from TMDB · game covers from IGDB · book covers from Open Library</footer>
 </div></body></html>`;
@@ -621,8 +621,8 @@ ${recent.length ? `<section><h2 class="lbl">Recently</h2><ul class="log">${recen
   : `<p class="empty">Nothing logged here yet.</p>`}
 <section class="cta">
   <h2>Keep a log with <span class="mk">your people</span></h2>
-  <p>${escHTML(handle)} logs what they watch, read and play on Print Run. Start yours with the few friends whose taste you trust. Free on iPhone and the web.</p>
-  <div class="btns"><a class="btn" href="${APP_HOME}">Get Print Run</a><a class="btn line" href="${APP_HOME}#u=${escHTML(handle)}">Open in Print Run</a></div>
+  <p>${escHTML(handle)} logs what they watch, read and play on Print Run. Start yours with the few friends whose taste you trust. Free on iPhone.</p>
+  <div class="btns"><a class="btn" href="${APP_STORE}">Get Print Run</a></div>
 </section>
 </main>`;
   const ld = { "@context":"https://schema.org", "@type":"ProfilePage", url:canonical,
@@ -636,7 +636,7 @@ function notPublicHTML(failed) {
     : "Whoever's page this is hasn't made it public, or there's nobody by that name.";
   const body = `<main class="gone"><h1>${title}</h1><p>${line}</p>
 <p>Print Run is where small groups of friends log the films, shows, books and games they finish.</p>
-<div class="btns"><a class="btn" href="${APP_HOME}">Get Print Run</a></div></main>`;
+<div class="btns"><a class="btn" href="${APP_STORE}">Get Print Run</a></div></main>`;
   return profileShell({ title:`${title} · Print Run`, desc:"Print Run: log films, shows, books and games with the few people whose taste you trust.",
     img:`${APP_HOME}icons/og.png`, body, noindex:true });
 }
