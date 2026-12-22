@@ -322,7 +322,9 @@ struct AwardsRow: View {
     /// false: this month's, so far
     var final = true
     var daysLeft = 0
-    @State private var sharing: ShareImage?
+    @State private var all = false
+    /// the title tapped in the sheet, opened once it's down
+    @State private var next: Work?
 
     /// the snapshot, knowing the titles only the month's logs have
     private var named: Snapshot {
@@ -346,42 +348,101 @@ struct AwardsRow: View {
         let snap = named
         let aw = Review.awards(month: month, entries: logs, members: Set(snap.members(of: room.id))).filter { snap.work($0.workId) != nil }
         if !aw.isEmpty {
+            // one low row (the owner's pick, 1A), so the room's posts start near the top; a tap
+            // opens them all with who gave what
             VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(room.name) · \(monthName)\(final ? "" : " so far")").font(K.caption).textCase(.uppercase).tracking(0.5).foregroundStyle(K.secondary)
-                    Text("The month's awards").font(.system(size: 22, weight: .bold)).foregroundStyle(K.text)
+                Button { Haptics.tap(); all = true } label: {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(final ? "\(monthName)'s awards" : "\(monthName) so far").font(.system(size: 16, weight: .bold)).foregroundStyle(K.text)
+                        Spacer()
+                        Text(final ? "Final" : "\(daysLeft) \(daysLeft == 1 ? "day" : "days") to go").font(K.sub).monospacedDigit().foregroundStyle(K.secondary)
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(K.tertiary)
+                    }
+                    .contentShape(Rectangle().inset(by: -8))
                 }
+                .buttonStyle(.plain)
                 .padding(.horizontal, K.gutter)
                 ScrollView(.horizontal) {
-                    LazyHStack(spacing: 12) {
+                    HStack(spacing: 10) {
                         ForEach(aw, id: \.kind) { a in
-                            AwardCard(award: a, snap: snap, soFar: !final)
-                                .overlay(alignment: .topTrailing) {
-                                    Button {
-                                        Haptics.tap()
-                                        let card = ShareFrame(colour: Color(hexString: "#151320"), kicker: "\(room.name) · \(monthName)".uppercased()) {
-                                            VStack(alignment: .leading, spacing: 16) {
-                                                Text("The month's awards").font(.system(size: 30, weight: .black)).foregroundStyle(.white)
-                                                AwardCard(award: a, snap: snap, soFar: !final, sharing: true)
-                                            }
-                                        }
-                                        sharing = renderShare(card, model: model).map { ShareImage(image: $0) }
-                                    } label: {
-                                        Image(systemName: "square.and.arrow.up").font(.system(size: 13, weight: .bold)).foregroundStyle(K.secondary)
-                                            .frame(width: 30, height: 30).background(Circle().fill(K.raised))
-                                    }
-                                    .buttonStyle(.plain)
-                                    .padding(10)
-                                    .accessibilityLabel("Share this award")
-                                }
-                                .containerRelativeFrame(.horizontal) { w, _ in w * 0.8 }
+                            Button { Haptics.tap(); all = true } label: { AwardChip(award: a, work: snap.work(a.workId)) }
+                                .buttonStyle(.plain)
+                                .accessibilityHint("Opens the awards")
                         }
                     }
-                    .scrollTargetLayout()
+                    .padding(.horizontal, K.gutter)
                 }
-                .scrollTargetBehavior(.viewAligned)
-                .contentMargins(.horizontal, K.gutter, for: .scrollContent)
                 .scrollIndicators(.hidden)
+            }
+            .sheet(isPresented: $all, onDismiss: { if let w = next { next = nil; model.open(.title(w)) } }) {
+                AwardsSheet(awards: aw, snap: snap, room: room, monthName: monthName, nextMonthName: nextMonthName,
+                            final: final, daysLeft: daysLeft) { next = $0; all = false }
+            }
+            .onAppear { if model.launch.screen == .awardsall { all = true } }
+        }
+    }
+}
+
+/// an award on one line: the cover, which one, the title
+private struct AwardChip: View {
+    var award: Review.Award
+    var work: Work?
+    var body: some View {
+        let label = AwardCard.label(award.kind, soFar: false)
+        HStack(spacing: 10) {
+            Poster(work: work, width: 36, radius: 4)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    if award.kind == .shark { FinShape().fill(label.colour).frame(width: 11, height: 9) }
+                    Text(award.kind == .shark ? "Shark" : label.text).font(.system(size: 11, weight: .heavy)).tracking(0.5).textCase(.uppercase)
+                        .foregroundStyle(label.colour)
+                }
+                Text(work?.title ?? "").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(8)
+        .frame(width: 186)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(K.card))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// all of a room's awards for the month, with who gave what, each one to send as a picture
+private struct AwardsSheet: View {
+    @Environment(AppModel.self) private var model
+    var awards: [Review.Award]
+    var snap: Snapshot
+    var room: Room
+    var monthName: String
+    var nextMonthName: String
+    var final: Bool
+    var daysLeft: Int
+    /// a title's page can't open over this sheet, so it closes first
+    var open: (Work) -> Void
+    @State private var sharing: ShareImage?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(monthName)'s awards").font(K.title).foregroundStyle(K.text)
+                    Text(room.name + (final ? "" : " · so far")).font(K.sub).foregroundStyle(K.secondary)
+                }
+                .padding(.bottom, 4)
+                ForEach(awards, id: \.kind) { a in
+                    AwardCard(award: a, snap: snap, soFar: !final, open: open)
+                        .overlay(alignment: .topTrailing) {
+                            Button { share(a) } label: {
+                                Image(systemName: "square.and.arrow.up").font(.system(size: 13, weight: .bold)).foregroundStyle(K.secondary)
+                                    .frame(width: 30, height: 30).background(Circle().fill(K.raised))
+                                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .padding(3)
+                            .accessibilityLabel("Share this award")
+                        }
+                }
                 if !final {
                     // the days left, cut out; the last digit rolls down into place each time you come
                     HStack(spacing: 14) {
@@ -394,26 +455,40 @@ struct AwardsRow: View {
                     }
                     .padding(14)
                     .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(K.card))
-                    .padding(.horizontal, K.gutter)
                     .accessibilityElement(children: .combine)
                 }
             }
-            .sheet(item: $sharing) { ActivitySheet(items: [$0.image]).presentationDetents([.medium, .large]) }
+            .padding(.horizontal, K.gutter).padding(.top, 28).padding(.bottom, 30)
         }
+        .scrollIndicators(.hidden)
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(K.ground)
+        .sheet(item: $sharing) { ActivitySheet(items: [$0.image]).presentationDetents([.medium, .large]) }
+    }
+
+    private func share(_ a: Review.Award) {
+        Haptics.tap()
+        let card = ShareFrame(colour: Color(hexString: "#151320"), kicker: "\(room.name) · \(monthName)".uppercased()) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("The month's awards").font(.system(size: 30, weight: .black)).foregroundStyle(.white)
+                AwardCard(award: a, snap: snap, soFar: !final)
+            }
+        }
+        sharing = renderShare(card, model: model).map { ShareImage(image: $0) }
     }
 }
 
 private struct AwardCard: View {
-    @Environment(AppModel.self) private var model
     var award: Review.Award
     var snap: Snapshot
     var soFar = false
-    /// drawn into a picture: no room left for the share button
-    var sharing = false
+    var open: (Work) -> Void = { _ in }
 
-    private var label: (text: String, colour: Color) {
+    private var label: (text: String, colour: Color) { Self.label(award.kind, soFar: soFar) }
+    static func label(_ kind: Review.Award.Kind, soFar: Bool) -> (text: String, colour: Color) {
         let more = soFar ? " so far" : ""
-        switch award.kind {
+        switch kind {
         case .best: return ("Best" + more, Color(hexString: "#FFD60A"))
         case .argued: return ("Most argued" + more, Color(hexString: "#91C6F8"))
         case .shark: return (soFar ? "Shark so far" : "Jumped the shark", K.orange)
@@ -446,7 +521,7 @@ private struct AwardCard: View {
     var body: some View {
         let w = snap.work(award.workId)
         let hi = award.kind == .shark
-        Button { if let w { model.open(.title(w)) } } label: {
+        Button { if let w { open(w) } } label: {
             HStack(alignment: .top, spacing: 14) {
                 Poster(work: w, width: 70, radius: 7)
                 VStack(alignment: .leading, spacing: 5) {

@@ -44,7 +44,7 @@ struct FeedTab: View {
                 // last month's awards, final, through the first week; this month's so far after
                 // that (CI's shot always shows this month's)
                 if let shown = Review.awardsShown(today: Stamp.today()) {
-                    let ci = model.launch.screen == .awards
+                    let ci = model.launch.screen == .awards || model.launch.screen == .awardsall
                     // worked out from the whole month, never from whatever part of it the feed has
                     if let theirs = snap.feedWhole ? snap.feed : model.monthLogs[roomId] {
                         AwardsRow(snap: snap, room: r, logs: snap.mine + snap.myParts + theirs,

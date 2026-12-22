@@ -354,6 +354,9 @@ Each phase ends with screenshots sent to the owner before moving on.
   log. A feed loads older posts as you reach the bottom, never shows a gap, and says "caught
   up" only at the end. On a season, each person's score says which episodes it's for, and
   scores for different episodes aren't averaged.
+- **A room's awards (the owner's pick, 1A):** one low row with the days left beside the month;
+  a tap opens them all, with who gave what, sharing and the cut-out number. Feed's fan sits
+  beside the bell too. The orange New line stays as it was.
 - **Me too** fills in their stars but logs nothing until you say so.
 
 ## Rules carried over

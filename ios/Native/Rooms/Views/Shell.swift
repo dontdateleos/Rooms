@@ -131,11 +131,12 @@ struct TabHeader: View {
     /// when this tab was last arrived on: the fan opens from then
     var opened: Date = .distantPast
     var showing = true
+    private var beside: Bool { title.isEmpty || title == Tab.feed.label }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             buttons
-            if !title.isEmpty {
+            if !beside {
                 FanBanner(opened: opened, running: showing)
                     .frame(height: 60)
                     .padding(.horizontal, K.gutter)
@@ -152,8 +153,8 @@ struct TabHeader: View {
 
     private var buttons: some View {
         HStack(alignment: .center, spacing: 14) {
-            // Home's fan sits beside the bell, so Tonight's buttons are on the first screen
-            if title.isEmpty { FanBanner(opened: opened, running: showing).frame(height: 34) } else { Spacer() }
+            // on Home and Feed the fan sits beside the bell, so what you came for starts higher
+            if beside { FanBanner(opened: opened, running: showing).frame(height: 34) } else { Spacer() }
             if title == Tab.feed.label {
                 // finding your people lives where your people are
                 Button {
