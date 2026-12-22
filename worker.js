@@ -289,25 +289,73 @@ function withCors(res, cors) {
 
 /* ---------- invites with a name on them ----------
    A chat app shows whatever the page at a link says about itself, and it never runs the
-   app's code — so a link straight to the app shows "Rooms" and nothing else. This page
-   says which room (from peek_room, the same look the sign-in screen gets), then forwards the person to the app with the code. */
+   app's code. This page says which room (from peek_room, the same look the sign-in screen
+   gets). With the iPhone app on the phone the link opens it and never gets here. */
 const SUPABASE_URL = "https://caaxycmobhssxclrakim.supabase.co";
 const SUPABASE_ANON = "sb_publishable_zvZhatlvUg6F_CDzTmxX9A_Vlv0n3PX";   /* the public key, same as the app's */
 const escHTML = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
+/* what the database says to someone who isn't signed in: one of the few functions they may call */
+async function ask(env, fn, args) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method:"POST", headers:{ "Content-Type":"application/json", apikey:env.SUPABASE_ANON || SUPABASE_ANON, Authorization:`Bearer ${env.SUPABASE_ANON || SUPABASE_ANON}` },
+    body:JSON.stringify(args) });
+  return r.ok ? r.json() : null;
+}
+/* the rest of a link after its first two parts, as a path on the web app's own origin */
+const onward = (env, rest) => { const home = (env.ORIGIN || "").split(",")[0].trim();
+  const path = ("/" + rest.join("/").replace(/[^A-Za-z0-9._\/-]/g, "")).replace(/\/{2,}/g, "/");
+  return { home, path, pics:`${home}${path.replace(/[^/]*$/, "")}` }; };
+/* LAND_HERE off: a link page is a stop on the way to the web app, as it has been.
+   On: it is a page of its own, and nothing sends anyone to the web app. ?look=1 shows
+   the new page either way, to see it before the switch. */
+const LAND_HERE = false;
+const landing = url => LAND_HERE || url.searchParams.get("look") === "1";
+/* the stop on the way: what a chat app reads for its preview, then straight on */
+function hopHTML({ title, desc, img, sized, to }) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escHTML(title)}</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="Print Run">
+<meta property="og:title" content="${escHTML(title)}"><meta property="og:description" content="${escHTML(desc)}">
+<meta property="og:image" content="${escHTML(img)}">${sized ? `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : ""}
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#16131C">
+<meta http-equiv="refresh" content="0;url=${escHTML(to)}">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16131C;color:#F4EDE2;font:600 16px system-ui,sans-serif;text-align:center;padding:24px}a{color:#FFE066}</style>
+</head><body><p>${escHTML(title)}…<br><a href="${escHTML(to)}">Open Print Run</a></p>
+<script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
+}
+/* the page of its own: what was sent, and how to get the app. With the app on the phone
+   the link opens it and nobody sees this. */
+function landHTML(request, { title, desc, img, kicker, heading, sub, posters = [], code, steps }) {
+  const phone = onIPhone(request);
+  const body = `<main class="land"><p class="kick">${escHTML(kicker)}</p><h1>${escHTML(heading)}</h1>${sub ? `<p class="sub">${escHTML(sub)}</p>` : ""}
+${posters.length ? `<div class="row${posters.length === 1 ? " solo" : ""}">${posters.map(w => posterHTML(w, false)).join("")}</div>` : ""}
+${code ? `<div class="code"><span>The code</span><b>${escHTML(code)}</b></div>` : ""}
+<div class="btns"><a class="btn" href="${APP_STORE}">Get Print Run</a></div>
+<ol class="how">${(steps || []).map(t => `<li>${escHTML(t)}</li>`).join("")}</ol>
+<p class="what">Print Run is where a few friends log the films, shows, books and games they finish.${phone ? "" : " It's an iPhone app."}</p></main>`;
+  return profileShell({ title, desc, img, body, noindex:true, extra:LAND_CSS, app:APP_STORE });
+}
+const LAND_CSS = `.land{text-align:center;padding:22px 0 0}
+.kick{font:800 12.5px var(--head);letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+.land h1{font-size:clamp(34px,10.5vw,54px);margin-top:12px;overflow-wrap:anywhere}
+.sub{color:var(--soft);font-size:17px;margin:14px auto 0;max-width:32ch;overflow-wrap:anywhere}
+.row{display:flex;justify-content:center;gap:10px;margin-top:26px}
+.row .po{flex:0 1 22%;max-width:120px}.row .po:nth-child(odd){rotate:-2deg}.row .po:nth-child(even){rotate:1.5deg}
+.row.solo .po{flex-basis:48%;max-width:210px;rotate:-1.5deg}
+.code{background:var(--card);border-radius:22px;padding:16px 18px 18px;margin-top:28px}
+.code span{font:800 12.5px var(--head);letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+.code b{display:block;font:900 clamp(30px,10vw,44px)/1.1 var(--head);letter-spacing:.14em;margin:6px 0 0 .14em;user-select:all}
+.land .btns{justify-content:center;margin-top:26px}
+.land .btn{background:var(--butter);color:var(--on);padding:16px 30px;font-size:17px}
+.how{list-style:none;counter-reset:n;margin:26px auto 0;padding:0;max-width:34ch;text-align:left;display:grid;gap:12px}
+.how li{counter-increment:n;display:grid;grid-template-columns:28px 1fr;gap:12px;color:var(--soft);font-size:15.5px;line-height:1.4}
+.how li::before{content:counter(n);width:28px;height:28px;border-radius:50%;background:var(--card);color:var(--ink);display:grid;place-items:center;font:900 14px var(--head)}
+.what{color:var(--mute);font-size:14px;max-width:34ch;margin:30px auto 0}`;
 async function invitePage(request, url, env) {
   const [, , code = "", ...rest] = url.pathname.split("/");
   const clean = code.replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
-  const home = (env.ORIGIN || "").split(",")[0].trim();
-  /* only ever onward to the app's own origin, with a path that's just a path */
-  const path = ("/" + rest.join("/").replace(/[^A-Za-z0-9._\/-]/g, "")).replace(/\/{2,}/g, "/");
-  /* with the iPhone app installed this link opens it and never gets here. Until the
-     Swift app is on the store, a phone without it still goes to the web app to join */
-  const to = `${home}${path}#join=${clean}`;
+  const { home, path, pics } = onward(env, rest);
   let room = null;
-  if (request.method !== "HEAD" && clean !== "PING") try { const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/peek_room`, { method:"POST",
-      headers:{ "Content-Type":"application/json", apikey:env.SUPABASE_ANON || SUPABASE_ANON, Authorization:`Bearer ${env.SUPABASE_ANON || SUPABASE_ANON}` },
-      body:JSON.stringify({ p_code:clean }) });
-    if (r.ok) room = (await r.json())[0] || null; } catch {}
+  if (request.method !== "HEAD" && clean !== "PING") try { room = (await ask(env, "peek_room", { p_code:clean }))?.[0] || null; } catch {}
   /* who sent it, only if they're really in the room, and their character: one of the
      pictures in og/, the character on its colour */
   const by = (url.searchParams.get("by") || "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24);
@@ -315,24 +363,20 @@ async function invitePage(request, url, env) {
   const av = url.searchParams.get("av") || "", face = host && /^[0-7]-[012356]-[0-4]$/.test(av) ? av : null;
   const title = host ? `${host} invited you to ${room.name}` : room ? `Come into ${room.name}` : "You're invited to a room";
   const names = room ? (room.handles || []).slice(0, 3) : [];
-  const desc = room ? `${names.length ? names.join(", ") + (room.members > names.length ? ` and ${room.members - names.length} more` : "") + (room.members === 1 ? " is" : " are") + " in here" : "A small room"}, logging what they watch, read and play. Tap to come in.`
-    : "A small room of friends logging what they watch, read and play. Tap to come in.";
+  const inHere = room && names.length ? `${names.join(", ")}${room.members > names.length ? ` and ${room.members - names.length} more` : ""} ${room.members === 1 ? "is" : "are"} in here` : "";
+  const desc = `${inHere || "A small room of friends"}, logging what they watch, read and play. Tap to come in.`;
   /* the room's latest cover when it has one — a poster says "these people are into
      things" better than a logo does — and the app's own card when it doesn't */
-  const cover = face ? null : (room?.covers || []).find(c => /^https:\/\/(image\.tmdb\.org|images\.igdb\.com|covers\.openlibrary\.org)\//.test(c));
-  const img = face ? `${home}${path.replace(/[^/]*$/, "")}og/c${face}.jpg` : cover ? cover.replace("/t/p/w342/", "/t/p/w780/") : `${home}${path.replace(/[^/]*$/, "")}icons/og.png`;
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escHTML(title)} · Print Run</title>
-<meta property="og:type" content="website"><meta property="og:site_name" content="Print Run">
-<meta property="og:title" content="${escHTML(title)}"><meta property="og:description" content="${escHTML(desc)}">
-<meta property="og:image" content="${escHTML(img)}">${cover ? "" : `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`}
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#16131C">
-<meta http-equiv="refresh" content="0;url=${escHTML(to)}">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16131C;color:#F4EDE2;font:600 16px system-ui,sans-serif;text-align:center;padding:24px}a{color:#FFE066}</style>
-</head><body><p>${escHTML(title)}…<br><a href="${escHTML(to)}">Open Print Run</a></p>
-<script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
-  /* a public page, so anyone may look — the app checks it's there before using it */
-  return page(request, html, { open:true });
+  const covers = (room?.covers || []).map(okCover).filter(Boolean);
+  const cover = face ? null : covers[0];
+  const img = face ? `${pics}og/c${face}.jpg` : cover ? cover.replace("/t/p/w342/", "/t/p/w780/") : `${pics}icons/og.png`;
+  /* a public page, so anyone may look — the web app checks it's there before using it */
+  if (!landing(url)) return page(request, hopHTML({ title:`${title} · Print Run`, desc, img, sized:!cover, to:`${home}${path}#join=${clean}` }), { open:true });
+  return page(request, landHTML(request, room ? { title:`${title} · Print Run`, desc, img, kicker:"An invite", heading:title,
+      sub:inHere ? `${inHere}, logging what they watch, read and play.` : "", posters:covers.slice(0, 4).map(c => ({ title:"", cover:c })), code:clean.toUpperCase(),
+      steps:["Get Print Run on your iPhone and make an account.", "Tap this link again and you're in. Or choose Join a room and type the code."] }
+    : { title:"You're invited to a room · Print Run", desc, img, kicker:"An invite", heading:"That code didn't open a room",
+      sub:"It may have been changed since it was sent. Ask whoever sent it for a fresh one.", steps:[] }), { open:true, cache:"no-store" });
 }
 
 /* ---------- links that open the iPhone app ---------- */
@@ -340,7 +384,7 @@ const APP_STORE = "https://apps.apple.com/app/id6829551215";
 const onIPhone = request => /iPhone|iPad|iPod/.test(request.headers.get("User-Agent") || "");
 function appLinks(env) {
   const id = `${env.APPLE_TEAM_ID || "M6AXSFYX2W"}.com.touringgroup.rooms`;
-  return new Response(JSON.stringify({ applinks:{ details:[{ appIDs:[id], components:[{ "/":"/i/*" }, { "/":"/u/*" }, { "/":"/w/*" }] }] } }),
+  return new Response(JSON.stringify({ applinks:{ details:[{ appIDs:[id], components:[{ "/":"/i/*" }, { "/":"/u/*" }, { "/":"/w/*" }, { "/":"/s/*" }] }] } }),
     { headers:{ "Content-Type":"application/json", "Cache-Control":"public, max-age=3600", "X-Content-Type-Options":"nosniff" } });
 }
 /* a title sent from the app: its name and cover for the chat's preview, then on to the
@@ -358,60 +402,42 @@ async function cleanWords(env, t) {
 async function titlePage(request, url, env) {
   const [, , raw = "", ...rest] = url.pathname.split("/");
   const id = decoded(raw).replace(/[^\w:-]/g, "").slice(0, 60);
-  const home = (env.ORIGIN || "").split(",")[0].trim();
-  const path = ("/" + rest.join("/").replace(/[^A-Za-z0-9._\/-]/g, "")).replace(/\/{2,}/g, "/");
+  const { home, path, pics } = onward(env, rest);
   const name = request.method === "HEAD" ? "" : await cleanWords(env, (url.searchParams.get("t") || "").replace(/\s+/g, " ").trim().slice(0, 100)), by = (url.searchParams.get("by") || "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24);
   const cover = okCover(url.searchParams.get("img"));
   const title = name ? (by ? `${by} says try ${name}` : name) : "Something to try";
-  const desc = "On Print Run 1/1, where friends log what they watch, read and play.";
-  const to = onIPhone(request) ? APP_STORE : `${home}${path}#work=${id}`;
-  const img = cover ? cover.replace("/t/p/w342/", "/t/p/w780/") : `${home}${path.replace(/[^/]*$/, "")}icons/og.png`;
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escHTML(title)}</title>
-<meta property="og:type" content="website"><meta property="og:site_name" content="Print Run 1/1">
-<meta property="og:title" content="${escHTML(title)}"><meta property="og:description" content="${escHTML(desc)}">
-<meta property="og:image" content="${escHTML(img)}"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#16131C">
-<meta http-equiv="refresh" content="0;url=${escHTML(to)}">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16131C;color:#F4EDE2;font:600 16px system-ui,sans-serif;text-align:center;padding:24px}a{color:#FF6B1A}</style>
-</head><body><p>${escHTML(title)}…<br><a href="${escHTML(to)}">Open Print Run</a></p>
-<script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
-  return page(request, html);
+  const desc = "On Print Run, where friends log what they watch, read and play.";
+  const img = cover ? cover.replace("/t/p/w342/", "/t/p/w780/") : `${pics}icons/og.png`;
+  if (!landing(url)) return page(request, hopHTML({ title, desc, img, to:onIPhone(request) ? APP_STORE : `${home}${path}#work=${id}` }));
+  const kind = id.split(":")[0];
+  return page(request, landHTML(request, { title, desc, img, kicker:by && name ? `${by} says try` : "Something to try", heading:name || "A title on Print Run",
+    posters:name ? [{ title:name, kind, cover }] : [], steps:["Get Print Run on your iPhone.", "Tap this link again and it opens there, ready to log or save for later."] }));
 }
 
-/* ---------- a shared Five Clues or stack ----------
-   The same as an invite: a page a chat app can read for its preview, that sends a person
-   straight on to the app. /c/<medium> is today's Five Clues; /s/<id> is a run (a "stack" in the code and the database), with its
-   name, who made it and its first poster. */
+/* ---------- a shared Five Clues or run ----------
+   /c/<medium> is today's Five Clues, a game in the web app. /s/<id> is a run (a "stack"
+   in the code and the database), with its name, who made it and its first posters. */
 async function sharePage(request, url, env) {
   const [, kindOf, raw = "", ...rest] = url.pathname.split("/");
-  const home = (env.ORIGIN || "").split(",")[0].trim();
-  const path = ("/" + rest.join("/").replace(/[^A-Za-z0-9._\/-]/g, "")).replace(/\/{2,}/g, "/");
-  let title, desc, img = `${home}${path.replace(/[^/]*$/, "")}icons/og.png`, to, cover = null;
+  const { home, path, pics } = onward(env, rest);
   if (kindOf === "c") { const k = ["film", "tv", "book", "game"].includes(raw) ? raw : "any";
     const what = { film:"film", tv:"show", book:"book", game:"game", any:"film, show, book or game" }[k];
-    title = "Five Clues · Print Run"; desc = `Can you guess today's ${what} in five clues? One a day, the same for everyone.`;
-    to = `${home}${path}#clues${k === "any" ? "" : "-" + k}`; }
-  else { const id = decoded(raw).replace(/[^\w:-]/g, "").slice(0, 60);
-    to = `${home}${path}#stack=${id}`; title = "A run on Print Run"; desc = "Films, shows, books and games, put in a run by someone on Print Run.";
-    if (/^[0-9a-f-]{36}$/.test(id) && request.method !== "HEAD") try {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/peek_stack`, { method:"POST",
-        headers:{ "Content-Type":"application/json", apikey:env.SUPABASE_ANON || SUPABASE_ANON, Authorization:`Bearer ${env.SUPABASE_ANON || SUPABASE_ANON}` },
-        body:JSON.stringify({ p_id:id }) });
-      const st = r.ok ? (await r.json())[0] : null;
-      if (st) { title = st.title; desc = `A run of ${st.n} by ${st.handle} on Print Run${st.note ? ` — ${st.note}` : ""}`;
-        cover = (st.covers || []).find(c => /^https:\/\/(image\.tmdb\.org|images\.igdb\.com|covers\.openlibrary\.org)\//.test(c)); } } catch {}
-    if (cover) img = cover.replace("/t/p/w342/", "/t/p/w780/"); }
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escHTML(title)}</title>
-<meta property="og:type" content="website"><meta property="og:site_name" content="Print Run">
-<meta property="og:title" content="${escHTML(title)}"><meta property="og:description" content="${escHTML(desc)}">
-<meta property="og:image" content="${escHTML(img)}">${cover ? "" : `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`}
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#16131C">
-<meta http-equiv="refresh" content="0;url=${escHTML(to)}">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16131C;color:#F4EDE2;font:600 16px system-ui,sans-serif;text-align:center;padding:24px}a{color:#FFE066}</style>
-</head><body><p>${escHTML(title)}…<br><a href="${escHTML(to)}">Open Print Run</a></p>
-<script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
-  return page(request, html, { open:true });
+    const title = "Five Clues · Print Run", img = `${pics}icons/og.png`;
+    if (!landing(url)) return page(request, hopHTML({ title, desc:`Can you guess today's ${what} in five clues? One a day, the same for everyone.`, img, sized:true,
+      to:`${home}${path}#clues${k === "any" ? "" : "-" + k}` }), { open:true });
+    return page(request, landHTML(request, { title, desc:"Five Clues has finished. Print Run is where friends log what they watch, read and play.", img,
+      kicker:"Five Clues", heading:"That game has finished", sub:"Five Clues was part of the old web app. The log it grew out of is still going.", steps:[] }), { open:true }); }
+  const id = decoded(raw).replace(/[^\w:-]/g, "").slice(0, 60);
+  let st = null;
+  if (/^[0-9a-f-]{36}$/.test(id) && request.method !== "HEAD") try { st = (await ask(env, "peek_stack", { p_id:id }))?.[0] || null; } catch {}
+  const covers = (st?.covers || []).map(okCover).filter(Boolean);
+  const title = st ? st.title : "A run on Print Run";
+  const desc = st ? `A run of ${st.n} by ${st.handle} on Print Run${st.note ? ` — ${st.note}` : ""}` : "Films, shows, books and games, put in a run by someone on Print Run.";
+  const img = covers[0] ? covers[0].replace("/t/p/w342/", "/t/p/w780/") : `${pics}icons/og.png`;
+  if (!landing(url)) return page(request, hopHTML({ title, desc, img, sized:!covers[0], to:`${home}${path}#stack=${id}` }), { open:true });
+  return page(request, landHTML(request, st ? { title:`${title} · Print Run`, desc, img, kicker:`A run of ${st.n} by ${st.handle}`, heading:title, sub:st.note || "",
+      posters:covers.slice(0, 4).map(c => ({ title:"", cover:c })), steps:["Get Print Run on your iPhone.", "Tap this link again to see the whole run and save it."] }
+    : { title, desc, img, kicker:"A run", heading:"That run isn't here any more", sub:"Whoever made it may have taken it down.", steps:[] }), { open:true });
 }
 
 /* ---------- a public profile page ----------
@@ -513,7 +539,7 @@ footer a{text-decoration:none;font-weight:600}
 .gone .btn{background:var(--butter);color:var(--on)}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}`;
 
-function profileShell({ title, desc, img, canonical, body, noindex, ld }) {
+function profileShell({ title, desc, img, canonical, body, noindex, ld, extra = "", app = APP_HOME }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${escHTML(title)}</title><meta name="description" content="${escHTML(desc)}">${noindex ? `<meta name="robots" content="noindex">` : ""}
 ${canonical ? `<link rel="canonical" href="${escHTML(canonical)}"><meta property="og:url" content="${escHTML(canonical)}">` : ""}
@@ -524,8 +550,8 @@ ${canonical ? `<link rel="canonical" href="${escHTML(canonical)}"><meta property
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}
-<style>${PROFILE_CSS}</style></head><body><div class="wrap">
-<header class="top"><a class="logo" href="${APP_HOME}" aria-label="Print Run">${ROOMS_LOGO}Print Run</a><a class="btn sm" href="${APP_HOME}">Get Print Run</a></header>
+<style>${PROFILE_CSS}${extra}</style></head><body><div class="wrap">
+<header class="top"><a class="logo" href="${app}" aria-label="Print Run">${ROOMS_LOGO}Print Run</a><a class="btn sm" href="${app}">Get Print Run</a></header>
 ${body}
 <footer>Print Run · <a href="${APP_HOME}privacy.html">Privacy</a><br>Film and TV covers from TMDB · game covers from IGDB · book covers from Open Library</footer>
 </div></body></html>`;
