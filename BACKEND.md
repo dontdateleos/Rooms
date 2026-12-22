@@ -54,6 +54,13 @@ Workflows: **Native app** builds and tests the Swift app; **Send the Swift app t
 uploads it. **Old iPhone app** and **Send to TestFlight** are the web page in a wrapper, from
 before the Swift app.
 
+## The other app in this database
+
+Tables and functions starting `sc_` belong to another app and are made somewhere else. It has
+no sign-in, so it calls its functions with the public key. Nothing in `schema.sql` changes
+them, and the rules at the end of the file skip them by name. If that app moves to its own
+project, they can go.
+
 ## Changing it
 
 1. Add to the end of `schema.sql` under a new `-- ---------- vNN` heading, written so it can
