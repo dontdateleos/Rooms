@@ -412,12 +412,12 @@ struct LogSheet: View {
         let id = w.id
         // a new log, once its words are in: your rooms hear about it, unless it's just for you
         let new = logged != nil && edit == nil, work = w
-        let score = score, note = note, day = Stamp.today(day), justMe = who == .me
+        let stars = score, words = note, on = Stamp.today(day), justMe = who == .me
         later?.cancel()
         Task {
             if pending || saving { await save(closing: true) }
             if rerate { await model.rerated(id) } else if touched { await model.load() }
-            if new { model.tellRooms(work, score: score, note: note, day: day, justMe: justMe) }
+            if new { model.tellRooms(work, score: stars, note: words, day: on, justMe: justMe) }
         }
         if logged != nil && !PartID.isPart(w.id) { model.flight = logged?.work ?? w }
     }
