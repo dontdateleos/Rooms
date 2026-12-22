@@ -66,6 +66,16 @@ public struct Blob: Hashable, Sendable {  // "Character" would shadow Swift's ow
     public var inkName: String { Blob.inks[ink] }
     /// the saved tbg for this ink
     public var inkTbg: Int { Blob.inkBase + ink }
+    public var head: Int {
+        let row = (Blob.keep.firstIndex(of: getup) ?? 0) % 2
+        return (colourway % 8) + 8 * row
+    }
+    /// the saved form of a head, in an ink (or the one it was drawn in)
+    public static func of(head h: Int, ink: Int? = nil) -> Blob {
+        let h = ((h % heads.count) + heads.count) % heads.count
+        return Blob(colourway: h % 8, getup: keep[h / 8], box: 0, ink: ink.map { (($0 % inks.count) + inks.count) % inks.count })
+    }
+    public var headName: String { Blob.heads[head] }
     /// how far down each head's eyes sit (0 top, 1 bottom): where they close to when it blinks
     /// (measured from the flat heads' eye layers)
     public static let eyeLines = [0.307, 0.339, 0.607, 0.476, 0.243, 0.369, 0.346, 0.457,
