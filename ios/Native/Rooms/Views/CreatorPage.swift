@@ -24,7 +24,7 @@ struct CreatorPage: View {
         let t = s.map { Creators.tally(all, snap: $0, today: Stamp.today()) } ?? (seen: 0, out: 0)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text(ref.name).font(.system(size: 36, weight: .heavy)).foregroundStyle(K.text)
+                Text(ref.name).font(.fit(size: 36, weight: .heavy)).foregroundStyle(K.text)
                     .lineLimit(2).minimumScaleFactor(0.7)
                     .padding(.top, 54)
                 Text(t.out > 0 ? "\(role) · you've \(ref.kind.verb.lowercased()) \(t.seen) of \(t.out)" : role)
@@ -110,10 +110,10 @@ struct CreatorPage: View {
                     .opacity(mine == nil ? 0.45 : 1)
                     .overlay(alignment: .bottomLeading) {
                         if let mine {
-                            Text(Score.label(mine.score)).font(.system(size: 12, weight: .heavy)).foregroundStyle(K.orange)
+                            Text(Score.label(mine.score)).font(.fit(size: 12, weight: .heavy)).foregroundStyle(K.orange)
                                 .padding(.horizontal, 7).frame(height: 22).background(Capsule().fill(.black.opacity(0.75))).padding(6)
                         } else if future, let y = w.year {
-                            Text(y).font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                            Text(y).font(.fit(size: 11, weight: .bold)).foregroundStyle(.white)
                                 .padding(.horizontal, 7).frame(height: 20).background(Capsule().fill(.black.opacity(0.7))).padding(6)
                         }
                     }
@@ -121,7 +121,7 @@ struct CreatorPage: View {
                         if mine == nil {
                             Button { Task { await model.setUpNext(w, on: !queued) } } label: {
                                 Image(systemName: queued ? "bookmark.fill" : "plus")
-                                    .font(.system(size: 12, weight: .heavy)).foregroundStyle(queued ? .white : .black)
+                                    .font(.fit(size: 12, weight: .heavy)).foregroundStyle(queued ? .white : .black)
                                     .frame(width: 26, height: 26).background(Circle().fill(queued ? K.orange : .white))
                             }
                             .buttonStyle(.plain)
@@ -129,7 +129,7 @@ struct CreatorPage: View {
                             .accessibilityLabel(queued ? "In Up next" : "Add to Up next")
                         }
                     }
-                Text(w.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(mine == nil ? K.secondary : K.text).lineLimit(1)
+                Text(w.title).font(.fit(size: 12, weight: .semibold)).foregroundStyle(mine == nil ? K.secondary : K.text).lineLimit(1)
             }
         }
         .buttonStyle(.plain)

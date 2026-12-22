@@ -106,7 +106,7 @@ struct YouPage: View {
                     .offset(y: 20)
             }
             .frame(height: 200)
-            Text(s.me.handle).font(.system(size: 26, weight: .heavy)).foregroundStyle(K.text)
+            Text(s.me.handle).font(.fit(size: 26, weight: .heavy)).foregroundStyle(K.text)
             Text(RoomsKit.People.desk(s.mine)).font(K.sub).foregroundStyle(K.secondary)
             if let bio = s.me.bio, !bio.isEmpty {
                 Text(bio).font(K.body).foregroundStyle(K.text.opacity(0.8)).multilineTextAlignment(.center).padding(.top, 2)
@@ -133,7 +133,7 @@ struct YouPage: View {
         return HStack(spacing: 0) {
             ForEach(order, id: \.self) { k in
                 VStack(spacing: 2) {
-                    CountTo(n: t.first { $0.kind == k }?.count ?? 0).font(.system(size: 22, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
+                    CountTo(n: t.first { $0.kind == k }?.count ?? 0).font(.fit(size: 22, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
                     Text(k.plural).font(K.sub).foregroundStyle(K.secondary)
                 }
                 .frame(maxWidth: .infinity)
@@ -154,7 +154,7 @@ struct YouPage: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 FlexPoster(work: w)
                                 Text("#1 " + (w.kind == .tv ? "show" : w.kind.label.lowercased())).font(K.caption).foregroundStyle(K.orange)
-                                Text(w.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                                Text(w.title).font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                             }
                         }
                         .buttonStyle(.plain)
@@ -199,7 +199,7 @@ struct CharacterPicker: View {
                 Text("Your head").font(K.row).foregroundStyle(K.text)
                 Spacer()
                 Button("Done") { let b = blob; dismiss(); Task { await model.saveCharacter(b) } }
-                    .font(.system(size: 15, weight: .bold)).foregroundStyle(K.orange)
+                    .font(.fit(size: 15, weight: .bold)).foregroundStyle(K.orange)
             }
             .padding(.top, 18)
             CharacterView(character: blob, size: FaceSize.big, poke: true).id("\(blob.head)-\(blob.ink)")
@@ -211,7 +211,7 @@ struct CharacterPicker: View {
                         VStack(spacing: 5) {
                             Circle().fill(Color(hexString: Blob.inkHexes[i])).frame(width: 34, height: 34)
                                 .overlay(Circle().strokeBorder(on ? .white : .clear, lineWidth: 2.5).padding(-5))
-                            Text(Blob.inks[i]).font(.system(size: 11, weight: .semibold)).foregroundStyle(on ? K.text : K.secondary)
+                            Text(Blob.inks[i]).font(.fit(size: 11, weight: .semibold)).foregroundStyle(on ? K.text : K.secondary)
                         }
                     }
                     .buttonStyle(.plain)
@@ -228,7 +228,7 @@ struct CharacterPicker: View {
                                 CharacterView(character: Blob.of(head: i, ink: blob.ink), size: FaceSize.card)
                                     .padding(6)
                                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(on ? .white : .clear, lineWidth: 2.5))
-                                Text(Blob.heads[i]).font(.system(size: 12, weight: .semibold))
+                                Text(Blob.heads[i]).font(.fit(size: 12, weight: .semibold))
                                     .foregroundStyle(on ? K.text : K.secondary).lineLimit(1)
                             }
                         }
@@ -291,7 +291,7 @@ struct SettingsPage: View {
                     Text("Your ratings from Letterboxd, Goodreads, Steam, TV Time or Trakt, matched and logged here.")
                         .font(K.sub).foregroundStyle(K.secondary)
                     NavigationLink { ImportView() } label: {
-                        Text("Import a log from another app").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.text)
+                        Text("Import a log from another app").font(.fit(size: 17, weight: .semibold)).foregroundStyle(K.text)
                             .frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(K.raised))
                     }
                     .buttonStyle(.plain)
@@ -354,7 +354,7 @@ struct SettingsPage: View {
                     TextField("", text: $closing, prompt: Text(model.me?.handle ?? "").foregroundColor(K.tertiary))
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keynoteField()
                     Button("Delete my account") { close() }
-                        .font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                        .font(.fit(size: 17, weight: .semibold)).foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(Capsule().fill(Color(hex: 0xFF453A).opacity(canClose ? 1 : 0.3)))
                         .disabled(!canClose)
@@ -474,7 +474,7 @@ struct PersonPage: View {
             }
             .compositingGroup()
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(match)%").font(.system(size: 24, weight: .heavy)).monospacedDigit().foregroundStyle(K.text)
+                Text("\(match)%").font(.fit(size: 24, weight: .heavy)).monospacedDigit().foregroundStyle(K.text)
                 Text("you and \(p.profile.handle) agree" + (both > 0 ? ", across \(both) you've both logged" : ""))
                     .font(K.sub).foregroundStyle(K.secondary)
             }
@@ -523,7 +523,7 @@ struct PersonPage: View {
         HStack(spacing: 14) {
             ForEach(RoomsKit.People.tally(p.entries), id: \.self) { t in
                 HStack(spacing: 4) {
-                    Text("\(t.count)").font(.system(size: 15, weight: .bold)).foregroundStyle(K.text)
+                    Text("\(t.count)").font(.fit(size: 15, weight: .bold)).foregroundStyle(K.text)
                     Text((t.count == 1 ? (t.kind == .tv ? "show" : t.kind.label) : t.kind.plural).lowercased()).font(K.sub).foregroundStyle(K.secondary)
                 }
             }
@@ -645,7 +645,7 @@ struct RatesCard: View {
                 HStack {
                     Text("½★"); Spacer(); Text("mostly \(Score.label(rates.mode).replacingOccurrences(of: "★", with: ""))s"); Spacer(); Text("5★")
                 }
-                .font(.system(size: 11, weight: .semibold)).foregroundStyle(K.secondary)
+                .font(.fit(size: 11, weight: .semibold)).foregroundStyle(K.secondary)
             }
             .card(padding: 16)
             .padding(.horizontal, K.gutter)
@@ -663,7 +663,7 @@ struct ReviewRow: View {
                 Text(entry.work?.title ?? "").font(K.row).foregroundStyle(K.text).lineLimit(1)
                 Text([entry.work?.kind.label, Said.day(entry.ratedOn)].compactMap { $0 }.joined(separator: " · ")).font(K.sub).foregroundStyle(K.secondary)
                 if let n = entry.note, !n.isEmpty {
-                    Text(n).font(.system(size: 14)).foregroundStyle(K.text.opacity(0.85)).lineLimit(2)
+                    Text(n).font(.fit(size: 14)).foregroundStyle(K.text.opacity(0.85)).lineLimit(2)
                 }
             }
             Spacer(minLength: 8)

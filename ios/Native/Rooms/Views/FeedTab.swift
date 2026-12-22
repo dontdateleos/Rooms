@@ -174,7 +174,7 @@ private struct RoomStrip: View {
             Text(Feed.list(ids.map { $0 == snap.me.id ? "you" : snap.person($0)?.handle ?? "someone" }, max: 4))
                 .font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
             Spacer(minLength: 8)
-            Text("Room").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
+            Text("Room").font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
             Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(K.tertiary)
         }
         .contentShape(Rectangle())
@@ -214,7 +214,7 @@ struct GroupCard: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Button { if let w = show ?? first.work { model.open(.title(w)) } } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
+                            Text(title).font(.fit(size: 17, weight: .bold)).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
                             Text([group.names(me: me), group.scoreLine].compactMap { $0 }.joined(separator: " · "))
                                 .font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                         }
@@ -260,7 +260,7 @@ private struct SaidRow: View {
             VStack(alignment: .leading, spacing: 6) {
                 Button { model.open(.entry(e)) } label: {
                     (Text(model.name(e.userId) ?? "someone").bold() + Text(" “\(String(Feed.noteText(e.note).prefix(160)))”"))
-                        .font(.system(size: 15)).foregroundStyle(K.text.opacity(0.9))
+                        .font(.fit(size: 15)).foregroundStyle(K.text.opacity(0.9))
                         .multilineTextAlignment(.leading).lineLimit(3)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -277,7 +277,7 @@ private struct SaidRow: View {
                         if mine { Image(systemName: "heart.fill").foregroundStyle(K.orange) }
                         Text("\(hearts)").monospacedDigit()
                     }
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
+                    .font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
                     .accessibilityLabel("\(hearts) \(hearts == 1 ? "reaction" : "reactions")")
                 }
             }
@@ -295,7 +295,7 @@ struct WhoButton: View {
         Button { model.open(entry.userId == model.me?.id ? .you : .person(entry.userId)) } label: {
             HStack(spacing: 10) {
                 CharacterView(entry.profile ?? model.snapshot?.person(entry.userId), size: size)
-                if let name { Text(name).font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1) }
+                if let name { Text(name).font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1) }
             }
             .contentShape(Rectangle())
         }
@@ -309,7 +309,7 @@ private struct MeToo: View {
     var action: () -> Void
     var body: some View {
         Button { Haptics.tap(); action() } label: {
-            Text("+ " + label).font(.system(size: 13, weight: .bold)).foregroundStyle(K.orange)
+            Text("+ " + label).font(.fit(size: 13, weight: .bold)).foregroundStyle(K.orange)
                 .padding(.horizontal, 12).frame(height: 30)
                 .background(Capsule().fill(K.orange.opacity(0.16)))
                 .contentShape(Rectangle().inset(by: -7))
@@ -334,8 +334,8 @@ private struct Face: View {
         Button { model.open(.entry(entry)) } label: {
             VStack(spacing: 4) {
                 CharacterView(entry.profile ?? model.snapshot?.person(entry.userId), size: FaceSize.row)
-                Text(shown > 0 ? Score.label(shown) : " ").font(.system(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
-                if let bit = given.bit { Text(bit).font(.system(size: 11, weight: .medium)).foregroundStyle(K.secondary) }
+                Text(shown > 0 ? Score.label(shown) : " ").font(.fit(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
+                if let bit = given.bit { Text(bit).font(.fit(size: 11, weight: .medium)).foregroundStyle(K.secondary) }
             }
         }
         .buttonStyle(.plain)
@@ -368,14 +368,14 @@ struct LogLine: View {
                 (Text(model.name(e.userId) ?? "someone").bold().foregroundColor(K.text)
                  + Text(" \(verbs.count == 1 ? verbs.first! : "logged")").foregroundColor(K.text)
                  + Text(" · \(Said.ago(e.createdAt))").foregroundColor(K.tertiary))
-                    .font(.system(size: 15))
+                    .font(.fit(size: 15))
                 Spacer()
             }
             ForEach(entries) { x in
                 Button { model.open(.entry(x)) } label: {
                     HStack(spacing: 12) {
                         Poster(work: x.work, width: 30, radius: 4)
-                        Text(x.work?.title ?? "").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                        Text(x.work?.title ?? "").font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                         Spacer()
                         ScoreText(score: x.score, size: 14, colour: K.secondary)
                     }
@@ -406,7 +406,7 @@ struct FeedCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 WhoButton(entry: e, name: mine ? "you" : e.profile?.handle ?? "someone")
-                Text(Said.ago(e.createdAt)).font(.system(size: 14)).foregroundStyle(K.tertiary)
+                Text(Said.ago(e.createdAt)).font(.fit(size: 14)).foregroundStyle(K.tertiary)
                 Spacer()
                 if mine {
                     if e.private == true { Tag(text: "just me") } else if e.roomOnly == true { Tag(text: "room only") }
@@ -442,11 +442,11 @@ struct FeedCard: View {
                             if let s = Symbols.reason(k) { Cut(name: s, size: 14) }
                             Text(k.hasPrefix("person:") ? String(k.dropFirst(7)) : k.replacingOccurrences(of: "the ", with: ""))
                         }
-                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
+                            .font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
                             .lineLimit(1)
                             .padding(.horizontal, 9).frame(height: 22).background(Capsule().fill(K.raised))
                     }
-                    if let n = e.loved?.count, n > 3 { Text("+\(n - 3)").font(.system(size: 12, weight: .semibold)).foregroundStyle(K.tertiary).fixedSize() }
+                    if let n = e.loved?.count, n > 3 { Text("+\(n - 3)").font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.tertiary).fixedSize() }
                 }
             }
 
@@ -460,7 +460,7 @@ struct FeedCard: View {
                 }
             }
             if let line = e.line, !line.isEmpty {
-                Text(line).font(.system(size: 16, weight: .medium)).italic().foregroundStyle(K.text)
+                Text(line).font(.fit(size: 16, weight: .medium)).italic().foregroundStyle(K.text)
                     .padding(.leading, 12)
                     .overlay(alignment: .leading) { Rectangle().fill(K.kind(e.work?.kind ?? .film)).frame(width: 3) }
             }
@@ -492,14 +492,14 @@ struct FeedCard: View {
 
     /// under the big picture the words stay plain: short ones a touch larger (fp-q under fp-wide)
     static func quoteFont(_ n: Int) -> Font {
-        n < 70 ? .system(size: 18, weight: .medium) : .system(size: 16)
+        n < 70 ? .fit(size: 18, weight: .medium) : .fit(size: 16)
     }
 }
 
 struct Tag: View {
     var text: String
     var body: some View {
-        Text(text).font(.system(size: 11, weight: .semibold)).foregroundStyle(K.secondary)
+        Text(text).font(.fit(size: 11, weight: .semibold)).foregroundStyle(K.secondary)
             .padding(.horizontal, 8).frame(height: 20).background(Capsule().strokeBorder(K.hairlineStrong))
     }
 }
@@ -519,7 +519,7 @@ struct ReactButton: View {
         let mineR = entry.reactions?.first { $0.userId == model.me?.id }
         let k = mineR.map(ReactionKind.kind)
         Image(systemName: k.map(ReactionSymbol.symbol) ?? "heart")
-            .font(.system(size: 20, weight: .semibold))
+            .font(.fit(size: 20, weight: .semibold))
             .foregroundStyle(k.map(ReactionSymbol.colour) ?? K.secondary)
             .modifier(Play(t: popT, frames: Moves.heartPop))
             .frame(width: 40, height: 40)
@@ -536,7 +536,7 @@ struct ReactButton: View {
                                     .foregroundStyle(ReactionSymbol.colour(r))
                                     .frame(width: 46, height: 46)
                                     .background(Circle().fill(k == r ? K.raised : .clear))
-                                Text(ReactionKind.name(r)).font(.system(size: 11, weight: .semibold)).foregroundStyle(K.secondary)
+                                Text(ReactionKind.name(r)).font(.fit(size: 11, weight: .semibold)).foregroundStyle(K.secondary)
                             }
                         }
                         .buttonStyle(.plain)
@@ -584,7 +584,7 @@ struct ReactedFaces: View {
                         Image(systemName: ReactionSymbol.symbol(ReactionKind.kind(r)))
                             // white on its colour, with the card's own colour round it: an orange
                             // heart straight onto an orange head couldn't be seen
-                            .font(.system(size: 6.5, weight: .black)).foregroundStyle(.white)
+                            .font(.fit(size: 6.5, weight: .black)).foregroundStyle(.white)
                             .frame(width: 12, height: 12).background(Circle().fill(ReactionSymbol.colour(ReactionKind.kind(r))))
                             .padding(1.5).background(Circle().fill(K.card))
                             .offset(x: 5, y: 4)
@@ -617,7 +617,7 @@ struct ReplyThread: View {
             if writing {
                 HStack(spacing: 8) {
                     TextField("", text: $text, prompt: Text(entry.userId == model.me?.id ? "Add to what you said" : "Reply to \(entry.profile?.handle ?? "them")").foregroundStyle(K.tertiary), axis: .vertical)
-                        .font(.system(size: 15)).foregroundStyle(K.text).tint(K.orange)
+                        .font(.fit(size: 15)).foregroundStyle(K.text).tint(K.orange)
                         .lineLimit(1...4)
                         .focused($focused)
                         .padding(.horizontal, 12).padding(.vertical, 9)
@@ -656,7 +656,7 @@ private struct ReplyRow: View {
         HStack(alignment: .top, spacing: 8) {
             CharacterView(reply.profile ?? model.snapshot?.person(reply.userId), size: FaceSize.small)
             (Text(mine ? "you" : reply.profile?.handle ?? "someone").bold() + Text(" ") + Text(Spoiler.hasOne(reply.body) && !shown ? Feed.noteText(reply.body) : Spoiler.plain(reply.body)))
-                .font(.system(size: 14)).foregroundStyle(K.text.opacity(0.9))
+                .font(.fit(size: 14)).foregroundStyle(K.text.opacity(0.9))
                 .onTapGesture { if Spoiler.hasOne(reply.body) { shown.toggle() } }
             Spacer(minLength: 0)
         }
@@ -733,16 +733,16 @@ struct EntryView: View {
                 if !ticks.isEmpty || !(e.loved ?? []).isEmpty {
                     Wrap(spacing: 8) {
                         ForEach(ticks + (e.loved ?? []).map { $0.hasPrefix("person:") ? String($0.dropFirst(7)) : $0 }, id: \.self) { t in
-                            ReasonLabel(reason: t, size: 13).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text)
+                            ReasonLabel(reason: t, size: 13).font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.text)
                                 .padding(.horizontal, 12).frame(height: 30).background(Capsule().fill(K.raised))
                         }
                     }
                 }
                 if let n = e.note, !n.isEmpty {
-                    NoteText(note: "“" + n + "”", shown: $shown, font: .system(size: 20, weight: .medium)).card()
+                    NoteText(note: "“" + n + "”", shown: $shown, font: .fit(size: 20, weight: .medium)).card()
                 }
                 if let line = e.line, !line.isEmpty {
-                    Text(line).font(.system(size: 17, weight: .medium)).italic().foregroundStyle(K.text)
+                    Text(line).font(.fit(size: 17, weight: .medium)).italic().foregroundStyle(K.text)
                         .padding(.leading, 12)
                         .overlay(alignment: .leading) { Rectangle().fill(K.kind(e.work?.kind ?? .film)).frame(width: 3) }
                 }
@@ -777,7 +777,7 @@ struct NewLine: View {
     var body: some View {
         HStack(spacing: 8) {
             Rectangle().fill(K.orange).frame(width: 18, height: 1.5)
-            Text("NEW").font(.system(size: 12, weight: .heavy)).tracking(0.6).foregroundStyle(K.orange)
+            Text("NEW").font(.fit(size: 12, weight: .heavy)).tracking(0.6).foregroundStyle(K.orange)
             Rectangle().fill(K.orange).frame(height: 1.5)
         }
         .padding(.vertical, 2)

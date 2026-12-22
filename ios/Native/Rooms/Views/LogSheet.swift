@@ -49,7 +49,7 @@ struct LogSheet: View {
             VStack(alignment: .leading, spacing: 24) {
                 if let p = target.pick, logged == nil, !queued {
                     Text("From \(p.sender). Check it, then log it.")
-                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(K.orange)
+                        .font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.orange)
                         .padding(.bottom, -12)
                 }
                 header
@@ -106,7 +106,7 @@ struct LogSheet: View {
         HStack(spacing: 14) {
             Poster(work: w.cover == nil ? (show ?? w) : w, width: 54, radius: 6)
             VStack(alignment: .leading, spacing: 3) {
-                Text(show?.title ?? w.title).font(.system(size: 20, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
+                Text(show?.title ?? w.title).font(.fit(size: 20, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
                 Text(show != nil ? w.title : subline(w)).font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -126,7 +126,7 @@ struct LogSheet: View {
             let theirs = target.copy.map { $0.score == score } == true
             Text(score == 0 ? "Press and drag across the stars. Let go and it's logged."
                  : theirs ? "\(Score.label(score)), as \(model.name(target.copy?.userId ?? "") ?? "they") gave it. Drag to make it yours." : Score.label(score))
-                .font(score == 0 || theirs ? K.sub : .system(size: 15, weight: .bold))
+                .font(score == 0 || theirs ? K.sub : .fit(size: 15, weight: .bold))
                 .foregroundStyle(score == 0 || theirs ? K.secondary : K.text)
                 .monospacedDigit()
             }
@@ -140,13 +140,13 @@ struct LogSheet: View {
                 .frame(width: 28, height: 28).background(Circle().fill(queued ? K.raised : K.orange))
             Text(queued ? "Waiting on your phone · sends when you're back online"
                  : edit != nil ? "Saved · \(Score.label(score))" : "Logged · \(Score.label(score))" + withWho)
-                .font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
+                .font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text)
                 .lineLimit(2).monospacedDigit()
             Spacer(minLength: 0)
             if saving { ProgressView().tint(K.secondary) }
             else if logged != nil && edit == nil {
                 Button("Undo") { Task { await undo() } }
-                    .font(.system(size: 15, weight: .bold)).foregroundStyle(K.orange)
+                    .font(.fit(size: 15, weight: .bold)).foregroundStyle(K.orange)
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
@@ -175,7 +175,7 @@ struct LogSheet: View {
                 }
                 if addingOther {
                     TextField("", text: $other, prompt: Text("Say it your way").foregroundStyle(K.tertiary))
-                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text).tint(K.orange)
+                        .font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text).tint(K.orange)
                         .padding(.horizontal, 14).frame(width: 170, height: 34)
                         .background(Capsule().fill(K.card))
                         .submitLabel(.done)
@@ -284,7 +284,7 @@ struct LogSheet: View {
                 .pickerStyle(.segmented)
             }
             Button("Delete this log", role: .destructive) { confirmDelete = true }
-                .font(.system(size: 15, weight: .semibold)).foregroundStyle(.red)
+                .font(.fit(size: 15, weight: .semibold)).foregroundStyle(.red)
         }
         .card()
     }

@@ -86,7 +86,7 @@ struct FinishCard: View {
                 Poster(work: next, width: 96, radius: 9)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(left == 1 ? "One to go in" : "\(left) to go in").font(K.sub).foregroundStyle(K.secondary)
-                    Text(list.title).font(.system(size: 17, weight: .bold)).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
+                    Text(list.title).font(.fit(size: 17, weight: .bold)).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
                     HStack(spacing: 6) {
                         if !list.curated && list.owner != snap.me.id { CharacterView(snap.person(list.owner), size: FaceSize.small) }
                         Text("Next is \(next.title)").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
@@ -268,12 +268,12 @@ struct RecCard: View {
                         if !l.curated { CharacterView(snap.person(l.owner), size: FaceSize.small) }
                         Text(l.curated ? "picked by Print Run" : "by \(l.by(snap))").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                     }
-                    Text(rec.why).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.likely).lineLimit(2)
+                    Text(rec.why).font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.likely).lineLimit(2)
                         .multilineTextAlignment(.leading).frame(height: 34, alignment: .topLeading)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Meter(fraction: Double(rec.seen) / Double(max(1, rec.count)))
-                    Text("seen \(rec.seen) of \(rec.count)").font(.system(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
+                    Text("seen \(rec.seen) of \(rec.count)").font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
                 }
             }
             .padding(14)
@@ -431,7 +431,7 @@ struct ListHead: View {
                         NavigationLink(value: PersonRef(id: l.owner)) {
                             HStack(spacing: 6) {
                                 CharacterView(snap.person(l.owner), size: FaceSize.small)
-                                Text(snap.person(l.owner)?.handle ?? "someone").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                                Text(snap.person(l.owner)?.handle ?? "someone").font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                                 Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(K.tertiary)
                             }
                             .contentShape(Rectangle().inset(by: -8))
@@ -443,7 +443,7 @@ struct ListHead: View {
                 }
             }
             if let note = l.note, !note.isEmpty {
-                Text(note).font(.system(size: 16, weight: .medium)).italic().foregroundStyle(K.text)
+                Text(note).font(.fit(size: 16, weight: .medium)).italic().foregroundStyle(K.text)
             }
             if !l.curated && !owner {
                 HStack(spacing: 10) {
@@ -469,7 +469,7 @@ struct ListHead: View {
                     Button("Edit") { Haptics.tap(); edit() }.buttonStyle(UpNextChipStyle(on: false))
                     share(l)
                     if !l.likes.isEmpty {
-                        Label("\(l.likes.count)", systemImage: "heart.fill").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
+                        Label("\(l.likes.count)", systemImage: "heart.fill").font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
                             .accessibilityLabel("\(l.likes.count) \(l.likes.count == 1 ? "person likes" : "people like") it")
                     }
                 }

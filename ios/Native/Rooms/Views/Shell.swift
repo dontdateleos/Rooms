@@ -63,12 +63,14 @@ struct TabScreen: View {
     var tab: Tab
     @State private var riseT = 1.0
     @State private var pull = Pull()
+    /// scrolled past the fan, so it stops moving where nobody can see it
+    @State private var past = false
 
     var body: some View {
         ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                TabHeader(title: tab == .home ? "" : tab.label, opened: FanBanner.launched, showing: model.tab == tab)
+                TabHeader(title: tab == .home ? "" : tab.label, opened: FanBanner.launched, showing: model.tab == tab && !past)
                 if let snap = model.snapshot {
                     switch tab {
                     case .home: HomeTab(snap: snap)
@@ -91,6 +93,8 @@ struct TabScreen: View {
         .onPreferenceChange(PullKey.self) { v in
             let rest = pull.rest ?? v
             if pull.rest == nil { pull.rest = v }
+            let gone = v - rest < -140
+            if gone != past { past = gone }
             let by = max(0, v - rest)
             if abs(by - pull.by) > 0.5 || (by == 0 && pull.by != 0) { pull.by = by }
         }
@@ -237,7 +241,7 @@ struct BellButton: View {
                 .rotationEffect(.degrees(jolt ? 14 : 0), anchor: .top)
                 .overlay(alignment: .topTrailing) {
                     if n > 0 {
-                        Text(n > 9 ? "9+" : "\(n)").font(.system(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(.white)
+                        Text(n > 9 ? "9+" : "\(n)").font(.fit(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(.white)
                             .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
                             .background(Capsule().fill(K.orange))
                             .offset(x: 5, y: -4)
@@ -331,7 +335,7 @@ struct TabBar: View {
                     }
                     .overlay(alignment: .top) {
                         if t == .library {
-                            Text("+1").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+                            Text("+1").font(.fit(size: 11, weight: .heavy)).foregroundStyle(.white)
                                 .padding(.horizontal, 6).padding(.vertical, 2)
                                 .background(Capsule().fill(K.orange))
                                 .modifier(Play(t: plusT, frames: Moves.tabPlus))
@@ -339,7 +343,7 @@ struct TabBar: View {
                                 .allowsHitTesting(false)
                         }
                     }
-                Text(t.label).font(.system(size: 11, weight: .medium))
+                Text(t.label).font(.fit(size: 11, weight: .medium))
             }
             .foregroundStyle(on ? K.orange : K.text)
             .frame(maxWidth: .infinity).frame(height: 54)

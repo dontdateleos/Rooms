@@ -18,6 +18,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     env:
+      BIG: home feed lists list library journallist ranked title log you
       SCREENS: signin claim home feed lists library you styles search searchideas title titletv titlenew watching log logged feedroom entry homenow homebook foryou list listmine runedit curated newlist journal journallist ranked rankask rankask2 settings character profile room newroom findpeople bell upnextmore splash waiting widgets awards awardsall yearstory yearshark sharknudge metoo importer imported rerank everyone popular tonight month soon toplace addrun tell sharelog shareweek shareyear creator joinlink start yourai aikey ailog roomsymbol yearsymbols milestone sharepage loading
     steps:
       - uses: actions/checkout@v4
@@ -77,6 +78,16 @@ jobs:
             xcrun simctl io "$DEV" screenshot "shots/$s.png" >/dev/null 2>&1
             sips -Z 1000 -s format jpeg -s formatOptions 55 "shots/$s.png" --out "shots/$s.jpg" >/dev/null
             echo "----- SHOT $s BEGIN -----"; base64 -i "shots/$s.jpg" | fold -w 120; echo "----- SHOT $s END -----"
+          done
+          # the main screens again with the phone's Text Size turned right up
+          xcrun simctl ui "$DEV" content_size extra-extra-extra-large
+          for s in $BIG; do
+            xcrun simctl terminate "$DEV" com.touringgroup.rooms 2>/dev/null || true
+            xcrun simctl launch "$DEV" com.touringgroup.rooms -demo -screen "$s" >/dev/null
+            sleep 7
+            xcrun simctl io "$DEV" screenshot "shots/big-$s.png" >/dev/null 2>&1
+            sips -Z 1000 -s format jpeg -s formatOptions 55 "shots/big-$s.png" --out "shots/big-$s.jpg" >/dev/null
+            echo "----- SHOT big-$s BEGIN -----"; base64 -i "shots/big-$s.jpg" | fold -w 120; echo "----- SHOT big-$s END -----"
           done
           # did it crash on any of them?
           xcrun simctl spawn "$DEV" log show --last 6m --predicate 'process == "Rooms" AND messageType == fault' --style compact 2>/dev/null | tail -20 || true

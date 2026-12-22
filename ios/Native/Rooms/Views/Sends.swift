@@ -23,7 +23,7 @@ struct AddToRunSheet: View {
         let runs = model.runsFor(work.id)
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Add \(work.title) to a run").font(.system(size: 22, weight: .bold)).foregroundStyle(K.text).lineLimit(3)
+                Text("Add \(work.title) to a run").font(.fit(size: 22, weight: .bold)).foregroundStyle(K.text).lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(runs.isEmpty ? "You haven't made a run yet" : "Tap to add or take out").font(K.sub).foregroundStyle(K.secondary)
             }
@@ -160,7 +160,7 @@ struct TellSheet: View {
         HStack(spacing: 14) {
             Poster(work: work, width: 46, radius: 5)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Tell someone to \(work.kind.verbTo) \(work.title)").font(.system(size: 20, weight: .bold)).foregroundStyle(K.text).lineLimit(3)
+                Text("Tell someone to \(work.kind.verbTo) \(work.title)").font(.fit(size: 20, weight: .bold)).foregroundStyle(K.text).lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("It goes in their bell, then their Up next, from you").font(K.sub).foregroundStyle(K.secondary)
             }
@@ -254,7 +254,7 @@ struct TellSheet: View {
                                 .background(Circle().fill(K.ground))
                         }
                     }
-                Text(told ? "sent" : p?.handle ?? "").font(.system(size: 13, weight: .semibold))
+                Text(told ? "sent" : p?.handle ?? "").font(.fit(size: 13, weight: .semibold))
                     .foregroundStyle(on ? K.text : K.secondary).lineLimit(1)
             }
             .frame(width: 68)
@@ -274,7 +274,7 @@ struct HandoverAnswer: View {
         if let id = note.handoverId, let h = model.snapshot?.handovers.first(where: { $0.id == id }) {
             HStack(spacing: 8) {
                 Button { Task { await model.answer(h, yes: true) } } label: { Label("Up next", systemImage: "plus").lineLimit(1) }
-                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(.black)
+                    .font(.fit(size: 14, weight: .semibold)).foregroundStyle(.black)
                     .fixedSize()
                     .padding(.horizontal, 14).frame(height: 32)
                     .background(Capsule().fill(.white))

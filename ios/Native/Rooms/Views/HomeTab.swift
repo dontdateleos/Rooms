@@ -92,7 +92,7 @@ struct HomeHero: View {
     /// one line of the headline: the word fills the width, whatever its length (fitWord)
     /// a headline line; the second one slams in just after the first (wordSlam in index.html)
     static func big(_ s: String, _ c: Color, line: Int = 0) -> some View {
-        Text(s).font(.system(size: 52, weight: .bold)).tracking(-1.6).foregroundStyle(c)
+        Text(s).font(.fit(size: 52, weight: .bold)).tracking(-1.6).foregroundStyle(c)
             .lineLimit(1).minimumScaleFactor(0.55).frame(height: 56, alignment: .leading)
             .modifier(Intro(frames: Moves.slam, duration: 0.5, delay: 0.05 + Double(line) * 0.12, anchor: .leading))
     }
@@ -105,16 +105,16 @@ struct HomeHero: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let start {
-                Text("Welcome, \(handle)").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.secondary)
+                Text("Welcome, \(handle)").font(.fit(size: 17, weight: .semibold)).foregroundStyle(K.secondary)
                     .padding(.bottom, 6)
                 Self.big("Two things to start.", K.text)
                 Self.big("\(start.done) of 2 done.", K.secondary, line: 1)
             } else {
-                Text(Date().formatted(.dateTime.weekday(.wide))).font(.system(size: 15, weight: .semibold)).foregroundStyle(K.secondary)
+                Text(Date().formatted(.dateTime.weekday(.wide))).font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.secondary)
                     .padding(.bottom, 2)
                 (Text(onTheGo > 0 ? "\(onTheGo) on the go." : "Nothing on the go.").foregroundColor(K.text)
                  + Text(upNext > 0 ? " \(upNext) up next." : "").foregroundColor(K.secondary))
-                    .font(.system(size: 31, weight: .bold)).tracking(-0.9)
+                    .font(.fit(size: 31, weight: .bold)).tracking(-0.9)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .modifier(Intro(frames: Moves.slam, duration: 0.5, delay: 0.05, anchor: .leading))
             }
@@ -222,7 +222,7 @@ struct StepRow: View {
         HStack(alignment: .top, spacing: 14) {
             ZStack {
                 Circle().fill(ok ? K.orange : K.raised)
-                Text(ok ? "✓" : "\(n)").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                Text(ok ? "✓" : "\(n)").font(.fit(size: 15, weight: .bold)).foregroundStyle(.white)
             }
             .frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 4) {
@@ -232,7 +232,7 @@ struct StepRow: View {
             }
             Spacer(minLength: 0)
             if !ok {
-                (Text("\(have)").font(.system(size: 20, weight: .bold)) + Text("/\(of)").font(K.sub).foregroundColor(K.secondary))
+                (Text("\(have)").font(.fit(size: 20, weight: .bold)) + Text("/\(of)").font(K.sub).foregroundColor(K.secondary))
                     .foregroundStyle(K.text).monospacedDigit()
             }
         }
@@ -297,7 +297,7 @@ struct AskCard: View {
                 .onTapGesture { model.open(.title(work)) }
             VStack(alignment: .leading, spacing: 3) {
                 Text(busy ? "Logging it…" : score > 0 ? "\(Score.label(score)) · let go to log it" : "Finished \(work.title)?")
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
+                    .font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                     .onTapGesture { model.open(.title(work)) }
@@ -308,7 +308,7 @@ struct AskCard: View {
                 Button("Watched \(SeasonsOf.short(next, after: progress))") {
                     Task { await model.watched(work, next: next) }
                 }
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
+                .font(.fit(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white))
                 .buttonStyle(.plain)
@@ -397,8 +397,8 @@ struct NowRow: View {
         HStack(spacing: 12) {
             Poster(work: work, width: 40, radius: 5)
             VStack(alignment: .leading, spacing: 3) {
-                Text(kick(pr)).font(.system(size: 12, weight: .semibold)).foregroundStyle(K.secondary).lineLimit(1)
-                Text(work.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
+                Text(kick(pr)).font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.secondary).lineLimit(1)
+                Text(work.title).font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if let p = pr?.percent { Meter(fraction: Double(p) / 100, colour: K.orange, height: 4).frame(maxWidth: 120).padding(.top, 2) }
             }
@@ -441,7 +441,7 @@ struct NowRow: View {
                 Button("Finished") { model.openLog(LogTarget(work: work)) }
             }
         }
-        .font(.system(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
+        .font(.fit(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
         .fixedSize()
         .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white))
         .buttonStyle(.plain)
@@ -539,7 +539,7 @@ struct HomeRow<Trailing: View>: View {
             }
             Spacer(minLength: 8)
             if let percent {
-                (Text("\(percent)").font(.system(size: 20, weight: .bold)) + Text("%").font(K.sub).foregroundColor(K.secondary))
+                (Text("\(percent)").font(.fit(size: 20, weight: .bold)) + Text("%").font(K.sub).foregroundColor(K.secondary))
                     .foregroundStyle(K.text).monospacedDigit()
             }
             trailing
@@ -616,7 +616,7 @@ struct PersonNowCard: View {
             HStack(spacing: 8) {
                 CharacterView(snap.person(now.userId), size: FaceSize.row)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(w?.title ?? "").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                    Text(w?.title ?? "").font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                     Text([snap.person(now.userId)?.handle ?? "someone", whereAt].compactMap { $0 }.joined(separator: " · "))
                         .font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                 }
@@ -682,7 +682,7 @@ struct ForYouRow: View {
                 .onTapGesture { model.open(.title(w)) }
                 who
                 if let why { ListReason(list: list, text: why.text, snap: snap) }
-                Text("You'd likely give it \(pick.likely)").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.likely)
+                Text("You'd likely give it \(pick.likely)").font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.likely)
                 Button {
                     adding = true
                     onAdd()
@@ -708,7 +708,7 @@ struct ForYouRow: View {
                 (Text(snap.person(c.id)?.handle ?? "someone").bold() + Text(" loved it")
                  + Text(others > 0 ? " +\(others)" : "").foregroundColor(K.secondary)
                  + Text(c.match.map { $0 >= 55 ? " · \($0)% match" : "" } ?? ""))
-                    .font(.system(size: 14)).foregroundStyle(K.text).lineLimit(1)
+                    .font(.fit(size: 14)).foregroundStyle(K.text).lineLimit(1)
             }
         }
     }
@@ -723,7 +723,7 @@ struct ListReason: View {
         HStack(spacing: 7) {
             if let list, !list.curated, list.owner != snap.me.id { CharacterView(snap.person(list.owner), size: FaceSize.small) }
             else { Image(systemName: "list.bullet").font(.system(size: 11, weight: .bold)).foregroundStyle(K.secondary).frame(width: 22) }
-            Text(text).font(.system(size: 14)).foregroundStyle(K.secondary).lineLimit(2)
+            Text(text).font(.fit(size: 14)).foregroundStyle(K.secondary).lineLimit(2)
         }
     }
 }
@@ -731,7 +731,7 @@ struct ListReason: View {
 struct UpNextChipStyle: ButtonStyle {
     var on: Bool
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(.system(size: 14, weight: .semibold))
+        c.label.font(.fit(size: 14, weight: .semibold))
             .foregroundStyle(on ? K.secondary : .black)
             .padding(.horizontal, 14).frame(height: 32)
             .background(Capsule().fill(on ? K.raised : .white))
@@ -762,8 +762,8 @@ struct PopularRow: View {
                             Button { model.open(.title(w)) } label: {
                                 VStack(alignment: .leading, spacing: 5) {
                                     Poster(work: w, width: 112)
-                                    Text(w.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
-                                    Text(label(w)).font(.system(size: 12)).foregroundStyle(K.secondary).lineLimit(1)
+                                    Text(w.title).font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                                    Text(label(w)).font(.fit(size: 12)).foregroundStyle(K.secondary).lineLimit(1)
                                 }
                                 .frame(width: 112, alignment: .leading)
                             }

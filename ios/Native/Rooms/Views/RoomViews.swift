@@ -205,17 +205,17 @@ struct RoomSheet: View {
                     Cut(name: Symbols.room(room), size: 34).foregroundStyle(K.text)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("THE CODE").font(K.caption).foregroundStyle(K.secondary)
-                        Text(code).font(.system(size: 28, weight: .heavy)).kerning(4).foregroundStyle(K.text).textSelection(.enabled)
+                        Text(code).font(.fit(size: 28, weight: .heavy)).kerning(4).foregroundStyle(K.text).textSelection(.enabled)
                     }
                     Spacer()
                     Button(copied ? "Copied" : "Copy") { UIPasteboard.general.string = code; copied = true; Haptics.done() }
-                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
+                        .font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text)
                         .padding(.horizontal, 16).frame(height: 36).background(Capsule().fill(K.raised))
                 }
                 .card(padding: 16)
                 if room.createdBy != nil && room.createdBy == model.snapshot?.me.id {
                     Button("Give it a new code") { recoding = true }
-                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
+                        .font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 if let url = model.inviteLink(room) {
@@ -232,7 +232,7 @@ struct RoomSheet: View {
                 .buttonStyle(.greyPill)
             }
             Button("Leave \(room.name)") { leaving = true }
-                .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(hex: 0xFF453A)).padding(.top, 4)
+                .font(.fit(size: 15, weight: .semibold)).foregroundStyle(Color(hex: 0xFF453A)).padding(.top, 4)
         }
     }
 }
@@ -299,7 +299,7 @@ struct WaitingRow: View {
             .buttonStyle(.plain)
             Button { Task { await model.setUpNext(work, on: !queued) } } label: {
                 Image(systemName: queued ? "bookmark.fill" : "plus")
-                    .font(.system(size: 14, weight: .bold)).foregroundStyle(queued ? K.text : .black)
+                    .font(.fit(size: 14, weight: .bold)).foregroundStyle(queued ? K.text : .black)
                     .frame(width: 32, height: 32).background(Circle().fill(queued ? K.raised : .white))
             }
             .buttonStyle(.plain)
@@ -315,7 +315,7 @@ struct AddChip: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(text).font(.system(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
+            Text(text).font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
                 .padding(.horizontal, 14).frame(height: 34)
                 .overlay(Capsule().strokeBorder(K.tertiary, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
         }

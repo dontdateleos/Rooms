@@ -185,7 +185,7 @@ struct HitRow: View {
                         Task { await model.setUpNext(work, on: !queued) }
                     } label: {
                         Image(systemName: queued ? "bookmark.fill" : "plus")
-                            .font(.system(size: 14, weight: .bold)).foregroundStyle(queued ? K.text : .black)
+                            .font(.fit(size: 14, weight: .bold)).foregroundStyle(queued ? K.text : .black)
                             .frame(width: 32, height: 32)
                             .background(Circle().fill(queued ? K.raised : .white))
                     }
@@ -230,7 +230,7 @@ struct Chip: View {
                 if let symbol { Cut(name: symbol, size: 17) }
                 (dot ? Text("• ").foregroundColor(K.orange) + Text(text) : Text(text))
             }
-            .font(.system(size: 14, weight: .semibold))
+            .font(.fit(size: 14, weight: .semibold))
                 .foregroundStyle(on ? .black : tint ? K.orange : K.text)
                 .padding(.leading, symbol == nil ? 14 : 11).padding(.trailing, 14).frame(height: 34)
                 .background(Capsule().fill(on ? .white : tint ? K.orange.opacity(0.16) : K.card))
@@ -262,7 +262,7 @@ struct PersonHitRow: View {
             .buttonStyle(.plain)
             let on = model.following(person.id)
             Button(on ? "Following" : "Follow") { Task { await model.setFollow(person.id, on: !on) } }
-                .font(.system(size: 14, weight: .semibold)).foregroundStyle(on ? K.text : .black)
+                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(on ? K.text : .black)
                 .padding(.horizontal, 14).frame(height: 32)
                 .background(Capsule().fill(on ? K.raised : .white))
                 .buttonStyle(.plain)

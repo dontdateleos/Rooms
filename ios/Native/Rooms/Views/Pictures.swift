@@ -379,9 +379,9 @@ struct FeedLead: View {
                                 .shadow(color: .black.opacity(0.55), radius: 14, y: 10)
                                 .modifier(Drift(seed: work?.id ?? ""))
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(work?.title ?? "").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
+                                Text(work?.title ?? "").font(.fit(size: 24, weight: .semibold)).foregroundStyle(.white)
                                     .lineLimit(3).multilineTextAlignment(.leading)
-                                if let by = byline { Text(by).font(.system(size: 15, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1) }
+                                if let by = byline { Text(by).font(.fit(size: 15, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1) }
                             }
                             .padding(.top, 2)
                         }
@@ -392,15 +392,15 @@ struct FeedLead: View {
             .overlay(alignment: .bottom) {
                 HStack(alignment: .lastTextBaseline, spacing: 12) {
                     if still != nil {
-                        Text(work?.title ?? "").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
+                        Text(work?.title ?? "").font(.fit(size: 24, weight: .semibold)).foregroundStyle(.white)
                             .lineLimit(2).multilineTextAlignment(.leading)
                             .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
                             .padding(.bottom, 6)
                     }
                     Spacer(minLength: 0)
                     if let score {
-                        (Text(Score.stars(score)).font(.system(size: 40, weight: .semibold))
-                         + Text("★").font(.system(size: 20, weight: .medium)).foregroundColor(.white.opacity(0.6)))
+                        (Text(Score.stars(score)).font(.fit(size: 40, weight: .semibold))
+                         + Text("★").font(.fit(size: 20, weight: .medium)).foregroundColor(.white.opacity(0.6)))
                             .monospacedDigit().foregroundStyle(.white)
                             .shadow(color: .black.opacity(0.4), radius: 6, y: 1)
                     }

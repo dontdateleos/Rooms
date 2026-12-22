@@ -48,6 +48,18 @@ public enum Tonight {
         }
         return out.sorted { $0.weight > $1.weight }
     }
+
+    /// Which of them today opens on, so it isn't the same one every night: the best five take
+    /// turns, a day each. Those with a reason to say come first; ones a friend didn't like
+    /// (their weight's well under zero) wait behind Another.
+    public static func start(_ picks: [Pick], today: String) -> Int {
+        let good = picks.prefix(5).filter { $0.weight > -9 }
+        let said = good.filter { $0.reason != "From your Up next" }.count
+        let turns = said >= 2 ? said : good.count
+        guard turns > 1, let d = Stamp.date(today) else { return 0 }
+        let day = Int((d.timeIntervalSinceReferenceDate / 86400).rounded())
+        return ((day % turns) + turns) % turns
+    }
 }
 
 /// Home's Your month: how much you finished this month, a bar for each week, your best of

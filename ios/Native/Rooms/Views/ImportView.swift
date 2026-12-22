@@ -61,11 +61,11 @@ struct ImportView: View {
             Button(pasting ? "Paste it below" : "Or paste it in") { withAnimation { pasting = true } }.buttonStyle(.quiet)
             if pasting {
                 TextEditor(text: $text)
-                    .font(.system(size: 12, design: .monospaced)).foregroundStyle(K.text)
+                    .font(.fit(size: 12, design: .monospaced)).foregroundStyle(K.text)
                     .scrollContentBackground(.hidden).frame(minHeight: 140).keynoteField()
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
-                            Text("Date,Name,Year,Rating\n2024-03-02,Aftersun,2022,5").font(.system(size: 12, design: .monospaced))
+                            Text("Date,Name,Year,Rating\n2024-03-02,Aftersun,2022,5").font(.fit(size: 12, design: .monospaced))
                                 .foregroundStyle(K.tertiary).padding(16).allowsHitTesting(false)
                         }
                     }

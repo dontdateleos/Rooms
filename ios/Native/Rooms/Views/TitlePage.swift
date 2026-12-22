@@ -135,7 +135,7 @@ struct TitlePage: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {
                         ForEach(w.genres.prefix(4), id: \.self) { g in
-                            Text(g).font(.system(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
+                            Text(g).font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.secondary)
                                 .padding(.horizontal, 10).frame(height: 24).background(Capsule().fill(K.card))
                         }
                     }
@@ -145,7 +145,7 @@ struct TitlePage: View {
                 .padding(.top, 14)
             }
             if let about = w.overview, !about.isEmpty {
-                Text(about).font(.system(size: 15)).foregroundStyle(K.text.opacity(0.85))
+                Text(about).font(.fit(size: 15)).foregroundStyle(K.text.opacity(0.85))
                     .lineLimit(aboutOpen ? nil : 3)
                     .padding(.horizontal, K.gutter).padding(.top, 14)
                     .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { aboutOpen.toggle() } }
@@ -173,7 +173,7 @@ struct TitlePage: View {
                         Circle().fill(K.orange).frame(width: 9, height: 9)
                         Text(w.kind.nowVerb).foregroundStyle(K.orange)
                     }
-                    .font(.system(size: 17, weight: .semibold)).lineLimit(1)
+                    .font(.fit(size: 17, weight: .semibold)).lineLimit(1)
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .background(Capsule().fill(K.raised))
                 }
@@ -237,7 +237,7 @@ struct RoundActionLabel: View {
     var on: Bool
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 17, weight: .semibold))
+            .font(.fit(size: 17, weight: .semibold))
             .foregroundStyle(on ? K.orange : K.text)
             .frame(width: 50, height: 50)
             .background(Circle().fill(K.raised))
@@ -250,7 +250,7 @@ struct BackButton: View {
     var body: some View {
         Button { dismiss() } label: {
             Image(systemName: "chevron.down")
-                .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                .font(.fit(size: 15, weight: .bold)).foregroundStyle(.white)
                 .frame(width: 36, height: 36).background(Circle().fill(.black.opacity(0.45)))
         }
         .accessibilityLabel("Close")
@@ -335,7 +335,7 @@ struct YourLog: View {
 struct NoteText: View {
     var note: String
     @Binding var shown: Bool
-    var font: Font = .system(size: 15)
+    var font: Font = .fit(size: 15)
     var body: some View {
         let runs = Spoiler.runs(note)
         runs.reduce(Text("")) { t, r in
@@ -385,9 +385,9 @@ struct Numbers: View {
 
     private func cell(_ value: String, _ label: String, hushed: Bool) -> some View {
         VStack(spacing: 3) {
-            Text(value).font(.system(size: 19, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
+            Text(value).font(.fit(size: 19, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
                 .blur(radius: hushed ? 7 : 0)
-            Text(label).font(.system(size: 11, weight: .semibold)).foregroundStyle(K.secondary)
+            Text(label).font(.fit(size: 11, weight: .semibold)).foregroundStyle(K.secondary)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
@@ -415,7 +415,7 @@ struct WatchingCard: View {
             }
             if work.kind == .tv, let next = p?.next {
                 HStack {
-                    Text(now.at ?? "").font(.system(size: 22, weight: .bold)).foregroundStyle(K.text)
+                    Text(now.at ?? "").font(.fit(size: 22, weight: .bold)).foregroundStyle(K.text)
                     Spacer()
                     Button("Watched E\((p?.episode ?? 0) + 1)") {
                         Task { await model.startNow(work, at: next) }
@@ -424,7 +424,7 @@ struct WatchingCard: View {
                 }
             } else if work.kind == .book, let len = work.length, len > 0 {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("p. \(Int(page)) of \(len)").font(.system(size: 22, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
+                    Text("p. \(Int(page)) of \(len)").font(.fit(size: 22, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
                     Slider(value: $page, in: 0...Double(len), step: 1, onEditingChanged: { editing in
                         if !editing { Task { await model.startNow(work, at: "p. \(Int(page)) of \(len)") } }
                     })
@@ -647,9 +647,9 @@ private struct EpisodeRow: View {
         let mine = model.snapshot?.myEntry(ep.id)
         HStack(spacing: 14) {
             Image(systemName: on || mine != nil ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 24)).foregroundStyle(on || mine != nil ? K.orange : K.tertiary)
+                .font(.fit(size: 24)).foregroundStyle(on || mine != nil ? K.orange : K.tertiary)
             VStack(alignment: .leading, spacing: 2) {
-                Text("E\(PartID(ep.id)?.episode ?? 0) · \(ep.title)").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                Text("E\(PartID(ep.id)?.episode ?? 0) · \(ep.title)").font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                 if let l = ep.length, l > 0 { Text("\(l) min").font(K.sub).foregroundStyle(K.secondary) }
             }
             Spacer()
@@ -694,7 +694,7 @@ struct WhereToWatch: View {
                             if let logo = s.logo {
                                 WebImage(url: logo) { K.raised }.frame(width: 22, height: 22).clipShape(RoundedRectangle(cornerRadius: 5))
                             }
-                            Text(s.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text)
+                            Text(s.name).font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text)
                         }
                         .padding(.horizontal, 10).frame(height: 34).background(Capsule().fill(K.raised))
                     }
@@ -725,7 +725,7 @@ struct SeriesRow: View {
                         let tile = VStack(alignment: .leading, spacing: 5) {
                             Poster(work: w, width: 86)
                                 .overlay(RoundedRectangle(cornerRadius: K.posterRadius).strokeBorder(p.id == current ? K.orange : .clear, lineWidth: 2))
-                            Text("\(i + 1). \(p.title)").font(.system(size: 12, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
+                            Text("\(i + 1). \(p.title)").font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
                             if let s = model.snapshot?.myEntry(w.id) { ScoreText(score: s.score, size: 12, colour: K.secondary) }
                         }
                         .frame(width: 86)
@@ -804,9 +804,9 @@ struct LinkedPosterRow: View {
                     NavigationLink(value: w) {
                         VStack(alignment: .leading, spacing: 5) {
                             Poster(work: w, width: 96)
-                            Text(w.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                            Text(w.title).font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                             if let s = model.snapshot?.myEntry(w.id) { ScoreText(score: s.score, size: 12, colour: K.secondary) }
-                            else if let y = w.year { Text(y).font(.system(size: 12)).foregroundStyle(K.secondary) }
+                            else if let y = w.year { Text(y).font(.fit(size: 12)).foregroundStyle(K.secondary) }
                         }
                         .frame(width: 96)
                     }
@@ -852,7 +852,7 @@ struct Details: View {
                                     ForEach(r.1.components(separatedBy: ", "), id: \.self) { name in
                                         NavigationLink(value: CreatorRef(name: name, kind: work.kind)) {
                                             HStack(spacing: 4) {
-                                                Text(name).font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
+                                                Text(name).font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text)
                                                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(K.tertiary)
                                             }
                                         }
@@ -860,7 +860,7 @@ struct Details: View {
                                     }
                                 }
                             } else {
-                                Text(r.1).font(.system(size: 15)).foregroundStyle(K.text)
+                                Text(r.1).font(.fit(size: 15)).foregroundStyle(K.text)
                             }
                             Spacer(minLength: 0)
                         }

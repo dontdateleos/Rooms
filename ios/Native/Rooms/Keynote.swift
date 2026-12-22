@@ -23,14 +23,22 @@ enum K {
     /// "you'd likely give it"
     static let likely = Color(hex: 0xFFD60A)
 
-    // type
-    static let display = Font.system(size: 34, weight: .bold)
-    static let title = Font.system(size: 28, weight: .bold)
-    static let section = Font.system(size: 20, weight: .bold)
-    static let row = Font.system(size: 16, weight: .semibold)
-    static let sub = Font.system(size: 13, weight: .regular)
-    static let body = Font.system(size: 16, weight: .regular)
-    static let caption = Font.system(size: 12, weight: .semibold)
+    // type: everything on screen follows the phone's Text Size (Font.fit). Pictures you share
+    // stay the size they were drawn.
+    /// how much bigger than the design the phone asks for, from 1 to 1.3: past that the rows
+    /// and pills run out of room
+    static private(set) var textScale: CGFloat = 1
+    static func fit(_ size: DynamicTypeSize) {
+        let t = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+        textScale = min(1.3, max(1, UIFontMetrics(forTextStyle: .body).scaledValue(for: 100, compatibleWith: t) / 100))
+    }
+    static var display: Font { .fit(size: 34, weight: .bold) }
+    static var title: Font { .fit(size: 28, weight: .bold) }
+    static var section: Font { .fit(size: 20, weight: .bold) }
+    static var row: Font { .fit(size: 16, weight: .semibold) }
+    static var sub: Font { .fit(size: 13, weight: .regular) }
+    static var body: Font { .fit(size: 16, weight: .regular) }
+    static var caption: Font { .fit(size: 12, weight: .semibold) }
 
     // shape
     static let radius: CGFloat = 14
@@ -49,6 +57,14 @@ enum K {
     /// the same, as "#FFB36B", for the Lock Screen
     static func kindHex(_ k: Kind) -> String {
         switch k { case .film: "#FFB36B"; case .tv: "#F5A3C7"; case .book: "#FFE86A"; case .game: "#9EF0C9" }
+    }
+}
+
+extension Font {
+    /// a size from the design, at the phone's Text Size; headings grow half as fast, as Apple's do
+    static func fit(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        let k = size >= 26 ? 1 + (K.textScale - 1) / 2 : K.textScale
+        return .system(size: size * k, weight: weight, design: design)
     }
 }
 
@@ -72,7 +88,7 @@ struct PillButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration c: Configuration) -> some View {
         c.label
-            .font(.system(size: 17, weight: .semibold))
+            .font(.fit(size: 17, weight: .semibold))
             .foregroundStyle(.black)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: 50)
             .padding(.horizontal, wide ? 0 : 22)
@@ -87,7 +103,7 @@ struct GreyPillButtonStyle: ButtonStyle {
     var wide = true
     func makeBody(configuration c: Configuration) -> some View {
         c.label
-            .font(.system(size: 17, weight: .semibold))
+            .font(.fit(size: 17, weight: .semibold))
             .foregroundStyle(.white)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: 50)
             .padding(.horizontal, wide ? 0 : 22)
@@ -100,7 +116,7 @@ struct GreyPillButtonStyle: ButtonStyle {
 /// a quiet text action
 struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(.system(size: 15, weight: .semibold)).foregroundStyle(K.secondary)
+        c.label.font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.secondary)
             .opacity(c.isPressed ? 0.5 : 1)
     }
 }

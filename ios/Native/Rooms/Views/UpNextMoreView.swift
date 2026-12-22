@@ -46,7 +46,7 @@ struct UpNextMoreView: View {
                         if let w = snap.work(a.id) {
                             Button { model.open(.title(w)) } label: {
                                 (Text(w.title).fontWeight(.semibold).underline() + Text(" is now on ") + Text(Services.name(a.svc)).fontWeight(.bold))
-                                    .font(.system(size: 15)).foregroundStyle(K.text).multilineTextAlignment(.leading)
+                                    .font(.fit(size: 15)).foregroundStyle(K.text).multilineTextAlignment(.leading)
                             }
                             .buttonStyle(.plain)
                         }
@@ -73,7 +73,7 @@ struct UpNextMoreView: View {
             }
             Spacer(minLength: 8)
             let out = r.gap <= 0
-            Text(TVWeek.when(r.gap)).font(.system(size: 12, weight: .bold))
+            Text(TVWeek.when(r.gap)).font(.fit(size: 12, weight: .bold))
                 .foregroundStyle(K.text)
                 .padding(.horizontal, 10).frame(height: 24)
                 .background(Capsule().fill(out ? K.orange : K.raised))
@@ -98,7 +98,7 @@ struct UpNextMoreView: View {
             }
             .buttonStyle(.plain)
             Button(adding == r.id ? "…" : "Add") { Task { await add(r) } }
-                .font(.system(size: 14, weight: .semibold)).foregroundStyle(.black)
+                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(.black)
                 .padding(.horizontal, 16).frame(height: 32)
                 .background(Capsule().fill(.white))
                 .buttonStyle(.plain)

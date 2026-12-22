@@ -366,8 +366,10 @@ final class AppModel {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var opening = true
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
+        let _ = K.fit(textSize)
         ZStack {
             K.ground.ignoresSafeArea()
             switch model.phase {
@@ -383,6 +385,8 @@ struct RootView: View {
                 if model.launch.screen == .styles { StylesView() } else if model.launch.screen == .widgets { WidgetGallery() } else if model.launch.screen == .loading { LoadingGallery() } else { Shell() }
             }
         }
+        // a new Text Size draws everything again
+        .id(textSize)
         .animation(.easeInOut(duration: 0.25), value: model.phase)
         .overlay {
             // CI's other shots go straight in; its splash shot holds the opening at its end

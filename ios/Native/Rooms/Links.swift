@@ -62,11 +62,11 @@ struct InviteSheet: View {
                     }
                 }
                 .padding(.top, 30)
-                Text(p.name).font(.system(size: 30, weight: .heavy)).foregroundStyle(K.text).multilineTextAlignment(.center)
+                Text(p.name).font(.fit(size: 30, weight: .heavy)).foregroundStyle(K.text).multilineTextAlignment(.center)
                 Text(Feed.list(p.handles, max: 4) + " · \(p.members) \(p.members == 1 ? "person" : "people")")
                     .font(K.sub).foregroundStyle(K.secondary).multilineTextAlignment(.center)
             } else {
-                Text("Join a room").font(.system(size: 30, weight: .heavy)).foregroundStyle(K.text).padding(.top, 30)
+                Text("Join a room").font(.fit(size: 30, weight: .heavy)).foregroundStyle(K.text).padding(.top, 30)
                 Text("With the code \(offer.code)").font(K.sub).foregroundStyle(K.secondary)
             }
             if let problem { Text(problem).font(K.sub).foregroundStyle(K.orange).multilineTextAlignment(.center) }

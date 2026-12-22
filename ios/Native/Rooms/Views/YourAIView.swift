@@ -102,7 +102,7 @@ struct YourAIPage: View {
 
     private func step(_ n: Int, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text("\(n)").font(.system(size: 12, weight: .bold)).foregroundStyle(K.text)
+            Text("\(n)").font(.fit(size: 12, weight: .bold)).foregroundStyle(K.text)
                 .frame(width: 22, height: 22).background(Circle().fill(K.raised))
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
             Text(text).font(K.body).foregroundStyle(K.text).fixedSize(horizontal: false, vertical: true)
@@ -139,7 +139,7 @@ struct MakeKeySheet: View {
             if let key {
                 Text("Copy it now. Once you close this, it can't be shown again.")
                     .font(K.sub).foregroundStyle(K.secondary)
-                Text(key).font(.system(size: 14, weight: .medium, design: .monospaced)).foregroundStyle(K.text)
+                Text(key).font(.fit(size: 14, weight: .medium, design: .monospaced)).foregroundStyle(K.text)
                     .textSelection(.enabled)
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(K.raised))
@@ -217,8 +217,8 @@ struct PickRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(pick.sender) \(pick.action == .log ? "sent a log" : "suggests")")
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(K.orange).lineLimit(1)
-                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
+                    .font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.orange).lineLimit(1)
+                Text(title).font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(pick.line).font(K.sub).foregroundStyle(K.secondary).lineLimit(2)
             }
@@ -227,7 +227,7 @@ struct PickRow: View {
                 busy = true
                 Task { await model.takePick(pick); busy = false }
             }
-            .font(.system(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
+            .font(.fit(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
             .fixedSize()
             .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white.opacity(busy ? 0.5 : 1)))
             .buttonStyle(.plain)

@@ -22,24 +22,24 @@ struct SignInView: View {
                     Text("Everything you finish,").foregroundColor(K.text)
                     Text("with ").foregroundColor(K.text) + Text("your people.").foregroundColor(K.orange)
                 }
-                .font(.system(size: 36, weight: .bold))
+                .font(.fit(size: 36, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 20)
 
                 Text("Log the films, shows, books and games you finish, see what your people made of them, and find the next thing.")
-                    .font(.system(size: 17)).foregroundStyle(K.secondary)
+                    .font(.fit(size: 17)).foregroundStyle(K.secondary)
                     .padding(.top, 16)
 
                 if let to = codeSentTo { codeStep(to) } else { passwordStep }
 
                 if let message {
-                    Text(message).font(.system(size: 15, weight: .medium)).foregroundStyle(K.text)
+                    Text(message).font(.fit(size: 15, weight: .medium)).foregroundStyle(K.text)
                         .padding(.top, 16).transition(.opacity)
                         .accessibilityIdentifier("authMessage")
                 }
 
                 Text("By making an account or signing in, you agree to the [terms of use](https://dontdateleos.github.io/Rooms/terms.html), including no tolerance for abuse or objectionable content, and to [how your data is handled](https://dontdateleos.github.io/Rooms/privacy.html).")
-                    .font(.system(size: 12)).foregroundStyle(K.tertiary).tint(K.secondary)
+                    .font(.fit(size: 12)).foregroundStyle(K.tertiary).tint(K.secondary)
                     .padding(.top, 28)
             }
             .padding(.horizontal, 24)
@@ -81,7 +81,7 @@ struct SignInView: View {
             Text("The six digits we emailed to \(to)").font(K.sub).foregroundStyle(K.secondary)
             TextField("", text: $code, prompt: Text("000000").foregroundStyle(K.tertiary))
                 .textContentType(.oneTimeCode).keyboardType(.numberPad)
-                .font(.system(size: 28, weight: .semibold).monospacedDigit())
+                .font(.fit(size: 28, weight: .semibold).monospacedDigit())
                 .focused($focus, equals: .code)
                 .onChange(of: code) { _, v in
                     let d = String(v.filter(\.isNumber).prefix(6)); if d != v { code = d }
@@ -154,10 +154,10 @@ struct ClaimView: View {
                 Text("One more").foregroundStyle(K.text)
                 Text("thing.").foregroundStyle(K.orange)
             }
-            .font(.system(size: 40, weight: .bold))
+            .font(.fit(size: 40, weight: .bold))
             .padding(.top, 56)
             Text("Pick the handle your people will know you by. Lowercase, no spaces. It stays yours.")
-                .font(.system(size: 17)).foregroundStyle(K.secondary).padding(.top, 16)
+                .font(.fit(size: 17)).foregroundStyle(K.secondary).padding(.top, 16)
             HStack(spacing: 2) {
                 Text("@").foregroundStyle(K.tertiary)
                 TextField("", text: $handle, prompt: Text("handle").foregroundStyle(K.tertiary))
@@ -169,7 +169,7 @@ struct ClaimView: View {
             Button("Start my run") { Task { await claim() } }
                 .buttonStyle(.pill).padding(.top, 20).disabled(busy)
             if let message {
-                Text(message).font(.system(size: 15, weight: .medium)).foregroundStyle(K.text).padding(.top, 16)
+                Text(message).font(.fit(size: 15, weight: .medium)).foregroundStyle(K.text).padding(.top, 16)
             }
             Spacer()
             Button("Sign out") { Task { await model.signOut() } }
@@ -192,7 +192,7 @@ struct ClaimView: View {
 struct PrintRunMark: View {
     var body: some View {
         (Text("PRINT RUN ").foregroundColor(K.text) + Text("1/1").foregroundColor(K.orange))
-            .font(.system(size: 15, weight: .heavy)).tracking(2.5)
+            .font(.fit(size: 15, weight: .heavy)).tracking(2.5)
             .accessibilityLabel("Print Run 1 of 1")
     }
 }

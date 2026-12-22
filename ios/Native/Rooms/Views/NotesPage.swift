@@ -40,7 +40,7 @@ struct NotesPage: View {
         .background(K.ground)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Done") { dismiss() }.font(.system(size: 15, weight: .bold)).foregroundStyle(K.orange)
+                Button("Done") { dismiss() }.font(.fit(size: 15, weight: .bold)).foregroundStyle(K.orange)
             }
         }
         .onAppear {
@@ -78,7 +78,7 @@ private struct NoteRow: View {
             } else if note.kind == .follow {
                 let on = model.following(note.personId)
                 Button(on ? "Following" : "Follow back") { Task { await model.setFollow(note.personId, on: !on) } }
-                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(on ? K.text : .black)
+                    .font(.fit(size: 14, weight: .semibold)).foregroundStyle(on ? K.text : .black)
                     .padding(.horizontal, 14).frame(height: 32)
                     .background(Capsule().fill(on ? K.raised : .white))
                     .buttonStyle(.plain)
@@ -95,9 +95,9 @@ private struct NoteRow: View {
         VStack(alignment: .leading, spacing: 3) {
             (Text(p?.handle ?? "somebody").fontWeight(.semibold).foregroundColor(K.text)
              + Text(" " + Notes.line(note, title: w?.title)).foregroundColor(K.text.opacity(0.85)))
-                .font(.system(size: 15)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                .font(.fit(size: 15)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             if let n = note.note, !n.isEmpty {
-                Text("“\(n)”").font(.system(size: 14)).foregroundStyle(K.secondary).lineLimit(3)
+                Text("“\(n)”").font(.fit(size: 14)).foregroundStyle(K.secondary).lineLimit(3)
             }
             Text(Said.ago(note.at)).font(K.sub).foregroundStyle(K.tertiary)
         }

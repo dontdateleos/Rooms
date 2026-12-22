@@ -17,7 +17,7 @@ struct TonightCard: View {
     var body: some View {
         let picks = Tonight.picks(snap, today: Stamp.today(), on: { model.services.onMine($0).map(Services.name) })
         if !picks.isEmpty {
-            let p = picks[at % picks.count]
+            let p = picks[(Tonight.start(picks, today: Stamp.today()) + at) % picks.count]
             VStack(alignment: .leading, spacing: 12) {
                 SectionHead(title: "Tonight") {
                     Button { shelf = .upNext; model.tab = .library } label: {
@@ -25,7 +25,7 @@ struct TonightCard: View {
                             Text("All of Up next")
                             Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
                         }
-                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text)
+                        .font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.text)
                         .contentShape(Rectangle().inset(by: -10))
                     }
                     .buttonStyle(.plain)
@@ -50,7 +50,7 @@ struct TonightCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
                             if let who = p.who { CharacterView(snap.person(who), size: FaceSize.small) }
-                            Text(p.reason).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                            Text(p.reason).font(.fit(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
                         }
                         Text(w.title).font(K.title).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
                         Text([w.kind.label, w.year].compactMap { $0 }.joined(separator: " · "))
@@ -143,14 +143,14 @@ struct OutThisWeek: View {
         VStack(alignment: .leading, spacing: 5) {
             Poster(work: i.work, width: 112)
                 .overlay(alignment: .topLeading) {
-                    Text(i.tag).font(.system(size: 11, weight: .bold))
+                    Text(i.tag).font(.fit(size: 11, weight: .bold))
                         .foregroundStyle(K.text)
                         .padding(.horizontal, 8).frame(height: 20)
                         .background(Capsule().fill(i.out ? K.orange : Color.black.opacity(0.7)))
                         .padding(6)
                 }
-            Text(i.work.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
-            Text(i.line).font(.system(size: 12)).foregroundStyle(K.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Text(i.work.title).font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+            Text(i.line).font(.fit(size: 12)).foregroundStyle(K.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         .frame(width: 112, alignment: .leading)
     }
@@ -189,7 +189,7 @@ struct ComingOut: View {
             Button { model.open(.title(i.work)) } label: {
                 Poster(work: i.work, width: 112)
                     .overlay(alignment: .topLeading) {
-                        Text(Said.ahead(i.date)).font(.system(size: 11, weight: .bold)).foregroundStyle(K.text)
+                        Text(Said.ahead(i.date)).font(.fit(size: 11, weight: .bold)).foregroundStyle(K.text)
                             .padding(.horizontal, 8).frame(height: 20)
                             .background(Capsule().fill(Color.black.opacity(0.7)))
                             .padding(6)
@@ -199,8 +199,8 @@ struct ComingOut: View {
             .overlay(alignment: .bottomTrailing) {
                 AddCircle(on: on) { Task { await model.setUpNext(i.work, on: !on, quiet: true) } }
             }
-            Text(i.work.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
-            Text([i.work.kind.label, i.place].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 12)).foregroundStyle(K.secondary).lineLimit(1)
+            Text(i.work.title).font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+            Text([i.work.kind.label, i.place].compactMap { $0 }.joined(separator: " · ")).font(.fit(size: 12)).foregroundStyle(K.secondary).lineLimit(1)
         }
         .frame(width: 112, alignment: .leading)
     }
@@ -239,8 +239,8 @@ struct MonthReview: View {
             }
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(m.count)").font(.system(size: 64, weight: .bold)).foregroundStyle(K.text).monospacedDigit()
-                    Text(m.count == 1 ? "thing finished" : "things finished").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.text)
+                    Text("\(m.count)").font(.fit(size: 64, weight: .bold)).foregroundStyle(K.text).monospacedDigit()
+                    Text(m.count == 1 ? "thing finished" : "things finished").font(.fit(size: 17, weight: .semibold)).foregroundStyle(K.text)
                     if let a = m.against { Text(a).font(K.sub).foregroundStyle(K.secondary) }
                 }
                 Spacer(minLength: 12)
@@ -252,8 +252,8 @@ struct MonthReview: View {
                         Poster(work: w, width: 64, radius: 6)
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Best of the month").font(K.caption).foregroundStyle(K.secondary)
-                            Text(w.title).font(.system(size: 19, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
-                            Text(Score.label(best.score)).font(.system(size: 17, weight: .bold)).foregroundStyle(K.orange)
+                            Text(w.title).font(.fit(size: 19, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
+                            Text(Score.label(best.score)).font(.fit(size: 17, weight: .bold)).foregroundStyle(K.orange)
                         }
                         Spacer(minLength: 0)
                     }
@@ -281,7 +281,7 @@ struct MonthReview: View {
                 VStack(spacing: 4) {
                     Capsule().fill(n == top && n > 0 ? K.orange : Color.white.opacity(0.32))
                         .frame(width: 14, height: max(6, CGFloat(n) / CGFloat(top) * 56))
-                    Text("W\(i + 1)").font(.system(size: 10, weight: .semibold)).foregroundStyle(K.tertiary)
+                    Text("W\(i + 1)").font(.fit(size: 10, weight: .semibold)).foregroundStyle(K.tertiary)
                 }
             }
         }

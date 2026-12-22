@@ -93,8 +93,12 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
 
     public func snapshot(for me: Profile) async throws -> Snapshot {
         let db = client
-        async let mine: [Entry] = db.from("entries").select(Self.entrySelect).eq("user_id", value: me.id)
-            .order("rated_on", ascending: false).limit(1000).execute().value
+        // every one of yours, however many: what isn't here drops out of your Journal and your
+        // order, and saving the order would then lose its place for good
+        async let mine: [Entry] = Self.pages { from, to in
+            try await db.from("entries").select(Self.entrySelect).eq("user_id", value: me.id)
+                .order("rated_on", ascending: false).order("created_at", ascending: false).order("id").range(from: from, to: to).execute().value
+        }
         async let nows: [Now] = db.from("nows").select("*,works(*)").order("updated_at", ascending: false).limit(60).execute().value
         async let follows: [Follow] = db.from("follows").select("follower,followee").eq("follower", value: me.id).execute().value
         async let followers: [Follow] = db.from("follows").select("follower,followee,created_at").eq("followee", value: me.id)
@@ -134,7 +138,10 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         async let rooms: [Room] = roomIds.isEmpty ? [] : db.from("rooms").select("id,name,code,created_by,symbol").in("id", values: roomIds).execute().value
         async let roomPeople: [RoomMember] = roomIds.isEmpty ? [] : db.from("room_members").select("room_id,user_id,joined_at").in("room_id", values: roomIds).execute().value
         let topIds = snap.topLists.map(\.id)
-        async let topItems: [TopListItem] = topIds.isEmpty ? [] : db.from("top_list_items").select("top_list_id,work_id,rank").in("top_list_id", values: topIds).execute().value
+        async let topItems: [TopListItem] = topIds.isEmpty ? [] : Self.pages { from, to in
+            try await db.from("top_list_items").select("top_list_id,work_id,rank").in("top_list_id", values: topIds)
+                .order("top_list_id").order("work_id").range(from: from, to: to).execute().value
+        }
 
         snap.upNext = (try? await upNext) ?? []
         snap.themeItems = (try? await items) ?? []
@@ -350,12 +357,35 @@ extension SupabaseService {
             id = t.id
         }
         guard let id else { throw RoomsError.message("Couldn't save your order") }
-        try await client.from("top_list_items").delete().eq("top_list_id", value: id).execute()
-        if !items.isEmpty {
-            try await client.from("top_list_items")
-                .insert(items.enumerated().map { TopListItem(topListId: id, workId: $1, rank: $0 + 1) }).execute()
+        // the new order goes over the old one and only then does what's left out go, so losing
+        // the signal halfway never leaves you with no order at all
+        let db = client, list = id
+        var seen = Set<String>()
+        let order = items.filter { seen.insert($0).inserted }
+        if !order.isEmpty {
+            try await db.from("top_list_items")
+                .upsert(order.enumerated().map { TopListItem(topListId: list, workId: $1, rank: $0 + 1) }, onConflict: "top_list_id,work_id").execute()
         }
-        return id
+        struct Held: Decodable, Sendable { var work_id: String }
+        let held: [Held] = try await Self.pages { from, to in
+            try await db.from("top_list_items").select("work_id").eq("top_list_id", value: list).order("work_id").range(from: from, to: to).execute().value
+        }
+        let gone = held.map(\.work_id).filter { !seen.contains($0) }
+        for start in stride(from: 0, to: gone.count, by: 80) {
+            try await db.from("top_list_items").delete().eq("top_list_id", value: list)
+                .in("work_id", values: Array(gone[start..<min(start + 80, gone.count)])).execute()
+        }
+        return list
+    }
+
+    /// the database gives a thousand rows at a time: this asks until there are no more
+    static func pages<T: Sendable>(_ get: @Sendable (_ from: Int, _ to: Int) async throws -> [T]) async throws -> [T] {
+        var out: [T] = []
+        while true {
+            let page = try await get(out.count, out.count + 999)
+            out += page
+            if page.count < 1000 { return out }
+        }
     }
 
     public func arrangeUpNext(listId: String, order: [String]) async throws {
@@ -652,7 +682,10 @@ extension SupabaseService {
 
     static func items(_ db: SupabaseClient, of list: UserList?) async throws -> [ListItem] {
         guard let list else { return [] }
-        return try await db.from("list_items").select("*,works(*)").eq("list_id", value: list.id).order("added_at", ascending: false).execute().value
+        return try await pages { from, to in
+            try await db.from("list_items").select("*,works(*)").eq("list_id", value: list.id)
+                .order("added_at", ascending: false).order("work_id").range(from: from, to: to).execute().value
+        }
     }
 }
 

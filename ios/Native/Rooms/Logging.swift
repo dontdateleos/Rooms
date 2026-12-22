@@ -403,13 +403,13 @@ struct ToastView: View {
             if let t = model.toast {
                 HStack(spacing: 10) {
                     ToastFace(bad: t.bad)
-                    Text(t.text).font(.system(size: 15, weight: .semibold)).foregroundStyle(.black)
+                    Text(t.text).font(.fit(size: 15, weight: .semibold)).foregroundStyle(.black)
                     if let undo = t.undo {
                         Button("Undo") {
                             model.toast = nil
                             Task { await undo() }
                         }
-                        .font(.system(size: 15, weight: .bold)).foregroundStyle(K.orange)
+                        .font(.fit(size: 15, weight: .bold)).foregroundStyle(K.orange)
                     }
                 }
                 .padding(.leading, 10).padding(.trailing, 20).frame(height: 46)

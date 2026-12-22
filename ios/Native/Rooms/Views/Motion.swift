@@ -459,7 +459,7 @@ struct CaughtUp: View {
                         .modifier(Land(on: cue > 0, frames: Moves.chipPop))
                         .offset(x: 10, y: -4)
                 }
-            Text("You're all caught up").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.secondary)
+            Text("You're all caught up").font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.secondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 26)

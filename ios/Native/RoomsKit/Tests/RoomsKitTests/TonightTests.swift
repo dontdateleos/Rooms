@@ -35,6 +35,22 @@ final class TonightTests: XCTestCase {
         XCTAssertEqual(Tonight.picks(s, today: "2026-12-20").map(\.work.id), ["film:2", "film:1"])
     }
 
+    func testTonightOpensOnADifferentOneEachDay() {
+        func pick(_ id: String, _ weight: Int, _ reason: String = "From your Up next") -> Tonight.Pick {
+            Tonight.Pick(work: Work(id: id, kind: .film, title: id), reason: reason, who: nil, weight: weight)
+        }
+        // nothing said about any: they take turns, and the one a friend didn't like doesn't
+        let plain = [pick("film:1", 5), pick("film:2", 4), pick("film:3", 3), pick("film:4", -30)]
+        let days = ["2026-12-20", "2026-12-21", "2026-12-22"].map { Tonight.start(plain, today: $0) }
+        XCTAssertEqual(Set(days), [0, 1, 2])
+        XCTAssertEqual(Tonight.start(plain, today: "2026-12-23"), days[0])
+        // two with a reason: only those two
+        let said = [pick("film:1", 90, "rue gave it 4½★"), pick("film:2", 35, "On Netflix"), pick("film:3", 3)]
+        XCTAssertEqual(Set(["2026-12-20", "2026-12-21", "2026-12-22"].map { Tonight.start(said, today: $0) }), [0, 1])
+        XCTAssertEqual(Tonight.start([pick("film:1", 5)], today: "2026-12-20"), 0)
+        XCTAssertEqual(Tonight.start([], today: "2026-12-20"), 0)
+    }
+
     func testYourMonthLeavesOutWhatYouGaveUpOn() {
         var s = Snapshot(me: Profile(id: "me", handle: "me"), works: works())
         var gave = Entry(id: "b", userId: "me", workId: "film:2", ratedOn: "2026-12-09", score: 9)

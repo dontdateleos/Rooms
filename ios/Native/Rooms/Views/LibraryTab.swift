@@ -67,7 +67,7 @@ struct ShelfHero<Actions: View>: View {
     @ViewBuilder var actions: Actions
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.system(size: 22, weight: .bold)).foregroundStyle(K.text).fixedSize(horizontal: false, vertical: true)
+            Text(title).font(.fit(size: 22, weight: .bold)).foregroundStyle(K.text).fixedSize(horizontal: false, vertical: true)
             if let sub { Text(sub).font(K.sub).foregroundStyle(K.secondary) }
             HStack(spacing: 10) { actions }
         }
@@ -286,8 +286,8 @@ struct UpNextCell: View {
                     }
                 }
                 .overlay(alignment: .bottomTrailing) { tick }
-            Text(work.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
-            Text(caption).font(.system(size: 12)).foregroundStyle(soon ? K.orange : K.secondary).lineLimit(1)
+            Text(work.title).font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+            Text(caption).font(.fit(size: 12)).foregroundStyle(soon ? K.orange : K.secondary).lineLimit(1)
             friends
         }
         .contentShape(Rectangle())
@@ -306,10 +306,10 @@ struct UpNextCell: View {
             .accessibilityLabel("Take it out of Up next")
             .padding(6)
         } else if let fresh {
-            Text(fresh).font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+            Text(fresh).font(.fit(size: 11, weight: .bold)).foregroundStyle(.white)
                 .padding(.horizontal, 7).frame(height: 20).background(Capsule().fill(K.orange)).padding(6)
         } else if soon {
-            Text("Soon").font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
+            Text("Soon").font(.fit(size: 11, weight: .bold)).foregroundStyle(.black)
                 .padding(.horizontal, 7).frame(height: 20).background(Capsule().fill(K.orange)).padding(6)
         }
     }
@@ -344,7 +344,7 @@ struct UpNextCell: View {
                 ForEach(es, id: \.id) { e in
                     HStack(spacing: 3) {
                         CharacterView(e.profile ?? snap.person(e.userId), size: FaceSize.small)
-                        Text(Score.label(e.score)).font(.system(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(K.secondary)
+                        Text(Score.label(e.score)).font(.fit(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(K.secondary)
                     }
                 }
             }
@@ -475,8 +475,8 @@ struct JournalRow: View {
         let d = Stamp.date(entry.ratedOn)
         HStack(spacing: 14) {
             VStack(spacing: 0) {
-                Text(d.map { "\(Calendar.current.component(.day, from: $0))" } ?? "").font(.system(size: 20, weight: .bold)).monospacedDigit()
-                Text(d?.formatted(.dateTime.weekday(.abbreviated)) ?? "").font(.system(size: 11, weight: .semibold)).foregroundStyle(K.secondary)
+                Text(d.map { "\(Calendar.current.component(.day, from: $0))" } ?? "").font(.fit(size: 20, weight: .bold)).monospacedDigit()
+                Text(d?.formatted(.dateTime.weekday(.abbreviated)) ?? "").font(.fit(size: 11, weight: .semibold)).foregroundStyle(K.secondary)
             }
             .foregroundStyle(K.text).frame(width: 34)
             Poster(work: w, width: 40, radius: 5)
@@ -586,7 +586,7 @@ struct RankedShelf: View {
         let word = ids.count == 1 ? Self.one(kind).split(separator: " ").last.map(String.init) ?? "" : kind.plural.lowercased()
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(ids.count) \(word) to place").font(.system(size: 22, weight: .bold)).foregroundStyle(K.text)
+                Text("\(ids.count) \(word) to place").font(.fit(size: 22, weight: .bold)).foregroundStyle(K.text)
                 Text(ids.count == 1 ? "A few quick this-or-that questions" : "A few quick this-or-that questions each")
                     .font(K.sub).foregroundStyle(K.secondary)
             }
@@ -598,7 +598,7 @@ struct RankedShelf: View {
                         .zIndex(Double(10 - i))
                 }
                 if ids.count > 5 {
-                    Text("+\(ids.count - 5)").font(.system(size: 14, weight: .bold)).foregroundStyle(K.secondary).padding(.leading, 22)
+                    Text("+\(ids.count - 5)").font(.fit(size: 14, weight: .bold)).foregroundStyle(K.secondary).padding(.leading, 22)
                 }
             }
             Button(ids.count == 1 ? "Place it" : "Place them") { Task { await model.placeAll(kind) } }
@@ -624,7 +624,7 @@ struct RankRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Text("\(rank)").font(.system(size: 20, weight: .bold)).monospacedDigit()
+            Text("\(rank)").font(.fit(size: 20, weight: .bold)).monospacedDigit()
                 .foregroundStyle(rank == 1 ? K.orange : K.secondary).frame(width: 30)
             Poster(work: work, width: 40, radius: 5)
             VStack(alignment: .leading, spacing: 2) {
@@ -673,7 +673,7 @@ struct RankAskSheet: View {
         Button { Haptics.tap(); ask.answer(a) } label: {
             VStack(spacing: 8) {
                 Poster(work: w, width: 140)
-                Text(w.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.center)
+                Text(w.title).font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.center)
                 Text(w.year ?? "").font(K.sub).foregroundStyle(K.secondary)
             }
             .frame(width: 140)

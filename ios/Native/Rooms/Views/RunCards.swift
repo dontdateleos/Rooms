@@ -64,7 +64,7 @@ struct RunCard: View {
                                 .padding(-4)
                         }
                     }
-                Text(work.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                Text(work.title).font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                     .padding(.top, isNext ? 2 : 0)
                 Group {
                     if isNext { Text("Next up").foregroundStyle(K.orange) }
@@ -73,7 +73,7 @@ struct RunCard: View {
                     else if snap.inUpNext(work.id) { Text("up next") }
                     else { Text([work.kind.label, work.year].compactMap { $0 }.joined(separator: " · ")) }
                 }
-                .font(.system(size: 12, weight: isNext ? .semibold : .regular)).foregroundStyle(K.secondary).lineLimit(1)
+                .font(.fit(size: 12, weight: isNext ? .semibold : .regular)).foregroundStyle(K.secondary).lineLimit(1)
             }
             .frame(width: Self.width, alignment: .leading)
             .contentShape(Rectangle())

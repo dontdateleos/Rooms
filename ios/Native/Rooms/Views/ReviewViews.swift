@@ -353,7 +353,7 @@ struct AwardsRow: View {
             VStack(alignment: .leading, spacing: 10) {
                 Button { Haptics.tap(); all = true } label: {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(final ? "\(monthName)'s awards" : "\(monthName) so far").font(.system(size: 16, weight: .bold)).foregroundStyle(K.text)
+                        Text(final ? "\(monthName)'s awards" : "\(monthName) so far").font(.fit(size: 16, weight: .bold)).foregroundStyle(K.text)
                         Spacer()
                         Text(final ? "Final" : "\(daysLeft) \(daysLeft == 1 ? "day" : "days") to go").font(K.sub).monospacedDigit().foregroundStyle(K.secondary)
                         Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(K.tertiary)
@@ -394,10 +394,10 @@ private struct AwardChip: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     if award.kind == .shark { FinShape().fill(label.colour).frame(width: 11, height: 9) }
-                    Text(award.kind == .shark ? "Shark" : label.text).font(.system(size: 11, weight: .heavy)).tracking(0.5).textCase(.uppercase)
+                    Text(award.kind == .shark ? "Shark" : label.text).font(.fit(size: 11, weight: .heavy)).tracking(0.5).textCase(.uppercase)
                         .foregroundStyle(label.colour)
                 }
-                Text(work?.title ?? "").font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                Text(work?.title ?? "").font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
             }
             Spacer(minLength: 0)
         }
@@ -448,7 +448,7 @@ private struct AwardsSheet: View {
                     HStack(spacing: 14) {
                         CutNumber(text: "\(daysLeft)", height: 64, colour: K.orange, down: true)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(daysLeft == 1 ? "day to go" : "days to go").font(.system(size: 18, weight: .bold)).foregroundStyle(K.text)
+                            Text(daysLeft == 1 ? "day to go" : "days to go").font(.fit(size: 18, weight: .bold)).foregroundStyle(K.text)
                             Text("Final on 1 \(nextMonthName).").font(K.sub).foregroundStyle(K.secondary)
                         }
                         Spacer(minLength: 0)
@@ -527,10 +527,10 @@ private struct AwardCard: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 5) {
                         if hi { FinShape().fill(label.colour).frame(width: 13, height: 11) }
-                        Text(label.text).font(.system(size: 11.5, weight: .heavy)).tracking(0.6).textCase(.uppercase)
+                        Text(label.text).font(.fit(size: 11.5, weight: .heavy)).tracking(0.6).textCase(.uppercase)
                             .foregroundStyle(label.colour)
                     }
-                    Text(w?.title ?? "").font(.system(size: 17, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
+                    Text(w?.title ?? "").font(.fit(size: 17, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
                         .multilineTextAlignment(.leading)
                     Text(line).font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                     Spacer(minLength: 2)
