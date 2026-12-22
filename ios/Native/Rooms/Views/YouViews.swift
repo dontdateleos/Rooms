@@ -327,7 +327,7 @@ struct SettingsPage: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Link("Privacy policy", destination: URL(string: "https://dontdateleos.github.io/Rooms/privacy.html")!)
                         Link("Terms of use", destination: URL(string: "https://dontdateleos.github.io/Rooms/terms.html")!)
-                        Link("Contact us", destination: URL(string: "mailto:joinroomsapp@gmail.com")!)
+                        Link("Contact us", destination: URL(string: "mailto:support@thinkswim.com.au")!)
                     }
                     .font(K.body).tint(K.orange)
                     Text("Film and TV information and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.\nWhere to watch: availability from JustWatch, via TMDB.\nGame information and covers from IGDB.com.\nBook information and covers from Open Library.")
