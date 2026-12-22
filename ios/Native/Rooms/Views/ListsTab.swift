@@ -401,7 +401,7 @@ struct ListItemRow: View {
         let added = addedBy()
         NavigationLink(value: work) {
             HStack(spacing: 14) {
-                if let rank { RunNumber(work: work, number: rank) } else { Poster(work: work, width: 44, radius: 5) }
+                if let rank { RunNumber(number: rank, seen: snap.logged(work.id)) } else { Poster(work: work, width: 44, radius: 5) }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(work.title).font(K.row).foregroundStyle(K.text).lineLimit(2).multilineTextAlignment(.leading)
                     Text(subline(added))
