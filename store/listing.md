@@ -81,11 +81,11 @@ To make them again, run the "Native store shots" workflow and frame its six pict
 | --- | --- |
 | Category | Primary **Entertainment**, secondary **Social Networking** |
 | Price | Free |
-| Support URL | https://dontdateleos.github.io/Rooms/privacy.html (it has the contact address) |
+| Support URL | https://thinkswim.com.au/printrun-support.html |
 | Contact email | support@thinkswim.com.au |
-| Marketing URL | https://dontdateleos.github.io/Rooms/site.html |
-| Privacy Policy URL | https://dontdateleos.github.io/Rooms/privacy.html |
-| Copyright | 2026 Touring Group |
+| Marketing URL | https://thinkswim.com.au/print-run.html |
+| Privacy Policy URL | https://thinkswim.com.au/printrun-privacy.html |
+| Copyright | 2026 Thinkswim |
 | Age rating | Answer the questionnaire honestly: no violence, sex, drugs, gambling or horror content of the app's own. **User-generated content: yes**, with reporting, blocking and a word filter. Expect 13+ (Apple's rating for apps where people post to each other). |
 | App Privacy | Section 1 of `STORE.md` has every answer. |
 
@@ -99,7 +99,7 @@ To make them again, run the "Native store shots" workflow and frame its six pict
 > accounts (demo_mia and demo_tom) who have logged a few things, and it follows them, so the
 > room, the Feed tab and the suggestions have something in them.
 > Terms of use (no tolerance for objectionable content or abusive users) are agreed to on the
-> sign-in screen: https://dontdateleos.github.io/Rooms/terms.html
+> sign-in screen: https://thinkswim.com.au/printrun-terms.html
 > Reporting and blocking: in the Feed, tap ••• on anyone's post for "Report this post" and "Block".
 > Press and hold a reply to report it. A profile (tap their face) has Report and Block too.
 > Blocks are undone from Settings → Blocked (tap your character, top right, then Settings).

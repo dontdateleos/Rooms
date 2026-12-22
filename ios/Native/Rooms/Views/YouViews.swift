@@ -368,8 +368,8 @@ struct SettingsPage: View {
                 }
                 group("About") {
                     VStack(alignment: .leading, spacing: 10) {
-                        Link("Privacy policy", destination: URL(string: "https://dontdateleos.github.io/Rooms/privacy.html")!)
-                        Link("Terms of use", destination: URL(string: "https://dontdateleos.github.io/Rooms/terms.html")!)
+                        Link("Privacy policy", destination: URL(string: "https://thinkswim.com.au/printrun-privacy.html")!)
+                        Link("Terms of use", destination: URL(string: "https://thinkswim.com.au/printrun-terms.html")!)
                         Link("Contact us", destination: URL(string: "mailto:support@thinkswim.com.au")!)
                     }
                     .font(K.body).tint(K.orange)

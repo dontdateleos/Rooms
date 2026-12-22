@@ -38,7 +38,7 @@ struct SignInView: View {
                         .accessibilityIdentifier("authMessage")
                 }
 
-                Text("By making an account or signing in, you agree to the [terms of use](https://dontdateleos.github.io/Rooms/terms.html), including no tolerance for abuse or objectionable content, and to [how your data is handled](https://dontdateleos.github.io/Rooms/privacy.html).")
+                Text("By making an account or signing in, you agree to the [terms of use](https://thinkswim.com.au/printrun-terms.html), including no tolerance for abuse or objectionable content, and to [how your data is handled](https://dontdateleos.github.io/Rooms/privacy.html).")
                     .font(.fit(size: 12)).foregroundStyle(K.tertiary).tint(K.secondary)
                     .padding(.top, 28)
             }

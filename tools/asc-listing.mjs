@@ -45,8 +45,8 @@ const L = {
   promo:section("Promotional text").split("\n").filter(l => l.trim()).slice(1).join(" ").trim(),
   keywords:(section("Keywords").match(/```\n?([\s\S]*?)```/) || [])[1]?.trim(),
   description:section("Description"),
-  privacy:"https://dontdateleos.github.io/Rooms/privacy.html", support:"https://dontdateleos.github.io/Rooms/privacy.html",
-  marketing:"https://dontdateleos.github.io/Rooms/site.html", copyright:"2026 Touring Group", contact:"support@thinkswim.com.au",
+  privacy:"https://thinkswim.com.au/printrun-privacy.html", support:"https://thinkswim.com.au/printrun-support.html",
+  marketing:"https://thinkswim.com.au/print-run.html", copyright:"2026 Thinkswim", contact:"support@thinkswim.com.au",
   /* the first version can't have notes; every one after must */
   whatsNew:section("What's new in this version").split("\n").filter(l => !l.startsWith("(")).join("\n").trim(),
   notes:(section("App Review Information").match(/(^> .*\n?)+/m) || [""])[0].replace(/^> ?/gm, "").trim(),
