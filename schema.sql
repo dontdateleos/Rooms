@@ -3227,6 +3227,9 @@ begin
   for f in select p.oid::regprocedure as sig, p.oid from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.prokind in ('f', 'p')
               and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+              -- another app keeps its own tables and functions in this database (sc_...). They
+              -- aren't this file's to change
+              and p.proname !~ '^_?sc_'
   loop
     had_user := has_function_privilege('authenticated', f.oid, 'execute');
     had_service := has_function_privilege('service_role', f.oid, 'execute');
@@ -3238,8 +3241,24 @@ end $$;
 grant insert on client_errors, newsletter_web to anon;
 grant execute on function peek_room(text), peek_stack(uuid), public_profile(text), ai_read(text), ai_send(text, jsonb),
   bad_word(text), bare_text(text), flat_text(text) to anon;
--- and whatever is added later starts closed to them
-alter default privileges in schema public revoke all on tables from anon;
-alter default privileges in schema public revoke all on sequences from anon;
-alter default privileges in schema public revoke execute on functions from anon, public;
+
+-- Another app shares this database: its tables and functions start sc_ and are made
+-- somewhere else. It has no sign-in, so it calls its functions as someone who isn't signed
+-- in. The first run of the block above closed those too; this opens them again and leaves
+-- the helpers (_sc_...) as they were. Nothing of that app's is changed from here on, and
+-- what is added to the database later starts as Supabase starts it, so that app's next
+-- change isn't closed by this one. This file's own additions are closed by the block above,
+-- which runs last on every deploy.
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname ~ '^sc_'
+  loop
+    execute format('grant execute on function %s to anon, authenticated', f.sig);
+  end loop;
+end $$;
+alter default privileges in schema public grant all on tables to anon;
+alter default privileges in schema public grant all on sequences to anon;
+alter default privileges in schema public grant execute on functions to anon;
 revoke all on push_sends from anon, authenticated;
