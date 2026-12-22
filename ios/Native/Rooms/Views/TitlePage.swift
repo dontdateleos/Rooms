@@ -856,7 +856,11 @@ struct SeriesRow: View {
                             if let s = model.snapshot?.myEntry(w.id) { ScoreText(score: s.score, size: 12, colour: K.secondary) }
                         }
                         .frame(width: 86)
-                        if let id = p.id, id != current { NavigationLink(value: w) { tile }.buttonStyle(.plain) } else { tile }
+                        if let id = p.id, id != current { NavigationLink(value: w) { tile }.buttonStyle(.plain) }
+                        else if p.id == nil {
+                            // one the series source couldn't match: search finds it by name
+                            Button { model.searchPrefill = p.title; model.front = .search } label: { tile }.buttonStyle(.plain)
+                        } else { tile }
                     }
                 }
                 .padding(.horizontal, K.gutter)

@@ -269,6 +269,8 @@ struct SettingsPage: View {
     @State private var closing = ""
     @State private var closeSaid = ""
     @State private var leaving = false
+    /// the account's on its way out: once is enough
+    @State private var gone = false
     @State private var denied = false
 
     var body: some View {
@@ -376,7 +378,7 @@ struct SettingsPage: View {
                         .font(.fit(size: 17, weight: .semibold)).foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(Capsule().fill(Color(hex: 0xFF453A).opacity(canClose ? 1 : 0.3)))
-                        .disabled(!canClose)
+                        .disabled(!canClose || gone)
                     if !closeSaid.isEmpty { Text(closeSaid).font(K.sub).foregroundStyle(K.orange) }
                 }
             }
@@ -435,8 +437,10 @@ struct SettingsPage: View {
     }
 
     private func close() {
+        guard !gone else { return }
+        gone = true
         closeSaid = "Closing it"
-        Task { if let p = await model.closeAccount() { closeSaid = p } }
+        Task { if let p = await model.closeAccount() { closeSaid = p; gone = false } }
     }
 
     private func group<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {

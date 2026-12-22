@@ -204,6 +204,8 @@ struct TellSheet: View {
             if all { picked.subtract(ids) } else { picked.formUnion(ids) }
         }
         .disabled(ids.isEmpty)
+        // everyone in it's been told
+        .opacity(ids.isEmpty ? 0.4 : 1)
     }
 
     private var noteField: some View {
