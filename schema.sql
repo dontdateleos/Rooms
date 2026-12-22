@@ -144,9 +144,6 @@ alter table clubs enable row level security;
 alter table reactions enable row level security;
 alter table replies enable row level security;
 
-drop policy if exists profiles_read on profiles;
-create policy profiles_read on profiles for select to authenticated
-  using (id = auth.uid() or shares_room(id));
 drop policy if exists profiles_write on profiles;
 create policy profiles_write on profiles for insert to authenticated with check (id = auth.uid());
 drop policy if exists profiles_update on profiles;
@@ -160,9 +157,6 @@ create policy works_write on works for insert to authenticated with check (true)
 drop policy if exists works_update on works;
 create policy works_update on works for update to authenticated using (true);
 
-drop policy if exists entries_read on entries;
-create policy entries_read on entries for select to authenticated
-  using (user_id = auth.uid() or shares_room(user_id));
 drop policy if exists entries_mine on entries;
 create policy entries_mine on entries for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
@@ -194,50 +188,14 @@ create policy topi_mine on top_list_items for all to authenticated
   using (top_list_id in (select id from top_lists where owner = auth.uid()))
   with check (top_list_id in (select id from top_lists where owner = auth.uid()));
 
-drop policy if exists clubs_read on clubs;
-create policy clubs_read on clubs for select to authenticated using (room_id in (select my_room_ids()));
-drop policy if exists clubs_write on clubs;
-create policy clubs_write on clubs for insert to authenticated
-  with check (room_id in (select my_room_ids()) and created_by = auth.uid());
 drop policy if exists clubs_update on clubs;
 create policy clubs_update on clubs for update to authenticated using (room_id in (select my_room_ids()));
 drop policy if exists clubs_delete on clubs;
 create policy clubs_delete on clubs for delete to authenticated using (created_by = auth.uid());
 
-drop policy if exists reactions_read on reactions;
-create policy reactions_read on reactions for select to authenticated
-  using (entry_id in (select id from entries where user_id = auth.uid() or shares_room(user_id)));
-drop policy if exists reactions_mine on reactions;
-create policy reactions_mine on reactions for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-drop policy if exists replies_read on replies;
-create policy replies_read on replies for select to authenticated
-  using (entry_id in (select id from entries where user_id = auth.uid() or shares_room(user_id)));
-drop policy if exists replies_mine on replies;
-create policy replies_mine on replies for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- ---------- the calls ----------
-create or replace function create_room(p_name text)
-returns rooms language plpgsql security definer set search_path = public as $$
-declare r rooms;
-begin
-  insert into rooms (name, code, created_by)
-  values (p_name, lower(substr(replace(gen_random_uuid()::text,'-',''),1,6)), auth.uid())
-  returning * into r;
-  insert into room_members (room_id, user_id) values (r.id, auth.uid());
-  return r;
-end $$;
 
-create or replace function join_room(p_code text)
-returns rooms language plpgsql security definer set search_path = public as $$
-declare r rooms;
-begin
-  select * into r from rooms where lower(code) = lower(trim(p_code));
-  if r.id is null then raise exception 'no room with that code'; end if;
-  insert into room_members (room_id, user_id) values (r.id, auth.uid()) on conflict do nothing;
-  return r;
-end $$;
 
 -- everything the room screen needs, in one call
 create or replace function room_entries(p_room uuid)
@@ -287,15 +245,10 @@ create table if not exists follows (
 alter table follows enable row level security;
 drop policy if exists follows_read on follows;
 create policy follows_read on follows for select to authenticated using (true);
-drop policy if exists follows_mine on follows;
-create policy follows_mine on follows for all to authenticated using (follower = auth.uid()) with check (follower = auth.uid());
 -- profiles and public entries are readable by everyone signed in (the hall); rooms stay private
 drop policy if exists profiles_read on profiles;
 create policy profiles_read on profiles for select to authenticated using (true);
 alter table entries add column if not exists room_only boolean not null default false;
-drop policy if exists entries_read on entries;
-create policy entries_read on entries for select to authenticated
-  using (user_id = auth.uid() or (not room_only) or shares_room(user_id));
 
 
 -- ---------- v7: clubs anyone can join ----------
@@ -336,8 +289,6 @@ create table if not exists club_votes (
   primary key (club_id, user_id, work_id)
 );
 alter table club_votes enable row level security;
-drop policy if exists club_votes_read on club_votes;
-create policy club_votes_read on club_votes for select to authenticated using (true);
 drop policy if exists club_votes_mine on club_votes;
 create policy club_votes_mine on club_votes for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
@@ -361,14 +312,6 @@ alter table list_items add column if not exists position int;
 -- ---------- v11: a room you can leave ----------
 -- membership is protected by the room's own policies, so leaving goes through a
 -- function the same way joining does
-create or replace function leave_room(p_room_id uuid)
-returns void language plpgsql security definer set search_path = public as $$
-begin
-  delete from room_members where room_id = p_room_id and user_id = auth.uid();
-  -- the last one out closes the room behind them; its clubs cascade with it
-  delete from rooms r where r.id = p_room_id
-    and not exists (select 1 from room_members m where m.room_id = r.id);
-end $$;
 
 /* ---------- v12: let the room see itself ----------
    Presence rides on the realtime socket and needs nothing here, but the live
@@ -446,9 +389,6 @@ create table if not exists nows (
 create index if not exists nows_user_idx on nows (user_id, updated_at desc);
 
 alter table nows enable row level security;
-drop policy if exists nows_read on nows;
-create policy nows_read on nows for select to authenticated
-  using (user_id = auth.uid() or shares_room(user_id));
 drop policy if exists nows_mine on nows;
 create policy nows_mine on nows for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
@@ -504,9 +444,6 @@ create index if not exists handovers_in_idx on handovers (recipient, created_at 
 create index if not exists handovers_out_idx on handovers (sender, created_at desc);
 
 alter table handovers enable row level security;
-drop policy if exists handovers_read on handovers;
-create policy handovers_read on handovers for select to authenticated
-  using (sender = auth.uid() or recipient = auth.uid());
 drop policy if exists handovers_send on handovers;
 create policy handovers_send on handovers for insert to authenticated
   with check (sender = auth.uid() and can_hand_to(recipient));
@@ -568,17 +505,7 @@ alter table handovers replica identity full;
 
 alter table reactions add column if not exists created_at timestamptz default now();
 
-drop policy if exists reactions_read on reactions;
-create policy reactions_read on reactions for select to authenticated
-  using (exists (select 1 from entries e
-    where e.id = reactions.entry_id
-      and (e.user_id = auth.uid() or (not e.room_only) or shares_room(e.user_id))));
 
-drop policy if exists replies_read on replies;
-create policy replies_read on replies for select to authenticated
-  using (exists (select 1 from entries e
-    where e.id = replies.entry_id
-      and (e.user_id = auth.uid() or (not e.room_only) or shares_room(e.user_id))));
 
 /* the bell asks one question on every load — "reactions on my entries, newest
    first" — and without this it is a scan of every reaction in the table */
@@ -598,12 +525,6 @@ create index if not exists reactions_entry_time on reactions (entry_id, created_
    second is the one worth being true.
    ============================================================================ */
 
-drop policy if exists reactions_mine on reactions;
-create policy reactions_mine on reactions for all to authenticated
-  using (user_id = auth.uid())
-  with check (user_id = auth.uid() and exists (select 1 from entries e
-    where e.id = reactions.entry_id
-      and (e.user_id = auth.uid() or (not e.room_only) or shares_room(e.user_id))));
 
 
 /* ============================================================================
@@ -875,25 +796,6 @@ insert into handles (handle, owner)
 -- Taking one, in a single statement, so two people pressing save at the same moment
 -- cannot both be told yes. Raises rather than returning false, because the caller has
 -- nothing useful to do with a quiet no.
-create or replace function claim_handle(want text) returns void
-language plpgsql security definer set search_path = public as $$
-declare me uuid := auth.uid(); holder uuid; had text;
-begin
-  if me is null then raise exception 'not signed in'; end if;
-  want := lower(trim(want));
-  if want !~ '^[a-z0-9_]{2,24}$' then raise exception 'two to twenty-four, lowercase, no spaces'; end if;
-  select owner into holder from handles where handle = want;
-  if found and holder is distinct from me then raise exception 'that handle is taken'; end if;
-  if not found then insert into handles (handle, owner) values (want, me); end if;
-  select handle into had from profiles where id = me;
-  update profiles set handle = want where id = me;
-  -- the old one is kept, owned, and unavailable: that is the point
-  if had is not null and had <> want then
-    insert into handles (handle, owner) values (had, me) on conflict (handle) do update set owner = me;
-  end if;
-end $$;
-revoke all on function claim_handle(text) from public, anon;
-grant execute on function claim_handle(text) to authenticated;
 
 -- ---------- v23: looking at a room before you are in it ----------
 -- An invite link asked for an account before it would show anything, which is a strange
@@ -907,20 +809,6 @@ grant execute on function claim_handle(text) to authenticated;
 -- dropped first: v33 below gives it another column, and a database that already has v33
 -- refuses "create or replace" with a different return type, which stopped every re-run here
 drop function if exists peek_room(text);
-create or replace function peek_room(p_code text)
-returns table (name text, members int, logged bigint, handles text[])
-language sql security definer stable set search_path = public as $$
-  select r.name,
-         (select count(*)::int from room_members m where m.room_id = r.id),
-         (select count(*) from entries e
-            where e.user_id in (select m.user_id from room_members m where m.room_id = r.id)
-              and not e.part and not e.private),
-         (select coalesce(array_agg(p.handle order by p.handle), '{}')
-            from room_members m join profiles p on p.id = m.user_id where m.room_id = r.id)
-  from rooms r where upper(r.code) = upper(trim(p_code)) limit 1
-$$;
-revoke all on function peek_room(text) from public;
-grant execute on function peek_room(text) to anon, authenticated;
 
 -- ---------- v24: the charts ----------
 -- Everybody could see what their room liked and nobody could see what the app liked.
@@ -1236,16 +1124,6 @@ end $$;
 revoke all on function record_room_activity(uuid, text, uuid, jsonb) from public, anon;
 grant execute on function record_room_activity(uuid, text, uuid, jsonb) to authenticated;
 
-create or replace function room_remove_member(p_room uuid, p_user uuid)
-returns void language plpgsql security definer set search_path = public as $$
-begin
-  if not exists (select 1 from rooms where id = p_room and created_by = auth.uid()) then raise exception 'only the room owner can remove members'; end if;
-  if p_user = auth.uid() then raise exception 'owner cannot remove themselves'; end if;
-  delete from room_members where room_id = p_room and user_id = p_user;
-  perform record_room_activity(p_room, 'leave', null, jsonb_build_object('removed', p_user));
-end $$;
-revoke all on function room_remove_member(uuid, uuid) from public, anon;
-grant execute on function room_remove_member(uuid, uuid) to authenticated;
 
 create or replace function room_transfer_owner(p_room uuid, p_user uuid)
 returns void language plpgsql security definer set search_path = public as $$
@@ -1277,9 +1155,6 @@ create policy room_nights_read on room_nights for select to authenticated
 drop policy if exists room_nights_plan on room_nights;
 create policy room_nights_plan on room_nights for insert to authenticated
   with check (created_by = auth.uid() and room_id in (select my_room_ids()));
-drop policy if exists room_nights_cancel on room_nights;
-create policy room_nights_cancel on room_nights for delete to authenticated
-  using (created_by = auth.uid());
 
 -- ---------- a room's colour ----------
 -- One of the app's pastels, worn by the room's title and its games so each room feels
@@ -1416,23 +1291,6 @@ create policy push_subs_mine on push_subs for all to authenticated
 -- leaves Cloudflare, and passes the sender it has already checked with Supabase. That way
 -- nobody can read a friend's push address, or quietly delete it, from the app.
 drop function if exists push_targets(uuid, uuid);
-create or replace function push_targets_for(p_sender uuid, p_room uuid default null, p_user uuid default null)
-returns table (endpoint text, p256dh text, auth text)
-language sql security definer stable set search_path = public as $$
-  select s.endpoint, s.p256dh, s.auth from push_subs s
-  where s.user_id <> p_sender
-    and not exists (select 1 from blocks b where (b.blocker = p_sender and b.blocked = s.user_id)
-                                            or (b.blocker = s.user_id and b.blocked = p_sender))
-    and ((p_room is not null
-          and exists (select 1 from room_members m where m.room_id = p_room and m.user_id = p_sender)
-          and s.user_id in (select user_id from room_members where room_id = p_room))
-      or (p_user is not null and s.user_id = p_user
-          and (exists (select 1 from room_members a join room_members b on b.room_id = a.room_id
-                        where a.user_id = p_sender and b.user_id = p_user)
-            or exists (select 1 from follows f where f.follower = p_user and f.followee = p_sender))));
-$$;
-revoke all on function push_targets_for(uuid, uuid, uuid) from public, anon, authenticated;
-grant execute on function push_targets_for(uuid, uuid, uuid) to service_role;
 
 -- a phone that has said no since, or been reset: the push service says "gone", so forget it
 create or replace function push_gone(p_endpoint text)
@@ -1449,13 +1307,6 @@ grant execute on function push_gone(text) to service_role;
 alter table push_subs drop constraint if exists push_subs_endpoint_host;
 alter table push_subs add constraint push_subs_endpoint_host check (endpoint ~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)/'
   or endpoint ~ '^apns:[0-9a-f]{64,200}$');
-create or replace function push_save(p_endpoint text, p_p256dh text, p_auth text)
-returns void language sql security definer set search_path = public as $$
-  insert into push_subs (endpoint, user_id, p256dh, auth) values (p_endpoint, auth.uid(), p_p256dh, p_auth)
-  on conflict (endpoint) do update set user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth;
-$$;
-revoke all on function push_save(text, text, text) from public, anon;
-grant execute on function push_save(text, text, text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- crash reports. When the app breaks on someone's phone it writes a line here, so it can
@@ -1503,8 +1354,6 @@ drop policy if exists room_asks_read on room_asks;
 create policy room_asks_read on room_asks for select to authenticated using (room_id in (select my_room_ids()));
 drop policy if exists room_asks_post on room_asks;
 create policy room_asks_post on room_asks for insert to authenticated with check (user_id = auth.uid() and room_id in (select my_room_ids()));
-drop policy if exists room_asks_own on room_asks;
-create policy room_asks_own on room_asks for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 drop policy if exists room_asks_drop on room_asks;
 create policy room_asks_drop on room_asks for delete to authenticated using (user_id = auth.uid());
 drop policy if exists room_ask_answers_read on room_ask_answers;
@@ -1513,8 +1362,6 @@ create policy room_ask_answers_read on room_ask_answers for select to authentica
 drop policy if exists room_ask_answers_post on room_ask_answers;
 create policy room_ask_answers_post on room_ask_answers for insert to authenticated
   with check (user_id = auth.uid() and ask_id in (select id from room_asks where room_id in (select my_room_ids()) and not closed));
-drop policy if exists room_ask_answers_own on room_ask_answers;
-create policy room_ask_answers_own on room_ask_answers for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 drop policy if exists room_ask_answers_drop on room_ask_answers;
 create policy room_ask_answers_drop on room_ask_answers for delete to authenticated using (user_id = auth.uid());
 
@@ -1530,26 +1377,6 @@ alter table room_notification_preferences add column if not exists reminders boo
 -- stays quiet. Messages without a kind are about you (a reply, a hand-over) and only
 -- "nothing" stops those.
 drop function if exists push_targets_for(uuid, uuid, uuid);
-create or replace function push_targets_for(p_sender uuid, p_room uuid default null, p_user uuid default null, p_kind text default null)
-returns table (endpoint text, p256dh text, auth text)
-language sql security definer stable set search_path = public as $$
-  select s.endpoint, s.p256dh, s.auth from push_subs s
-  where s.user_id <> p_sender
-    and not exists (select 1 from blocks b where (b.blocker = p_sender and b.blocked = s.user_id)
-                                            or (b.blocker = s.user_id and b.blocked = p_sender))
-    and (p_room is null or not exists (select 1 from room_notification_preferences np
-          where np.room_id = p_room and np.user_id = s.user_id
-            and (np.muted or (p_kind = 'activity' and not np.activity) or (p_kind = 'reminders' and not np.reminders))))
-    and ((p_room is not null
-          and exists (select 1 from room_members m where m.room_id = p_room and m.user_id = p_sender)
-          and s.user_id in (select user_id from room_members where room_id = p_room))
-      or (p_user is not null and s.user_id = p_user
-          and (exists (select 1 from room_members a join room_members b on b.room_id = a.room_id
-                        where a.user_id = p_sender and b.user_id = p_user)
-            or exists (select 1 from follows f where f.follower = p_user and f.followee = p_sender))));
-$$;
-revoke all on function push_targets_for(uuid, uuid, uuid, text) from public, anon, authenticated;
-grant execute on function push_targets_for(uuid, uuid, uuid, text) to service_role;
 
 -- the worker's schedule: every room with two or more people in it, with what it needs to
 -- word the message (this week's answers so far, tonight's watch night)
@@ -1602,26 +1429,6 @@ alter table profiles add column if not exists goals jsonb;
 -- v33: an invite link shows something of the room — the covers of the last few public
 -- things logged in it. Still not a word anybody wrote; a cover is the title's own art.
 drop function if exists peek_room(text);
-create or replace function peek_room(p_code text)
-returns table (name text, members int, logged bigint, handles text[], covers text[])
-language sql security definer stable set search_path = public as $$
-  select r.name,
-         (select count(*)::int from room_members m where m.room_id = r.id),
-         (select count(*) from entries e
-            where e.user_id in (select m.user_id from room_members m where m.room_id = r.id)
-              and not e.part and not e.private),
-         (select coalesce(array_agg(p.handle order by p.handle), '{}')
-            from room_members m join profiles p on p.id = m.user_id where m.room_id = r.id),
-         (select coalesce(array_agg(c.cover), '{}') from (
-            select w.cover from entries e join works w on w.id = e.work_id
-            where e.user_id in (select m.user_id from room_members m where m.room_id = r.id)
-              and not e.part and not e.private and coalesce(e.room_only, false) = false
-              and w.cover like 'https://%'
-            order by e.created_at desc limit 3) c)
-  from rooms r where upper(r.code) = upper(trim(p_code)) limit 1
-$$;
-revoke all on function peek_room(text) from public;
-grant execute on function peek_room(text) to anon, authenticated;
 
 -- v34: likes and replies arrive while you're looking. Both tables join the realtime
 -- publication; RLS still decides who is told about which row. Safe to re-run.
@@ -1886,9 +1693,6 @@ create policy room_rounds_read on room_rounds for select to authenticated
 drop policy if exists room_rounds_start on room_rounds;
 create policy room_rounds_start on room_rounds for insert to authenticated
   with check (created_by = auth.uid() and room_id in (select my_room_ids()) and game <> 'who');
-drop policy if exists room_rounds_end on room_rounds;
-create policy room_rounds_end on room_rounds for delete to authenticated
-  using (created_by = auth.uid());
 
 drop policy if exists round_answers_read on round_answers;
 create policy round_answers_read on round_answers for select to authenticated using (user_id = auth.uid());
@@ -2062,31 +1866,6 @@ grant execute on function push_targets_clues(int) to service_role;
 -- the newest thing someone in one of their rooms logged in the last day, as a headline, and
 -- whether they've done today's Five Clues. Never their own logs, never a "just me" log or an
 -- episode. Safe to re-run.
-create or replace function morning_edition(p_hour int)
-returns table (endpoint text, p256dh text, auth text, headline text, room text, puzzle_done boolean)
-language sql security definer stable set search_path = public as $$
-  select s.endpoint, s.p256dh, s.auth, h.headline, h.room,
-    exists (select 1 from daily_scores d where d.user_id = s.user_id and d.game like 'clues%'
-            and d.created_at > now() - interval '18 hours')
-  from push_subs s
-  join clue_reminders c on c.user_id = s.user_id
-  left join lateral (
-    select p.handle || ' gave ' || w.title || ' ' || repeat('★', e.score / 2) || case when e.score % 2 = 1 then '½' else '' end as headline,
-           r.name as room
-    from room_members mine
-    join room_members m on m.room_id = mine.room_id and m.user_id <> mine.user_id
-    join rooms r on r.id = mine.room_id
-    join entries e on e.user_id = m.user_id
-    join works w on w.id = e.work_id
-    join profiles p on p.id = e.user_id
-    where mine.user_id = s.user_id and e.created_at > now() - interval '24 hours'
-      and not e.private and not e.part
-    order by e.created_at desc limit 1
-  ) h on true
-  where c.hour_utc = p_hour;
-$$;
-revoke all on function morning_edition(int) from public, anon, authenticated;
-grant execute on function morning_edition(int) to service_role;
 
 -- ---------- the week on Rooms: totals for the founder's weekly report ----------
 -- What people logged, added up across everyone, for the weekly video and the newsletter.
@@ -2164,16 +1943,6 @@ alter table newsletter enable row level security;
 drop policy if exists newsletter_mine on newsletter;
 create policy newsletter_mine on newsletter for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
-create or replace function newsletter_list()
-returns table (email text, joined timestamptz)
-language plpgsql security definer stable set search_path = public, auth as $$
-begin
-  if not exists (select 1 from public.profiles where id = auth.uid() and founder) then raise exception 'not allowed'; end if;
-  return query select u.email::text, n.created_at from public.newsletter n join auth.users u on u.id = n.user_id
-    where u.email is not null order by n.created_at;
-end $$;
-revoke all on function newsletter_list() from public, anon;
-grant execute on function newsletter_list() to authenticated;
 
 -- ---------- the newsletter, from the website ----------
 -- The website's sign-up box: somebody without the app leaves an address and that's all.
@@ -2410,9 +2179,6 @@ create policy room_alongs_start on room_alongs for insert to authenticated
 drop policy if exists room_alongs_change on room_alongs;
 create policy room_alongs_change on room_alongs for update to authenticated
   using (room_id in (select my_room_ids())) with check (room_id in (select my_room_ids()));
-drop policy if exists room_alongs_drop on room_alongs;
-create policy room_alongs_drop on room_alongs for delete to authenticated
-  using (created_by = auth.uid());
 -- what changes after the start: how many there are, the end date, and ending it
 revoke update on room_alongs from anon, authenticated;
 grant update (total, ends_on, ended_at) on room_alongs to authenticated;
