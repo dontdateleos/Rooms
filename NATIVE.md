@@ -346,7 +346,7 @@ Each phase ends with screenshots sent to the owner before moving on.
   seen; the "half of it hasn't seen it" rule is only for a room's own picks. No match % until
   you share three. Tonight counts a friend's bad score against a title. × hides a title from
   Home for a week, whichever row it was in. "Right now" is the last fortnight.
-- **Top of Home (the owner's pick, A):** the fan sits beside the bell, the counts are one line,
+- **Top of Home (the owner's pick, A):** the counts are one line,
   and every row with a question in it (finished it, what you're on, what your AI sent) shares
   one card. "Watched E9" knows how long the season is.
 - **Feed's sums:** imports and what you loved when you joined are history, not news, so they're
@@ -355,8 +355,16 @@ Each phase ends with screenshots sent to the owner before moving on.
   up" only at the end. On a season, each person's score says which episodes it's for, and
   scores for different episodes aren't averaged.
 - **A room's awards (the owner's pick, 1A):** one low row with the days left beside the month;
-  a tap opens them all, with who gave what, sharing and the cut-out number. Feed's fan sits
-  beside the bell too. The orange New line stays as it was.
+  a tap opens them all, with who gave what, sharing and the cut-out number. The orange New line stays as it was.
+- **The top of every tab:** the full-size fan right under the clock, with the bell and your head
+  sitting on it.
+- **Runs (the owner's picks, 1A and 2B):** the tab leads with the run you're closest to finishing
+  and the next thing on it, then your people's, yours, ones picked for you, popular. A run of
+  yours is edited on its own page; nothing saves until Done. Numbers show on numbered runs and
+  Print Run's own, and new runs start numbered. A run opens from anywhere, fetched if it isn't
+  loaded, and search asks for everyone's. Shared links are `/s/<id>`, which opens the web page
+  for now: add `/s/*` to the worker's appLinks once the version that reads it is out, since
+  older ones would open and do nothing.
 - **Me too** fills in their stars but logs nothing until you say so.
 
 ## Rules carried over

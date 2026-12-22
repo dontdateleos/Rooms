@@ -1,7 +1,8 @@
 import SwiftUI
 import RoomsKit
 
-/// A run's titles as a row of covers, each with its number in the run on a round orange badge.
+/// A run's titles as a row of covers, each with its number on a round orange badge if it's a
+/// numbered run.
 /// Seen ones dim; the next one you haven't logged gets an orange ring, and the row opens there.
 struct RunCards: View {
     @Environment(AppModel.self) private var model
@@ -55,7 +56,7 @@ struct RunCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 Poster(work: work, width: Self.width)
                     .opacity(seen ? 0.55 : 1)
-                    .overlay(alignment: .topLeading) { RunBadge(number: number, seen: seen).padding(8) }
+                    .overlay(alignment: .topLeading) { if list.numbered { RunBadge(number: number, seen: seen).padding(8) } }
                     .overlay {
                         if isNext {
                             RoundedRectangle(cornerRadius: K.posterRadius + 4, style: .continuous)
@@ -86,7 +87,7 @@ struct RunCard: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(number). \(work.title)\(isNext ? ", next up" : seen ? ", seen" : "")")
+        .accessibilityLabel("\(list.numbered ? "\(number). " : "")\(work.title)\(isNext ? ", next up" : seen ? ", seen" : "")")
     }
 }
 
@@ -105,14 +106,17 @@ struct RunBadge: View {
     }
 }
 
-/// the number at the start of a run's row: orange, grey once seen
+/// the number at the start of a run's row: orange, grey once seen; a dot when it isn't numbered
 struct RunNumber: View {
     var number: Int
     var seen: Bool
+    var numbered = true
     var body: some View {
-        Text("\(number)")
-            .font(.system(size: 17, weight: .heavy)).monospacedDigit()
-            .foregroundStyle(seen ? Color(hex: 0x48484A) : K.orange)
-            .frame(width: 24)
+        let colour = seen ? Color(hex: 0x48484A) : K.orange
+        Group {
+            if numbered { Text("\(number)").font(.system(size: 17, weight: .heavy)).monospacedDigit().foregroundStyle(colour) }
+            else { Circle().fill(colour).frame(width: 7, height: 7).accessibilityHidden(true) }
+        }
+        .frame(width: 24)
     }
 }

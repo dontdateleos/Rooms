@@ -41,7 +41,10 @@ struct AddToRunSheet: View {
                             Button("Make it", action: make).buttonStyle(PillButtonStyle(wide: false))
                                 .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
-                        .padding(.horizontal, K.gutter).padding(.vertical, 12)
+                        .padding(.horizontal, K.gutter).padding(.top, 12)
+                        Text("Anyone on Print Run can see your runs.").font(K.sub).foregroundStyle(K.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, K.gutter).padding(.top, 8).padding(.bottom, 12)
                     } else {
                         Button { withAnimation(.easeOut(duration: 0.2)) { naming = true } } label: {
                             HStack(spacing: 14) {

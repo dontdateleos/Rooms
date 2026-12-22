@@ -128,7 +128,7 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
 
         async let upNext: [ListItem] = Self.items(db, of: upNextList)
         let listIds = snap.themeLists.map(\.id)
-        async let items: [ThemeListItem] = listIds.isEmpty ? [] : db.from("theme_list_items").select("list_id,work_id,added_by,position,added_at").in("list_id", values: listIds).execute().value
+        async let items: [ThemeListItem] = Self.runItems(db, listIds)
         async let likes: [ThemeListLike] = listIds.isEmpty ? [] : db.from("theme_list_likes").select("list_id,user_id").in("list_id", values: listIds).execute().value
         let roomIds = myRooms.map(\.roomId)
         async let rooms: [Room] = roomIds.isEmpty ? [] : db.from("rooms").select("id,name,code,created_by,symbol").in("id", values: roomIds).execute().value
@@ -160,13 +160,22 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
             .in("user_id", values: memberIds).eq("part", value: false).eq("private", value: false).limit(5000).execute().value
         struct Save: Decodable { var list_id: String }
         async let saves: [Save] = db.from("theme_list_saves").select("list_id").eq("user_id", value: me.id).execute().value
+        async let theirRuns: [ThemeList] = myPeople.isEmpty ? [] : db.from("theme_lists").select("*").in("owner", values: myPeople)
+            .order("updated_at", ascending: false).limit(100).execute().value
         snap.taste = (try? await taste) ?? []
         snap.savedLists = Set(((try? await saves) ?? []).map(\.list_id))
-        let missing = snap.savedLists.subtracting(snap.themeLists.map(\.id))
-        if !missing.isEmpty, let more: [ThemeList] = try? await db.from("theme_lists").select("*").in("id", values: Array(missing)).execute().value {
+        // your people's runs come whole, however many strangers have moved one since
+        var had = Set(snap.themeLists.map(\.id))
+        var more = ((try? await theirRuns) ?? []).filter { had.insert($0.id).inserted }
+        let missing = snap.savedLists.subtracting(had)
+        if !missing.isEmpty, let saved: [ThemeList] = try? await db.from("theme_lists").select("*").in("id", values: Array(missing)).execute().value { more += saved }
+        if !more.isEmpty {
+            let ids = more.map(\.id)
+            async let moreItems = Self.runItems(db, ids)
+            async let moreLikes: [ThemeListLike] = db.from("theme_list_likes").select("list_id,user_id").in("list_id", values: ids).execute().value
             snap.themeLists += more
-            if let extra: [ThemeListItem] = try? await db.from("theme_list_items").select("list_id,work_id,added_by,position,added_at")
-                .in("list_id", values: more.map(\.id)).execute().value { snap.themeItems += extra }
+            snap.themeItems += (try? await moreItems) ?? []
+            snap.themeLikes += (try? await moreLikes) ?? []
         }
         snap.collect()
         for e in snap.taste { if let w = e.work, snap.works[w.id] == nil { snap.works[w.id] = w } }
@@ -475,9 +484,9 @@ extension SupabaseService {
         return try await client.from("profiles").select("id,handle,bio,avatar").in("id", values: rows.map(\.blocked)).execute().value
     }
 
-    public func report(user id: String, entry: String?, reason: String, note: String?, userId: String) async throws {
-        struct Row: Encodable { var reporter: String; var about_user: String; var about_entry: String?; var reason: String; var note: String? }
-        try await client.from("reports").insert(Row(reporter: userId, about_user: id, about_entry: entry, reason: reason, note: note)).execute()
+    public func report(user id: String, entry: String?, list: String?, reason: String, note: String?, userId: String) async throws {
+        struct Row: Encodable { var reporter: String; var about_user: String; var about_entry: String?; var about_list: String?; var reason: String; var note: String? }
+        try await client.from("reports").insert(Row(reporter: userId, about_user: id, about_entry: entry, about_list: list, reason: reason, note: note)).execute()
     }
 
     public func everyone(userId: String, since: String) async throws -> [Entry] {
@@ -511,7 +520,7 @@ extension SupabaseService {
 
     public func newList(title: String, first: String?, userId: String) async throws -> ThemeList {
         if let p = Self.listProblem(title) { throw RoomsError.message(p) }
-        struct Row: Encodable { var owner: String; var title: String; var note: String?; var ranked = false; var open = false }
+        struct Row: Encodable { var owner: String; var title: String; var note: String?; var ranked = true; var open = false }
         let l: ThemeList = try await client.from("theme_lists")
             .insert(Row(owner: userId, title: title.trimmingCharacters(in: .whitespacesAndNewlines), note: nil)).select().single().execute().value
         if let first { try await addToList(l.id, workId: first, userId: userId, position: 0) }
@@ -525,6 +534,83 @@ extension SupabaseService {
 
     public func removeFromList(_ listId: String, workId: String) async throws {
         try await client.from("theme_list_items").delete().eq("list_id", value: listId).eq("work_id", value: workId).execute()
+    }
+
+    public func updateList(_ list: ThemeList) async throws {
+        /// a line or an end date taken off has to be sent as null, not left out
+        struct Row: Encodable {
+            var l: ThemeList
+            enum Key: String, CodingKey { case title, note, ranked, open, due, updated_at }
+            func encode(to encoder: Encoder) throws {
+                var c = encoder.container(keyedBy: Key.self)
+                try c.encode(l.title, forKey: .title)
+                try c.encode(l.note, forKey: .note)
+                try c.encode(l.ranked, forKey: .ranked)
+                try c.encode(l.open, forKey: .open)
+                try c.encode(l.due, forKey: .due)
+                try c.encode(Stamp.now(), forKey: .updated_at)
+            }
+        }
+        try await client.from("theme_lists").update(Row(l: list)).eq("id", value: list.id).execute()
+    }
+
+    public func moveOnList(_ listId: String, to positions: [String: Int]) async throws {
+        let db = client
+        try await withThrowingTaskGroup(of: Void.self) { g in
+            for (work, at) in positions {
+                g.addTask {
+                    _ = try await db.from("theme_list_items").update(["position": at]).eq("list_id", value: listId).eq("work_id", value: work).execute()
+                }
+            }
+            try await g.waitForAll()
+        }
+    }
+
+    public func deleteList(_ listId: String) async throws {
+        // what's on it, its likes and saves go with it (on delete cascade)
+        try await client.from("theme_lists").delete().eq("id", value: listId).execute()
+    }
+
+    public func runs(ids: [String]) async throws -> RunsFound {
+        guard !ids.isEmpty else { return RunsFound() }
+        return try await filled(client.from("theme_lists").select("*").in("id", values: ids).execute().value)
+    }
+
+    public func findRuns(_ query: String) async throws -> RunsFound {
+        let q = query.filter { !"%_*\\".contains($0) }.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return RunsFound() }
+        return try await filled(client.from("theme_lists").select("*").ilike("title", pattern: "%\(q)%")
+            .order("updated_at", ascending: false).limit(20).execute().value)
+    }
+
+    /// runs with everything their rows and pages show
+    private func filled(_ lists: [ThemeList]) async throws -> RunsFound {
+        guard !lists.isEmpty else { return RunsFound() }
+        let db = client, ids = lists.map(\.id), owners = Array(Set(lists.map(\.owner)))
+        async let likes: [ThemeListLike] = db.from("theme_list_likes").select("list_id,user_id").in("list_id", values: ids).execute().value
+        async let people: [Profile] = db.from("profiles").select("id,handle,bio,avatar").in("id", values: owners).execute().value
+        let items = try await Self.runItems(db, ids)
+        let workIds = Array(Set(items.map(\.workId)))
+        let works: [Work] = workIds.isEmpty ? [] : try await db.from("works").select("*").in("id", values: workIds).execute().value
+        return RunsFound(lists: lists, items: items, likes: (try? await likes) ?? [], works: works, people: (try? await people) ?? [])
+    }
+
+    /// everything on these runs, a thousand rows at a time: one answer never holds more, and
+    /// the rest used to go missing without a word
+    static func runItems(_ db: SupabaseClient, _ ids: [String]) async throws -> [ThemeListItem] {
+        var out: [ThemeListItem] = []
+        for start in stride(from: 0, to: ids.count, by: 80) {
+            let some = Array(ids[start..<min(start + 80, ids.count)])
+            var from = 0
+            while true {
+                let page: [ThemeListItem] = try await db.from("theme_list_items").select("list_id,work_id,added_by,position,added_at")
+                    .in("list_id", values: some).order("list_id").order("work_id").range(from: from, to: from + 999).execute().value
+                out += page
+                if page.count < 1000 { break }
+                from += 1000
+            }
+        }
+        return out
     }
 
     public func likeList(_ listId: String, on: Bool, userId: String) async throws {

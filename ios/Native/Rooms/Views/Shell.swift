@@ -131,20 +131,23 @@ struct TabHeader: View {
     /// when this tab was last arrived on: the fan opens from then
     var opened: Date = .distantPast
     var showing = true
-    private var beside: Bool { title.isEmpty || title == Tab.feed.label }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            buttons
-            if !beside {
-                FanBanner(opened: opened, running: showing)
-                    .frame(height: 60)
-                    .padding(.horizontal, K.gutter)
-                    .padding(.top, 10)
-            }
+            // the fan's the top of every tab, with the bell and your head sitting on it
+            FanBanner(opened: opened, running: showing)
+                .frame(height: 60)
+                .overlay(alignment: .trailing) { buttons.padding(.trailing, 11) }
+                .padding(.horizontal, K.gutter)
             if !title.isEmpty {
-                Text(title).font(K.display).foregroundStyle(K.text)
-                    .padding(.horizontal, K.gutter).padding(.top, 12)
+                HStack(alignment: .center) {
+                    Text(title).font(K.display).foregroundStyle(K.text)
+                    Spacer()
+                    if title == Tab.lists.label {
+                        Button("+ New run") { Haptics.tap(); model.makingRun = true }.buttonStyle(UpNextChipStyle(on: false))
+                    }
+                }
+                .padding(.horizontal, K.gutter).padding(.top, 12)
             }
         }
         .padding(.top, 8)
@@ -152,9 +155,7 @@ struct TabHeader: View {
     }
 
     private var buttons: some View {
-        HStack(alignment: .center, spacing: 14) {
-            // on Home and Feed the fan sits beside the bell, so what you came for starts higher
-            if beside { FanBanner(opened: opened, running: showing).frame(height: 34) } else { Spacer() }
+        HStack(alignment: .center, spacing: 10) {
             if title == Tab.feed.label {
                 // finding your people lives where your people are
                 Button {
@@ -162,15 +163,16 @@ struct TabHeader: View {
                     model.open(.search)
                 } label: {
                     Image(systemName: "person.badge.plus").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
-                        .frame(width: 34, height: 34).background(Circle().fill(K.raised))
+                        .frame(width: 38, height: 38).background(Circle().fill(K.raised))
                 }
                 .accessibilityLabel("Find people")
             }
             BellButton()
-            Button { model.open(.you) } label: { CharacterView(model.me, size: FaceSize.row) }
-                .accessibilityLabel("You")
+            Button { model.open(.you) } label: {
+                CharacterView(model.me, size: 24).frame(width: 38, height: 38).background(Circle().fill(K.raised))
+            }
+            .accessibilityLabel("You")
         }
-        .padding(.horizontal, K.gutter)
     }
 }
 
@@ -232,7 +234,7 @@ struct BellButton: View {
         let n = model.freshNotes
         Button { model.open(.notes) } label: {
             Image(systemName: "bell").font(.system(size: 16, weight: .semibold)).foregroundStyle(K.text)
-                .frame(width: 34, height: 34).background(Circle().fill(K.raised))
+                .frame(width: 38, height: 38).background(Circle().fill(K.raised))
                 .rotationEffect(.degrees(jolt ? 14 : 0), anchor: .top)
                 .overlay(alignment: .topTrailing) {
                     if n > 0 {

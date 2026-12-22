@@ -146,6 +146,63 @@ final class PicksTests: XCTestCase {
         XCTAssertNil(why["film:1"])   // logged
     }
 
+    func testTheRunYoureClosestToFinishing() throws {
+        var s = try demo().data.snapshot()
+        let l = try XCTUnwrap(Lists.toFinish(s, pool: Lists.pool(s)))
+        let left = { (l: ListCard) in l.items.count - l.seen(s) }
+        XCTAssertGreaterThan(left(l), 0)
+        for o in Lists.pool(s) where s.friendIds.contains(o.owner) && !o.ended() && o.seen(s) >= 2 && left(o) > 0 {
+            XCTAssertLessThanOrEqual(left(l), left(o), o.title)
+        }
+        XCTAssertFalse(s.logged(try XCTUnwrap(l.next(s))))
+        // one that's ended isn't offered, here or in the suggestions
+        for i in s.themeLists.indices { s.themeLists[i].due = "2020-01-01" }
+        XCTAssertNil(Lists.toFinish(s, pool: Lists.pool(s)))
+        XCTAssertTrue(Lists.recs(s, pool: Lists.pool(s)).isEmpty)
+    }
+
+    func testEditingARun() async throws {
+        let d = try demo(), me = d.data.me.id
+        func card() throws -> ListCard {
+            let s = d.data.snapshot()
+            return ListCard(try XCTUnwrap(s.themeLists.first { $0.id == "tl3" }), in: s)
+        }
+        XCTAssertEqual(try card().workIds, ["film:1", "tv:1", "book:2", "film:4"])
+        // taking one off and adding another puts the new one last, not on top of the old last
+        try await d.removeFromList("tl3", workId: "film:1")
+        try await d.addToList("tl3", workId: "film:9", userId: me, position: try card().nextPosition)
+        XCTAssertEqual(try card().workIds, ["tv:1", "book:2", "film:4", "film:9"])
+        XCTAssertEqual(Set(try card().items.map(\.position)).count, 4)
+        // a new order moves only what has to
+        let order = ["film:9", "tv:1", "book:2", "film:4"]
+        let moves = try card().moves(to: order)
+        XCTAssertEqual(moves, ["film:9": 0])
+        try await d.moveOnList("tl3", to: ["film:9": 0, "tv:1": 1, "book:2": 2, "film:4": 3])
+        XCTAssertEqual(try card().workIds, order)
+        XCTAssertTrue(try card().moves(to: order).isEmpty)
+        var l = try XCTUnwrap(d.data.themeLists.first { $0.id == "tl3" })
+        l.title = "Long, and worth it"; l.note = "Set a night aside."; l.open = true; l.due = "2030-01-01"
+        try await d.updateList(l)
+        let c = try card()
+        XCTAssertEqual([c.title, c.note, c.due], ["Long, and worth it", "Set a night aside.", "2030-01-01"])
+        XCTAssertTrue(c.open)
+        XCTAssertNotNil(DemoService.listNoteProblem(String(repeating: "a", count: 301)))
+        try await d.deleteList("tl3")
+        XCTAssertFalse(d.data.snapshot().themeLists.contains { $0.id == "tl3" })
+        XCTAssertTrue(d.data.snapshot().themeItems.filter { $0.listId == "tl3" }.isEmpty)
+    }
+
+    func testRunsFetchedByThemselvesReplaceTheOldCopy() async throws {
+        let d = try demo()
+        let found = try await d.findRuns("cities")
+        XCTAssertEqual(found.lists.map(\.id), ["tl2"])
+        var s = d.data.snapshot()
+        let n = s.themeLists.count, items = s.themeItems.count
+        s.add(found)
+        XCTAssertEqual(s.themeLists.count, n)
+        XCTAssertEqual(s.themeItems.count, items)
+    }
+
     func testListWrites() async throws {
         let d = try demo()
         let me = d.data.me.id

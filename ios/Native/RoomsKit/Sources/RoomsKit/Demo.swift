@@ -302,7 +302,7 @@ extension DemoService {
         return d.blocks.compactMap { b in d.profiles.first { $0.id == b } }
     }
 
-    public func report(user id: String, entry: String?, reason: String, note: String?, userId: String) async throws {}
+    public func report(user id: String, entry: String?, list: String?, reason: String, note: String?, userId: String) async throws {}
     public func deleteMe() async throws {}
     public func everyone(userId: String, since: String) async throws -> [Entry] {
         data.snapshot().feed.filter { $0.userId != userId && $0.roomOnly != true }
@@ -337,7 +337,7 @@ extension DemoService {
         if let p = Self.listProblem(title) { throw RoomsError.message(p) }
         await wait()
         let l = ThemeList(id: "tl-\(UUID().uuidString.prefix(8).lowercased())", owner: userId,
-                          title: title.trimmingCharacters(in: .whitespacesAndNewlines), createdAt: Stamp.now(), updatedAt: Stamp.now())
+                          title: title.trimmingCharacters(in: .whitespacesAndNewlines), ranked: true, createdAt: Stamp.now(), updatedAt: Stamp.now())
         change { d in d.themeLists.append(l) }
         if let first { try await addToList(l.id, workId: first, userId: userId, position: 0) }
         return l
@@ -353,6 +353,42 @@ extension DemoService {
 
     public func removeFromList(_ listId: String, workId: String) async throws {
         change { d in d.themeListItems.removeAll { $0.listId == listId && $0.workId == workId } }
+    }
+
+    public func updateList(_ list: ThemeList) async throws {
+        await wait()
+        change { d in
+            guard let i = d.themeLists.firstIndex(where: { $0.id == list.id }) else { return }
+            d.themeLists[i] = list
+            d.themeLists[i].updatedAt = Stamp.now()
+        }
+    }
+
+    public func moveOnList(_ listId: String, to positions: [String: Int]) async throws {
+        change { d in
+            for i in d.themeListItems.indices where d.themeListItems[i].listId == listId {
+                if let p = positions[d.themeListItems[i].workId] { d.themeListItems[i].position = p }
+            }
+        }
+    }
+
+    public func deleteList(_ listId: String) async throws {
+        change { d in
+            d.themeLists.removeAll { $0.id == listId }
+            d.themeListItems.removeAll { $0.listId == listId }
+            d.themeListLikes.removeAll { $0.listId == listId }
+            d.themeListSaves.removeAll { $0.listId == listId }
+        }
+    }
+
+    public func runs(ids: [String]) async throws -> RunsFound {
+        let d = data
+        return RunsFound(lists: d.themeLists.filter { ids.contains($0.id) }, items: d.themeListItems.filter { ids.contains($0.listId) },
+                         likes: d.themeListLikes.filter { ids.contains($0.listId) })
+    }
+
+    public func findRuns(_ query: String) async throws -> RunsFound {
+        try await runs(ids: data.themeLists.filter { $0.title.localizedCaseInsensitiveContains(query) }.map(\.id))
     }
 
     public func likeList(_ listId: String, on: Bool, userId: String) async throws {

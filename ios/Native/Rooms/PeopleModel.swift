@@ -63,11 +63,11 @@ extension AppModel {
         catch { Haptics.nope(); say("Couldn't unblock them") }
     }
 
-    func report(_ id: String, entry: String? = nil, reason: String, note: String) async -> Bool {
+    func report(_ id: String, entry: String? = nil, list: String? = nil, reason: String, note: String) async -> Bool {
         guard let me else { return false }
         let n = note.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            try await service.report(user: id, entry: entry, reason: reason, note: n.isEmpty ? nil : n, userId: me.id)
+            try await service.report(user: id, entry: entry, list: list, reason: reason, note: n.isEmpty ? nil : n, userId: me.id)
             say("Reported — somebody will look at it")
             return true
         } catch { Haptics.nope(); say(RoomsError.plain(error)); return false }

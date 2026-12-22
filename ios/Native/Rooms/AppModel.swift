@@ -29,6 +29,10 @@ final class AppModel {
     var feedEnds: Set<String> = []
     /// each room's last two months in full, for its awards
     var monthLogs: [String: [Entry]] = [:]
+    /// runs opened from a page, a link or a search that the snapshot doesn't carry
+    @ObservationIgnored var outsideRuns: [String] = []
+    /// naming a new run, from the button beside the tab's title
+    var makingRun = false
     /// popular this week, beyond your people; asked again after twelve hours
     var popular: [Work] = []
     /// coming out in the next four months; asked again after twelve hours
@@ -205,7 +209,7 @@ final class AppModel {
         case .logged: if let w = work("film:7") { front = .title(w); later(LogTarget(work: w, edit: snap.myEntry(w.id))) }
         case .entry: front = entry("e9").map(Front.entry)
         case .list: front = .list("tl1")
-        case .listmine: front = .list("tl3")
+        case .listmine, .runedit: front = .list("tl3")
         case .curated: front = .list("rooms:scary")
         case .rankask: Task { @MainActor in try? await Task.sleep(for: .seconds(1.5)); await self.sharpen(.film) }
         // the second question of a run stays up (it used to close the sheet)
@@ -321,7 +325,10 @@ final class AppModel {
     func load(_ me: Profile? = nil) async {
         guard let me = me ?? self.me else { return }
         do {
-            let new = try await service.snapshot(for: me)
+            var new = try await service.snapshot(for: me)
+            // runs from further afield than the snapshot goes, kept while the app's open
+            let away = outsideRuns.filter { id in !new.themeLists.contains { $0.id == id } }
+            if !away.isEmpty, let more = try? await service.runs(ids: away) { new.add(more) }
             keepOlder(under: snapshot, new: new)
             snapshot = new
             loadError = nil
@@ -349,7 +356,7 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: "keptProfile")
         forgetOnPhone()
         snapshot = nil
-        older = [:]; feedEnds = []; monthLogs = [:]; everyone = []; everyoneIs = .idle
+        older = [:]; feedEnds = []; monthLogs = [:]; everyone = []; everyoneIs = .idle; outsideRuns = []
         front = nil
         tab = .home
         phase = .signedOut

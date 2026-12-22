@@ -85,7 +85,7 @@ struct YouPage: View {
                 Button("Make it") { Task { _ = await model.newList(newTitle) } }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("What's it of? Heist films, books for a long flight, the ones that made you cry.")
+                Text("What's it of? Heist films, books for a long flight, the ones that made you cry. Anyone on Print Run can see it.")
             }
         }
     }
@@ -685,6 +685,8 @@ struct ReportSheet: View {
     var what: String? = nil
     /// a reply's words go with the report, so whoever reads it knows which one
     var quoted: String? = nil
+    /// a run
+    var list: String? = nil
     @State private var why: String?
     @State private var note = ""
     @State private var sending = false
@@ -705,7 +707,7 @@ struct ReportSheet: View {
                 Button(sending ? "Sending" : "Send the report") {
                     guard let why else { return }
                     sending = true
-                    Task { if await model.report(id, entry: entry, reason: why, note: reportNote(quoted, note)) { dismiss() } else { sending = false } }
+                    Task { if await model.report(id, entry: entry, list: list, reason: why, note: reportNote(quoted, note)) { dismiss() } else { sending = false } }
                 }
                 .buttonStyle(.pill).disabled(why == nil || sending).padding(.top, 8)
                 Button("Not now") { dismiss() }.buttonStyle(.quiet).frame(maxWidth: .infinity)

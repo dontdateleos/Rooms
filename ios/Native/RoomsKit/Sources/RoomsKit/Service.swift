@@ -92,6 +92,31 @@ public struct Snapshot: Sendable {
     }
 }
 
+/// runs fetched by themselves: somebody's from their page or a link, or found by a search
+public struct RunsFound: Sendable {
+    public var lists: [ThemeList]
+    public var items: [ThemeListItem]
+    public var likes: [ThemeListLike]
+    public var works: [Work]
+    public var people: [Profile]
+    public init(lists: [ThemeList] = [], items: [ThemeListItem] = [], likes: [ThemeListLike] = [], works: [Work] = [], people: [Profile] = []) {
+        self.lists = lists; self.items = items; self.likes = likes; self.works = works; self.people = people
+    }
+}
+
+extension Snapshot {
+    /// put these in, in place of any older copy of the same runs
+    public mutating func add(_ r: RunsFound) {
+        let ids = Set(r.lists.map(\.id))
+        themeLists.removeAll { ids.contains($0.id) }
+        themeItems.removeAll { ids.contains($0.listId) }
+        themeLikes.removeAll { ids.contains($0.listId) }
+        themeLists += r.lists; themeItems += r.items; themeLikes += r.likes
+        for w in r.works where works[w.id] == nil { works[w.id] = w }
+        for p in r.people where people[p.id] == nil { people[p.id] = p }
+    }
+}
+
 /// what an invite shows before you join
 public struct RoomPeek: Codable, Sendable, Equatable {
     public var name: String
@@ -166,6 +191,16 @@ public protocol RoomsService: Sendable {
     func newList(title: String, first: String?, userId: String) async throws -> ThemeList
     func addToList(_ listId: String, workId: String, userId: String, position: Int) async throws
     func removeFromList(_ listId: String, workId: String) async throws
+    /// its name, line, numbers, who can add and end date; yours only
+    func updateList(_ list: ThemeList) async throws
+    /// where things sit on a run of yours, by work
+    func moveOnList(_ listId: String, to positions: [String: Int]) async throws
+    /// gone for everyone; what's on it stays in your log
+    func deleteList(_ listId: String) async throws
+    /// runs by id, with what's on them
+    func runs(ids: [String]) async throws -> RunsFound
+    /// anybody's runs by their name
+    func findRuns(_ query: String) async throws -> RunsFound
     func likeList(_ listId: String, on: Bool, userId: String) async throws
     func saveList(_ listId: String, on: Bool, userId: String) async throws
 
@@ -189,8 +224,8 @@ public protocol RoomsService: Sendable {
     func unblock(_ id: String, userId: String) async throws
     /// who you've blocked
     func blocked(userId: String) async throws -> [Profile]
-    /// `entry`: the post it's about, when it's a post or a reply on one (reports.about_entry)
-    func report(user id: String, entry: String?, reason: String, note: String?, userId: String) async throws
+    /// `entry`: the post it's about, when it's a post or a reply on one (reports.about_entry); `list`: the run it's about
+    func report(user id: String, entry: String?, list: String?, reason: String, note: String?, userId: String) async throws
     /// close your account for good (delete_me)
     func deleteMe() async throws
 
@@ -253,6 +288,11 @@ extension RoomsService {
     }
 
     /// what a list's name has to pass
+    /// a run's line, up to 300 letters
+    public static func listNoteProblem(_ note: String) -> String? {
+        if note.count > 300 { return "Keep the line under 300." }
+        return NameFilter.willNotPost(note) ? "That word doesn't go up here. Say it another way." : nil
+    }
     public static func listProblem(_ title: String) -> String? {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if t.isEmpty { return "It needs a name" }

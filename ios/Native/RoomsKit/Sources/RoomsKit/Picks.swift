@@ -263,6 +263,20 @@ public struct ListCard: Identifiable, Hashable, Sendable {
     }
     /// what you haven't logged and haven't put on Up next
     public func unseen(_ s: Snapshot) -> [String] { workIds.filter { !s.logged($0) && !s.inUpNext($0) } }
+    /// the first thing on it you haven't logged
+    public func next(_ s: Snapshot) -> String? { workIds.first { !s.logged($0) } }
+    /// its end date has gone by
+    public func ended(_ today: String = Stamp.today()) -> Bool { due.map { $0 < today } ?? false }
+    /// whether its things carry their numbers: ones with an order, and Print Run's own
+    public var numbered: Bool { ranked || curated }
+    /// where the next thing added goes: past the last one, wherever the gaps are
+    public var nextPosition: Int { max(items.count, (items.compactMap(\.position).max() ?? -1) + 1) }
+    /// what has to move for the run to sit in this order
+    public func moves(to order: [String]) -> [String: Int] {
+        var out: [String: Int] = [:]
+        for (n, id) in order.enumerated() where items.first(where: { $0.workId == id })?.position != n { out[id] = n }
+        return out
+    }
 }
 
 /// a reason a title is next for you, from a list it's on
@@ -302,11 +316,11 @@ public enum Lists {
     }
 
     /// lists worth suggesting: full of what you rate highly, made by a friend, or liked;
-    /// never yours or one you've finished (listRecs)
-    public static func recs(_ s: Snapshot, pool: [ListCard]) -> [ListRec] {
+    /// never yours, one you've finished or one that's ended (listRecs)
+    public static func recs(_ s: Snapshot, pool: [ListCard], today: String = Stamp.today()) -> [ListRec] {
         let friends = s.friendIds
         var out: [ListRec] = []
-        for l in pool where l.owner != s.me.id && !l.saved {
+        for l in pool where l.owner != s.me.id && !l.saved && !l.ended(today) {
             let ids = l.workIds
             guard ids.count >= 3 else { continue }
             var sc = 0.0, best = 0, why: String?, seen = 0
@@ -331,13 +345,30 @@ public enum Lists {
         return Array(out.enumerated().sorted { ($0.element.score, -$0.offset) > ($1.element.score, -$1.offset) }.map(\.element).prefix(8))
     }
 
+    /// the run you're closest to finishing: fewest to go, then furthest through. Yours, ones you
+    /// saved, your people's and Print Run's own; someone else's only once you're two in
+    public static func toFinish(_ s: Snapshot, pool: [ListCard], today: String = Stamp.today()) -> ListCard? {
+        let friends = s.friendIds
+        var best: (list: ListCard, left: Int, through: Double)?
+        for l in pool where !l.ended(today) && l.items.count >= 2 {
+            let yours = l.owner == s.me.id || l.saved
+            guard yours || l.curated || friends.contains(l.owner) else { continue }
+            let seen = l.seen(s), left = l.items.count - seen
+            guard left > 0, seen >= (yours ? 1 : 2) else { continue }
+            let through = Double(seen) / Double(l.items.count)
+            if let b = best, (b.left, -b.through) <= (left, -through) { continue }
+            best = (l, left, through)
+        }
+        return best?.list
+    }
+
     /// why a title might be next for you, from the lists it's on (listWhys)
     public static func whys(_ s: Snapshot, pool: [ListCard]) -> [String: ListWhy] {
         let friends = s.friendIds
         var why: [String: ListWhy] = [:]
         for l in pool {
             let ids = l.workIds, seen = ids.filter { s.logged($0) }.count
-            let by = l.curated ? "Rooms'" : l.owner == s.me.id ? "your" : (s.person(l.owner)?.handle ?? "someone") + "'s"
+            let by = l.curated ? "Print Run's" : l.owner == s.me.id ? "your" : (s.person(l.owner)?.handle ?? "someone") + "'s"
             for id in ids where !s.logged(id) {
                 let r: ListWhy?
                 if seen >= 2 { r = ListWhy(listId: l.id, text: "Next in \(l.title) · you've seen \(seen) of \(ids.count)", next: true, rank: 3 + Double(seen) / Double(ids.count)) }

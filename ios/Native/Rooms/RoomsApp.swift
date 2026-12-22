@@ -52,7 +52,7 @@ struct Launch {
         // phase 3: the Feed
         case feedroom, entry
         // phase 4: Home and Lists
-        case homenow, foryou, list, listmine, curated, newlist
+        case homenow, foryou, list, listmine, runedit, curated, newlist
         // phase 5: Library and You
         case journal, journallist, ranked, rankask, rankask2, homebook, waiting, settings, character, profile
         // phase 6: rooms and finding people

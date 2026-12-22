@@ -7,6 +7,7 @@ public enum DeepLink: Equatable, Sendable {
     case join(String)
     case person(String)
     case work(String)
+    case run(String)
 
     public static let host = "rooms.jordandf1.workers.dev"
     public static let scheme = "printrun"
@@ -32,9 +33,15 @@ public enum DeepLink: Equatable, Sendable {
             let id = raw.filter { $0.isLetter || $0.isNumber || $0 == ":" || $0 == "-" || $0 == "_" }
             guard let k = id.split(separator: ":").first, Kind(rawValue: String(k)) != nil, id.contains(":"), id.count <= 60 else { return nil }
             return .work(id)
+        case "s", "run":
+            let id = raw.lowercased().filter { $0.isLetter || $0.isNumber || $0 == "-" }
+            return (3...60).contains(id.count) ? .run(id) : nil
         default: return nil
         }
     }
+
+    /// the link to send for a run: a chat shows its name, who made it and a cover
+    public static func link(run id: String) -> URL? { URL(string: "https://\(host)/s/\(id)/Rooms/") }
 
     /// the link to send for a title: a chat shows its name and cover, and it opens the app
     public static func link(work: Work, by: String? = nil) -> URL? {

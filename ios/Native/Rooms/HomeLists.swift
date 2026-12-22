@@ -113,6 +113,70 @@ extension AppModel {
 
     // MARK: lists
 
+    /// a run the snapshot doesn't have: a stranger's from their page, a link or a search
+    func fetchRun(_ id: String) async {
+        guard let found = try? await service.runs(ids: [id]), !found.lists.isEmpty else { return }
+        keepRuns(found)
+    }
+
+    /// anybody's runs by name, beyond the ones already here
+    func findRuns(_ query: String) async {
+        guard let found = try? await service.findRuns(query), !found.lists.isEmpty, !Task.isCancelled else { return }
+        keepRuns(found)
+    }
+
+    private func keepRuns(_ found: RunsFound) {
+        guard var s = snapshot else { return }
+        let had = Set(s.themeLists.map(\.id)), new = found.lists.map(\.id).filter { !had.contains($0) }
+        s.add(found)
+        snapshot = s
+        outsideRuns = Array((outsideRuns + new).suffix(40))
+    }
+
+    /// what the editor saved: its name and settings, what came off, what went on, the order.
+    /// `was` is what the editor showed, so a title it couldn't show isn't taken for one removed
+    func saveRun(_ run: ThemeList, card l: ListCard, was: [String], now: [Work]) async -> Bool {
+        guard let me else { return false }
+        var run = run
+        let note = run.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if let p = SupabaseService.listProblem(run.title) ?? SupabaseService.listNoteProblem(note) { Haptics.nope(); say(p); return false }
+        run.title = run.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        run.note = note.isEmpty ? nil : note
+        do {
+            try await service.updateList(run)
+            let keep = Set(now.map(\.id))
+            for id in was where !keep.contains(id) { try await service.removeFromList(l.id, workId: id) }
+            var order: [String] = [], at = l.nextPosition
+            for w in now {
+                if l.workIds.contains(w.id) { order.append(w.id); continue }
+                let saved = try await service.ensureWork(w, parents: [])
+                try await service.addToList(l.id, workId: saved.id, userId: me.id, position: at)
+                order.append(saved.id)
+                at += 1
+            }
+            let moves = l.moves(to: order)
+            if !moves.isEmpty { try await service.moveOnList(l.id, to: moves) }
+            Haptics.done()
+            await load()
+            say("Saved")
+            return true
+        } catch {
+            Haptics.nope()
+            say(RoomsError.plain(error))
+            await load()   // some of it may have gone through
+            return false
+        }
+    }
+
+    func deleteRun(_ l: ListCard) async -> Bool {
+        do {
+            try await service.deleteList(l.id)
+            outsideRuns.removeAll { $0 == l.id }
+            Haptics.done()
+            return true
+        } catch { Haptics.nope(); say("Couldn't delete it"); return false }
+    }
+
     /// make a list; gives it back so its page can open
     func newList(_ title: String, first: Work? = nil) async -> ThemeList? {
         guard let me else { return nil }
@@ -133,7 +197,7 @@ extension AppModel {
         if l.workIds.contains(w.id) { say("It's already on it"); return }
         do {
             let saved = try await service.ensureWork(w, parents: [])
-            try await service.addToList(l.id, workId: saved.id, userId: me.id, position: l.items.count)
+            try await service.addToList(l.id, workId: saved.id, userId: me.id, position: l.nextPosition)
             Haptics.tap()
             await load()
             say("On \(l.title)")
@@ -204,15 +268,32 @@ extension AppModel {
     /// one of Rooms' own, made into a list of yours
     func saveCurated(_ l: ListCard) async -> ThemeList? {
         guard let me, let def = Curated.all.first(where: { $0.id == l.id }) else { return nil }
+        // saving it again opens the one you have
+        if let had = snapshot?.themeLists.first(where: { $0.owner == me.id && $0.title == def.title && $0.note == def.note }) {
+            say("It's already in your runs")
+            return had
+        }
         do {
-            let t = try await service.newList(title: def.title, first: nil, userId: me.id)
+            var t = try await service.newList(title: def.title, first: nil, userId: me.id)
+            t.note = def.note
+            try? await service.updateList(t)
+            var missed = 0
             for (i, id) in l.workIds.enumerated() {
-                guard let w = work(id), let saved = try? await service.ensureWork(w, parents: []) else { continue }
-                try? await service.addToList(t.id, workId: saved.id, userId: me.id, position: i)
+                do {
+                    guard let w = work(id) else { missed += 1; continue }
+                    let saved = try await service.ensureWork(w, parents: [])
+                    try await service.addToList(t.id, workId: saved.id, userId: me.id, position: i)
+                } catch { missed += 1 }
+            }
+            if missed == l.items.count {
+                // nothing went on: an empty run isn't a saved one
+                try? await service.deleteList(t.id)
+                Haptics.nope(); say("Couldn't save it")
+                return nil
             }
             Haptics.done()
             await load()
-            say("Saved to your runs")
+            say(missed == 0 ? "Saved to your runs" : "Saved, but \(missed) didn't go on")
             return t
         } catch { Haptics.nope(); say("Couldn't save it"); return nil }
     }
@@ -232,6 +313,6 @@ extension AppModel {
         }
         Haptics.done()
         await load()
-        say(n > 0 ? "\(n) added to Up next" : "Couldn't add those just now")
+        say(n == 0 ? "Couldn't add those just now" : n < ids.count ? "\(n) added, \(ids.count - n) didn't go on" : "\(n) added to Up next")
     }
 }

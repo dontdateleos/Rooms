@@ -5,7 +5,7 @@ import RoomsKit
 struct InviteOffer: Identifiable { var code: String; var peek: RoomPeek?; var id: String { code } }
 
 extension AppModel {
-    /// a link that opened the app: an invite, someone's page, or a title
+    /// a link that opened the app: an invite, someone's page, a title or a run
     func openLink(_ url: URL) {
         guard let link = DeepLink.parse(url) else { return }
         guard phase == .ready else { heldLink = link; return }
@@ -37,6 +37,9 @@ extension AppModel {
             let w = await catalog.detail(Work(id: id, kind: kind, title: ""))
             if w.title.isEmpty { say("Couldn't open that"); return }
             front = .title(w)
+        case .run(let id):
+            // the page fetches it if it isn't here yet
+            front = .list(id)
         }
     }
 }
