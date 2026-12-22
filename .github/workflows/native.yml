@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 45
     env:
       BIG: home feed lists list library journallist ranked title log you
-      SCREENS: signin claim home feed lists library you styles search searchideas title titletv titlenew watching log logged feedroom entry homenow homebook foryou list listmine runedit curated newlist journal journallist ranked rankask rankask2 settings character profile room newroom findpeople bell upnextmore splash waiting widgets awards awardsall yearstory yearshark sharknudge metoo importer imported rerank everyone popular tonight month soon toplace addrun tell sharelog shareweek shareyear creator joinlink start yourai aikey ailog roomsymbol yearsymbols milestone sharepage loading
+      SCREENS: signin claim home feed lists library you styles search searchideas title titletv titlenew watching log logged feedroom entry homenow homebook foryou list listmine runedit curated newlist journal journallist journalfind ranked rankdrag rankask rankask2 settings character profile room newroom findpeople bell upnextmore splash waiting widgets awards awardsall yearstory yearshark sharknudge metoo importer imported rerank everyone popular tonight month soon toplace addrun tell sharelog shareweek shareyear creator joinlink start yourai aikey ailog roomsymbol yearsymbols milestone sharepage loading
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode on the runner
@@ -63,7 +63,7 @@ jobs:
           phones=[x for r,v in sorted(d.items(), reverse=True) if 'iOS' in r for x in v if x['name'].startswith('iPhone')]
           pick=next((x for x in phones if x['name'] in ('iPhone 16 Pro','iPhone 17 Pro','iPhone 15 Pro')), phones[0])
           print(pick['udid'])")
-          echo "simulator $DEV"
+          echo "simulator $DEV"; echo "DEV=$DEV" >> "$GITHUB_ENV"
           xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
           xcrun simctl ui "$DEV" appearance dark
           xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
@@ -91,6 +91,13 @@ jobs:
           done
           # did it crash on any of them?
           xcrun simctl spawn "$DEV" log show --last 6m --predicate 'process == "Rooms" AND messageType == fault' --style compact 2>/dev/null | tail -20 || true
+      - name: Drag a row in Ranked with a real finger
+        run: |
+          xcrun simctl ui "$DEV" content_size large
+          set -o pipefail
+          xcodebuild test -project ios/Native/Rooms.xcodeproj -scheme Rooms -configuration Debug \
+            -destination "id=$DEV" -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee uitest.log | grep -E "error:|Test Case|Executed|\*\* TEST" | head -60
       - uses: actions/upload-artifact@v4
         if: always()
         with:

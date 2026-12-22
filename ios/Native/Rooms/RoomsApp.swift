@@ -89,6 +89,8 @@ struct Launch {
         case joinlink
         // phase 6: the parity pass
         case bell, upnextmore
+        // Ranked with a row held, on its way up; the Journal's search and filters open
+        case rankdrag, journalfind
         // the opening, held at its end
         case splash
         // your AI: its page, a key just made, a log it sent (its pick on Home is in home)

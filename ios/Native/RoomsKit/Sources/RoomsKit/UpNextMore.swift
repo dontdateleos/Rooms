@@ -11,7 +11,8 @@ public enum TVWeek {
         public var id: String { "\(work.id)|\(episode.season)|\(episode.number)" }
     }
 
-    /// shows you're on, shows on Up next that are out, and shows you rated in the last 90 days
+    /// shows you're on, shows on Up next that are out, and shows you rated in the last 90 days,
+    /// unless the last thing you said about one is that you'd stopped
     public static func shows(_ s: Snapshot, today: String) -> [Work] {
         var ids: [String] = []
         func add(_ id: String) { if !ids.contains(id) { ids.append(id) } }
@@ -20,10 +21,13 @@ public enum TVWeek {
             if let w = i.work ?? s.work(i.workId), !((w.release ?? "") > today) { add(i.workId) }
         }
         let since = Stamp.date(today).map { Stamp.dayString($0.addingTimeInterval(-90 * 86400)) } ?? ""
-        for e in s.mine + s.myParts where e.ratedOn >= since {
-            let show = e.workId.split(separator: ":").prefix(2).joined(separator: ":")
-            if show.hasPrefix("tv:") { add(show) }
+        var last: [String: Entry] = [:]
+        for e in s.mine + s.myParts where e.workId.hasPrefix("tv:") {
+            let show = PartID.showOf(e.workId)
+            if let had = last[show], (had.ratedOn, had.createdAt ?? "") >= (e.ratedOn, e.createdAt ?? "") { continue }
+            last[show] = e
         }
+        for (show, e) in last.sorted(by: { ($0.value.ratedOn, $0.key) > ($1.value.ratedOn, $1.key) }) where e.ratedOn >= since && !e.gaveUp { add(show) }
         return ids.prefix(16).compactMap { s.work($0) }
     }
 
@@ -94,6 +98,8 @@ public enum SeriesNext {
         for w in recent(s) {
             guard let sr = known[w.id], !named.contains(sr.name) else { continue }
             guard let last = sr.parts.lastIndex(where: { p in p.id.map { s.logged($0) } ?? false }) else { continue }
+            // you put the last one down: the next isn't something to suggest
+            if let id = sr.parts[last].id, s.myEntry(id)?.gaveUp == true { named.insert(sr.name); continue }
             let rest = sr.parts.enumerated().dropFirst(last + 1)
             guard let (i, next) = rest.first(where: { _, p in !(p.id.map { s.logged($0) || queued.contains($0) } ?? false) }) else { continue }
             named.insert(sr.name)

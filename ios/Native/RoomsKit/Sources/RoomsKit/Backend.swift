@@ -389,9 +389,11 @@ extension SupabaseService {
     }
 
     public func arrangeUpNext(listId: String, order: [String]) async throws {
-        for (i, w) in order.enumerated() {
-            try await client.from("list_items").update(["position": i]).eq("list_id", value: listId).eq("work_id", value: w).execute()
-        }
+        // all in one go, so it's the whole new order or the old one, never half of each
+        struct Row: Encodable { var list_id: String; var work_id: String; var position: Int }
+        guard !order.isEmpty else { return }
+        try await client.from("list_items")
+            .upsert(order.enumerated().map { Row(list_id: listId, work_id: $1, position: $0) }, onConflict: "list_id,work_id").execute()
     }
 
     public func savePush(token: String) async throws {

@@ -99,11 +99,30 @@ targets:
         CODE_SIGN_ENTITLEMENTS: RoomsShare/RoomsShare.entitlements
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
+  # a real finger on the simulator, for what a screenshot can't show (dragging in Ranked)
+  RoomsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: RoomsUITests
+    dependencies:
+      - target: Rooms
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.rooms.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
 schemes:
   Rooms:
     build:
       targets:
         Rooms: all
+        RoomsUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - RoomsUITests
     run:
       config: Debug
       commandLineArguments:

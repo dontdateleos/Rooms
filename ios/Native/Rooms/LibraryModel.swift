@@ -178,6 +178,9 @@ extension AppModel {
     /// the order you dragged it into (saveOrder)
     func arrangeUpNext(_ order: [String]) async {
         guard let listId = snapshot?.upNextListId else { return }
+        // only what's on the list: something you're only in the middle of has no place in it
+        let on = Set(snapshot?.upNext.map(\.workId) ?? [])
+        let order = order.filter { on.contains($0) }
         if var s = snapshot {
             for (i, id) in order.enumerated() { if let j = s.upNext.firstIndex(where: { $0.workId == id }) { s.upNext[j].position = i } }
             snapshot = s

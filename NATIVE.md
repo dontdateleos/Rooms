@@ -31,7 +31,7 @@ dark ("Keynote" look).
 | Home | What you're on as a big still card with "Watched E7" for shows; the ask-once "Finished X?" card that rates with a drag; Up next row; **For you** (titles your people loved, who and how close, what you'd likely give it, list reasons, + Up next) | `function renderHome`, `heroNowHTML`, `askHTML`, `wireAsk`, `homePicks`, `paintForYou`, `listWhys` |
 | Feed | Your people's entries **grouped by title** (faces and scores dealt in), big single cards with the score once, quotes; filter by room | `renderFeed`/`#tab-people`, `feedGroups`, `groupHTML`, `slipHTML`, `dealFaces` |
 | Lists | Recommended for you (scored from your ratings, friends, likes), From your people, Yours, Popular; search; + New list. A list page shows seen x of y, your score or + Up next, "Add N unseen to Up next" | `renderListsTab`, `listsPool`, `listRecs`, `lrowHTML`, `lrecHTML`, `openThemeList`, `openCurated`, `ROOMS_STACKS` (Rooms' own lists, defined in code) |
-| Library | Three views: **Up next** (your queue), **Journal** (everything you've logged, by month, grid or list), **Ranked** (your order per kind, drag the grip to move, hold to re-place, "Sharpen" to compare pairs) | `renderShelf`, `renderArchive`, `rankRowHTML`, `wireGrips`, `rankInsert`, `rankCache` |
+| Library | Three views: **Up next** (your queue), **Journal** (everything you've logged, by month, grid or list), **Ranked** (your order per kind, drag a row by its grip or hold it anywhere and the rest close up around it, hold and let go to place it again, "Sharpen" to compare pairs) | `renderShelf`, `renderArchive`, `rankRowHTML`, `wireGrips`, `rankInsert`, `rankCache` |
 | Title page | Sheet: poster opens into it, still, plot, numbers (you, your people, logged it, agree), Watched it / Up next / Watching / More, your people's scores (hidden until you rate), where to watch, In lists, More like this, series, episodes for TV; slim bar once scrolled | `async function openWork`, `paintLike`, `likeFallback`, `paintInLists`, `paintSeries`, `paintEps5`, `sheetBar` |
 | Log sheet | Stars by drag (half stars, stored 1–10), optional note, Save appears once rated, "Still watching it" / "Not now"; logged flies to Library | `function openLog` |
 | You | Character and username, counts, favourites, your lists, settings | `renderYou`/`#ytChange`, `openProfile` (friends' profiles use the same) |
@@ -271,6 +271,15 @@ as a row of cards you swipe across.
   "72% match" agrees with Home), how someone rates, and where you meet. `SharedLink.read`
   turns a shared TMDB link into the title, and Letterboxd, Goodreads, Steam, Backloggd or
   plain words into a search.
+- **Library, after its audit** (the owner's picks: 1A, 2A, Ranked's look kept): Up next leads
+  with one card for what's moving (what you're on with its one button, arrivals on your
+  services, this week's episodes; three lines, the rest behind "n more"), then one row of
+  filters that only offers what has something behind it, then covers; what you're on isn't
+  in the grid as well. Anything added after you've dragged goes on top. The Journal opens on
+  the year as twelve bars that go to their month; it has seasons, and a month's episodes of
+  one season gathered into one; search, kinds and the list view are behind one button. In
+  Ranked, `RowHold` puts its own recognisers on the page's scroll view so a held row can take
+  the page with it past the edge; `RoomsUITests` drags one with a real finger on CI.
 - **The phone's own bits:** the widget (`RoomsWidget`), the share extension
   (`RoomsShare`) and `Shared/RoomsShared.swift` are copied in from `ios/App` (the
   Capacitor ones stay as they are until the switch). `NativeBits.swift` writes the widget's

@@ -53,7 +53,8 @@ public struct PartID: Equatable, Sendable {
     public var episode: Int?
 
     public init?(_ id: String) {
-        guard let m = id.range(of: #"^tv:\d+:s(\d+)(e(\d+))?$"#, options: .regularExpression) else { return nil }
+        // most ids aren't shows, and this is asked of every log you have
+        guard id.hasPrefix("tv:"), let m = id.range(of: #"^tv:\d+:s(\d+)(e(\d+))?$"#, options: .regularExpression) else { return nil }
         let s = String(id[m])
         let bits = s.split(separator: ":")
         show = bits.prefix(2).joined(separator: ":")

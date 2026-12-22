@@ -56,6 +56,9 @@ struct Shell: View {
     }
 }
 
+struct JumpKey: EnvironmentKey { static let defaultValue: (String) -> Void = { _ in } }
+extension EnvironmentValues { var jump: (String) -> Void { get { self[JumpKey.self] } set { self[JumpKey.self] = newValue } } }
+
 /// one tab: its big title with + and you on the right, then its content
 struct TabScreen: View {
     @Environment(AppModel.self) private var model
@@ -89,6 +92,8 @@ struct TabScreen: View {
                 GeometryReader { g in Color.clear.preference(key: PullKey.self, value: g.frame(in: .named("pull")).minY) }
             }
         }
+        // a screen inside can send the page to one of its parts (the Journal's bars)
+        .environment(\.jump, { id in withAnimation(.easeInOut(duration: 0.35)) { reader.scrollTo(id, anchor: .top) } })
         .coordinateSpace(.named("pull"))
         .onPreferenceChange(PullKey.self) { v in
             let rest = pull.rest ?? v

@@ -484,7 +484,7 @@ public struct DemoCatalog: Catalog {
         return Airing.parse(m, last: "last", next: "next", s: "s", e: "e", air: "air")
     }
 
-    public func series(_ w: Work) async -> Series? {
+    public func findSeries(_ w: Work) async throws -> Series? {
         // demo.js keeps a book's series on the work, as the worker's /wd/series would send it
         guard let sr = w.meta?["series"], let name = sr["name"]?.string, let parts = sr["parts"]?.array, parts.count >= 2 else { return nil }
         return Series(name: name, parts: parts.map { p in

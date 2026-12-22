@@ -51,6 +51,12 @@ import RoomsKit
         return arrivals.filter { !$0.seen && $0.at > cut && upNext.contains($0.id) && !logged($0.id) }
     }
 
+    /// one of them waved off
+    func gotIt(_ one: Arrival) {
+        arrivals = arrivals.map { var a = $0; if a.key == one.key { a.seen = true }; return a }
+        save()
+    }
+
     func gotIt() {
         arrivals = arrivals.map { var a = $0; a.seen = true; return a }
         save()

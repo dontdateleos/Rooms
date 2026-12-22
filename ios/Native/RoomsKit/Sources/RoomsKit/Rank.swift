@@ -64,6 +64,16 @@ public enum Rank {
         return derivedScore(s.myParts, showId: id)
     }
 
+    /// every score at once: asking one at a time reads your whole log each time
+    public static func scores(_ s: Snapshot) -> [String: Double] {
+        var out: [String: Double] = [:]
+        for e in s.mine where out[e.workId] == nil { out[e.workId] = Double(e.score) }
+        for (show, parts) in Dictionary(grouping: s.myParts, by: { showOf($0.workId) }) where out[show] == nil {
+            if let d = derivedScore(parts, showId: show) { out[show] = d }
+        }
+        return out
+    }
+
     /// logged only as "just me": kept out of an order your rooms can read (onlyMine)
     public static func onlyMine(_ s: Snapshot, _ id: String) -> Bool {
         let es = s.mine.filter { $0.workId == id }
@@ -77,8 +87,9 @@ public enum Rank {
 
     /// the first order: best score first, then the most recent
     public static func seed(_ s: Snapshot, kind: Kind) -> [String] {
+        let shared = Set(s.mine.filter { $0.private != true }.map(\.workId))
         var rows: [(id: String, score: Double, on: String)] = s.mine
-            .filter { ($0.work?.kind ?? Kind(id: $0.workId)) == kind && !onlyMine(s, $0.workId) }
+            .filter { ($0.work?.kind ?? Kind(id: $0.workId)) == kind && shared.contains($0.workId) }
             .map { ($0.workId, Double($0.score), $0.ratedOn) }
         if kind == .tv { rows += showsFromParts(s) }
         rows.sort { ($0.score, $0.on) > ($1.score, $1.on) }
@@ -101,10 +112,10 @@ public enum Rank {
         let was = order.firstIndex(of: workId)
         let items = order.filter { $0 != workId }
         if items.isEmpty { return [workId] }
-        let mine = scoreOf(s, workId)
+        let all = scores(s), mine = all[workId]
         var lo = items.count
-        if let m = mine, let i = items.firstIndex(where: { (scoreOf(s, $0) ?? .infinity) < m }) { lo = i }
-        let same = mine == nil ? [] : items.indices.filter { scoreOf(s, items[$0]) == mine }
+        if let m = mine, let i = items.firstIndex(where: { (all[$0] ?? .infinity) < m }) { lo = i }
+        let same = mine == nil ? [] : items.indices.filter { all[items[$0]] == mine }
         if !same.isEmpty {
             var asked = 0
             func q(_ j: Int) async -> RankAnswer { asked += 1; return await ask(workId, items[same[j]]) }
@@ -139,9 +150,10 @@ public enum Rank {
     /// the neighbours worth asking about next: the closest scores first, never a pair
     /// already answered (sharpenRank)
     public static func sharpenNext(_ order: [String], asked: Set<String>, in s: Snapshot) -> Int? {
+        let all = scores(s)
         var best: Int?, gap = Double.infinity
         for i in order.indices.dropLast() where !asked.contains(pairKey(order[i], order[i + 1])) {
-            let g = abs((scoreOf(s, order[i]) ?? 0) - (scoreOf(s, order[i + 1]) ?? 0))
+            let g = abs((all[order[i]] ?? 0) - (all[order[i + 1]] ?? 0))
             if g < gap { gap = g; best = i }
         }
         return best

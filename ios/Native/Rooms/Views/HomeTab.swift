@@ -388,22 +388,19 @@ struct NowRow: View {
     @Environment(AppModel.self) private var model
     var now: Now
     var work: Work
-    @State private var ticked = false
 
     var body: some View {
         let pr = Progress.of(now.at, work: work)
-        let next = work.kind == .tv ? pr?.nextUp(in: SeasonsOf.shared.of(work)) : nil
-        let short = next.map { SeasonsOf.short($0, after: pr) }
         HStack(spacing: 12) {
             Poster(work: work, width: 40, radius: 5)
             VStack(alignment: .leading, spacing: 3) {
-                Text(kick(pr)).font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.secondary).lineLimit(1)
+                Text(Self.kick(now, work, pr)).font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.secondary).lineLimit(1)
                 Text(work.title).font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if let p = pr?.percent { Meter(fraction: Double(p) / 100, colour: K.orange, height: 4).frame(maxWidth: 120).padding(.top, 2) }
             }
             Spacer(minLength: 4)
-            action(next: next, short: short)
+            NowAction(now: now, work: work)
             RowX(label: "Hide till next week") { withAnimation(.spring(duration: 0.3)) { model.hideNow(work) } }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
@@ -416,14 +413,26 @@ struct NowRow: View {
         }
     }
 
-    private func kick(_ pr: RoomsKit.Progress?) -> String {
+    static func kick(_ now: Now, _ work: Work, _ pr: RoomsKit.Progress?) -> String {
         if work.kind == .tv, let s = pr?.season, let e = pr?.episode { return "\(work.kind.nowVerb) · S\(s) · E\(e)" }
         if let p = pr?.page, let of = pr?.of { return "\(work.kind.nowVerb) · p. \(p) of \(of)" }
         if let p = pr?.percent { return "\(work.kind.nowVerb) · \(p)% through" }
         return "\(work.kind.nowVerb) · since \(dayMonth(now.startedOn))"
     }
 
-    @ViewBuilder private func action(next: String?, short: String?) -> some View {
+}
+
+/// the one button for something you're on: Watched E7, Update for a book, Finished for the rest
+struct NowAction: View {
+    @Environment(AppModel.self) private var model
+    var now: Now
+    var work: Work
+    @State private var ticked = false
+
+    var body: some View {
+        let pr = Progress.of(now.at, work: work)
+        let next = work.kind == .tv ? pr?.nextUp(in: SeasonsOf.shared.of(work)) : nil
+        let short = next.map { SeasonsOf.short($0, after: pr) }
         Group {
             if let next, let short {
                 Button(ticked ? "✓ \(short)" : "Watched \(short)") {

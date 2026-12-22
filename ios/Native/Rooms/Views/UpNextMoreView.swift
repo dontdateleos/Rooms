@@ -1,85 +1,22 @@
 import SwiftUI
 import RoomsKit
 
-/// Under the Up next grid: This week on TV, then the next one in a series you've started
-/// (paintTvWeek and paintSeriesNext in index.html). Each comes in when it's found, and
-/// isn't there at all when there's nothing.
-struct UpNextMoreView: View {
+/// Under the Up next grid: the next one in a series you've started (paintSeriesNext in
+/// index.html). It comes in when it's found, and isn't there at all when there's nothing.
+struct SeriesNextView: View {
     @Environment(AppModel.self) private var model
     var snap: Snapshot
-    @State private var episodes: [TVWeek.Row] = []
     @State private var adding: String?
 
     var body: some View {
         let series = SeriesNext.rows(snap, known: SeriesMemory.shared.known)
-        let news = model.services.news(upNext: Set(snap.upNext.map(\.workId)), logged: { snap.logged($0) })
-        VStack(alignment: .leading, spacing: 26) {
-            if !news.isEmpty { headsUp(news) }
-            if !episodes.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    SectionHead(title: "This week on TV") {
-                        Text("\(episodes.count) \(episodes.count == 1 ? "episode" : "episodes")").font(K.sub).foregroundStyle(K.secondary)
-                    }
-                    ForEach(episodes) { r in
-                        Button { model.open(.title(r.work)) } label: { episodeRow(r) }.buttonStyle(.plain)
-                    }
-                }
-            }
-            if !series.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    SectionHead("Next in a series you've started")
-                    ForEach(series) { r in seriesRow(r) }
-                }
-            }
-        }
-        .task(id: snap.upNext.count + snap.mine.count) { await look() }
-    }
-
-    /// something you mean to watch turned up on one of your services (arrivedHTML)
-    private func headsUp(_ news: [ServiceWatch.Arrival]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            SectionHead("Heads up")
-            HStack(alignment: .top, spacing: 12) {
-                Circle().fill(K.orange).frame(width: 9, height: 9).padding(.top, 6)
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(news.prefix(3)) { a in
-                        if let w = snap.work(a.id) {
-                            Button { model.open(.title(w)) } label: {
-                                (Text(w.title).fontWeight(.semibold).underline() + Text(" is now on ") + Text(Services.name(a.svc)).fontWeight(.bold))
-                                    .font(.fit(size: 15)).foregroundStyle(K.text).multilineTextAlignment(.leading)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                Spacer(minLength: 8)
-                Button { withAnimation { model.services.gotIt() } } label: {
-                    Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(K.secondary)
-                        .frame(width: 30, height: 30).background(Circle().fill(K.raised))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Got it")
+            if !series.isEmpty {
+                SectionHead("Next in a series you've started")
+                ForEach(series) { r in seriesRow(r) }
             }
-            .padding(.horizontal, K.gutter).padding(.vertical, 8)
         }
-    }
-
-    private func episodeRow(_ r: TVWeek.Row) -> some View {
-        HStack(spacing: 14) {
-            Poster(work: r.work, width: 44, radius: 6)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(r.work.title).font(K.row).foregroundStyle(K.text).lineLimit(1)
-                Text(TVWeek.label(r.episode)).font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            let out = r.gap <= 0
-            Text(TVWeek.when(r.gap)).font(.fit(size: 12, weight: .bold))
-                .foregroundStyle(K.text)
-                .padding(.horizontal, 10).frame(height: 24)
-                .background(Capsule().fill(out ? K.orange : K.raised))
-        }
-        .padding(.horizontal, K.gutter).padding(.vertical, 8)
-        .contentShape(Rectangle())
+        .task(id: snap.mine.count) { await SeriesMemory.shared.learn(SeriesNext.recent(snap), catalog: model.catalog, all: snap.isDemo) }
     }
 
     private func seriesRow(_ r: SeriesNext.Row) -> some View {
@@ -130,11 +67,6 @@ struct UpNextMoreView: View {
         }
         await model.setUpNext(w, on: true)
     }
-
-    private func look() async {
-        episodes = await TVWeek.load(snap, catalog: model.catalog)
-        await SeriesMemory.shared.learn(SeriesNext.recent(snap), catalog: model.catalog, all: snap.isDemo)
-    }
 }
 
 extension TVWeek {
@@ -175,7 +107,8 @@ actor AiringMemory {
     private(set) var known: [String: Series] = [:]
     @ObservationIgnored private var asked: Set<String> = []
     @ObservationIgnored private var busy = false
-    private static let key = "seriesKnown"
+    /// a new name from "seriesKnown", which also kept what was asked with no signal as answered
+    private static let key = "seriesAsked"
 
     init() {
         if let d = UserDefaults.standard.data(forKey: Self.key), let k = try? JSONDecoder().decode([String: Series?].self, from: d) {
@@ -191,8 +124,12 @@ actor AiringMemory {
         defer { busy = false }
         var n = 0
         for w in recent.prefix(all ? recent.count : 12) where !asked.contains(w.id) {
+            do {
+                if let s = try await catalog.findSeries(w) { known[w.id] = s }
+            } catch is URLError {
+                break   // no signal: it's asked again next time
+            } catch {}
             asked.insert(w.id)
-            if let s = await catalog.series(w) { known[w.id] = s }
             n += 1
             if n >= 4 && !all { break }
         }

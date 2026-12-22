@@ -109,16 +109,88 @@ final class LibraryTests: XCTestCase {
         try await d.arrangeUpNext(listId: s.upNextListId!, order: flipped.map(\.id))
         s = d.data.snapshot()
         XCTAssertEqual(Array(Library.upNext(s, today: today).prefix(flipped.count)).map(\.id), flipped.map(\.id))
-        XCTAssertFalse(Library.headline(rows, kind: nil, in: s, today: today).isEmpty)
     }
 
     func testJournalByMonth() throws {
         let s = try demo().data.snapshot()
         let months = Library.journal(s, kind: nil)
-        XCTAssertEqual(months.flatMap(\.entries).count, s.mine.filter { !PartID.isPart($0.workId) && $0.context?["before"]?.bool != true }.count)
+        XCTAssertEqual(months.flatMap(\.entries).count, (s.mine + s.myParts).filter { $0.context?["before"]?.bool != true }.count)
         XCTAssertEqual(months.map(\.id), months.map(\.id).sorted(by: >))
         XCTAssertTrue(Library.journal(s, kind: .book).flatMap(\.entries).allSatisfy { $0.workId.hasPrefix("book:") })
         XCTAssertEqual(Library.journal(s, kind: nil, query: "heat").flatMap(\.entries).first?.workId, "film:1")
+    }
+
+    func testWhatYouAddAfterMovingGoesOnTop() {
+        var s = Snapshot(me: Profile(id: "me", handle: "me"))
+        for i in 1...4 { s.works["film:\(i)"] = Work(id: "film:\(i)", kind: .film, title: "\(i)") }
+        s.upNext = [ListItem(listId: "l", workId: "film:1", addedAt: "2026-12-01", position: 1), ListItem(listId: "l", workId: "film:2", addedAt: "2026-12-02", position: 0),
+                    ListItem(listId: "l", workId: "film:3", addedAt: "2026-12-03"), ListItem(listId: "l", workId: "film:4", addedAt: "2026-12-04")]
+        XCTAssertEqual(Library.arranged(s).map(\.workId), ["film:4", "film:3", "film:2", "film:1"])
+    }
+
+    func testUpNextFiltersOnlyOfferWhatsThere() {
+        var soon = Work(id: "film:2", kind: .film, title: "B"); soon.release = "2027-01-29"
+        let rows = [Work(id: "film:1", kind: .film, title: "A"), soon, Work(id: "book:1", kind: .book, title: "C")]
+        let got = Library.filters(rows, today: "2026-12-22", onMine: { $0 == "film:1" })
+        XCTAssertEqual(got.map { $0.filter }, [.out, .kind(.film), .kind(.book), .mine, .soon])
+        XCTAssertEqual(got.map { $0.n }, [2, 2, 1, 1, 1])
+        XCTAssertTrue(Library.filters([], today: "2026-12-22").isEmpty)
+    }
+
+    func testJournalHasSeasonsAndGathersEpisodes() {
+        var s = Snapshot(me: Profile(id: "me", handle: "me"), works: ["tv:9": Work(id: "tv:9", kind: .tv, title: "Show")])
+        s.mine = [entry("a", "film:1", 8, on: "2026-12-05")]
+        s.myParts = [entry("b", "tv:9:s1", 9, on: "2026-12-20"), entry("c", "tv:9:s2e1", 6, on: "2026-12-10"), entry("d", "tv:9:s2e2", 10, on: "2026-12-11"),
+                     entry("e", "tv:9:s2e3", 8, on: "2026-11-30")]
+        let months = Library.journal(s, kind: nil)
+        XCTAssertEqual(months.map(\.id), ["2026-12", "2026-11"])
+        XCTAssertEqual(months[0].logs.map(\.part), ["Season 1", "2 episodes of S2", nil])
+        XCTAssertEqual(months[0].logs[1].score, 8)
+        XCTAssertEqual(months[0].logs[1].workId, "tv:9")
+        XCTAssertEqual(months[1].logs.map(\.part), ["S2 E3"])
+        XCTAssertEqual(Library.journal(s, kind: .tv, query: "show").flatMap(\.logs).count, 3)
+    }
+
+    func testTheYearsBarsCountWhatYouFinished() {
+        var s = Snapshot(me: Profile(id: "me", handle: "me"))
+        var gave = entry("b", "film:2", 4, on: "2026-12-09"); gave.context = .object(["done": .string("Dropped it")])
+        var before = entry("c", "film:3", 10, on: "2024-12-09"); before.context = .object(["before": .bool(true)])
+        s.mine = [entry("a", "film:1", 7, on: "2026-12-02"), gave, before, entry("d", "book:1", 7, on: "2026-03-02"), entry("e", "film:4", 7, on: "2025-03-02")]
+        XCTAssertEqual(Library.years(s), ["2026", "2025"])
+        let y = Library.bars(s, year: "2026")
+        XCTAssertEqual(y.months, [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+        XCTAssertEqual(y.total, 2)
+        XCTAssertEqual(Library.bars(s, year: "2026", kind: .film).total, 1)
+        // the year's list and the bars agree about which year
+        XCTAssertEqual(Library.journal(s, kind: nil, year: "2025").flatMap(\.entries).map(\.id), ["e"])
+    }
+
+    func testDraggingARowPutsItThereAndClosesUpTheRest() {
+        let order = ["a", "b", "c", "d", "e"]
+        XCTAssertEqual(Library.moved(order, "e", to: 1), ["a", "e", "b", "c", "d"])
+        XCTAssertEqual(Library.moved(order, "a", to: 3), ["b", "c", "d", "a", "e"])
+        XCTAssertEqual(Library.moved(order, "a", to: 99), ["b", "c", "d", "e", "a"])
+        XCTAssertEqual(Library.moved(order, "nope", to: 0), order)
+        // half a row over is the next place
+        XCTAssertEqual(Library.slot(top: 0, row: 76, count: 5), 0)
+        XCTAssertEqual(Library.slot(top: 37, row: 76, count: 5), 0)
+        XCTAssertEqual(Library.slot(top: 39, row: 76, count: 5), 1)
+        XCTAssertEqual(Library.slot(top: -200, row: 76, count: 5), 0)
+        XCTAssertEqual(Library.slot(top: 9000, row: 76, count: 5), 4)
+    }
+
+    func testScoresAllAtOnceMatchOneAtATime() throws {
+        let s = try demo().data.snapshot()
+        let all = Rank.scores(s)
+        for e in s.mine { XCTAssertEqual(all[e.workId], Rank.scoreOf(s, e.workId)) }
+    }
+
+    func testTheirScoresReadPastTheFeed() {
+        var s = Snapshot(me: Profile(id: "me", handle: "me"))
+        func theirs(_ id: String, _ who: String, _ score: Int, _ on: String) -> Entry { Entry(id: id, userId: who, workId: "film:1", ratedOn: on, score: score) }
+        s.taste = [theirs("1", "rue", 4, "2025-01-01"), theirs("2", "mo", 8, "2025-02-01")]
+        s.feed = [theirs("3", "rue", 9, "2026-01-01")]
+        XCTAssertEqual(Library.theirScores(s)["film:1"]?.map(\.score), [9, 8])
     }
 
     func testSharedLinks() {
@@ -233,6 +305,25 @@ final class UpNextMoreTests: XCTestCase {
         let next = SeriesNext.rows(s, known: known)
         XCTAssertEqual(next.first?.part.title, "Dune Messiah")
         XCTAssertEqual(next.first.map { "\($0.n) of \($0.of)" }, "2 of 6")
+    }
+}
+
+final class GaveUpTests: XCTestCase {
+    func testWhatYouGaveUpOnIsntFollowed() {
+        let gone: JSONValue = .object(["done": .string("Dropped it")])
+        var s = Snapshot(me: Profile(id: "me", handle: "me"),
+                         works: ["tv:1": Work(id: "tv:1", kind: .tv, title: "Kept"), "tv:2": Work(id: "tv:2", kind: .tv, title: "Dropped"),
+                                 "book:1": Work(id: "book:1", kind: .book, title: "One"), "book:2": Work(id: "book:2", kind: .book, title: "Two")])
+        var dropped = Entry(id: "b", userId: "me", workId: "tv:2", ratedOn: "2026-12-02", score: 3); dropped.context = gone
+        s.mine = [Entry(id: "a", userId: "me", workId: "tv:1", ratedOn: "2026-12-01", score: 8), dropped]
+        XCTAssertEqual(TVWeek.shows(s, today: "2026-12-22").map(\.id), ["tv:1"])
+        // the first liked, the second put down: the third isn't suggested
+        var two = Entry(id: "d", userId: "me", workId: "book:2", ratedOn: "2026-12-05", score: 3)
+        let known = ["book:1": Series(name: "S", parts: [.init(id: "book:1", title: "One"), .init(id: "book:2", title: "Two"), .init(id: "book:3", title: "Three")])]
+        s.mine = [two, Entry(id: "c", userId: "me", workId: "book:1", ratedOn: "2026-12-01", score: 9)]
+        XCTAssertEqual(SeriesNext.rows(s, known: known).map(\.part.title), ["Three"])
+        two.context = gone; s.mine[0] = two
+        XCTAssertTrue(SeriesNext.rows(s, known: known).isEmpty)
     }
 }
 

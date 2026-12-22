@@ -16,7 +16,8 @@ public protocol Catalog: Sendable {
     /// more like this, same kind (similarTo)
     func similar(_ w: Work) async -> [Work]
     /// the film's collection, the game's series, the book's series
-    func series(_ w: Work) async -> Series?
+    /// throws when nobody answered, which isn't the same as there being no series
+    func findSeries(_ w: Work) async throws -> Series?
     /// a wide still for a title that came without one ("" for none)
     func backdrop(_ w: Work) async -> String?
     /// a show's last and next episodes (next_episode_to_air in TMDB)
@@ -31,6 +32,7 @@ public protocol Catalog: Sendable {
 }
 
 extension Catalog {
+    public func series(_ w: Work) async -> Series? { try? await findSeries(w) }
     public func backdrop(_ w: Work) async -> String? { nil }
     public func creator(_ name: String, kind: Kind) async -> [Work] { [] }
 }
@@ -533,12 +535,13 @@ public struct WorkerCatalog: Catalog {
         }
     }
 
-    public func series(_ w: Work) async -> Series? {
+    public func findSeries(_ w: Work) async throws -> Series? {
         let raw = String(w.id.split(separator: ":").dropFirst().first ?? "")
         switch w.kind {
         case .film:
-            guard let d = try? await worker.tmdb("movie/\(raw)"), let col = d["belongs_to_collection"]?["id"]?.int,
-                  let c = try? await worker.tmdb("collection/\(col)") else { return nil }
+            let d = try await worker.tmdb("movie/\(raw)")
+            guard let col = d["belongs_to_collection"]?["id"]?.int else { return nil }
+            let c = try await worker.tmdb("collection/\(col)")
             let parts = (c["parts"]?.array ?? []).filter { !($0["release_date"]?.string ?? "").isEmpty }
                 .sorted { ($0["release_date"]?.string ?? "") < ($1["release_date"]?.string ?? "") }
             guard parts.count >= 2 else { return nil }
@@ -548,13 +551,11 @@ public struct WorkerCatalog: Catalog {
                             cover: Sources.tmdbImage(p["poster_path"]))
             })
         case .book:
-            guard let d = try? await worker.series(openLibrary: raw) else { return nil }
-            return Sources.bookSeries(d, work: w)
+            return Sources.bookSeries(try await worker.series(openLibrary: raw), work: w)
         case .game:
             let set = ["name", "games.name", "games.first_release_date", "games.cover.image_id", "games.version_parent"]
             let q = "where id = \(Int(raw) ?? 0); fields \((set.map { "collections." + $0 } + set.map { "franchises." + $0 }).joined(separator: ","));"
-            guard let g = try? await worker.igdb("games", body: q) else { return nil }
-            return Sources.gameSeries(g)
+            return Sources.gameSeries(try await worker.igdb("games", body: q))
         case .tv:
             return nil
         }

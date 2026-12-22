@@ -114,9 +114,9 @@ final class AppModel {
             UserDefaults.standard.set(["tv:2": Date().timeIntervalSince1970], forKey: "staleSnooze")
         case .home, .foryou, .popular, .tonight, .month, .soon: UserDefaults.standard.removeObject(forKey: "staleSnooze")
         case .start: StartState.preview = StartState(logs: 1, friend: false)
-        case .library, .journal, .journallist, .ranked, .rankask, .rankask2, .upnextmore, .toplace:
+        case .library, .journal, .journallist, .ranked, .rankask, .rankask2, .upnextmore, .toplace, .rankdrag, .journalfind:
             tab = .library
-            let shelf: [Launch.Screen: String] = [.library: "Up next", .upnextmore: "Up next", .journal: "Journal", .journallist: "Journal"]
+            let shelf: [Launch.Screen: String] = [.library: "Up next", .upnextmore: "Up next", .journal: "Journal", .journallist: "Journal", .journalfind: "Journal"]
             UserDefaults.standard.set(shelf[launch.screen!] ?? "Ranked", forKey: "shelf")
             UserDefaults.standard.set(launch.screen != .journallist, forKey: "journalGrid")
             UserDefaults.standard.set("film", forKey: "rankKind")
