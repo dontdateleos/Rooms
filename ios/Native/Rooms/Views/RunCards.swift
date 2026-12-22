@@ -2,9 +2,8 @@ import SwiftUI
 import UIKit
 import RoomsKit
 
-/// A run's titles as a row of numbered cards, in the run's order: a number tab, the kind's mark,
-/// the still, the name, then your score or a way to put it on Up next. Each card takes a dusty
-/// tone from its own cover. Opens at the first one you haven't logged.
+/// A run's titles as a row of covers, each with its number in the run, in a tab tinted from its
+/// own cover. Opens at the first one you haven't logged.
 struct RunCards: View {
     @Environment(AppModel.self) private var model
     var list: ListCard
@@ -16,7 +15,7 @@ struct RunCards: View {
         let next = items.firstIndex { !snap.logged($0.workId) } ?? 0
         ScrollViewReader { reader in
             ScrollView(.horizontal) {
-                LazyHStack(spacing: 12) {
+                LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(Array(items.enumerated()), id: \.element.workId) { n, item in
                         if let w = model.work(item.workId) {
                             RunCard(list: list, item: item, work: w, number: n + 1, snap: snap, canTakeOff: canTakeOff(item))
@@ -45,58 +44,27 @@ struct RunCard: View {
     var snap: Snapshot
     var canTakeOff: Bool
 
-    static let width: CGFloat = 236
+    static let width: CGFloat = 150
 
     var body: some View {
-        let t = CoverTints.shared.tone(work)
         let mine = snap.myScore(work.id)
         NavigationLink(value: work) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) {
-                    Text(String(format: "%02d", number))
-                        .font(.system(size: 17, weight: .bold)).monospacedDigit()
-                        .foregroundStyle(t.tabText)
-                        .frame(minWidth: 46).frame(height: 34)
-                        .background(t.tab)
-                    Spacer(minLength: 8)
-                    Cut(name: Symbols.kind(work.kind), size: 18).foregroundStyle(t.muted).padding(.trailing, 12)
+            VStack(alignment: .leading, spacing: 6) {
+                Poster(work: work, width: Self.width)
+                    .overlay(alignment: .topLeading) { RunNumber(work: work, number: number, big: true).padding(8) }
+                Text(work.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                Group {
+                    if mine > 0 { ScoreText(score: mine, size: 13, colour: K.secondary) }
+                    else if snap.logged(work.id) { Text("Logged") }
+                    else if snap.inUpNext(work.id) { Text("up next") }
+                    else { Text([work.kind.label, work.year].compactMap { $0 }.joined(separator: " · ")) }
                 }
-                Still(work: work)
-                    .frame(width: Self.width, height: Self.width * 9 / 16)
-                    .clipped()
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(work.title)
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(t.text)
-                        .lineLimit(2).multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .padding(.top, 12)
-                    HStack {
-                        Text([work.kind.label, work.year].compactMap { $0 }.joined(separator: " · "))
-                        Spacer(minLength: 6)
-                        if let by = addedBy() { Text("added by \(by)").lineLimit(1) }
-                    }
-                    .font(K.sub).foregroundStyle(t.muted)
-                    .padding(.bottom, 10)
-                    Line().stroke(t.muted.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                        .frame(height: 1)
-                    footer(mine, t)
-                        .frame(height: 46)
-                }
-                .padding(.horizontal, 14)
+                .font(.system(size: 12)).foregroundStyle(K.secondary).lineLimit(1)
             }
-            .frame(width: Self.width, height: 318)
-            .background(t.ground)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.06), lineWidth: 0.5))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .frame(width: Self.width, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .animation(.easeOut(duration: 0.35), value: t)
-        .task(id: work.id) {
-            await Stills.shared.fetch(work, catalog: model.catalog, demo: model.service.isDemo)
-            await CoverTints.shared.load(work)
-        }
         .contextMenu {
             if canTakeOff {
                 Button(role: .destructive) { Task { await model.removeFromList(list, work.id) } } label: {
@@ -107,51 +75,19 @@ struct RunCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(number). \(work.title)")
     }
-
-    @ViewBuilder private func footer(_ mine: Int, _ t: CoverTone) -> some View {
-        HStack(spacing: 8) {
-            if mine > 0 {
-                Text("You").font(.system(size: 15, weight: .semibold)).foregroundStyle(t.text)
-                ScoreText(score: mine, size: 15, colour: t.text)
-                Spacer()
-                Image(systemName: "checkmark.circle").font(.system(size: 20)).foregroundStyle(t.text)
-            } else if snap.logged(work.id) {
-                Text("Logged").font(.system(size: 15, weight: .semibold)).foregroundStyle(t.text)
-                Spacer()
-                Image(systemName: "checkmark.circle").font(.system(size: 20)).foregroundStyle(t.text)
-            } else if snap.inUpNext(work.id) {
-                Text("On your Up next").font(.system(size: 15, weight: .semibold)).foregroundStyle(t.muted)
-                Spacer()
-            } else {
-                Button("+ Up next") { Task { await model.setUpNext(work, on: true, quiet: true) } }
-                    .buttonStyle(UpNextChipStyle(on: false))
-                Spacer()
-            }
-        }
-    }
-
-    private func addedBy() -> String? {
-        guard let by = item.addedBy, by != list.owner else { return nil }
-        if by == snap.me.id { return "you" }
-        return snap.person(by)?.handle
-    }
-}
-
-/// a straight line across, for the dashed rule
-private struct Line: Shape {
-    func path(in r: CGRect) -> Path { Path { p in p.move(to: CGPoint(x: 0, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)) } }
 }
 
 /// a numbered square for the rows under the cards, in the same tone
 struct RunNumber: View {
     var work: Work
     var number: Int
+    var big = false
     var body: some View {
         let t = CoverTints.shared.tone(work)
         Text(String(format: "%02d", number))
-            .font(.system(size: 14, weight: .bold)).monospacedDigit()
+            .font(.system(size: big ? 16 : 14, weight: .bold)).monospacedDigit()
             .foregroundStyle(t.tabText)
-            .frame(width: 34, height: 24)
+            .frame(width: big ? 38 : 34, height: big ? 28 : 24)
             .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(t.tab))
             .task(id: work.id) { await CoverTints.shared.load(work) }
     }
