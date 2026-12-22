@@ -6,7 +6,7 @@ Three parts, all deployed from this repo by `.github/workflows/backend.yml` when
 |---|---|---|
 | Database | `schema.sql` | Supabase (Postgres). One script, safe to run again and again; the last definition in the file is the one in force. |
 | Worker | `worker.js`, `wrangler.toml` | A Cloudflare worker: lookups (TMDB, IGDB, Open Library, Wikidata), the pages links preview as, and notifications. |
-| Checks | `tools/db-audit.sql`, `.github/workflows/db-audit.yml` | A read-only look at the live database. Run "Audit the database" from the Actions tab. |
+| Checks | `tools/db-audit.sql`, `.github/workflows/db-audit.yml` | A read-only look at the live database. Run "Audit the backend" from the Actions tab. |
 
 ## What keeps it safe
 
@@ -62,4 +62,4 @@ before the Swift app.
    `revoke all ... from public, anon` and grant to `authenticated` (or `service_role` only).
 3. A new table: `enable row level security` and its policies in the same block.
 4. Push. The deploy runs the whole file in one transaction, so a mistake changes nothing.
-5. Run "Audit the database" and read sections 1, 3, 5 and 12.
+5. Run "Audit the backend" and read sections 1, 3, 5 and 12.

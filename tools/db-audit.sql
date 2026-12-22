@@ -1,5 +1,5 @@
 -- A read-only look at the live database's shape, run by hand from the Actions tab
--- ("Audit the database"). It prints names and settings only, never a row of anyone's data.
+-- ("Audit the backend"). It prints names and settings only, never a row of anyone's data.
 \pset pager off
 \pset border 1
 \echo '== 1. tables in public without row level security (should be none)'

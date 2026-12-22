@@ -1,7 +1,7 @@
-# A read-only look at the live database (tools/db-audit.sql): what has no row level security,
+# A read-only look at the live backend. The database (tools/db-audit.sql): what has no row level security,
 # what someone who isn't signed in can reach, and anything in the database that schema.sql
 # doesn't know about. Names and settings only, never anyone's data. Run it by hand.
-name: Audit the database
+name: Audit the backend
 on:
   workflow_dispatch:
 permissions:
@@ -24,3 +24,51 @@ jobs:
           grep -oE "^ (table|function) [a-z_0-9]+" /tmp/audit.txt | sort -u | while read -r kind name; do
             grep -qE "\b$name\b" schema.sql || echo "$kind $name"
           done
+  # the live worker, asked the things it should answer and the things it should refuse
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the live worker
+        run: |
+          B=https://rooms.jordandf1.workers.dev; O="Origin: capacitor://localhost"; bad=0
+          t() { want=$1; what=$2; shift 2; got=$(curl -s -o /tmp/o.txt -w '%{http_code}' -m 25 "$@")
+                if [ "$got" = "$want" ]; then echo "ok   $got $what"; else echo "FAIL $got (wanted $want) $what"; bad=1; fi; }
+          t 200 "a film search"                 -H "$O" "$B/3/search/movie?query=heat&include_adult=false"
+          t 200 "what's trending"               -H "$O" "$B/3/trending/all/week"
+          t 404 "a TMDB page the app never asks" -H "$O" "$B/3/account/1"
+          t 200 "a book search"                 -H "$O" "$B/ol/search.json?q=dune&limit=2"
+          t 404 "an Open Library page the app never asks" -H "$O" "$B/ol/people/x.json"
+          t 200 "a game search"                 -H "$O" -X POST --data 'search "zelda"; fields name; limit 2;' "$B/igdb/games"
+          t 400 "everything IGDB has"           -H "$O" -X POST --data 'fields *; limit 500;' "$B/igdb/games"
+          t 403 "a lookup from somewhere else"  "$B/3/search/movie?query=heat"
+          t 403 "a lookup from another site"    -H "Origin: https://example.com" "$B/3/search/movie?query=heat"
+          t 401 "a notification with no sign-in" -H "$O" -X POST -H "Content-Type: application/json" --data '{"to":"00000000-0000-0000-0000-000000000000"}' "$B/push/send"
+          t 401 "a notification with a made-up sign-in" -H "$O" -X POST -H "Authorization: Bearer a.b.c" -H "Content-Type: application/json" --data '{"to":"00000000-0000-0000-0000-000000000000","title":"x"}' "$B/push/send"
+          t 405 "a delete"                      -H "$O" -X DELETE "$B/3/search/movie"
+          t 200 "an invite page"                "$B/i/PING"
+          t 200 "a title link with a broken address" "$B/w/%E0%A4%A"
+          t 200 "the app's links file"          "$B/.well-known/apple-app-site-association"
+          echo "-- what an invite page for a made-up code says about itself"
+          curl -s -D - -o /tmp/page.html -m 25 "$B/i/ZZZZ9999" | grep -iE "^(content-security-policy|x-robots-tag|referrer-policy|x-frame-options|x-content-type-options|strict-transport-security):" | cut -c1-140
+          for h in content-security-policy x-robots-tag referrer-policy x-frame-options x-content-type-options; do
+            curl -s -I -m 25 "$B/i/ZZZZ9999" | grep -qi "^$h:" || { echo "FAIL the page has no $h"; bad=1; }
+          done
+          grep -q "You're invited to a room" /tmp/page.html && echo "ok   a made-up code names no room" || { echo "FAIL a made-up code got an answer"; bad=1; }
+          echo "-- the public key against the database, as someone who isn't signed in"
+          S=https://caaxycmobhssxclrakim.supabase.co/rest/v1; K=sb_publishable_zvZhatlvUg6F_CDzTmxX9A_Vlv0n3PX
+          q() { want=$1; what=$2; shift 2; got=$(curl -s -o /tmp/o.txt -w '%{http_code}' -m 25 -H "apikey: $K" -H "Authorization: Bearer $K" -H "Content-Type: application/json" "$@")
+                if echo "$want" | grep -qw "$got"; then echo "ok   $got $what"; else echo "FAIL $got (wanted $want) $what: $(head -c 200 /tmp/o.txt)"; bad=1; fi; }
+          q 200 "reading profiles"       "$S/profiles?select=id&limit=3";      [ "$(cat /tmp/o.txt)" = "[]" ] && echo "ok   and it's empty" || { echo "FAIL profiles came back"; bad=1; }
+          q 200 "reading logs"           "$S/entries?select=id&limit=3";       [ "$(cat /tmp/o.txt)" = "[]" ] && echo "ok   and it's empty" || { echo "FAIL logs came back"; bad=1; }
+          q 200 "reading rooms"          "$S/rooms?select=id,code&limit=3";    [ "$(cat /tmp/o.txt)" = "[]" ] && echo "ok   and it's empty" || { echo "FAIL rooms came back"; bad=1; }
+          q 200 "reading phones"         "$S/push_subs?select=endpoint&limit=3"; [ "$(cat /tmp/o.txt)" = "[]" ] && echo "ok   and it's empty" || { echo "FAIL phones came back"; bad=1; }
+          q 200 "reading AI keys"        "$S/ai_keys?select=id&limit=3";       [ "$(cat /tmp/o.txt)" = "[]" ] && echo "ok   and it's empty" || { echo "FAIL keys came back"; bad=1; }
+          q "401 403" "writing a profile" -X POST --data '{"id":"00000000-0000-0000-0000-000000000000","handle":"zzzz"}' "$S/profiles"
+          q "401 403 404" "opening a room"  -X POST --data '{"p_name":"x"}' "$S/rpc/create_room"
+          q "401 403 404" "joining a room"  -X POST --data '{"p_code":"ZZZZ9999"}' "$S/rpc/join_room"
+          q "401 403 404" "the notification list" -X POST --data '{"p_room":"00000000-0000-0000-0000-000000000000","p_kind":"activity"}' "$S/rpc/push_targets_room"
+          q "401 403 404" "the newsletter list"   -X POST --data '{}' "$S/rpc/newsletter_list"
+          q 200 "a made-up room code"     -X POST --data '{"p_code":"ZZZZ9999"}' "$S/rpc/peek_room"; [ "$(cat /tmp/o.txt)" = "[]" ] && echo "ok   and it names no room" || { echo "FAIL $(head -c 100 /tmp/o.txt)"; bad=1; }
+          q "400 401 403 404" "Your AI with a made-up key" -X POST --data '{"p_token":"nope"}' "$S/rpc/ai_read"
+          exit $bad
