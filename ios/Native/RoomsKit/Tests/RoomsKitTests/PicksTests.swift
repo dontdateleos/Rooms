@@ -92,14 +92,15 @@ final class PicksTests: XCTestCase {
         XCTAssertFalse(now("2026-12-05T10:00:00Z").recent(today: "2026-12-20"))
     }
 
-    func testListNextPickComesSecond() throws {
-        let s = try demo().data.snapshot()
-        let plain = Picks.home(s, today: Stamp.today())
-        guard plain.count >= 2 else { return }
-        let last = plain[plain.count - 1]
-        let why = [last.work.id: ListWhy(listId: "x", text: "Next in X", next: true, rank: 4)]
-        let top = Picks.home(s, today: Stamp.today(), whys: why)
-        XCTAssertEqual(top[1].work.id, last.work.id)
+    func testListNextPickComesSecond() {
+        let s = five([("a", "film:1", 10), ("a", "film:2", 10), ("a", "film:3", 9), ("a", "film:4", 8), ("me", "film:9", 8)])
+        func top(_ next: String?) -> [String] {
+            let whys = next.map { [$0: ListWhy(listId: "x", text: "Next in X", next: true, rank: 4)] } ?? [:]
+            return Picks.home(s, today: "2026-12-20", whys: whys).map(\.work.id)
+        }
+        XCTAssertEqual(top(nil), ["film:1", "film:2", "film:3"])
+        XCTAssertEqual(top("film:4"), ["film:1", "film:4", "film:2"])   // would have missed out: comes in second
+        XCTAssertEqual(top("film:3"), ["film:1", "film:2", "film:3"])   // there already: keeps its place
     }
 
     func testStaleNow() throws {
