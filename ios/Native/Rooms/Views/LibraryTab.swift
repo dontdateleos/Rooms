@@ -260,7 +260,8 @@ struct OnCard: View {
     var body: some View {
         let lines = self.lines
         let shown = whole ? lines : Array(lines.prefix(3))
-        Group {
+        // a stack, not a Group: an empty Group never appears, and then never asks for the episodes
+        VStack(spacing: 0) {
             if !lines.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { i, l in
