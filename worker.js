@@ -382,9 +382,11 @@ async function invitePage(request, url, env) {
 /* ---------- links that open the iPhone app ---------- */
 const APP_STORE = "https://apps.apple.com/app/id6829551215";
 const onIPhone = request => /iPhone|iPad|iPod/.test(request.headers.get("User-Agent") || "");
+/* /s/* (a run) is left out until 2.0.3 is on the App Store: 2.0.2 would open and do nothing,
+   and without it the link opens its own page. Add { "/":"/s/*" } back once 2.0.3 is out */
 function appLinks(env) {
   const id = `${env.APPLE_TEAM_ID || "M6AXSFYX2W"}.com.touringgroup.rooms`;
-  return new Response(JSON.stringify({ applinks:{ details:[{ appIDs:[id], components:[{ "/":"/i/*" }, { "/":"/u/*" }, { "/":"/w/*" }, { "/":"/s/*" }] }] } }),
+  return new Response(JSON.stringify({ applinks:{ details:[{ appIDs:[id], components:[{ "/":"/i/*" }, { "/":"/u/*" }, { "/":"/w/*" }] }] } }),
     { headers:{ "Content-Type":"application/json", "Cache-Control":"public, max-age=3600", "X-Content-Type-Options":"nosniff" } });
 }
 /* a title sent from the app: its name and cover for the chat's preview, then on to the
