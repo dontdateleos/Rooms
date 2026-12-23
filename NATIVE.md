@@ -119,6 +119,7 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 - Your people's scores are hidden until you rate. Then "Your people say" counts their bubbles.
 - A season is rated under its episodes; an episode you've rated opens your rating instead of
   unticking. The services you pay for come first.
+- Wherever a streaming service is named, `JustWatchCredit` sits under it: their terms ask for it.
 
 ## Log sheet
 
@@ -141,8 +142,9 @@ unrated ones go to Up next or are left out, and anything already logged is left 
 
 ## Links and the phone's own bits
 
-- `/i/`, `/u/`, `/w/` and `/s/` on the worker and `printrun://` open the app. `/s/` (a run) needs
-  2.0.3; older versions open and do nothing.
+- `/i/`, `/u/` and `/w/` on the worker and `printrun://` open the app. `/s/` (a run) opens its web
+  page until 2.0.3 is on the App Store, since 2.0.2 would open and do nothing. Then add `/s/*` to
+  the worker's `appLinks`.
 - A tapped notification goes to the title, the room or the bell. Your rooms hear when you finish
   something (the newest replaces the last; never "just me", seasons, episodes or old logs), and
   you hear about reactions, replies and "watch this". Anything a person sends is titled with

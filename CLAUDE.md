@@ -9,7 +9,7 @@ Rooms, its first name. Those names are in versions people already have, so they 
 - Finish what I asked for without checking in on small things, and tell me the plan in a sentence before long work.
 - Every screen must make one of three things easier: logging, seeing what my people are logging, or finding the next thing.
 - Show me visual options before building anything that isn't already agreed in `NATIVE.md`.
-- Features are switched off behind flags, never deleted.
+- Features are switched off behind flags, never deleted without my OK.
 - Words people read are in sentence case and follow `VOICE.md`.
 
 ## Shipping

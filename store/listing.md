@@ -74,8 +74,8 @@ people's artwork stays out of the listing, then framed with a caption on orange:
 4 Rank films, shows, books & games · 5 Monthly awards for your film club · 6 Your TV tracker on your Home Screen.
 The captions carry the words people search, since Apple reads screenshot text for search
 (not uploaded yet, they go up with the next version).
-To make them again, run the "Native store screenshots" workflow, then frame and caption its six pictures.
-The scripts that did the framing (`tools/store-shots`) went with the web app and are in git before 7b9ff45.
+To make them again, run the "Native store screenshots" workflow, save its six pictures to a folder, then
+`python3 tools/store-shots/frame.py <folder>` frames them and `recaption.py` beside it puts the captions on.
 
 ## The rest of the page
 | Field | Value |
