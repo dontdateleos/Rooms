@@ -39,8 +39,9 @@ jobs:
         run: |
           if [ -z "$DB" ]; then echo "::notice::SUPABASE_DB_URL isn't set, so the database was left alone."; exit 0; fi
           command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          # terse: these logs are public, and a full error prints the row it failed on
           # notices ("already exists, skipping") are expected on every run after the first
-          psql "$DB" -v ON_ERROR_STOP=1 --single-transaction -q -f schema.sql >/dev/null 2>/tmp/err || { grep -v NOTICE /tmp/err; exit 1; }
+          psql "$DB" -v ON_ERROR_STOP=1 -v VERBOSITY=terse --single-transaction -q -f schema.sql >/dev/null 2>/tmp/err || { grep -v NOTICE /tmp/err; exit 1; }
           echo "::notice::schema.sql is up to date in Supabase."
   worker:
     runs-on: ubuntu-latest

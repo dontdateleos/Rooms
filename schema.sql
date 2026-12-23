@@ -2531,9 +2531,14 @@ create index if not exists rooms_code_lower on rooms (lower(code));
 -- Rooms opened before codes had eight letters had six, which is few enough to guess at.
 -- Each gets a new one, once: after this no code is shorter than eight, so it finds nothing
 -- to do. Everyone stays in their room; only invites sent with an old code stop working.
+-- A room named before the word filter can hold a name it wouldn't take today, and any
+-- change to the row checks the name again. The name isn't what changes here, so that check
+-- steps aside for this and comes straight back, the same as it was.
 do $$
 declare r record; c text;
 begin
+  if not exists (select 1 from rooms where char_length(code) < 8) then return; end if;
+  alter table rooms drop constraint if exists rooms_name_clean;
   for r in select id from rooms where char_length(code) < 8 loop
     loop
       c := room_code();
@@ -2541,6 +2546,7 @@ begin
     end loop;
     update rooms set code = c where id = r.id;
   end loop;
+  alter table rooms add constraint rooms_name_clean check (not bad_name(name)) not valid;
 end $$;
 
 -- 3. Three tables neither app uses: room_invites, room_pins and room_activity, made ahead
