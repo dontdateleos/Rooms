@@ -1,6 +1,6 @@
 # The App Store listing
 
-Ready to paste into App Store Connect → the app → **App Store** tab (iOS app, version 1.0).
+Ready to paste into App Store Connect → the app → **App Store** tab.
 The character counts are checked against Apple's limits.
 
 ## Name (29/30)
@@ -73,8 +73,9 @@ people's artwork stays out of the listing, then framed with a caption on orange:
 1 Your movie & TV watchlist · 2 A movie diary in a few taps · 3 See what friends watched and read ·
 4 Rank films, shows, books & games · 5 Monthly awards for your film club · 6 Your TV tracker on your Home Screen.
 The captions carry the words people search, since Apple reads screenshot text for search
-(`python3 tools/store-shots/recaption.py` puts them on; not uploaded yet, they go up with the next version).
-To make them again, run the "Native store shots" workflow and frame its six pictures.
+(not uploaded yet, they go up with the next version).
+To make them again, run the "Native store screenshots" workflow, then frame and caption its six pictures.
+The scripts that did the framing (`tools/store-shots`) went with the web app and are in git before 7b9ff45.
 
 ## The rest of the page
 | Field | Value |

@@ -16,8 +16,8 @@ Three parts, all deployed from this repo by `.github/workflows/backend.yml` when
 - **Not signed in** means two inserts (a crash report, a newsletter address, both with a
   ceiling) and a short list of functions: a room's name from its code, a shared run, a public
   profile, the two Your AI calls and the word filter. The list is at the end of `schema.sql`
-  and is set last, so it holds whatever is added above it. New tables and functions start
-  closed to them.
+  and is set last, so every deploy closes whatever was added above it. Something made in the
+  database any other way starts open to them, because the other app needs it that way.
 - **Signed in** means your own rows, your rooms' rows, and what people have made public.
   Text has an upper size, and the writes that reach other people have an upper rate.
 - **The worker holds the secrets** (TMDB, IGDB, the push keys and Supabase's service key),
@@ -43,14 +43,10 @@ version in people's hands calls these names, so they stay; this is what each one
 | `nows` | On the go |
 | `handovers` | "Tell someone" |
 | `seen` | Episodes ticked off |
-| `top_lists` | Ranked lists from the web app |
+| `top_lists` | Your order in Ranked, one list per kind (`rank:film`) |
 | `ai_keys`, `ai_picks` | Your AI |
 | `push_subs` | A phone or browser that said yes to notifications |
 | `daily_scores`, `/c/<kind>` | Five Clues, a game in the old web app. Old scores are kept, and old links say it has finished |
-
-Workflows: **Native app** builds and tests the Swift app; **Send the Swift app to TestFlight**
-uploads it. **Old iPhone app** and **Send to TestFlight** are the web page in a wrapper, from
-before the Swift app.
 
 ## The other app in this database
 
