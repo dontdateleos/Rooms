@@ -40,18 +40,6 @@ The account's UUID. It is how a row knows whose it is.
 The phone's notification token (APNs), kept so notifications reach the right phone. Removed
 when Apple says it's gone or notifications are switched off.
 
-### Diagnostics → Crash Data — **Collected** (web app only; the native app, 2.0 on, sends none)
-- Linked to the user: **Yes** · Used for tracking: **No** · Purpose: **App Functionality** only
-
-The app's own error reports: what broke and where, so it can be fixed. The account id is
-dropped from them when an account is closed.
-
-The native app (2.0 on) has no error reports: it writes to no errors table and has no crash
-reporter. The label can say Not Collected here once only native builds are on the store;
-keeping Collected over-declares, which Apple accepts. Checked against `Backend.swift`'s
-tables on 20 Dec 2026: everything it stores is covered by the four kinds above (reports and
-blocks are User Content and User ID).
-
 ### Everything else — **Not Collected**
 
 Worth knowing *why*, because App Review may ask:
@@ -64,16 +52,17 @@ Worth knowing *why*, because App Review may ask:
 | Health & Fitness, Sensitive Info | Not applicable. |
 | Browsing History | None kept. |
 | Search History | Searches are passed to the proxy and forgotten. The proxy caches by *title*, never by person, so there is nothing to attribute to anyone. |
+| Diagnostics | The app sends no crash or error reports. The old web version did, so the label in App Store Connect may still say Crash Data is collected: change it there by hand. |
 | Usage Data | **There is no analytics in the app at all** — no tag manager, no session recorder, no advertising kit, no pixel, no beacon. |
 | Other Data | Nothing left over. |
 
 ### Data Used to Track You: **None**
 No advertising identifier, no data broker, no cross-app or cross-site tracking, no
-third-party SDK of any kind.
+advertising or analytics SDK of any kind.
 
 ### Third-party SDKs
-**None.** The type and the Supabase client are served from the app's own address. Nothing
-is fetched from a CDN at runtime.
+**One:** Supabase's own Swift library, which signs people in and reads and writes their log. It
+sends nothing to anyone but Supabase. No analytics, advertising or crash reporting kit.
 
 ---
 
@@ -143,9 +132,9 @@ column is the to-do list.
 
 | Source | Free use asks for | Done in the app | If it ever charges |
 | --- | --- | --- | --- |
-| **TMDB** (film, TV, posters, logos) | Non-commercial use, credit with TMDB's approved logo plus *"This product uses the TMDB API but is not endorsed or certified by TMDB"* in an About/Credits area; their logo less prominent than ours, never recoloured or stretched | Settings → Credits: logo, sentence, link | A written commercial agreement with TMDB (they may charge). TMDB decides what counts as commercial, so email them first. |
-| **JustWatch** (where to watch, via TMDB) | Every use credited to JustWatch — TMDB revokes keys that don't | "Via JustWatch" on every where-to-watch block, and in Credits | Covered by the TMDB agreement; check JustWatch's own terms at the same time |
-| **IGDB** (games, via Twitch) | Non-commercial use under the Twitch Developer Service Agreement; 4 requests a second, 8 open at once | Credit in Settings → Credits; the worker answers repeat questions from memory and retries once on a 429 | A partnership — free, in exchange for a visible, permanent credit. Ask partner@igdb.com |
+| **TMDB** (film, TV, posters, logos) | Non-commercial use, credit with TMDB's approved logo plus *"This product uses the TMDB API but is not endorsed or certified by TMDB"* in an About/Credits area; their logo less prominent than ours, never recoloured or stretched | Settings → About: logo and sentence | A written commercial agreement with TMDB (they may charge). TMDB decides what counts as commercial, so email them first. |
+| **JustWatch** (where to watch, via TMDB) | Every use credited to JustWatch — TMDB revokes keys that don't | "Availability from JustWatch" wherever a service is named, and in Settings → About | Covered by the TMDB agreement; check JustWatch's own terms at the same time |
+| **IGDB** (games, via Twitch) | Non-commercial use under the Twitch Developer Service Agreement; 4 requests a second, 8 open at once | Credit in Settings → About; the worker answers repeat questions from memory and retries once on a 429 | A partnership — free, in exchange for a visible, permanent credit. Ask partner@igdb.com |
 | **Open Library** (books) | The data carries no rights claim. The live API asks every app to identify itself (name + contact) and not to be a high-traffic commercial backend | The worker sends `PrintRun/2.0 (contact)`; set the contact with `wrangler secret put CONTACT` | Keep traffic cached and modest, or move to their free monthly data dumps |
 
 Things that keep this true:
