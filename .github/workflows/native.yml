@@ -8,7 +8,7 @@ name: Native app
 on:
   push:
     branches: [main]
-    paths: [ios/Native/**, icons/blob/**, demo.js, tools/native-gen.mjs, .github/workflows/native.yml]
+    paths: [ios/Native/**, icons/blob/**, .github/workflows/native.yml]
   workflow_dispatch:
 concurrency:
   group: native-${{ github.ref }}
@@ -30,13 +30,6 @@ jobs:
           X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
           sudo xcode-select -s "$X"
           xcodebuild -version
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: What the app takes from the web app is up to date
-        run: |
-          node tools/native-gen.mjs
-          git diff --exit-code -- ios/Native || { echo "::error::run node tools/native-gen.mjs and commit what it writes"; exit 1; }
       - name: Cache Swift packages
         uses: actions/cache@v4
         with:

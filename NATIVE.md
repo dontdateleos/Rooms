@@ -1,5 +1,11 @@
 # Rooms in Swift
 
+> **The web app is gone.** `index.html` used to be the whole app and the reference for how
+> everything behaves; it, `demo.js` and `tools/native-gen.mjs` were removed once the Swift
+> app was on the store. Where this file says "as index.html does", the answer now lives in
+> the Swift code and its tests (`Reference.swift` holds what the web app answered). The old
+> files are in the git history before December 2026.
+
 The plan for moving Rooms from the Capacitor web app (`index.html`) to a native SwiftUI
 app. The web app stays the reference for how everything should behave until the Swift
 app replaces it. Written 17 Dec 2026, from the code as of commit 373837e.
