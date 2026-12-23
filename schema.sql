@@ -1217,34 +1217,10 @@ alter table room_notification_preferences add column if not exists reminders boo
 -- "nothing" stops those.
 drop function if exists push_targets_for(uuid, uuid, uuid);
 
--- the worker's schedule: every room with two or more people in it, with what it needs to
--- word the message (this week's answers so far, tonight's watch night)
-create or replace function push_schedule(p_week text, p_today date)
-returns table (room_id uuid, name text, members int, answers int, night boolean)
-language sql security definer stable set search_path = public as $$
-  select r.id, r.name,
-    (select count(*) from room_members m where m.room_id = r.id)::int,
-    (select count(*) from room_answers a where a.room_id = r.id and a.week = p_week)::int,
-    exists (select 1 from room_nights n where n.room_id = r.id and n.at = p_today)
-  from rooms r
-  where (select count(*) from room_members m where m.room_id = r.id) >= 2;
-$$;
-revoke all on function push_schedule(text, date) from public, anon, authenticated;
-grant execute on function push_schedule(text, date) to service_role;
-
--- who to tell in a room on the worker's behalf (no sender): everyone in it with a phone
--- signed up, except anyone who's turned that room's reminders off
-create or replace function push_targets_room(p_room uuid, p_kind text default 'reminders')
-returns table (endpoint text, p256dh text, auth text)
-language sql security definer stable set search_path = public as $$
-  select s.endpoint, s.p256dh, s.auth from push_subs s
-  where s.user_id in (select user_id from room_members where room_id = p_room)
-    and not exists (select 1 from room_notification_preferences np
-          where np.room_id = p_room and np.user_id = s.user_id
-            and (np.muted or (p_kind = 'activity' and not np.activity) or (p_kind = 'reminders' and not np.reminders)));
-$$;
-revoke all on function push_targets_room(uuid, text) from public, anon, authenticated;
-grant execute on function push_targets_room(uuid, text) to service_role;
+-- The weekly question, its voting and watch nights went with the web app, and so did their
+-- notifications. These two worked out who to tell.
+drop function if exists push_schedule(text, date);
+drop function if exists push_targets_room(uuid, text);
 
 -- a season ending is news for anybody who took part in it: everyone with a phone signed
 -- up who logged something since it started, unless every room of theirs is quiet
@@ -1710,10 +1686,7 @@ begin
                              where i.list_id = t.id and wk.cover is not null order by i.position nulls last limit 4) cc)) order by n desc), '[]') from
                (select tl.id, tl.title, count(distinct s.user_id) n from theme_lists tl join
                   (select list_id, user_id, created_at from theme_list_saves union all select list_id, user_id, created_at from theme_list_likes) s on s.list_id = tl.id
-                where s.created_at >= a and s.created_at < b group by tl.id, tl.title having count(distinct s.user_id) >= k order by n desc limit 5) t),
-    'clues', (select coalesce(jsonb_agg(jsonb_build_object('day', day, 'game', game, 'played', played, 'solved', solved, 'avg', avg) order by day, game), '[]') from
-               (select day, game, count(*) played, count(*) filter (where solved) solved, round(avg(clues) filter (where solved)::numeric, 1) avg
-                from daily_scores where day >= p_from and day < p_from + n_days and game like 'clues%' group by day, game having count(*) >= k) t)
+                where s.created_at >= a and s.created_at < b group by tl.id, tl.title having count(distinct s.user_id) >= k order by n desc limit 5) t)
   ) into out;
   return out;
 end $$;

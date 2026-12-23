@@ -25,9 +25,9 @@
  * size limit; one address can only ask so often; every page carries a content policy;
  * and a notification's sender is whoever Supabase says the token belongs to.
  *
- * and once an hour, on its own (the [triggers] cron in wrangler.toml), the room's
- * reminders: this week's question is up, voting's open, watch night tonight
- * about to end. Times are the rooms' local time — TZ, default Australia/Sydney.
+ * and once an hour, on its own (the [triggers] cron in wrangler.toml), what's due: new
+ * episodes out today, the year in review on 1 December, and the founder's weekly totals.
+ * Times are local to TZ, default Australia/Sydney.
  *
  * notifications also need (once — tools/push-keys.mjs sets the first two for you):
  *   wrangler secret put VAPID_PUBLIC
@@ -784,49 +784,20 @@ async function deliver(env, targets, note, ctx) {
   return { sent:results.filter(Boolean).length, of:subs.length };
 }
 
-/* ---------- the room's own schedule ----------
-   Run every hour; each reminder belongs to one local hour, so it goes out once. The
-   question each room gets is worked out exactly as the app works it out (same list,
-   same hash of room and week), so the notification and the room always agree. */
-const PROMPTS = [
-  "Something you'd show someone to make them cry", "The one you'd defend to the death",
-  "A perfect thing to put on when you're ill", "Something with an ending that ruined your week",
-  "Better the second time", "The best thing you've finished that nobody else has heard of",
-  "Something to give a stranger on a train", "A guilty pleasure, minus the guilt",
-  "Something that made you want to go somewhere", "The scariest thing you've finished",
-  "Safe to put on with your parents", "Your comfort pick",
-  "Something that changed your mind about a whole genre", "Far too long, and you'd still do it again",
-  "Something you finished in one sitting", "The one that proves you have taste",
-  "Better than its reputation", "The best opening ten minutes",
-  "Something that made you laugh out loud", "The one you'd save from a burning house",
-  "A first-date pick", "Something you'd recommend to exactly one person in this room",
-  "The most beautiful thing you've finished", "Something you think about more than you'd admit",
-  "Everyone should be made to finish this once" ];
+/* ---------- the worker's own schedule ----------
+   Run every hour; each notification belongs to one local hour, so it goes out once. */
+/* the app's way of turning a handle into a number, for the colour nobody picked */
 function avHash(s) { let h = 2166136261; for (const ch of String(s || "?")) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return Math.abs(h); }
 function localNow(tz) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-AU", { timeZone:tz, year:"numeric", month:"2-digit", day:"2-digit",
     hour:"2-digit", hourCycle:"h23", weekday:"short" }).formatToParts(new Date()).map(p => [p.type, p.value]));
   const ymd = `${parts.year}-${parts.month}-${parts.day}`;
   const wd = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(parts.weekday);   /* Monday is 0, as in the app */
-  const d = new Date(ymd + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - wd);
-  return { ymd, hour:+parts.hour, wd, week:d.toISOString().slice(0, 10) }; }
+  return { ymd, hour:+parts.hour, wd }; }
 const days = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
 async function runSchedule(env, at = localNow(env.TZ || "Australia/Sydney")) {
   if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE || !env.SUPABASE_SERVICE_KEY) return { skipped:"not set up" };
-  const { ymd, hour, wd, week } = at, sent = [];
-  const toRoom = async (room, note) => { const r = await svcRpc(env, "push_targets_room", { p_room:room, p_kind:"reminders" });
-    if (r.ok) sent.push(await deliver(env, await r.json(), note)); };
-  const want = (wd === 0 && hour === 9) || (wd === 4 && hour === 18) || hour === 17;
-  if (want) {
-    const r = await svcRpc(env, "push_schedule", { p_week:week, p_today:ymd });
-    const rooms = r.ok ? await r.json() : [];
-    for (const R of rooms) { const link = `./#room=${R.room_id}&sec=play`;
-      if (wd === 0 && hour === 9) await toRoom(R.room_id, { title:`${R.name}: this week's question`,
-        body:`“${PROMPTS[avHash(R.room_id + ":" + week) % PROMPTS.length]}” — answer from your log.`, url:link, tag:`prompt-${R.room_id}`.slice(0, 60) });
-      if (wd === 4 && hour === 18 && R.answers >= 2) await toRoom(R.room_id, { title:`Voting's open in ${R.name}`,
-        body:`${R.answers} answers to this week's question. Pick your favourite before Sunday.`, url:link, tag:`prompt-${R.room_id}`.slice(0, 60) });
-      if (hour === 17 && R.night) await toRoom(R.room_id, { title:`Watch night tonight in ${R.name}`,
-        body:"Vote on what you're watching before it starts.", url:link, tag:`night-${R.room_id}`.slice(0, 60) }); } }
+  const { ymd, hour, wd } = at, sent = [];
   /* new episodes out today of shows people are on, told at six in the evening */
   if (hour === 18) { const r = await svcRpc(env, "push_targets_episodes", { p_day:ymd }).catch(() => null);
     if (r?.ok) { const rows = await r.json(), by = {};
