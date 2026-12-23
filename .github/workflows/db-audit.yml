@@ -67,6 +67,7 @@ jobs:
           q 200 "reading AI keys"        "$S/ai_keys?select=id&limit=3";       [ "$(cat /tmp/o.txt)" = "[]" ] && echo "ok   and it's empty" || { echo "FAIL keys came back"; bad=1; }
           q "401 403" "writing a profile" -X POST --data '{"id":"00000000-0000-0000-0000-000000000000","handle":"zzzz"}' "$S/profiles"
           q "401 403 404" "opening a room"  -X POST --data '{"p_name":"x"}' "$S/rpc/create_room"
+          q "401 403 404" "downloading a log" -X POST --data '{}' "$S/rpc/export_me"
           q "401 403 404" "joining a room"  -X POST --data '{"p_code":"ZZZZ9999"}' "$S/rpc/join_room"
           q "401 403 404" "the notification list" -X POST --data '{"p_room":"00000000-0000-0000-0000-000000000000","p_kind":"activity"}' "$S/rpc/push_targets_room"
           q "401 403 404" "the newsletter list"   -X POST --data '{}' "$S/rpc/newsletter_list"

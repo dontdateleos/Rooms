@@ -567,6 +567,10 @@ extension SupabaseService {
         try await client.rpc("delete_me").execute()
     }
 
+    public func exportMe() async throws -> Data {
+        try Export.pretty(try await client.rpc("export_me").execute().data)
+    }
+
     public func newList(title: String, first: String?, userId: String) async throws -> ThemeList {
         if let p = Self.listProblem(title) { throw RoomsError.message(p) }
         struct Row: Encodable { var owner: String; var title: String; var note: String?; var ranked = true; var open = false }

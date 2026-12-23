@@ -55,7 +55,7 @@ Forced dark. Colours and type are in `Keynote.swift`. Accent orange `#FF5B1C`, t
 ## Home
 
 - What you're on, "Finished it?" and what your AI sent are slim rows sharing one card (the
-  owner's pick, A). "Finished it?" has small stars to drag and an × that hides it for a week; a
+  owner's pick, A). "Finished it?" has small stars to drag (they log to My rooms, as the log sheet does) and an × that hides it for a week; a
   long press can say you gave up.
 - Then Tonight (one thing from Up next to start now, with the reason), For you, Out this week,
   your people, Popular this week and Coming out.
@@ -139,6 +139,7 @@ The year, the week and the page to share are one card. A count opens the Journal
 Your year in review opens from here in December and January. "Bring your log" (`Importer`)
 takes Letterboxd, Goodreads, Steam, TV Time and Trakt: rated rows are logged on their own day,
 unrated ones go to Up next or are left out, and anything already logged is left alone.
+"Download everything" (`export_me`) hands over one JSON file, deleted from the phone once it's sent.
 
 ## Links and the phone's own bits
 

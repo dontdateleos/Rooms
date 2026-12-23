@@ -68,9 +68,10 @@ extension AppModel {
 
     var staleSnoozes: [String: Date] { snoozed.mapValues { Date(timeIntervalSince1970: $0) } }
 
-    /// drag across the stars on Home: logged, and no longer something you're on
+    /// drag across the stars on Home: logged for your rooms, as the log sheet starts, and no
+    /// longer something you're on
     func askLog(_ w: Work, score: Int) async -> Bool {
-        let d = EntryDraft(workId: w.id, ratedOn: Stamp.today(), score: score, context: ["quick": .bool(true)], roomOnly: false)
+        let d = EntryDraft(workId: w.id, ratedOn: Stamp.today(), score: score, context: ["quick": .bool(true)])
         do {
             if let e = try await saveLog(d, work: w, parents: [], edit: nil) {
                 // once its Undo has gone, and only if it's still there

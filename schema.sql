@@ -2758,6 +2758,76 @@ create index if not exists theme_list_saves_user on theme_list_saves (user_id);
 create index if not exists theme_list_likes_user on theme_list_likes (user_id);
 create index if not exists lists_owner on lists (owner);
 
+-- ---------- v65: download everything ----------
+-- Settings → Download everything: one object holding what the account gave the app, old web
+-- app included. Only ever the caller's own: it takes no argument. Other people appear as
+-- handles, where you follow, blocked or told them something, and nowhere else. The secrets
+-- that work a phone's notifications and an AI key are left out; that they exist is not.
+-- What others have reported about you isn't in it. Add a new table that holds something
+-- people type or tap here as well as to delete_me().
+create or replace function export_me() returns jsonb
+language plpgsql security definer stable set search_path = public, auth as $$
+declare me uuid := auth.uid(); out jsonb;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  out := jsonb_build_object(
+    'made_at', now(),
+    'email', (select u.email from auth.users u where u.id = me),
+    'profile', (select to_jsonb(p) from profiles p where p.id = me),
+    'handles', (select coalesce(jsonb_agg(to_jsonb(h) - 'owner'), '[]') from handles h where h.owner = me),
+    'entries', (select coalesce(jsonb_agg(to_jsonb(e) - 'user_id' || jsonb_build_object('title', w.title, 'kind', w.kind, 'year', w.year) order by e.rated_on, e.created_at), '[]')
+                  from entries e join works w on w.id = e.work_id where e.user_id = me),
+    'episodes_watched', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id' || jsonb_build_object('title', w.title) order by x.seen_on), '[]')
+                  from seen x join works w on w.id = x.work_id where x.user_id = me),
+    'on_the_go', (select coalesce(jsonb_agg(to_jsonb(n) - 'user_id' || jsonb_build_object('title', w.title)), '[]')
+                  from nows n join works w on w.id = n.work_id where n.user_id = me),
+    'lists', (select coalesce(jsonb_agg(jsonb_build_object('name', l.name, 'created_at', l.created_at, 'items',
+                  (select coalesce(jsonb_agg(to_jsonb(i) - 'list_id' || jsonb_build_object('title', w.title) order by i.position nulls last, i.added_at), '[]')
+                     from list_items i join works w on w.id = i.work_id where i.list_id = l.id))), '[]') from lists l where l.owner = me),
+    'ranked', (select coalesce(jsonb_agg(jsonb_build_object('name', t.name, 'items',
+                  (select coalesce(jsonb_agg(to_jsonb(i) - 'top_list_id' || jsonb_build_object('title', w.title) order by i.rank), '[]')
+                     from top_list_items i join works w on w.id = i.work_id where i.top_list_id = t.id))), '[]') from top_lists t where t.owner = me),
+    'runs', (select coalesce(jsonb_agg(to_jsonb(t) - 'owner' || jsonb_build_object('items',
+                  (select coalesce(jsonb_agg(to_jsonb(i) - 'list_id' - 'added_by' || jsonb_build_object('title', w.title) order by i.position nulls last, i.added_at), '[]')
+                     from theme_list_items i join works w on w.id = i.work_id where i.list_id = t.id))), '[]') from theme_lists t where t.owner = me))
+  || jsonb_build_object(
+    'added_to_other_runs', (select coalesce(jsonb_agg(jsonb_build_object('run', t.title, 'title', w.title, 'work_id', i.work_id, 'added_at', i.added_at)), '[]')
+                  from theme_list_items i join theme_lists t on t.id = i.list_id join works w on w.id = i.work_id where i.added_by = me and t.owner <> me),
+    'runs_liked', (select coalesce(jsonb_agg(jsonb_build_object('run', t.title, 'at', x.created_at)), '[]') from theme_list_likes x join theme_lists t on t.id = x.list_id where x.user_id = me),
+    'runs_saved', (select coalesce(jsonb_agg(jsonb_build_object('run', t.title, 'at', x.created_at)), '[]') from theme_list_saves x join theme_lists t on t.id = x.list_id where x.user_id = me),
+    'reactions', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from reactions x where x.user_id = me),
+    'replies', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from replies x where x.user_id = me),
+    'following', (select coalesce(jsonb_agg(jsonb_build_object('handle', p.handle, 'since', f.created_at)), '[]') from follows f join profiles p on p.id = f.followee where f.follower = me),
+    'followers', (select coalesce(jsonb_agg(jsonb_build_object('handle', p.handle, 'since', f.created_at)), '[]') from follows f join profiles p on p.id = f.follower where f.followee = me),
+    'blocked', (select coalesce(jsonb_agg(jsonb_build_object('handle', p.handle, 'since', b.created_at)), '[]') from blocks b join profiles p on p.id = b.blocked where b.blocker = me),
+    'told_someone', (select coalesce(jsonb_agg(jsonb_build_object('from', a.handle, 'to', z.handle, 'title', w.title, 'work_id', h.work_id, 'note', h.note, 'at', h.created_at, 'accepted', h.accepted)), '[]')
+                  from handovers h join profiles a on a.id = h.sender join profiles z on z.id = h.recipient join works w on w.id = h.work_id where me in (h.sender, h.recipient)),
+    'rooms', (select coalesce(jsonb_agg(jsonb_build_object('name', r.name, 'joined_at', m.joined_at, 'you_opened_it', r.created_by is not distinct from me)), '[]')
+                  from room_members m join rooms r on r.id = m.room_id where m.user_id = me),
+    'reports_you_sent', (select coalesce(jsonb_agg(jsonb_build_object('reason', x.reason, 'note', x.note, 'at', x.created_at)), '[]') from reports x where x.reporter = me),
+    'notifications', (select coalesce(jsonb_agg(jsonb_build_object('kind', case when x.endpoint like 'apns:%' then 'iPhone' else 'browser' end, 'since', x.created_at)), '[]') from push_subs x where x.user_id = me),
+    'ai_keys', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id' - 'key_hash'), '[]') from ai_keys x where x.user_id = me),
+    'ai_picks', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from ai_picks x where x.user_id = me),
+    'newsletter', exists (select 1 from newsletter x where x.user_id = me)
+                  or exists (select 1 from newsletter_web x join auth.users u on lower(u.email) = lower(x.email) where u.id = me),
+    'from_the_old_web_version', jsonb_build_object(
+      'content_warnings', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from work_warnings x where x.user_id = me),
+      'episode_alerts', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from episode_alerts x where x.user_id = me),
+      'game_scores', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from daily_scores x where x.user_id = me),
+      'game_answers', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from round_answers x where x.user_id = me),
+      'weekly_answers', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from room_answers x where x.user_id = me),
+      'votes', (select coalesce(jsonb_agg(to_jsonb(x) - 'voter'), '[]') from room_votes x where x.voter = me),
+      'asks', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from room_asks x where x.user_id = me),
+      'ask_answers', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from room_ask_answers x where x.user_id = me),
+      'read_along_progress', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from along_progress x where x.user_id = me),
+      'read_along_notes', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from along_notes x where x.user_id = me),
+      'room_notification_settings', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from room_notification_preferences x where x.user_id = me),
+      'error_reports', (select coalesce(jsonb_agg(to_jsonb(x) - 'user_id'), '[]') from client_errors x where x.user_id = me)));
+  return out;
+end $$;
+revoke all on function export_me() from public, anon;
+grant execute on function export_me() to authenticated;
+
 -- 12. Who may reach what, set last so it holds whatever came before it in this file.
 -- Someone who isn't signed in gets the two inserts above and the functions listed here, and
 -- nothing else: no row of any table, no other function to call. Row level security was

@@ -61,6 +61,7 @@ project, they can go.
    run twice.
 2. A new function: `security definer set search_path = public`, check `auth.uid()`, then
    `revoke all ... from public, anon` and grant to `authenticated` (or `service_role` only).
-3. A new table: `enable row level security` and its policies in the same block.
+3. A new table: `enable row level security` and its policies in the same block. If it holds something
+   people type or tap, add it to `export_me()` (Settings → Download everything) too.
 4. Push. The deploy runs the whole file in one transaction, so a mistake changes nothing.
 5. Run "Audit the backend" and read sections 1, 3, 5 and 12.

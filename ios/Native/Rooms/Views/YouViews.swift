@@ -272,6 +272,21 @@ struct CharacterPicker: View {
 
 // MARK: Settings
 
+/// Download everything's file, on the phone only while you choose where it goes
+struct SavedFile: Identifiable {
+    let id = UUID()
+    let url: URL
+    private static var folder: URL { FileManager.default.temporaryDirectory.appendingPathComponent("download", isDirectory: true) }
+
+    init(_ data: Data) throws {
+        try FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+        url = Self.folder.appendingPathComponent(Export.fileName(today: Stamp.today()))
+        try data.write(to: url, options: [.atomic, .completeFileProtection])
+    }
+
+    static func clear() { try? FileManager.default.removeItem(at: folder) }
+}
+
 struct SettingsPage: View {
     @Environment(AppModel.self) private var model
     @State private var handle = ""
@@ -286,6 +301,9 @@ struct SettingsPage: View {
     /// the account's on its way out: once is enough
     @State private var gone = false
     @State private var denied = false
+    @State private var packing = false
+    @State private var packSaid = ""
+    @State private var file: SavedFile?
 
     var body: some View {
         ScrollViewReader { reader in ScrollView {
@@ -386,6 +404,17 @@ struct SettingsPage: View {
                             Button("Log out") { Task { await model.logOut() } }
                         } message: { Text("Your log stays where it is. This phone stops getting notifications until you're back.") }
                 }
+                group("Your log, to keep") {
+                    Text("Everything your account holds, in one file: your logs, runs, people and the rest.")
+                        .font(K.sub).foregroundStyle(K.secondary)
+                    Button { download() } label: {
+                        Text(packing ? "Getting it ready" : "Download everything").font(.fit(size: 17, weight: .semibold)).foregroundStyle(K.text)
+                            .frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(K.raised))
+                    }
+                    .buttonStyle(.plain).disabled(packing)
+                    if !packSaid.isEmpty { Text(packSaid).font(K.sub).foregroundStyle(K.orange) }
+                }
+                .id("download")
                 group("Close your account") {
                     Text("Everything you've logged, your runs and your rooms go, and it can't be undone. Type your handle to be sure.")
                         .font(K.sub).foregroundStyle(K.secondary)
@@ -402,14 +431,17 @@ struct SettingsPage: View {
             .padding(.horizontal, K.gutter).padding(.top, 14).padding(.bottom, 40)
         }
         .task {
-            guard model.launch.screen == .credits else { return }
-            try? await Task.sleep(for: .seconds(1)); reader.scrollTo("about", anchor: .center)
+            let to: String
+            switch model.launch.screen { case .credits: to = "about"; case .download: to = "download"; default: return }
+            try? await Task.sleep(for: .seconds(1)); reader.scrollTo(to, anchor: .center)
         } }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
         .modifier(PageBar(title: "Settings"))
+        // the file holds your email and all you've written, so it goes once you've sent it on
+        .sheet(item: $file, onDismiss: { SavedFile.clear() }) { ActivitySheet(items: [$0.url]).presentationDetents([.medium, .large]) }
         .onAppear {
             handle = model.me?.handle ?? ""
             bio = model.me?.bio ?? ""
@@ -454,6 +486,15 @@ struct SettingsPage: View {
             let p = await model.saveProfile(handle: h, bio: bio)
             saving = false
             said = p ?? "Saved"
+        }
+    }
+
+    private func download() {
+        packing = true
+        packSaid = ""
+        Task {
+            defer { packing = false }
+            do { file = try SavedFile(try await model.service.exportMe()) } catch { packSaid = RoomsError.plain(error) }
         }
     }
 

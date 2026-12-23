@@ -321,6 +321,7 @@ extension DemoService {
 
     public func report(user id: String, entry: String?, list: String?, reason: String, note: String?, userId: String) async throws {}
     public func deleteMe() async throws {}
+    public func exportMe() async throws -> Data { try Export.pretty(Data(#"{"profile":{"handle":"jord"},"entries":[]}"#.utf8)) }
     public func everyone(userId: String, since: String) async throws -> [Entry] {
         data.snapshot().feed.filter { $0.userId != userId && $0.roomOnly != true }
     }

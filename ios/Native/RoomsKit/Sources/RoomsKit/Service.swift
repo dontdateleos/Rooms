@@ -228,6 +228,8 @@ public protocol RoomsService: Sendable {
     func report(user id: String, entry: String?, list: String?, reason: String, note: String?, userId: String) async throws
     /// close your account for good (delete_me)
     func deleteMe() async throws
+    /// everything your account holds, as readable JSON (export_me)
+    func exportMe() async throws -> Data
 
     // MARK: rooms
 
