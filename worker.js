@@ -26,7 +26,7 @@
  * and a notification's sender is whoever Supabase says the token belongs to.
  *
  * and once an hour, on its own (the [triggers] cron in wrangler.toml), what's due: new
- * episodes out today, the year in review on 1 December, and the founder's weekly totals.
+ * episodes out today, and the year in review on 1 December.
  * Times are local to TZ, default Australia/Sydney.
  *
  * notifications also need (once — tools/push-keys.mjs sets the first two for you):
@@ -794,10 +794,9 @@ function localNow(tz) {
   const ymd = `${parts.year}-${parts.month}-${parts.day}`;
   const wd = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(parts.weekday);   /* Monday is 0, as in the app */
   return { ymd, hour:+parts.hour, wd }; }
-const days = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
 async function runSchedule(env, at = localNow(env.TZ || "Australia/Sydney")) {
   if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE || !env.SUPABASE_SERVICE_KEY) return { skipped:"not set up" };
-  const { ymd, hour, wd } = at, sent = [];
+  const { ymd, hour } = at, sent = [];
   /* new episodes out today of shows people are on, told at six in the evening */
   if (hour === 18) { const r = await svcRpc(env, "push_targets_episodes", { p_day:ymd }).catch(() => null);
     if (r?.ok) { const rows = await r.json(), by = {};
@@ -808,9 +807,5 @@ async function runSchedule(env, at = localNow(env.TZ || "Australia/Sydney")) {
   if (ymd.slice(5) === "12-01" && hour === 10) { const r = await svcRpc(env, "push_targets_season", { p_since:ymd.slice(0, 4) + "-01-01" }).catch(() => null);
     if (r?.ok) { const subs = await r.json(); if (subs.length) sent.push(await deliver(env, subs, { title:`Your Print Run Wrapped ${ymd.slice(0, 4)} is ready`,
       body:"Your year in films, shows, books and games, with cards for your stories.", url:"./#wrapped", tag:"wrapped" })); } }
-  /* Monday morning: last week's totals are in, for the founder's video and newsletter */
-  if (wd === 0 && hour === 8) { const r = await svcRpc(env, "push_targets_founders", {}).catch(() => null);
-    if (r?.ok) { const subs = await r.json(); if (subs.length) sent.push(await deliver(env, subs, { title:"Last week on Print Run is ready",
-      body:"What people logged, what's rising and the cards for this week's video.", url:"./#trends", tag:"trends" })); } }
   return { at, sent };
 }

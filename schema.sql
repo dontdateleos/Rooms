@@ -1693,14 +1693,9 @@ end $$;
 revoke all on function weekly_trends(date, int, int) from public, anon;
 grant execute on function weekly_trends(date, int, int) to authenticated;
 
--- the Monday nudge that the week's report is ready: the founder's phones only
-create or replace function push_targets_founders()
-returns table (endpoint text, p256dh text, auth text)
-language sql security definer stable set search_path = public as $$
-  select s.endpoint, s.p256dh, s.auth from push_subs s join profiles p on p.id = s.user_id where p.founder;
-$$;
-revoke all on function push_targets_founders() from public, anon, authenticated;
-grant execute on function push_targets_founders() to service_role;
+-- The Monday nudge about this report stopped when the page it opened went with the web app.
+-- The report itself stays.
+drop function if exists push_targets_founders();
 
 -- ---------- the monthly newsletter ----------
 -- Saying yes keeps a row here, nothing more; the address it goes to is the one on the
