@@ -1664,36 +1664,6 @@ $$;
 revoke all on function peek_stack(uuid) from public;
 grant execute on function peek_stack(uuid) to anon, authenticated;
 
--- ---------- a daily nudge for Five Clues ----------
--- Somebody who asks for it gets a nudge at the hour they picked (kept here in UTC; the
--- app works it out from the phone's clock). Not on a day they've already played. Safe to
--- re-run.
-create table if not exists clue_reminders (
-  user_id uuid primary key references profiles(id) on delete cascade,
-  hour_utc int not null check (hour_utc between 0 and 23),
-  updated_at timestamptz not null default now()
-);
-alter table clue_reminders enable row level security;
-drop policy if exists clue_reminders_mine on clue_reminders;
-create policy clue_reminders_mine on clue_reminders for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-create or replace function push_targets_clues(p_hour int)
-returns table (endpoint text, p256dh text, auth text)
-language sql security definer stable set search_path = public as $$
-  select s.endpoint, s.p256dh, s.auth from push_subs s join clue_reminders c on c.user_id = s.user_id
-  where c.hour_utc = p_hour
-    and not exists (select 1 from daily_scores d where d.user_id = s.user_id and d.game like 'clues%'
-                    and d.created_at > now() - interval '18 hours');
-$$;
-revoke all on function push_targets_clues(int) from public, anon, authenticated;
-grant execute on function push_targets_clues(int) to service_role;
-
--- ---------- the morning edition ----------
--- The daily nudge, written as the morning paper: for everyone who asked for it at this hour,
--- the newest thing someone in one of their rooms logged in the last day, as a headline, and
--- whether they've done today's Five Clues. Never their own logs, never a "just me" log or an
--- episode. Safe to re-run.
-
 -- ---------- the week on Rooms: totals for the founder's weekly report ----------
 -- What people logged, added up across everyone, for the weekly video and the newsletter.
 -- Only the founder can ask for it. It never names anyone: a title only shows once at
@@ -2624,40 +2594,18 @@ drop policy if exists room_alongs_drop on room_alongs;
 create policy room_alongs_drop on room_alongs for delete to authenticated
   using (created_by = auth.uid() and room_id in (select my_room_ids()));
 
--- 6. Blocking. Someone you've blocked can't follow you again, and a blocked room-mate's log
--- is never the morning edition's headline. room_entries read a room's logs without looking
+-- 6. Blocking. Someone you've blocked can't follow you again. room_entries read a room's logs without looking
 -- at blocks, and neither app has called it since entries got their own rules.
 drop policy if exists follows_mine on follows;
 create policy follows_mine on follows for all to authenticated
   using (follower = auth.uid()) with check (follower = auth.uid() and not apart_from(followee));
 drop function if exists room_entries(uuid);
-create or replace function morning_edition(p_hour int)
-returns table (endpoint text, p256dh text, auth text, headline text, room text, puzzle_done boolean)
-language sql security definer stable set search_path = public as $$
-  select s.endpoint, s.p256dh, s.auth, h.headline, h.room,
-    exists (select 1 from daily_scores d where d.user_id = s.user_id and d.game like 'clues%'
-            and d.created_at > now() - interval '18 hours')
-  from push_subs s
-  join clue_reminders c on c.user_id = s.user_id
-  left join lateral (
-    select p.handle || ' gave ' || w.title || ' ' || repeat('★', e.score / 2) || case when e.score % 2 = 1 then '½' else '' end as headline,
-           r.name as room
-    from room_members mine
-    join room_members m on m.room_id = mine.room_id and m.user_id <> mine.user_id
-    join rooms r on r.id = mine.room_id
-    join entries e on e.user_id = m.user_id
-    join works w on w.id = e.work_id
-    join profiles p on p.id = e.user_id
-    where mine.user_id = s.user_id and e.created_at > now() - interval '24 hours'
-      and not e.private and not e.part
-      and not exists (select 1 from blocks b where (b.blocker = s.user_id and b.blocked = e.user_id)
-                                              or (b.blocker = e.user_id and b.blocked = s.user_id))
-    order by e.created_at desc limit 1
-  ) h on true
-  where c.hour_utc = p_hour;
-$$;
-revoke all on function morning_edition(int) from public, anon, authenticated;
-grant execute on function morning_edition(int) to service_role;
+
+-- The daily Five Clues reminder went with the web app, and so did the morning edition, which
+-- only ever went to people who had asked for that reminder.
+drop function if exists morning_edition(int);
+drop function if exists push_targets_clues(int);
+drop table if exists clue_reminders;
 
 -- 7. Notifications. How often one person may send is counted here, where a new sign-in or
 -- another copy of the worker can't reset it: thirty in ten minutes, three hundred a day.

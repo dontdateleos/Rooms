@@ -46,7 +46,7 @@ version in people's hands calls these names, so they stay; this is what each one
 | `top_lists` | Ranked lists from the web app |
 | `ai_keys`, `ai_picks` | Your AI |
 | `push_subs` | A phone or browser that said yes to notifications |
-| `clue_reminders`, `daily_scores`, `/c/<kind>` | Five Clues (web app only) |
+| `daily_scores`, `/c/<kind>` | Five Clues, a game in the old web app. Old scores are kept, and old links say it has finished |
 
 Workflows: **Native app** builds and tests the Swift app; **Send the Swift app to TestFlight**
 uploads it. **Old iPhone app** and **Send to TestFlight** are the web page in a wrapper, from
