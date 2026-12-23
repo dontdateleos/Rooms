@@ -52,3 +52,8 @@ select id, public from storage.buckets order by 1;
 select tablename from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' order by 1;
 \echo '== 11. extensions'
 select extname, extversion from pg_extension order by 1;
+\echo '== 13. exact rows in the six tables up for removal, and whether each club already lives on as a run'
+select 'clubs' as t, count(*) from clubs union all select 'club_members', count(*) from club_members union all select 'club_votes', count(*) from club_votes
+union all select 'room_invites', count(*) from room_invites union all select 'room_pins', count(*) from room_pins union all select 'room_activity', count(*) from room_activity;
+select count(*) as clubs, count(*) filter (where exists (select 1 from theme_lists t where t.from_club = c.id)) as kept_as_a_run,
+       count(*) filter (where cardinality(c.items) = 0) as with_nothing_in_them, min(c.created_at)::date as oldest, max(c.created_at)::date as newest from clubs c;
