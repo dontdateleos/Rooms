@@ -93,19 +93,6 @@ create table if not exists top_list_items (
   primary key (top_list_id, work_id)
 );
 
--- ---------- clubs: a list with a deadline ----------
-create table if not exists clubs (
-  id uuid primary key default gen_random_uuid(),
-  room_id uuid not null references rooms on delete cascade,
-  name text not null,
-  label text not null default 'programme',
-  due date,
-  items text[] not null default '{}',
-  created_by uuid references profiles on delete set null,
-  created_at timestamptz default now()
-);
-create index if not exists clubs_room_idx on clubs (room_id, created_at desc);
-
 -- ---------- the talk ----------
 create table if not exists reactions (
   entry_id uuid references entries on delete cascade,
@@ -140,7 +127,6 @@ alter table lists enable row level security;
 alter table list_items enable row level security;
 alter table top_lists enable row level security;
 alter table top_list_items enable row level security;
-alter table clubs enable row level security;
 alter table reactions enable row level security;
 alter table replies enable row level security;
 
@@ -187,11 +173,6 @@ drop policy if exists topi_mine on top_list_items;
 create policy topi_mine on top_list_items for all to authenticated
   using (top_list_id in (select id from top_lists where owner = auth.uid()))
   with check (top_list_id in (select id from top_lists where owner = auth.uid()));
-
-drop policy if exists clubs_update on clubs;
-create policy clubs_update on clubs for update to authenticated using (room_id in (select my_room_ids()));
-drop policy if exists clubs_delete on clubs;
-create policy clubs_delete on clubs for delete to authenticated using (created_by = auth.uid());
 
 
 -- ---------- the calls ----------
@@ -251,56 +232,6 @@ create policy profiles_read on profiles for select to authenticated using (true)
 alter table entries add column if not exists room_only boolean not null default false;
 
 
--- ---------- v7: clubs anyone can join ----------
-alter table clubs add column if not exists scope text not null default 'room';
-alter table clubs alter column room_id drop not null;
-
-create table if not exists club_members (
-  club_id uuid references clubs on delete cascade,
-  user_id uuid references profiles on delete cascade,
-  joined_at timestamptz default now(),
-  primary key (club_id, user_id)
-);
-alter table club_members enable row level security;
-
-drop policy if exists clubs_read on clubs;
-create policy clubs_read on clubs for select to authenticated
-  using (scope = 'open' or (room_id is not null and room_id in (select my_room_ids())));
-drop policy if exists clubs_write on clubs;
-create policy clubs_write on clubs for all to authenticated
-  using (created_by = auth.uid()) with check (created_by = auth.uid());
-
-drop policy if exists club_members_read on club_members;
-create policy club_members_read on club_members for select to authenticated using (true);
-drop policy if exists club_members_mine on club_members;
-create policy club_members_mine on club_members for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
-
--- ---------- v8: club runs and ballots ----------
-alter table club_members add column if not exists started_at timestamptz default now();
-alter table club_members add column if not exists finished_at timestamptz;
-
-create table if not exists club_votes (
-  club_id uuid references clubs on delete cascade,
-  user_id uuid references profiles on delete cascade,
-  work_id text references works on delete cascade,
-  rank int not null check (rank between 1 and 5),
-  primary key (club_id, user_id, work_id)
-);
-alter table club_votes enable row level security;
-drop policy if exists club_votes_mine on club_votes;
-create policy club_votes_mine on club_votes for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
-alter table clubs add column if not exists closed_at timestamptz;
--- ballots are write-your-own, read-your-own until the club closes
-drop policy if exists club_votes_read on club_votes;
-create policy club_votes_read on club_votes for select to authenticated using (
-  user_id = auth.uid()
-  or exists (select 1 from clubs c where c.id = club_id
-             and (c.closed_at is not null or (c.due is not null and c.due < current_date)))
-);
 
 -- ---------- v9: avatars ----------
 alter table profiles add column if not exists avatar jsonb;
@@ -946,8 +877,6 @@ alter table profiles drop constraint if exists profiles_bio_clean;
 alter table profiles add constraint profiles_bio_clean check (not bad_name(bio)) not valid;
 alter table rooms drop constraint if exists rooms_name_clean;
 alter table rooms add constraint rooms_name_clean check (not bad_name(name)) not valid;
-alter table clubs drop constraint if exists clubs_name_clean;
-alter table clubs add constraint clubs_name_clean check (not bad_name(name)) not valid;
 alter table lists drop constraint if exists lists_name_clean;
 alter table lists add constraint lists_name_clean check (not bad_name(name)) not valid;
 alter table top_lists drop constraint if exists top_lists_name_clean;
@@ -1014,43 +943,9 @@ $$;
 revoke all on function find_people(text, int) from public, anon;
 grant execute on function find_people(text, int) to authenticated;
 
--- ---------- v28: rooms, provisioned for what they'll need next ----------
--- Four tables that came together as one pass but aren't the same feature: invites with
--- a durable status (so "did they see it" survives a reload), a member pinning an entry
--- as the room's own, an activity log, and per-room notification preferences. None of the
--- frontend calls into these yet — this is the database side landing first, the way v22
--- (settings) and v23 (handles) also did, so the screens can be built without a migration
--- blocking them later.
-create table if not exists room_invites (
-  id uuid primary key default gen_random_uuid(),
-  room_id uuid not null references rooms(id) on delete cascade,
-  inviter uuid not null references profiles(id) on delete cascade,
-  invitee uuid references profiles(id) on delete cascade,
-  code text not null,
-  status text not null default 'pending' check (status in ('pending','accepted','declined','expired')),
-  created_at timestamptz not null default now(),
-  responded_at timestamptz,
-  unique (room_id, code)
-);
-
-create table if not exists room_pins (
-  room_id uuid not null references rooms(id) on delete cascade,
-  entry_id uuid not null references entries(id) on delete cascade,
-  pinned_by uuid not null references profiles(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key (room_id, entry_id)
-);
-
-create table if not exists room_activity (
-  id uuid primary key default gen_random_uuid(),
-  room_id uuid not null references rooms(id) on delete cascade,
-  actor uuid references profiles(id) on delete set null,
-  kind text not null check (kind in ('review','like','join','leave','pin','invite')),
-  entry_id uuid references entries(id) on delete cascade,
-  metadata jsonb not null default '{}'::jsonb,
-  created_at timestamptz not null default now()
-);
-
+-- ---------- v28: per-room notification preferences ----------
+-- (Three other tables landed with this one and were never used: room_invites, room_pins
+-- and room_activity. They are dropped further down.)
 create table if not exists room_notification_preferences (
   room_id uuid not null references rooms(id) on delete cascade,
   user_id uuid not null references profiles(id) on delete cascade,
@@ -1061,68 +956,12 @@ create table if not exists room_notification_preferences (
   primary key (room_id, user_id)
 );
 
-create index if not exists room_invites_invitee_idx on room_invites (invitee, status, created_at desc);
-create index if not exists room_activity_room_idx on room_activity (room_id, created_at desc);
 
-alter table room_invites enable row level security;
-alter table room_pins enable row level security;
-alter table room_activity enable row level security;
 alter table room_notification_preferences enable row level security;
-
-drop policy if exists room_invites_read on room_invites;
-create policy room_invites_read on room_invites for select to authenticated
-  using (inviter = auth.uid() or invitee = auth.uid() or room_id in (select my_room_ids()));
-
-drop policy if exists room_pins_read on room_pins;
-create policy room_pins_read on room_pins for select to authenticated
-  using (room_id in (select my_room_ids()));
-
-drop policy if exists room_activity_read on room_activity;
-create policy room_activity_read on room_activity for select to authenticated
-  using (room_id in (select my_room_ids()));
 
 drop policy if exists room_preferences_own on room_notification_preferences;
 create policy room_preferences_own on room_notification_preferences for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid() and room_id in (select my_room_ids()));
-
-drop policy if exists room_invites_write on room_invites;
-create policy room_invites_write on room_invites for insert to authenticated
-  with check (inviter = auth.uid() and room_id in (select my_room_ids()));
-drop policy if exists room_invites_update on room_invites;
-create policy room_invites_update on room_invites for update to authenticated
-  using (inviter = auth.uid() or invitee = auth.uid())
-  with check (inviter = auth.uid() or invitee = auth.uid());
-
-drop policy if exists room_pins_write on room_pins;
-create policy room_pins_write on room_pins for all to authenticated
-  using (pinned_by = auth.uid() and room_id in (select my_room_ids()))
-  with check (pinned_by = auth.uid() and room_id in (select my_room_ids()));
-
-create or replace function toggle_room_pin(p_room uuid, p_entry uuid)
-returns boolean language plpgsql security definer set search_path = public as $$
-begin
-  if exists (select 1 from room_pins where room_id = p_room and entry_id = p_entry and pinned_by = auth.uid()) then
-    delete from room_pins where room_id = p_room and entry_id = p_entry and pinned_by = auth.uid();
-    return false;
-  end if;
-  if p_room not in (select my_room_ids()) then raise exception 'not a room member'; end if;
-  insert into room_pins(room_id, entry_id, pinned_by) values (p_room, p_entry, auth.uid()) on conflict do nothing;
-  return true;
-end $$;
-revoke all on function toggle_room_pin(uuid, uuid) from public, anon;
-grant execute on function toggle_room_pin(uuid, uuid) to authenticated;
-
-create or replace function record_room_activity(p_room uuid, p_kind text, p_entry uuid default null, p_metadata jsonb default '{}'::jsonb)
-returns room_activity language plpgsql security definer set search_path = public as $$
-declare a room_activity;
-begin
-  if p_room not in (select my_room_ids()) then raise exception 'not a room member'; end if;
-  insert into room_activity(room_id, actor, kind, entry_id, metadata)
-  values (p_room, auth.uid(), p_kind, p_entry, coalesce(p_metadata, '{}'::jsonb)) returning * into a;
-  return a;
-end $$;
-revoke all on function record_room_activity(uuid, text, uuid, jsonb) from public, anon;
-grant execute on function record_room_activity(uuid, text, uuid, jsonb) to authenticated;
 
 
 create or replace function room_transfer_owner(p_room uuid, p_user uuid)
@@ -1612,19 +1451,7 @@ grant execute on function can_see_list(uuid) to authenticated;
 create index if not exists theme_lists_updated_idx on theme_lists (updated_at desc);
 create index if not exists theme_list_likes_list_idx on theme_list_likes (list_id);
 
-with made as (
-  insert into theme_lists (owner, title, note, ranked, open, due, from_club, created_at, updated_at)
-    select c.created_by, left(c.name, 60), null, false, true, c.due, c.id, coalesce(c.created_at, now()), coalesce(c.created_at, now())
-    from clubs c
-    where c.created_by is not null and char_length(btrim(c.name)) > 0 and not bad_name(left(c.name, 60))
-    on conflict (from_club) do nothing
-    returning id, owner, from_club)
-insert into theme_list_items (list_id, work_id, added_by, position)
-  select m.id, i.work_id, m.owner, (i.n - 1)::int
-  from made m join clubs c on c.id = m.from_club
-  cross join lateral unnest(c.items) with ordinality as i(work_id, n)
-  where exists (select 1 from works w where w.id = i.work_id)
-  on conflict (list_id, work_id) do nothing;
+-- (Clubs were copied into runs here, once. The clubs tables are dropped further down.)
 
 -- ---------- the daily puzzle ----------
 -- Five Clues: one title a day, the same for everybody, picked by the app from a fixed list
@@ -2381,7 +2208,6 @@ begin
   if p_user = auth.uid() then raise exception 'owner cannot remove themselves'; end if;
   delete from room_members where room_id = p_room and user_id = p_user;
   insert into room_bans (room_id, user_id) values (p_room, p_user) on conflict do nothing;
-  perform record_room_activity(p_room, 'leave', null, jsonb_build_object('removed', p_user));
 end $$;
 revoke all on function room_remove_member(uuid, uuid) from public, anon;
 grant execute on function room_remove_member(uuid, uuid) to authenticated;
@@ -2703,16 +2529,24 @@ end $$;
 create index if not exists rooms_code_upper on rooms (upper(code));
 create index if not exists rooms_code_lower on rooms (lower(code));
 
--- 3. Clubs became runs a long time ago and the app only reads what's left of them. Nothing
--- writes them any more, so nothing may: the old rules let anyone add a club to any room.
-drop policy if exists clubs_write on clubs;
-drop policy if exists clubs_update on clubs;
-drop policy if exists clubs_delete on clubs;
-drop policy if exists club_members_mine on club_members;
-drop policy if exists club_votes_mine on club_votes;
--- room_invites was never used by either app; the same goes for it
-drop policy if exists room_invites_write on room_invites;
-drop policy if exists room_invites_update on room_invites;
+-- 3. Six tables neither app uses: clubs (which became runs long ago) with their members
+-- and votes, and room_invites, room_pins and room_activity, which were made ahead of
+-- screens that were never built. They go, but only while they are empty: if any holds a
+-- row, this stops and nothing in the file is applied.
+do $$
+declare t text; has boolean;
+begin
+  foreach t in array array['clubs', 'club_members', 'club_votes', 'room_invites', 'room_pins', 'room_activity'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('select exists (select 1 from %I)', t) into has;
+      if has then raise exception '% is not empty, so it stays', t; end if;
+    end if;
+  end loop;
+end $$;
+drop function if exists toggle_room_pin(uuid, uuid);
+drop function if exists record_room_activity(uuid, text, uuid, jsonb);
+drop table if exists club_votes, club_members, clubs, room_invites, room_pins, room_activity;
+
 
 -- 4. The shared catalogue. Anyone signed in still adds titles and fills in what's missing,
 -- but a title can't be hung under another one it isn't part of (that hides every log of it
@@ -2903,7 +2737,7 @@ begin
       ('handovers', 'note', 1000), ('nows', 'at', 200), ('rooms', 'name', 80),
       ('lists', 'name', 200), ('top_lists', 'name', 200),
       ('room_votes', 'game', 200), ('room_votes', 'choice', 400), ('daily_scores', 'game', 80),
-      ('room_rounds', 'payload', 40000), ('room_activity', 'metadata', 8000),
+      ('room_rounds', 'payload', 40000),
       ('room_nights', 'options', 4000), ('room_brackets', 'seeds', 4000),
       ('works', 'title', 500), ('works', 'creator', 500), ('works', 'year', 20), ('works', 'length', 80),
       ('works', 'meta', 60000), ('works', 'credits', 60000)
