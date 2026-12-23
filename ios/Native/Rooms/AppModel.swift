@@ -202,7 +202,7 @@ final class AppModel {
                 }
             }
         case .you: front = .you
-        case .settings, .yourai, .aikey: front = .you
+        case .settings, .credits, .yourai, .aikey: front = .you
         case .ailog:
             Task { @MainActor in
                 await self.loadPicks()
@@ -210,7 +210,7 @@ final class AppModel {
             }
         case .character: front = .you; Task { @MainActor in try? await Task.sleep(for: .seconds(0.8)); self.picking = true }
         case .profile: front = .person("u-mo")
-        case .title: front = work("film:1").map(Front.title)
+        case .title, .titlewatch: front = work("film:1").map(Front.title)
         case .titletv: front = work("tv:1").map(Front.title)
         case .titlenew: front = work("film:4").map(Front.title)
         case .addrun: titleOpen = .addRun; front = work("film:1").map(Front.title)

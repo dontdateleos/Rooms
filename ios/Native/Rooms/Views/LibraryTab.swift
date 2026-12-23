@@ -154,6 +154,7 @@ struct UpNextShelf: View {
                     }
                 }
                 grid(rows, today: today, theirs: theirs)
+                if all.contains(where: { mine($0.id) }) { JustWatchCredit() }
             }
             if !editing { SeriesNextView(snap: snap).padding(.top, 14).id("upnextmore") }
         }

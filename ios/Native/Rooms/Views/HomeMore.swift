@@ -33,6 +33,7 @@ struct TonightCard: View {
                 card(p, more: picks.count > 1)
                     .id(p.id)
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                if !model.services.onMine(p.work.id).isEmpty { JustWatchCredit() }
             }
         }
     }
@@ -134,6 +135,7 @@ struct OutThisWeek: View {
                     .padding(.horizontal, K.gutter)
                 }
                 .scrollIndicators(.hidden)
+                if !arrived.isEmpty { JustWatchCredit() }
             }
         }
         .task(id: TVWeek.shows(snap, today: Stamp.today()).map(\.id)) { episodes = await TVWeek.load(snap, catalog: model.catalog) }

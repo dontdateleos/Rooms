@@ -39,7 +39,7 @@ struct TitlePage: View {
                     if let now = snap?.myNow(w.id) { WatchingCard(work: w, now: now) }
                     if !theirs.isEmpty || !watchingNow.isEmpty { People(entries: theirs, watching: watchingNow, rated: mine != nil, work: w) }
                     if w.kind == .tv && !w.isPart { Episodes(show: w).id("episodes") }
-                    if let watch, !(watch.included.isEmpty && watch.paid.isEmpty) { WhereToWatch(options: watch) }
+                    if let watch, !(watch.included.isEmpty && watch.paid.isEmpty) { WhereToWatch(options: watch).id("watch") }
                     if let series { SeriesRow(series: series, current: w.id) }
                     InLists(workId: w.id)
                     if !like.isEmpty {
@@ -55,8 +55,9 @@ struct TitlePage: View {
             }
         }
         .task {
-            guard model.launch.screen == .titleseason else { return }
-            try? await Task.sleep(for: .seconds(1.5)); reader.scrollTo("episodes", anchor: .center)
+            let to: String
+            switch model.launch.screen { case .titleseason: to = "episodes"; case .titlewatch: to = "watch"; default: return }
+            try? await Task.sleep(for: .seconds(1.5)); reader.scrollTo(to, anchor: .center)
         } }
         .coordinateSpace(name: "page")
         .onPreferenceChange(ScrollKey.self) { y in
@@ -788,6 +789,14 @@ private struct EpisodeRow: View {
 
 // MARK: where to watch, series, lists, more like this, details
 
+/// who says what streams where: JustWatch, through TMDB, whose terms ask for the credit
+/// wherever it's used
+struct JustWatchCredit: View {
+    var body: some View {
+        Text("Streaming from JustWatch").font(K.sub).foregroundStyle(K.tertiary).padding(.horizontal, K.gutter)
+    }
+}
+
 struct WhereToWatch: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -803,6 +812,7 @@ struct WhereToWatch: View {
             }
             .card()
             .padding(.horizontal, K.gutter)
+            JustWatchCredit()
         }
     }
 

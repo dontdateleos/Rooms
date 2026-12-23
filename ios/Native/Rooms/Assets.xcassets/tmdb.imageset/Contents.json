@@ -1,0 +1,1 @@
+{ "images": [ { "idiom": "universal", "scale": "2x", "filename": "tmdb@2x.png" }, { "idiom": "universal", "scale": "3x", "filename": "tmdb@3x.png" } ], "info": { "author": "xcode", "version": 1 } }

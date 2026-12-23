@@ -288,7 +288,7 @@ struct SettingsPage: View {
     @State private var denied = false
 
     var body: some View {
-        ScrollView {
+        ScrollViewReader { reader in ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 group("You") {
                     field("Handle") {
@@ -373,10 +373,13 @@ struct SettingsPage: View {
                         Link("Contact us", destination: URL(string: "mailto:support@thinkswim.com.au")!)
                     }
                     .font(K.body).tint(K.orange)
+                    // TMDB's own logo, as they draw it: their terms ask for it beside the words
+                    Image("tmdb").resizable().scaledToFit().frame(width: 108).padding(.top, 6).accessibilityLabel("TMDB")
                     Text("Film and TV information and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.\nWhere to watch: availability from JustWatch, via TMDB.\nGame information and covers from IGDB.com.\nBook information and covers from Open Library.")
                         .font(K.sub).foregroundStyle(K.tertiary).fixedSize(horizontal: false, vertical: true)
                     Text(Self.version).font(K.sub).monospacedDigit().foregroundStyle(K.tertiary).textSelection(.enabled)
                 }
+                .id("about")
                 group("Account") {
                     Button("Log out") { leaving = true }.buttonStyle(.greyPill)
                         .confirmationDialog("Log out?", isPresented: $leaving, titleVisibility: .visible) {
@@ -398,6 +401,10 @@ struct SettingsPage: View {
             }
             .padding(.horizontal, K.gutter).padding(.top, 14).padding(.bottom, 40)
         }
+        .task {
+            guard model.launch.screen == .credits else { return }
+            try? await Task.sleep(for: .seconds(1)); reader.scrollTo("about", anchor: .center)
+        } }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .background(K.ground)
