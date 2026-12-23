@@ -793,7 +793,7 @@ private struct EpisodeRow: View {
 /// wherever it's used
 struct JustWatchCredit: View {
     var body: some View {
-        Text("Streaming from JustWatch").font(K.sub).foregroundStyle(K.tertiary).padding(.horizontal, K.gutter)
+        Text("Availability from JustWatch").font(K.sub).foregroundStyle(K.tertiary).padding(.horizontal, K.gutter)
     }
 }
 
