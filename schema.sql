@@ -2532,9 +2532,6 @@ create index if not exists rooms_code_lower on rooms (lower(code));
 -- 3. Three tables neither app uses: room_invites, room_pins and room_activity, made ahead
 -- of screens that were never built. They go, but only while they are empty: if any holds a
 -- row, this stops and nothing in the file is applied.
--- The clubs tables (clubs, club_members, club_votes) are no longer made here either. The
--- live database still has them, with one club from before clubs became runs, so they are
--- left where they are until that row is settled.
 do $$
 declare t text; has boolean;
 begin
@@ -2548,6 +2545,19 @@ end $$;
 drop function if exists toggle_room_pin(uuid, uuid);
 drop function if exists record_room_activity(uuid, text, uuid, jsonb);
 drop table if exists room_invites, room_pins, room_activity;
+
+-- The clubs tables go too. Every club was copied into a run when clubs became runs
+-- (theme_lists.from_club says which), so this only goes ahead while that is true of every
+-- club still here: one that never became a run stops the file.
+do $$
+declare lost int;
+begin
+  if to_regclass('public.clubs') is not null then
+    execute 'select count(*) from clubs c where not exists (select 1 from theme_lists t where t.from_club = c.id)' into lost;
+    if lost > 0 then raise exception '% club(s) never became a run, so clubs stays', lost; end if;
+  end if;
+end $$;
+drop table if exists club_votes, club_members, clubs;
 
 
 -- 4. The shared catalogue. Anyone signed in still adds titles and fills in what's missing,
