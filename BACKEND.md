@@ -47,8 +47,7 @@ version in people's hands calls these names, so they stay; this is what each one
 | `ai_keys`, `ai_picks` | Your AI |
 | `push_subs` | A phone or browser that said yes to notifications |
 | `clue_reminders`, `daily_scores`, `/c/<kind>` | Five Clues (web app only) |
-| `clubs`, `club_members`, `club_votes` | Retired. Became runs; read-only |
-| `room_invites`, `room_pins`, `room_activity` | Never used by either app |
+| `clubs`, `club_members`, `club_votes` | Retired and no longer in `schema.sql`. Still in the live database with one old club, read-only |
 
 Workflows: **Native app** builds and tests the Swift app; **Send the Swift app to TestFlight**
 uploads it. **Old iPhone app** and **Send to TestFlight** are the web page in a wrapper, from

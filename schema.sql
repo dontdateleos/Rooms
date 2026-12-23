@@ -2529,14 +2529,16 @@ end $$;
 create index if not exists rooms_code_upper on rooms (upper(code));
 create index if not exists rooms_code_lower on rooms (lower(code));
 
--- 3. Six tables neither app uses: clubs (which became runs long ago) with their members
--- and votes, and room_invites, room_pins and room_activity, which were made ahead of
--- screens that were never built. They go, but only while they are empty: if any holds a
+-- 3. Three tables neither app uses: room_invites, room_pins and room_activity, made ahead
+-- of screens that were never built. They go, but only while they are empty: if any holds a
 -- row, this stops and nothing in the file is applied.
+-- The clubs tables (clubs, club_members, club_votes) are no longer made here either. The
+-- live database still has them, with one club from before clubs became runs, so they are
+-- left where they are until that row is settled.
 do $$
 declare t text; has boolean;
 begin
-  foreach t in array array['clubs', 'club_members', 'club_votes', 'room_invites', 'room_pins', 'room_activity'] loop
+  foreach t in array array['room_invites', 'room_pins', 'room_activity'] loop
     if to_regclass('public.' || t) is not null then
       execute format('select exists (select 1 from %I)', t) into has;
       if has then raise exception '% is not empty, so it stays', t; end if;
@@ -2545,7 +2547,7 @@ begin
 end $$;
 drop function if exists toggle_room_pin(uuid, uuid);
 drop function if exists record_room_activity(uuid, text, uuid, jsonb);
-drop table if exists club_votes, club_members, clubs, room_invites, room_pins, room_activity;
+drop table if exists room_invites, room_pins, room_activity;
 
 
 -- 4. The shared catalogue. Anyone signed in still adds titles and fills in what's missing,
