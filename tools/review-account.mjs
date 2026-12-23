@@ -47,7 +47,7 @@ const FRIEND_LOGS = {
   await rest("POST", "works?on_conflict=id", WORKS.map(([id, kind, title, year, creator]) => ({ id, kind, title, year, creator })), "resolution=ignore-duplicates,return=minimal");
   /* one room, the three of them in it */
   let room = (await rest("GET", `rooms?select=id,code&created_by=eq.${me}&name=eq.${encodeURIComponent("Movie Night")}`))[0];
-  if (!room) { const code = Array.from({ length:6 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 31)]).join("").toLowerCase();
+  if (!room) { const code = Array.from({ length:8 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 31)]).join("").toLowerCase();
     room = (await rest("POST", "rooms", [{ name:"Movie Night", code, created_by:me }], "return=representation"))[0]; }
   await rest("POST", "room_members?on_conflict=room_id,user_id", [me, mia, tom].map(user_id => ({ room_id:room.id, user_id })), "resolution=ignore-duplicates,return=minimal");
   await rest("POST", "follows?on_conflict=follower,followee", [mia, tom].map(followee => ({ follower:me, followee })), "resolution=ignore-duplicates,return=minimal").catch(e => console.log("follows:", e.message));

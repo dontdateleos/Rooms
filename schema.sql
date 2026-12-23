@@ -2528,6 +2528,20 @@ begin
 end $$;
 create index if not exists rooms_code_upper on rooms (upper(code));
 create index if not exists rooms_code_lower on rooms (lower(code));
+-- Rooms opened before codes had eight letters had six, which is few enough to guess at.
+-- Each gets a new one, once: after this no code is shorter than eight, so it finds nothing
+-- to do. Everyone stays in their room; only invites sent with an old code stop working.
+do $$
+declare r record; c text;
+begin
+  for r in select id from rooms where char_length(code) < 8 loop
+    loop
+      c := room_code();
+      exit when not exists (select 1 from rooms where lower(code) = c);
+    end loop;
+    update rooms set code = c where id = r.id;
+  end loop;
+end $$;
 
 -- 3. Three tables neither app uses: room_invites, room_pins and room_activity, made ahead
 -- of screens that were never built. They go, but only while they are empty: if any holds a
