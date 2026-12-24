@@ -41,7 +41,9 @@ one in the logo, the site and the other apps. Small orange words go on black onl
 - **Motion** (`Motion.swift`) respects Reduce Motion everywhere. CI's shots keep characters still.
 - **The mark** is the owner's square fan (`Shared/FanMark.swift`, measured off their artwork).
 - **The top of every tab:** the fan as a band from edge to edge (the owner's pick, C), square
-  corners, right under the clock, with the bell and your head sitting on it.
+  corners, right under the clock, with the bell and your head sitting on it. It comes down far
+  enough to show the point the wedges open from (the owner's pick, B: about 120), and is
+  shallower on short phones so Tonight's buttons stay in view (`FanBanner.depth`).
 - **The +** is an orange pill, 56 by 38, flat, no glow (the owner's call). The whole slot takes the tap.
 - **Orange marks what's new for you:** a dot on the Feed tab and a NEW line where the unseen
   posts end, "New episode" (last week) or "Out now" (last fortnight) on Up next covers, and the

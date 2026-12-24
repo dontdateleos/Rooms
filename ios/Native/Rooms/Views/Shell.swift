@@ -98,7 +98,7 @@ struct TabScreen: View {
         .onPreferenceChange(PullKey.self) { v in
             let rest = pull.rest ?? v
             if pull.rest == nil { pull.rest = v }
-            let gone = v - rest < -140
+            let gone = v - rest < -(FanBanner.depth + 80)
             if gone != past { past = gone }
             let by = max(0, v - rest)
             if abs(by - pull.by) > 0.5 || (by == 0 && pull.by != 0) { pull.by = by }
@@ -146,8 +146,8 @@ struct TabHeader: View {
             // the fan's a band across the top of every tab, right under the clock, with the bell
             // and your head sitting on it (the owner's pick, C)
             FanBanner(opened: opened, running: showing)
-                .frame(height: 60)
-                .overlay(alignment: .trailing) { buttons.padding(.trailing, K.gutter) }
+                .frame(height: FanBanner.depth)
+                .overlay(alignment: .topTrailing) { buttons.padding(.top, 11).padding(.trailing, K.gutter) }
             if !title.isEmpty {
                 HStack(alignment: .center) {
                     Text(title).font(K.display).foregroundStyle(K.text)
@@ -190,6 +190,13 @@ struct TabHeader: View {
 struct FanBanner: View {
     /// the fan opens once, when the app starts; switching tabs doesn't open it again
     static let launched = Date()
+    /// deep enough to show the point the wedges open from (the owner's pick, B: 120 on a 390pt
+    /// phone). Phones shorter than 844 give the difference back, never under 60, so Tonight's
+    /// buttons stay above the tab bar on Home's first screen.
+    @MainActor static var depth: CGFloat {
+        let s = UIScreen.main.bounds.size
+        return max(60, (s.width * 7 / 23).rounded() - max(0, 844 - s.height))
+    }
     @Environment(\.accessibilityReduceMotion) private var calm
     var opened: Date
     var running = true
