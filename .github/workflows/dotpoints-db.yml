@@ -1,7 +1,7 @@
 # Dot Points keeps a few tables and functions, all named sc_, in Print Run's database. This adds
-# the one it needs to delete what it holds for a phone (sc_forget), then tries it with a made-up
-# phone. Run by hand. It changes nothing of Print Run's, and nothing else of Dot Points'.
-# The SQL is supabase/forget.sql in dontdateleos/simple-complex-ios, at one fixed commit.
+# the ones it needs to delete what it holds: for a phone that asks (sc_forget), tried with a made-up
+# phone, and once a day for any phone not heard from in 90 days (_sc_expire). Run by hand. It changes nothing of Print Run's, and nothing else of Dot Points'.
+# The SQL is supabase/forget.sql and expire.sql in dontdateleos/simple-complex-ios, at one fixed commit.
 name: Dot Points database
 on:
   workflow_dispatch:
@@ -16,13 +16,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: dontdateleos/simple-complex-ios
-          ref: 97fbfc31e7af70c2efe0cc23f85c7482b835731f
-      - name: Add the function
+          ref: ce2690b7e4607662464aa5eae886692c4a6f6b08
+      - name: Add the functions
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           [ -n "$DB" ] || { echo "::error::SUPABASE_DB_URL isn't set"; exit 1; }
           psql "$DB" -v ON_ERROR_STOP=1 -v VERBOSITY=terse --single-transaction -q -f supabase/forget.sql
+          # counts only: these logs are public
+          echo "phones: $(psql "$DB" -Atc "select count(*) || ', not heard from in 90 days: ' || count(*) filter (where last_seen_at < now() - interval '90 days') from public.sc_devices")"
+          psql "$DB" -v ON_ERROR_STOP=1 -v VERBOSITY=terse --single-transaction -q -f supabase/expire.sql >/dev/null
+          job=$(psql "$DB" -Atc "select schedule || ' ' || command || ' active=' || active from cron.job where jobname = 'sc-expire'")
+          echo "daily job: $job"; [[ "$job" == *active=t* ]]
+          open=$(psql "$DB" -Atc "select has_function_privilege('anon', 'public._sc_expire()', 'execute')"); echo "the public can run it: $open"; [ "$open" = f ]
       - name: Try it the way the app does, with a made-up phone
         run: |
           URL=$(grep -oE 'https://[a-z]+\.supabase\.co' App/Grok/Backend.swift | head -1)
