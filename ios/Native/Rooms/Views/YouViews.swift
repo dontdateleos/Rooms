@@ -272,6 +272,20 @@ struct CharacterPicker: View {
 
 // MARK: Settings
 
+/// The foot of Settings, as in every Thinkswim app: the studio's crest, who made it, the version.
+private struct StudioFoot: View {
+    var version: String
+    var body: some View {
+        VStack(spacing: 3) {
+            Image("crest").resizable().scaledToFit().frame(width: 46).padding(.bottom, 9).accessibilityHidden(true)
+            Text("Made by Thinkswim").font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.text)
+            Text("Brisbane · Est. 2026").font(K.sub).foregroundStyle(K.secondary)
+            Text(version).font(K.sub).monospacedDigit().foregroundStyle(K.tertiary).textSelection(.enabled).padding(.top, 9)
+        }
+        .frame(maxWidth: .infinity).padding(.top, 20)
+    }
+}
+
 /// Download everything's file, on the phone only while you choose where it goes
 struct SavedFile: Identifiable {
     let id = UUID()
@@ -395,7 +409,6 @@ struct SettingsPage: View {
                     Image("tmdb").resizable().scaledToFit().frame(width: 108).padding(.top, 6).accessibilityLabel("TMDB")
                     Text("Film and TV information and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.\nWhere to watch: availability from JustWatch, via TMDB.\nGame information and covers from IGDB.com.\nBook information and covers from Open Library.")
                         .font(K.sub).foregroundStyle(K.tertiary).fixedSize(horizontal: false, vertical: true)
-                    Text(Self.version).font(K.sub).monospacedDigit().foregroundStyle(K.tertiary).textSelection(.enabled)
                 }
                 .id("about")
                 group("Account") {
@@ -427,12 +440,13 @@ struct SettingsPage: View {
                         .disabled(!canClose || gone)
                     if !closeSaid.isEmpty { Text(closeSaid).font(K.sub).foregroundStyle(K.orange) }
                 }
+                StudioFoot(version: Self.version).id("foot")
             }
             .padding(.horizontal, K.gutter).padding(.top, 14).padding(.bottom, 40)
         }
         .task {
             let to: String
-            switch model.launch.screen { case .credits: to = "about"; case .download: to = "download"; default: return }
+            switch model.launch.screen { case .credits: to = "about"; case .download: to = "download"; case .crest: to = "foot"; default: return }
             try? await Task.sleep(for: .seconds(1)); reader.scrollTo(to, anchor: .center)
         } }
         .scrollIndicators(.hidden)
