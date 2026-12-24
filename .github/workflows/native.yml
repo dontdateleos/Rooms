@@ -19,7 +19,7 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 70
     env:
       BIG: home feed lists list library journallist ranked title log you
       SCREENS: signin claim home feed lists library you styles search searchideas title titletv titleseason titlesoon titlewatch titlenew watching log logged feedroom entry homenow homebook foryou list listmine runedit curated newlist journal journallist journalfind ranked rankdrag rankask rankask2 settings credits download crest character profile room newroom findpeople bell upnextmore splash waiting widgets awards awardsall yearstory yearshark sharknudge metoo importer imported rerank everyone popular tonight month soon toplace addrun tell sharelog shareweek shareyear creator joinlink start yourai aikey ailog roomsymbol roompeople yearsymbols milestone sharepage loading
@@ -87,26 +87,6 @@ jobs:
           done
           # did it crash on any of them?
           xcrun simctl spawn "$DEV" log show --last 6m --predicate 'process == "Rooms" AND messageType == fault' --style compact 2>/dev/null | tail -20 || true
-      - name: Photograph Home and Feed on the short iPhones
-        run: |
-          APP=$(find build/Build/Products -name "Rooms.app" -path "*iphonesimulator*" | head -1)
-          for d in "mini|iPhone 13 mini" "se|iPhone SE (3rd generation)"; do
-            n=${d%%|*}
-            U=$(xcrun simctl create "short-$n" "${d#*|}") || { echo "::warning::no ${d#*|} here"; continue; }
-            xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b
-            xcrun simctl ui "$U" appearance dark
-            xcrun simctl install "$U" "$APP"
-            xcrun simctl launch "$U" com.touringgroup.rooms -demo -screen styles >/dev/null; sleep 8
-            for s in home feed; do
-              xcrun simctl terminate "$U" com.touringgroup.rooms 2>/dev/null || true
-              xcrun simctl launch "$U" com.touringgroup.rooms -demo -screen "$s" >/dev/null
-              sleep 7
-              xcrun simctl io "$U" screenshot "shots/$n-$s.png" >/dev/null 2>&1
-              sips -Z 1000 -s format jpeg -s formatOptions 55 "shots/$n-$s.png" --out "shots/$n-$s.jpg" >/dev/null
-              echo "----- SHOT $n-$s BEGIN -----"; base64 -i "shots/$n-$s.jpg" | fold -w 120; echo "----- SHOT $n-$s END -----"
-            done
-            xcrun simctl shutdown "$U"
-          done
       - name: Drag a row in Ranked with a real finger
         run: |
           xcrun simctl ui "$DEV" content_size large
@@ -114,6 +94,26 @@ jobs:
           xcodebuild test -project ios/Native/Rooms.xcodeproj -scheme Rooms -configuration Debug \
             -destination "id=$DEV" -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee uitest.log | grep -E "error:|Test Case|Executed|\*\* TEST" | head -60
+      # "[short]" in the commit message: Home and Feed on the shortest iPhone too. A new simulator
+      # is slow to start (10 minutes or so), so it's only for changes that could crowd a small screen
+      - name: Photograph Home and Feed on an iPhone SE
+        if: contains(github.event.head_commit.message, '[short]')
+        timeout-minutes: 25
+        run: |
+          APP=$(find build/Build/Products -name "Rooms.app" -path "*iphonesimulator*" | head -1)
+          xcrun simctl shutdown all || true
+          U=$(xcrun simctl create short-se "iPhone SE (3rd generation)")
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -3
+          xcrun simctl install "$U" "$APP"
+          xcrun simctl launch "$U" com.touringgroup.rooms -demo -screen styles >/dev/null; sleep 15
+          for s in home feed; do
+            xcrun simctl terminate "$U" com.touringgroup.rooms 2>/dev/null || true
+            xcrun simctl launch "$U" com.touringgroup.rooms -demo -screen "$s" >/dev/null
+            sleep 12
+            xcrun simctl io "$U" screenshot "shots/se-$s.png" >/dev/null 2>&1
+            sips -Z 1000 -s format jpeg -s formatOptions 55 "shots/se-$s.png" --out "shots/se-$s.jpg" >/dev/null
+            echo "----- SHOT se-$s BEGIN -----"; base64 -i "shots/se-$s.jpg" | fold -w 120; echo "----- SHOT se-$s END -----"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

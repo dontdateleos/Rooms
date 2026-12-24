@@ -292,29 +292,12 @@ struct AskCard: View {
     /// a slim row, not a picture card (the owner's pick, A): cover, the question, small stars
     /// to drag, Watched E7 for a show; × hides it till next week, and a long press can say you gave up
     var body: some View {
-        HStack(spacing: 12) {
-            Poster(work: work, width: 40, radius: 5)
-                .onTapGesture { model.open(.title(work)) }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(busy ? "Logging it…" : score > 0 ? "\(Score.label(score)) · let go to log it" : "Finished \(work.title)?")
-                    .font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .onTapGesture { model.open(.title(work)) }
-                AskStars(score: $score, busy: busy, size: 22) { Task { await log() } }
-            }
-            Spacer(minLength: 4)
-            if let next {
-                Button("Watched \(SeasonsOf.short(next, after: progress))") {
-                    Task { await model.watched(work, next: next) }
-                }
-                .font(.fit(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white))
-                .buttonStyle(.plain)
-                .disabled(busy)
-            }
-            RowX(label: "Hide till next week") { withAnimation(.spring(duration: 0.3)) { model.askLater(work) } }
+        // the stars, the button and the × don't give, so on a narrow phone or with big text the
+        // row has to, or it pushes the whole of Home wider than the screen
+        ViewThatFits(in: .horizontal) {
+            row(star: 22, gap: 12)
+            row(star: 20, gap: 10)
+            row(star: 18, gap: 8, squeeze: true)
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .task(id: work.id) { await SeasonsOf.shared.fetch(work, catalog: model.catalog) }
@@ -322,6 +305,35 @@ struct AskCard: View {
         .contextMenu {
             Button { withAnimation { model.askLater(work) } } label: { Label("Hide till next week", systemImage: "clock") }
             Button { Task { await model.askStop(work) } } label: { Label("I gave up on it", systemImage: "xmark.circle") }
+        }
+    }
+
+    private func row(star: CGFloat, gap: CGFloat, squeeze: Bool = false) -> some View {
+        HStack(spacing: gap) {
+            Poster(work: work, width: 40, radius: 5)
+                .onTapGesture { model.open(.title(work)) }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(busy ? "Logging it…" : score > 0 ? "\(Score.label(score)) · let go to log it" : "Finished \(work.title)?")
+                    .font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    // the question wraps, so only the stars say how wide this has to be
+                    .frame(idealWidth: 0, alignment: .leading)
+                    .contentTransition(.opacity)
+                    .onTapGesture { model.open(.title(work)) }
+                AskStars(score: $score, busy: busy, size: star) { Task { await log() } }
+            }
+            Spacer(minLength: 4)
+            if let next {
+                Button("Watched \(SeasonsOf.short(next, after: progress))") {
+                    Task { await model.watched(work, next: next) }
+                }
+                .font(.fit(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
+                .minimumScaleFactor(squeeze ? 0.8 : 1).fixedSize(horizontal: !squeeze, vertical: false)
+                .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white))
+                .buttonStyle(.plain)
+                .disabled(busy)
+            }
+            RowX(label: "Hide till next week") { withAnimation(.spring(duration: 0.3)) { model.askLater(work) } }
         }
     }
 
