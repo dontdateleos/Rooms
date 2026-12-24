@@ -57,7 +57,7 @@ public struct Blob: Hashable, Sendable {  // "Character" would shadow Swift's ow
                                "Bob", "Zigzag", "Bloom", "Spool", "Coil", "Quiff", "Curl", "Stack"]
     /// the four inks, as on the site: a head is printed in one of them
     public static let inks = ["Orange", "Blue", "Yellow", "Paper"]
-    public static let inkHexes = ["#FF5B1C", "#2D69FE", "#FFC21C", "#E4DCCA"]
+    public static let inkHexes = ["#FF5A1F", "#2D69FE", "#FFC21C", "#E4DCCA"]
     /// tbg values from here up are inks, not the old box colours
     public static let inkBase = 10
     /// the ink each head was drawn in, for anyone who hasn't picked one (Paper is the art's black)

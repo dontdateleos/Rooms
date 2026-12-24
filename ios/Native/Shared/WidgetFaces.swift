@@ -14,7 +14,7 @@ enum Look {
     static let ink = Color(hex: "#F4EDE2")
     static let mute = Color(hex: "#A099B4")
     static let pink = Color(hex: "#F7B3CF")
-    static let orange = Color(hex: "#FF5B1C")
+    static let orange = Color(hex: "#FF5A1F")
     static func kind(_ k: String) -> Color {
         switch k {
         case "film": return Color(hex: "#FFB36B")

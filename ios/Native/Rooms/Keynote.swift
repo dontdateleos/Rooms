@@ -17,7 +17,7 @@ enum K {
     static let secondary = Color(hex: 0x8E8E93)
     static let tertiary = Color(hex: 0x636366)
     // accents
-    static let orange = Color(hex: 0xFF5B1C)
+    static let orange = Color(hex: 0xFF5A1F)
     /// the mark's cream, on the icon
     static let cream = Color(hex: 0xFCF7F3)
     /// "you'd likely give it"

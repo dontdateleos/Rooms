@@ -33,7 +33,8 @@ Views are in `ios/Native/Rooms/Views`, the logic in `ios/Native/RoomsKit`.
 
 ## Look
 
-Forced dark. Colours and type are in `Keynote.swift`. Accent orange `#FF5B1C`, the site's.
+Forced dark. Colours and type are in `Keynote.swift`. Accent orange `#FF5A1F`, the studio's: the same
+one in the logo, the site and the other apps. Small orange words go on black only; on paper use `#B33407`.
 
 - **Main action:** a white pill button with black text. Haptics on taps that change something.
 - **Scores** are half stars stored as integers 1–10, shown as `4½★`, never `4.5★`.
