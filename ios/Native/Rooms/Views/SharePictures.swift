@@ -173,8 +173,9 @@ struct PageCard: View {
 /// PRINT RUN 1/1, at the foot of every card
 private struct CardFoot: View {
     var tint: Color = K.orange
+    var words: Color = .white
     var body: some View {
-        (Text("PRINT RUN ").foregroundColor(.white) + Text("1/1").foregroundColor(tint))
+        (Text("PRINT RUN ").foregroundColor(words) + Text("1/1").foregroundColor(tint))
             .font(.system(size: 14, weight: .heavy)).tracking(0.6)
     }
 }
@@ -219,22 +220,22 @@ struct LogCard: View {
             Poster(work: work, width: 196, radius: 10)
                 .shadow(color: .black.opacity(0.35), radius: 18, y: 10)
                 .padding(.top, 44)
-            Text(work.title).font(.system(size: 28, weight: .heavy)).foregroundStyle(.white)
+            Text(work.title).font(.system(size: 28, weight: .heavy)).foregroundStyle(K.onOrange)
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
                 .padding(.top, 22).padding(.horizontal, 24)
-            BigStars(score: entry.score, size: 34).padding(.top, 6)
+            BigStars(score: entry.score, size: 34, colour: K.onOrange).padding(.top, 6)
             if let note {
-                Text("“\(note)”").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                Text("“\(note)”").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.onOrange)
                     .multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.8)
                     .padding(.horizontal, 30).padding(.top, 12)
             }
             HStack(spacing: 8) {
                 CharacterView(who, size: 30)
-                Text(who?.handle ?? "").font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
+                Text(who?.handle ?? "").font(.system(size: 16, weight: .bold)).foregroundStyle(K.onOrange)
             }
             .padding(.top, 16)
             Spacer(minLength: 0)
-            CardFoot(tint: Color(hex: 0x3A1200)).padding(.bottom, 26)
+            CardFoot(tint: K.onOrange, words: K.onOrange).padding(.bottom, 26)
         }
         .frame(width: 360, height: 640)
         .background(K.orange)

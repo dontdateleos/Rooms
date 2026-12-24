@@ -139,7 +139,7 @@ struct LogSheet: View {
     /// logged the moment you let go, with Undo beside it
     private var loggedBar: some View {
         HStack(spacing: 12) {
-            Image(systemName: queued ? "hourglass" : "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
+            Image(systemName: queued ? "hourglass" : "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(queued ? .white : K.onOrange)
                 .frame(width: 28, height: 28).background(Circle().fill(queued ? K.raised : K.orange))
             Text(queued ? "Waiting on your phone · sends when you're back online"
                  : edit != nil ? "Saved · \(Score.label(score))" : "Logged · \(Score.label(score))" + withWho)

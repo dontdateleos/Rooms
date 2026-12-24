@@ -453,7 +453,7 @@ struct CaughtUp: View {
         VStack(spacing: 8) {
             CharacterView(model.me, size: FaceSize.card, cue: cue, cueMove: .wig, poke: true)
                 .overlay(alignment: .topTrailing) {
-                    Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+                    Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(K.onOrange)
                         .frame(width: 22, height: 22).background(Circle().fill(K.orange))
                         .overlay(Circle().strokeBorder(K.ground, lineWidth: 2.5))
                         .modifier(Land(on: cue > 0, frames: Moves.chipPop))

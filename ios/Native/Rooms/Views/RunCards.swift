@@ -98,7 +98,7 @@ struct RunBadge: View {
     var body: some View {
         Text(String(format: "%02d", number))
             .font(.system(size: 13, weight: .heavy)).monospacedDigit()
-            .foregroundStyle(seen ? K.orange : .black)
+            .foregroundStyle(seen ? K.orange : K.onOrange)
             .frame(width: 30, height: 30)
             .background(Circle().fill(seen ? Color.black.opacity(0.85) : K.orange))
             .overlay(Circle().strokeBorder(K.orange, lineWidth: seen ? 1.5 : 0))

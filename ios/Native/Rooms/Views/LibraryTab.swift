@@ -299,7 +299,7 @@ struct OnCard: View {
             }
         case .episode(let r):
             line(r.work, sub: TVWeek.label(r.episode)) {
-                Text(TVWeek.when(r.gap)).font(.fit(size: 12, weight: .bold)).foregroundStyle(K.text).lineLimit(1).fixedSize()
+                Text(TVWeek.when(r.gap)).font(.fit(size: 12, weight: .bold)).foregroundStyle(r.gap <= 0 ? K.onOrange : K.text).lineLimit(1).fixedSize()
                     .padding(.horizontal, 10).frame(height: 24)
                     .background(Capsule().fill(r.gap <= 0 ? K.orange : K.raised))
             }
@@ -398,10 +398,10 @@ struct UpNextCell: View {
             .accessibilityLabel("Take it out of Up next")
             .padding(6)
         } else if let fresh {
-            Text(fresh).lineLimit(1).minimumScaleFactor(0.7).font(.fit(size: 11, weight: .bold)).foregroundStyle(.white)
+            Text(fresh).lineLimit(1).minimumScaleFactor(0.7).font(.fit(size: 11, weight: .bold)).foregroundStyle(K.onOrange)
                 .padding(.horizontal, 7).frame(height: 20).background(Capsule().fill(K.orange)).padding(6)
         } else if soon {
-            Text("Soon").font(.fit(size: 11, weight: .bold)).foregroundStyle(.black)
+            Text("Soon").font(.fit(size: 11, weight: .bold)).foregroundStyle(K.onOrange)
                 .padding(.horizontal, 7).frame(height: 20).background(Capsule().fill(K.orange)).padding(6)
         }
     }

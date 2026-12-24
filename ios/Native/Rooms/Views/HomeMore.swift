@@ -146,7 +146,7 @@ struct OutThisWeek: View {
             Poster(work: i.work, width: 112)
                 .overlay(alignment: .topLeading) {
                     Text(i.tag).font(.fit(size: 11, weight: .bold))
-                        .foregroundStyle(K.text)
+                        .foregroundStyle(i.out ? K.onOrange : K.text)
                         .padding(.horizontal, 8).frame(height: 20)
                         .background(Capsule().fill(i.out ? K.orange : Color.black.opacity(0.7)))
                         .padding(6)

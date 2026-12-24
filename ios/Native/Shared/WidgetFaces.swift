@@ -15,6 +15,7 @@ enum Look {
     static let mute = Color(hex: "#A099B4")
     static let pink = Color(hex: "#F7B3CF")
     static let orange = Color(hex: "#FF5A1F")
+    static let onOrange = Color(hex: "#0D0D0D")
     static func kind(_ k: String) -> Color {
         switch k {
         case "film": return Color(hex: "#FFB36B")
@@ -96,7 +97,7 @@ struct StepButton: View {
     var body: some View {
         if let s = NextStep.after(on.at, kind: on.kind) {
             Button(intent: WatchedIntent(key: on.key, at: s.at)) {
-                Text(s.label).font(.system(size: 13, weight: .heavy)).foregroundColor(.white)
+                Text(s.label).font(.system(size: 13, weight: .heavy)).foregroundColor(Look.onOrange)
                     .lineLimit(1).minimumScaleFactor(0.8).fixedSize(horizontal: !wide, vertical: false)
                     .padding(.horizontal, 10).frame(height: 30)
                     .frame(maxWidth: wide ? .infinity : nil)

@@ -246,7 +246,7 @@ struct BellButton: View {
                 .rotationEffect(.degrees(jolt ? 14 : 0), anchor: .top)
                 .overlay(alignment: .topTrailing) {
                     if n > 0 {
-                        Text(n > 9 ? "9+" : "\(n)").font(.fit(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(.white)
+                        Text(n > 9 ? "9+" : "\(n)").font(.fit(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(K.onOrange)
                             .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
                             .background(Capsule().fill(K.orange))
                             .offset(x: 5, y: -4)
@@ -283,7 +283,7 @@ struct TabBar: View {
             Menu {
                 PlusMenu()
             } label: {
-                Image(systemName: "plus").font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
+                Image(systemName: "plus").font(.system(size: 20, weight: .bold)).foregroundStyle(K.onOrange)
                     // a slim pill in the app's orange, flat, no glow (the owner's call); the
                     // whole slot still takes the tap
                     .frame(width: 56, height: 38)
@@ -340,7 +340,7 @@ struct TabBar: View {
                     }
                     .overlay(alignment: .top) {
                         if t == .library {
-                            Text("+1").font(.fit(size: 11, weight: .heavy)).foregroundStyle(.white)
+                            Text("+1").font(.fit(size: 11, weight: .heavy)).foregroundStyle(K.onOrange)
                                 .padding(.horizontal, 6).padding(.vertical, 2)
                                 .background(Capsule().fill(K.orange))
                                 .modifier(Play(t: plusT, frames: Moves.tabPlus))

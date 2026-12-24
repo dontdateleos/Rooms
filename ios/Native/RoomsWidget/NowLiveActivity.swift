@@ -16,7 +16,7 @@ struct WatchedButton: View {
             if let next = next, !next.isEmpty {
                 Button(intent: WatchedIntent(key: key, at: next)) {
                     Text(label)
-                    .font(.system(size: 14, weight: .heavy)).foregroundColor(.white)
+                    .font(.system(size: 14, weight: .heavy)).foregroundColor(Look.onOrange)
                     .padding(.horizontal, 14).padding(.vertical, 9)
                     .background(Capsule().fill(Look.orange))
                 }

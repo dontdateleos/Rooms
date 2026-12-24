@@ -123,7 +123,7 @@ struct CreatorPage: View {
                         if mine == nil {
                             Button { Task { await model.setUpNext(w, on: !queued) } } label: {
                                 Image(systemName: queued ? "bookmark.fill" : "plus")
-                                    .font(.fit(size: 12, weight: .heavy)).foregroundStyle(queued ? .white : .black)
+                                    .font(.fit(size: 12, weight: .heavy)).foregroundStyle(queued ? K.onOrange : .black)
                                     .frame(width: 26, height: 26).background(Circle().fill(queued ? K.orange : .white))
                             }
                             .buttonStyle(.plain)

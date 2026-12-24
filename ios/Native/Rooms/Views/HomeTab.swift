@@ -222,7 +222,7 @@ struct StepRow: View {
         HStack(alignment: .top, spacing: 14) {
             ZStack {
                 Circle().fill(ok ? K.orange : K.raised)
-                Text(ok ? "✓" : "\(n)").font(.fit(size: 15, weight: .bold)).foregroundStyle(.white)
+                Text(ok ? "✓" : "\(n)").font(.fit(size: 15, weight: .bold)).foregroundStyle(ok ? K.onOrange : .white)
             }
             .frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 4) {
@@ -499,7 +499,7 @@ struct AddCircle: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: on ? "bookmark.fill" : "plus").font(.system(size: 13, weight: .bold))
-                .foregroundStyle(on ? Color.white : Color.black)
+                .foregroundStyle(on ? K.onOrange : Color.black)
                 .frame(width: 30, height: 30).background(Circle().fill(on ? K.orange : Color.white))
                 .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
                 .frame(width: 44, height: 44).contentShape(Rectangle())

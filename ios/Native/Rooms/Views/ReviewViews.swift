@@ -45,6 +45,8 @@ struct YearStoryView: View {
             let y = Review.year(year, me: s.me.id, entries: s.mine + s.myParts + s.feed,
                                 members: Set(room.map { s.members(of: $0.id) } ?? [s.me.id])) { s.work($0)?.kind }
             let slides = slides(y, room: room)
+            // the first page is orange: ink on it, white on the dark ones
+            let over = slides.indices.contains(page) && slides[page].name == .intro ? K.onOrange : Color.white
             ZStack(alignment: .top) {
                 (slides.indices.contains(page) ? slides[page].colour : .black).ignoresSafeArea()
                     .animation(.easeInOut(duration: 0.3), value: page)
@@ -66,15 +68,15 @@ struct YearStoryView: View {
                 VStack(spacing: 14) {
                     HStack(spacing: 4) {
                         ForEach(slides.indices, id: \.self) { i in
-                            Capsule().fill(.white.opacity(i <= page ? 1 : 0.3)).frame(height: 3)
+                            Capsule().fill(over.opacity(i <= page ? 1 : 0.3)).frame(height: 3)
                         }
                     }
                     HStack {
-                        Text("YOUR \(year)").font(.system(size: 12, weight: .bold)).tracking(0.8).foregroundStyle(.white.opacity(0.75))
+                        Text("YOUR \(year)").font(.system(size: 12, weight: .bold)).tracking(0.8).foregroundStyle(over.opacity(0.75))
                         Spacer()
                         Button { dismiss() } label: {
-                            Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-                                .frame(width: 34, height: 34).background(Circle().fill(.white.opacity(0.18)))
+                            Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(over)
+                                .frame(width: 34, height: 34).background(Circle().fill(over.opacity(0.18)))
                         }
                         .accessibilityLabel("Close")
                     }
@@ -87,7 +89,7 @@ struct YearStoryView: View {
                         Button {
                             Haptics.tap()
                             let sl = slides[page]
-                            let card = ShareFrame(colour: sl.colour, kicker: "MY \(year)") { slide(sl.name, y, s, room: room, forShare: true) }
+                            let card = ShareFrame(colour: sl.colour, kicker: "MY \(year)", words: over) { slide(sl.name, y, s, room: room, forShare: true) }
                             sharing = renderShare(card, model: model).map { ShareImage(image: $0) }
                         } label: {
                             Label("Share this", systemImage: "square.and.arrow.up")
@@ -569,17 +571,18 @@ struct ActivitySheet: UIViewControllerRepresentable {
 struct ShareFrame<Content: View>: View {
     var colour: Color
     var kicker: String
+    var words: Color = .white
     @ViewBuilder var content: Content
     var body: some View {
         VStack(spacing: 0) {
-            Text(kicker).font(.system(size: 12, weight: .bold)).tracking(0.8).foregroundStyle(.white.opacity(0.75))
+            Text(kicker).font(.system(size: 12, weight: .bold)).tracking(0.8).foregroundStyle(words.opacity(0.75))
                 .frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 16)
             content
             Spacer(minLength: 16)
             HStack(spacing: 8) {
-                FanMark().fill(.white).frame(width: 22, height: 18)
-                Text("Print Run").font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
+                FanMark().fill(words).frame(width: 22, height: 18)
+                Text("Print Run").font(.system(size: 15, weight: .heavy)).foregroundStyle(words)
             }
         }
         .padding(26)

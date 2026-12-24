@@ -98,7 +98,7 @@ struct AddToRunSheet: View {
                 } else {
                     ZStack {
                         Circle().strokeBorder(on ? .clear : K.tertiary, lineWidth: 1.5)
-                        if on { Circle().fill(K.orange); Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white) }
+                        if on { Circle().fill(K.orange); Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(K.onOrange) }
                     }
                     .frame(width: 30, height: 30)
                     .opacity(on && !canTake ? 0.5 : 1)
