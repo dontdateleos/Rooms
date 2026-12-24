@@ -70,6 +70,7 @@ struct TabScreen: View {
     @State private var past = false
 
     var body: some View {
+        let off = -(FanBanner.depth + 80)
         ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -98,7 +99,7 @@ struct TabScreen: View {
         .onPreferenceChange(PullKey.self) { v in
             let rest = pull.rest ?? v
             if pull.rest == nil { pull.rest = v }
-            let gone = v - rest < -(FanBanner.depth + 80)
+            let gone = v - rest < off
             if gone != past { past = gone }
             let by = max(0, v - rest)
             if abs(by - pull.by) > 0.5 || (by == 0 && pull.by != 0) { pull.by = by }
