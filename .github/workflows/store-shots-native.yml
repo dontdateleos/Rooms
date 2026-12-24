@@ -4,8 +4,15 @@
 # The pictures are printed into the log as base64 between SHOT markers; the captions are put
 # on afterwards and the results kept in store/screenshots.
 name: Native store screenshots
+# With `website` on it takes the site's screens instead, with the real posters, for
+# thinkswim.com.au's print-run.html.
 on:
   workflow_dispatch:
+    inputs:
+      website:
+        description: "The website's screens, with real posters"
+        type: boolean
+        default: false
 # the token GitHub hands each run can read the repo and nothing more
 permissions:
   contents: read
@@ -14,7 +21,8 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 40
     env:
-      SCREENS: home log feed ranked awards widgets
+      SCREENS: ${{ inputs.website && 'home log feed ranked title titlewatch library journal you' || 'home log feed ranked awards widgets' }}
+      DRAWN: ${{ inputs.website && ' ' || '-drawn' }}
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode on the runner
@@ -46,10 +54,10 @@ jobs:
           xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
           xcrun simctl install "$DEV" "$APP"
           mkdir -p shots
-          xcrun simctl launch "$DEV" com.touringgroup.rooms -demo -drawn -screen styles >/dev/null; sleep 8
+          xcrun simctl launch "$DEV" com.touringgroup.rooms -demo $DRAWN -screen styles >/dev/null; sleep 8
           for s in $SCREENS; do
             xcrun simctl terminate "$DEV" com.touringgroup.rooms 2>/dev/null || true
-            xcrun simctl launch "$DEV" com.touringgroup.rooms -demo -drawn -screen "$s" >/dev/null
+            xcrun simctl launch "$DEV" com.touringgroup.rooms -demo $DRAWN -screen "$s" >/dev/null
             # the log sheet saves and settles into Logged, which takes longer on the big phone
             if [ "$s" = log ]; then sleep 14; else sleep 8; fi
             xcrun simctl io "$DEV" screenshot "shots/$s.png" >/dev/null 2>&1
