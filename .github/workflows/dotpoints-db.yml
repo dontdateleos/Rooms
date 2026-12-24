@@ -1,0 +1,39 @@
+# Dot Points keeps a few tables and functions, all named sc_, in Print Run's database. This adds
+# the one it needs to delete what it holds for a phone (sc_forget), then tries it with a made-up
+# phone. Run by hand. It changes nothing of Print Run's, and nothing else of Dot Points'.
+# The SQL is supabase/forget.sql in dontdateleos/simple-complex-ios, at one fixed commit.
+name: Dot Points database
+on:
+  workflow_dispatch:
+concurrency: backend
+permissions:
+  contents: read
+jobs:
+  forget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dontdateleos/simple-complex-ios
+          ref: 97fbfc31e7af70c2efe0cc23f85c7482b835731f
+      - name: Add the function
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          [ -n "$DB" ] || { echo "::error::SUPABASE_DB_URL isn't set"; exit 1; }
+          psql "$DB" -v ON_ERROR_STOP=1 -v VERBOSITY=terse --single-transaction -q -f supabase/forget.sql
+      - name: Try it the way the app does, with a made-up phone
+        run: |
+          URL=$(grep -oE 'https://[a-z]+\.supabase\.co' App/Grok/Backend.swift | head -1)
+          KEY=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+' App/Grok/Backend.swift | head -1)
+          D="scd_$(openssl rand -hex 32)"; echo "::add-mask::$D"
+          call() { curl -sS -w '\n%{http_code}' -X POST "$URL/rest/v1/rpc/$1" -H "apikey: $KEY" -H 'Content-Type: application/json' -d "$2"; }
+          code() { tail -1 <<<"$1"; }
+          sleep 5   # the API takes a moment to notice a new function
+          r=$(call sc_push "{\"p_device\":\"$D\",\"p_data\":{\"test\":true}}"); echo "upload: $(code "$r")"; [ "$(code "$r")" = 200 ]
+          r=$(call sc_create_key "{\"p_device\":\"$D\",\"p_label\":\"test\",\"p_read\":true}"); K=$(head -1 <<<"$r" | tr -d '"'); echo "::add-mask::$K"
+          r=$(call sc_read "{\"p_token\":\"$K\"}"); echo "read before: $(code "$r")"; grep -q '"test"' <<<"$r"
+          r=$(call sc_forget "{\"p_device\":\"$D\"}"); echo "delete: $(code "$r")"; [[ "$(code "$r")" =~ ^20[04]$ ]]
+          r=$(call sc_read "{\"p_token\":\"$K\"}"); echo "read after: $(code "$r")"; grep -q 'invalid key' <<<"$r"
+          echo "::notice::sc_forget is live and works."

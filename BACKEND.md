@@ -52,7 +52,8 @@ version in people's hands calls these names, so they stay; this is what each one
 
 Tables and functions starting `sc_` belong to another app and are made somewhere else. It has
 no sign-in, so it calls its functions with the public key. Nothing in `schema.sql` changes
-them, and the rules at the end of the file skip them by name. If that app moves to its own
+them, and the rules at the end of the file skip them by name. The app is Dot Points; "Dot Points
+database" in the Actions tab added its delete function, by hand. If that app moves to its own
 project, they can go.
 
 ## Changing it
