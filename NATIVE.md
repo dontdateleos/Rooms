@@ -70,7 +70,8 @@ one in the logo, the site and the other apps. Small orange words go on black onl
 - Your month is a sheet shown once, in the first week of the next month.
 - Just finished and Hot take were left out: the Feed covers the first.
 - Start steps bring your people in first (open or join a room, send its link, find someone),
-  then log three.
+  then log three. Three logs finishes them, friends or not (the owner's pick, A). After that,
+  someone still on their own gets one row to invite somebody, and closing it is for good.
 
 ## Feed and rooms
 
@@ -78,6 +79,8 @@ one in the logo, the site and the other apps. Small orange words go on black onl
   anything with words is a card. Posts lead with the title's wide still; a book is its cover on
   a blurred copy of itself.
 - Everyone (the owner's pick, A) is public posts from the last week, most talked about first.
+- With nobody to follow and nobody in a room with you, the Feed opens on Everyone with a "Find
+  someone" card on top (the owner's pick, A). Friends is still there to tap.
 - Imports and what you loved when you joined are history, not news, so they're in no feed and
   no awards. On a season, each score says which episodes it's for, and scores for different
   episodes aren't averaged.
@@ -147,6 +150,8 @@ takes Letterboxd, Goodreads, Steam, TV Time and Trakt: rated rows are logged on 
 unrated ones go to Up next or are left out, and anything already logged is left alone. Seen but
 never rated (Goodreads' read shelf, Letterboxd's diary and `watched.csv`) is always left out, and a
 row with no close match is listed, never guessed.
+The page says how to get your log out of each app, then has one button that takes the zip as it
+came or a single file (the owner's pick, B; `Zip`). It asks what they are only when the file doesn't say.
 "Download everything" (`export_me`) hands over one JSON file, deleted from the phone once it's sent.
 
 ## Links and the phone's own bits

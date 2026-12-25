@@ -102,6 +102,36 @@ final class ImporterTests: XCTestCase {
         XCTAssertEqual(r.items.map { Importer.plan($0, shelve: true) }, [.upNext, .leftOut, .watching, .log(8)])
     }
 
+    #if canImport(Compression)
+    /// Letterboxd's own zip, as it comes: deflated files, one stored, a folder of deleted ones
+    func testTheWholeLetterboxdZip() throws {
+        let zip = try XCTUnwrap(Data(base64Encoded: "UEsDBBQAAAAIABgOmV3N/Y8tXwAAAHgAAAALAAAAcmF0aW5ncy5jc3ZzSSxJ1fFLzE3ViUxNLNLxSS0pSS1Kyq9IUQgN8tQJSizJzEvnMjIwMtE1MNY1sNTxSE0s0TG0tDTVySgpKSi20tcHKdbLLNFP1DFFVuiYk6ljZGBgiKEuScdYz5QLAFBLAwQUAAAACAAYDpldkhusvmsAAAB1AAAACQAAAGRpYXJ5LmNzdnNJLEnV8UvMTdWJTE0s0vFJLSlJLUrKr0hRCA3y1AlKLMnMS9cJSi1PLEnO0AlJTC/WCQcxU1MUXIA6uYwMjEx0DYx1DSx1PFITS3QMLS1NdTJKSgqKrfT1QcboZZboV+iY6ujowJUacQEAUEsDBBQAAAAIABgOmV2TAWvAWQAAAHMAAAANAAAAd2F0Y2hsaXN0LmNzdnNJLEnV8UvMTdWJTE0s0vFJLSlJLUrKr0hRCA3y5DIyMDLRNTDWNbDUCcnITE3TMbS0MNTJKCkpKLbS1wcp08ss0U9GVuecn5MDNLMoMUfHyMDABENxChcAUEsDBBQAAAAIABgOmV1xFVYaSgAAAEsAAAALAAAAd2F0Y2hlZC5jc3ZzSSxJ1fFLzE3ViUxNLNLxSS0pSS1Kyq9IUQgN8uQyMjAy0TUw1jWw1HHOz8kBqi1KzNExMjAw0ckoKSkottLXB6nVyyzRT+ECAFBLAwQUAAAACAAYDpldspjXX1AAAABQAAAAEwAAAGRlbGV0ZWQvcmF0aW5ncy5jc3ZzSSxJ1fFLzE3ViUxNLNLxSS0pSS1Kyq9IUQgN8tQJSizJzEvnMjIwMtE1MNY1sNRxTiwp1jEyMLTUySgpKSi20tcHKdbLLNFP1THQM+UCAFBLAwQUAAAAAAAAACEA7WUAoSQAAAAkAAAACwAAAHByb2ZpbGUuY3N2RGF0ZSBKb2luZWQsVXNlcm5hbWUKMjAyMC0wMS0wMSxzYW0KUEsBAhQDFAAAAAgAGA6ZXc39jy1fAAAAeAAAAAsAAAAAAAAAAAAAAIABAAAAAHJhdGluZ3MuY3N2UEsBAhQDFAAAAAgAGA6ZXZIbrL5rAAAAdQAAAAkAAAAAAAAAAAAAAIABiAAAAGRpYXJ5LmNzdlBLAQIUAxQAAAAIABgOmV2TAWvAWQAAAHMAAAANAAAAAAAAAAAAAACAARoBAAB3YXRjaGxpc3QuY3N2UEsBAhQDFAAAAAgAGA6ZXXEVVhpKAAAASwAAAAsAAAAAAAAAAAAAAIABngEAAHdhdGNoZWQuY3N2UEsBAhQDFAAAAAgAGA6ZXbKY119QAAAAUAAAABMAAAAAAAAAAAAAAIABEQIAAGRlbGV0ZWQvcmF0aW5ncy5jc3ZQSwECFAMUAAAAAAAAACEA7WUAoSQAAAAkAAAACwAAAAAAAAAAAAAAgAGSAgAAcHJvZmlsZS5jc3ZQSwUGAAAAAAYABgBeAQAA3wIAAAAA"))
+        XCTAssertTrue(Zip.isZip(zip))
+        let files = Zip.files(zip) { $0.hasSuffix(".csv") }.map { (name: $0.name, text: String(decoding: $0.data, as: UTF8.self)) }
+        XCTAssertEqual(files.count, 6)
+        let r = Importer.read(files: files)
+        XCTAssertEqual(r.kind, .film)
+        XCTAssertEqual(r.items.map(\.title), ["Heat", "Ali", "Thief"], "not the deleted one, nor one on the watchlist you've since seen")
+        XCTAssertEqual(r.items[0].day, "2024-03-02", "the day it was watched")
+        XCTAssertEqual(r.items[1].day, "2024-03-09")
+        XCTAssertEqual(r.items.map { Importer.plan($0, shelve: true) }, [.log(10), .log(7), .upNext])
+        XCTAssertTrue(Zip.files(zip.prefix(200)) { _ in true }.isEmpty, "a cut-off zip is nothing, not a crash")
+        XCTAssertTrue(Zip.files(Data("not a zip at all, just some words".utf8)) { _ in true }.isEmpty)
+    }
+    #endif
+
+    func testTheWholeTraktZip() {
+        let r = Importer.read(files: [
+            ("x/watchlist.json", "[{\"listed_at\":\"2024-01-01T00:00:00Z\",\"movie\":{\"title\":\"Thief\",\"year\":1981,\"ids\":{\"tmdb\":11524}}}]"),
+            ("x/ratings-movies.json", "[{\"rated_at\":\"2024-02-01T00:00:00Z\",\"rating\":9,\"movie\":{\"title\":\"Heat\",\"year\":1995,\"ids\":{\"tmdb\":949}}}]"),
+            ("x/watched-movies.json", "[{\"last_watched_at\":\"2024-03-01T00:00:00Z\",\"plays\":2,\"movie\":{\"title\":\"Heat\",\"year\":1995,\"ids\":{\"tmdb\":949}}}]"),
+            ("x/collection-movies.json", "[{\"collected_at\":\"2024-03-01T00:00:00Z\",\"movie\":{\"title\":\"Ali\",\"year\":2001,\"ids\":{\"tmdb\":8489}}}]"),
+        ])
+        XCTAssertEqual(r.items.map(\.title), ["Thief", "Heat"], "owning it isn't meaning to watch it")
+        XCTAssertEqual(r.items.map { Importer.plan($0, shelve: true) }, [.upNext, .log(9)])
+        XCTAssertEqual(r.items[1].date, "2024-03-01")
+    }
+
     func testMatchWontGuess() {
         func film(_ id: String, _ t: String, _ y: String) -> Work { Work(id: id, kind: .film, title: t, year: y) }
         let things = [film("film:1", "The Thing", "2011"), film("film:2", "The Thing", "1982")]

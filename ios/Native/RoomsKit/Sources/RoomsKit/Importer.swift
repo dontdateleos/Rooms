@@ -42,6 +42,46 @@ public struct ImportRead: Equatable, Sendable {
 }
 
 public enum Importer {
+    /// a whole export, unzipped: Letterboxd's ratings, with the days from its diary and its
+    /// watchlist after; Trakt's ratings, history and watchlist as one; else the fullest file in it
+    public static func read(files: [(name: String, text: String)]) -> ImportRead {
+        // films you deleted, liked or listed aren't films you logged
+        let files = files.filter { f in
+            Set(f.name.lowercased().split(separator: "/").map(String.init)).isDisjoint(with: ["deleted", "orphaned", "likes", "lists", "__macosx"])
+        }
+        func base(_ n: String) -> String { n.lowercased().split(separator: "/").last.map(String.init) ?? "" }
+        func csvs(_ name: String) -> [ImportItem] { files.first { base($0.name) == name }.map { csv($0.text, file: name).items } ?? [] }
+        func key(_ x: ImportItem) -> String { x.id ?? x.title.lowercased() + "|" + x.year }
+
+        if files.contains(where: { base($0.name) == "ratings.csv" }) {
+            var rated = csvs("ratings.csv").filter { $0.rating != nil }
+            let diary = Dictionary(csvs("diary.csv").map { (key($0), $0) }, uniquingKeysWith: { a, b in a.date >= b.date ? a : b })
+            for i in rated.indices { if let d = diary[key(rated[i])], d.day != nil { rated[i].date = d.date } }
+            var had = Set(rated.map(key))
+            rated += diary.values.filter { $0.rating != nil && had.insert(key($0)).inserted }.sorted { $0.date < $1.date }
+            had.formUnion(diary.keys); had.formUnion(csvs("watched.csv").map(key))
+            return ImportRead(kind: .film, items: rated + csvs("watchlist.csv").filter { !had.contains(key($0)) })
+        }
+        let json = files.filter { f in
+            let n = base(f.name)
+            return n.hasSuffix(".json") && ["rating", "watched", "history", "watchlist"].contains { n.contains($0) }
+        }
+        if !json.isEmpty {
+            var order: [String] = [], by: [String: ImportItem] = [:]
+            for x in json.flatMap({ trakt($0.text).items }) {
+                let k = key(x)
+                guard var was = by[k] else { order.append(k); by[k] = x; continue }
+                was.rating = was.rating ?? x.rating
+                was.watched = was.watched || x.watched
+                was.date = max(was.date, x.date)
+                by[k] = was
+            }
+            let items = order.compactMap { by[$0] }
+            return ImportRead(kind: items.allSatisfy { $0.kind == items.first?.kind } ? items.first?.kind : nil, items: items)
+        }
+        return files.map { read($0.text, file: base($0.name)) }.max { $0.items.count < $1.items.count } ?? ImportRead(kind: nil, items: [])
+    }
+
     /// a file's JSON is Trakt's; anything else is read as a CSV
     /// `file`: its name, since Letterboxd's watched.csv and watchlist.csv look the same inside
     public static func read(_ text: String, file: String = "") -> ImportRead {

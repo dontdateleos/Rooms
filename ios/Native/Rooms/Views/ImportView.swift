@@ -12,7 +12,8 @@ struct ImportView: View {
     @State private var fileName = ""
     @State private var pasting = false
     @State private var choosing = false
-    @State private var forced: Kind?
+    /// read, but the file doesn't say what they are
+    @State private var unsure: ImportRead?
     @State private var shelve = true
     @State private var read: ImportRead?
     @State private var use: Kind?
@@ -30,8 +31,6 @@ struct ImportView: View {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Bring your log with you").font(K.title).foregroundStyle(K.text)
-                    Text("From Letterboxd, Goodreads, Steam or TV Time (a CSV), or Trakt (its JSON export). We match each one, rate what you rated, and skip anything already logged.")
-                        .font(K.sub).foregroundStyle(K.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 if let result { finished(result) } else if running || read != nil { preview } else { form }
             }
@@ -42,14 +41,13 @@ struct ImportView: View {
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .topLeading) { if !running { BackButton().padding(.leading, 14).padding(.top, 6) } }
-        .fileImporter(isPresented: $choosing, allowedContentTypes: [.commaSeparatedText, .json, .plainText, .text]) { r in
+        .fileImporter(isPresented: $choosing, allowedContentTypes: [.zip, .commaSeparatedText, .json, .plainText, .text]) { r in
             guard case .success(let url) = r else { return }
             let open = url.startAccessingSecurityScopedResource()
             defer { if open { url.stopAccessingSecurityScopedResource() } }
-            guard let d = try? Data(contentsOf: url), let s = String(data: d, encoding: .utf8) ?? String(data: d, encoding: .isoLatin1) else {
-                msg = "Couldn't open that file."; return
-            }
-            text = s; fileName = url.lastPathComponent; pasting = false; msg = ""
+            guard let d = try? Data(contentsOf: url) else { msg = "Couldn't open that file."; return }
+            pasting = false
+            readFile(d, name: url.lastPathComponent)
         }
         .task { await demo() }
         .onDisappear { job?.cancel(); UIApplication.shared.isIdleTimerDisabled = false }
@@ -60,9 +58,18 @@ struct ImportView: View {
 
     // MARK: choosing
 
+    /// how to get it out of each, then one button for whatever that gave you (the owner's pick, B)
     @ViewBuilder private var form: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            from("Letterboxd", "On letterboxd.com: Settings, Data, Export your data.")
+            Hairline().padding(.leading, 16)
+            from("Goodreads", "On a computer: My Books, Import and export.")
+            Hairline().padding(.leading, 16)
+            from("Trakt", "On trakt.tv: Settings, Data, then export.")
+        }
+        .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous).fill(K.card))
         VStack(alignment: .leading, spacing: 10) {
-            Button(fileName.isEmpty ? "Choose the file" : fileName) { choosing = true }.buttonStyle(.pill)
+            Button("Choose the zip or file") { choosing = true }.buttonStyle(.pill)
             Button(pasting ? "Paste it below" : "Or paste it in") { withAnimation { pasting = true } }.buttonStyle(.quiet)
             if pasting {
                 TextEditor(text: $text)
@@ -74,28 +81,30 @@ struct ImportView: View {
                                 .foregroundStyle(K.tertiary).padding(16).allowsHitTesting(false)
                         }
                     }
+                Button("Read it") { fileName = ""; take(Importer.read(text)) }.buttonStyle(.greyPill).disabled(text.isEmpty)
             }
         }
-        label("Which") {
-            Wrap(spacing: 8) {
-                Chip(text: "Work it out", on: forced == nil) { forced = nil }
-                ForEach(Kind.allCases, id: \.self) { k in Chip(text: k.label, on: forced == k) { forced = k } }
+        if !msg.isEmpty { Text(msg).font(K.sub).foregroundStyle(K.orange).fixedSize(horizontal: false, vertical: true) }
+        // only when the file doesn't say
+        if let unsure {
+            label("What are they?") {
+                Wrap(spacing: 8) {
+                    ForEach(Kind.allCases, id: \.self) { k in Chip(text: k.plural, on: false) { show(unsure, as: k) } }
+                }
             }
         }
-        label("Anything without a rating") {
-            Wrap(spacing: 8) {
-                Chip(text: "Put it in Up next", on: shelve) { shelve = true }
-                Chip(text: "Leave it out", on: !shelve) { shelve = false }
-            }
+        Text("Your watchlist goes to Up next. Anything you've already logged is left alone. Steam, a saved TV Time file, or any spreadsheet with a title column works too.")
+            .font(K.sub).foregroundStyle(K.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func from(_ app: String, _ how: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(app).font(K.row).foregroundStyle(K.text)
+            Text(how).font(K.sub).foregroundStyle(K.secondary).fixedSize(horizontal: false, vertical: true)
         }
-        Button("Read it") { readIt() }.buttonStyle(.pill).disabled(text.isEmpty)
-        if !msg.isEmpty { Text(msg).font(K.sub).foregroundStyle(K.orange) }
-        VStack(alignment: .leading, spacing: 6) {
-            Text("From Letterboxd").font(K.caption).foregroundStyle(K.secondary)
-            Text("On letterboxd.com, Settings, then Data, then Export your data. Open the zip it sends in Files, and choose ratings.csv (or diary.csv for the dates you watched).")
-                .font(K.sub).foregroundStyle(K.tertiary).fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.top, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16).padding(.vertical, 13)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: what's in it, and going
@@ -119,6 +128,14 @@ struct ImportView: View {
                 }
             }
             .card(padding: 16)
+            if !running, done == 0, items.contains(where: { $0.score == nil && !$0.watched }) {
+                label("Anything without a rating") {
+                    Wrap(spacing: 8) {
+                        Chip(text: "Put it in Up next", on: shelve) { shelve = true }
+                        Chip(text: "Leave it out", on: !shelve) { shelve = false }
+                    }
+                }
+            }
             // the bar only once it's going: an empty one before you tap Import reads as stuck
             if running || done > 0 {
                 VStack(alignment: .leading, spacing: 8) {
@@ -187,12 +204,31 @@ struct ImportView: View {
 
     // MARK: doing it
 
-    private func readIt() {
-        let r = Importer.read(text, file: fileName)
-        guard !r.items.isEmpty else { msg = "Couldn't find a title column in that."; return }
-        let k = forced ?? r.kind ?? (r.items.allSatisfy { $0.kind != nil } ? r.items[0].kind : nil)
-        guard let k else { msg = "We couldn't tell what these are. Pick films, shows, books or games above."; return }
-        msg = ""; use = k; done = 0
+    /// a zip as the app gave it, or one file out of it
+    private func readFile(_ d: Data, name: String) {
+        fileName = name
+        if Zip.isZip(d) {
+            let files = Zip.files(d) { $0.lowercased().hasSuffix(".csv") || $0.lowercased().hasSuffix(".json") }
+            take(Importer.read(files: files.map { (name: $0.name, text: Self.words($0.data)) }))
+        } else {
+            take(Importer.read(Self.words(d), file: name))
+        }
+    }
+
+    private static func words(_ d: Data) -> String { String(data: d, encoding: .utf8) ?? String(data: d, encoding: .isoLatin1) ?? "" }
+
+    private func take(_ r: ImportRead) {
+        unsure = nil
+        guard !r.items.isEmpty else {
+            msg = "We couldn't find a log in \(fileName.isEmpty ? "that" : fileName). It needs a column of titles."
+            return
+        }
+        guard let k = r.kind ?? (r.items.allSatisfy { $0.kind != nil } ? r.items[0].kind : nil) else { msg = ""; unsure = r; return }
+        show(r, as: k)
+    }
+
+    private func show(_ r: ImportRead, as k: Kind) {
+        msg = ""; unsure = nil; use = k; done = 0
         withAnimation { read = r }
     }
 
@@ -230,12 +266,12 @@ struct ImportView: View {
 
     /// CI's shots: a Letterboxd file read, and the same file brought in
     private func demo() async {
-        guard let s = model.launch.screen, s == .importer || s == .imported else { return }
+        guard let s = model.launch.screen, s == .importing || s == .imported else { return }
         text = "Date,Name,Year,Letterboxd URI,Rating\n2024-01-06,Thief,1981,https://boxd.it/1,4\n2024-02-11,Collateral,2004,https://boxd.it/2,4.5\n"
             + "2024-03-02,Heat,1995,https://boxd.it/3,5\n2024-03-30,Manhunter,1986,https://boxd.it/4,\n2024-04-20,Blackhat,2015,https://boxd.it/5,2.5\n"
             + "2024-05-02,Ali,2001,https://boxd.it/6,3.5\n"
         fileName = "ratings.csv"
-        readIt()
+        take(Importer.read(text, file: fileName))
         if s == .imported, let use, let read {
             try? await Task.sleep(for: .seconds(0.4))
             go(read.items, kind: use)

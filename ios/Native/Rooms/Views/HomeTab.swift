@@ -11,6 +11,7 @@ struct HomeTab: View {
     @Environment(AppModel.self) private var model
     var snap: Snapshot
     @AppStorage("monthReviewed") private var reviewed = ""
+    @AppStorage("inviteClosed") private var inviteClosed = false
     @State private var review: MonthSoFar?
     /// put on Up next from For you just now: they stay, ticked, rather than vanish under your thumb
     @State private var added: Set<String> = []
@@ -44,6 +45,9 @@ struct HomeTab: View {
             if let start {
                 let room = StartState.preview != nil ? nil : snap.rooms.first
                 StartSteps(state: start, room: room, members: room.map { snap.members(of: $0.id).count } ?? 0)
+            }
+            if start == nil, !inviteClosed, StartState.alone(snap) {
+                InviteRow(room: StartState.previewAlone ? nil : snap.rooms.first) { withAnimation { inviteClosed = true } }.padding(.top, -10)
             }
             // everything with a question in it shares one card: what you've finished, what you're
             // on, and what your AI sent, one at a time
@@ -127,7 +131,8 @@ struct HomeHero: View {
 // MARK: getting started
 
 /// a new person's Home is two steps, not an empty page: log three things, and get one
-/// friend in. It goes for good once both are done (startState).
+/// friend in. It goes for good at three logs, whoever's here: after that, bringing someone in is
+/// one row you can close (InviteRow; the owner's pick, A).
 struct StartState: Equatable {
     var logs: Int
     var friend: Bool
@@ -135,15 +140,22 @@ struct StartState: Equatable {
 
     /// CI's shot of a new arrival's Home: one log, nobody in
     static var preview: StartState?
+    /// and of the row for someone who's logging on their own
+    static var previewAlone = false
     init(logs: Int, friend: Bool) { self.logs = logs; self.friend = friend }
 
     init?(_ s: Snapshot) {
         if let p = Self.preview { self = p; return }
         if UserDefaults.standard.bool(forKey: "startDone") { return nil }
         let logs = Set(s.mine.filter { !PartID.isPart($0.workId) }.map(\.workId)).count
-        let friend = s.rooms.contains { s.members(of: $0.id).count > 1 }
-        if logs >= 3 && friend { UserDefaults.standard.set(true, forKey: "startDone"); return nil }
+        let friend = !Self.alone(s)
+        if logs >= 3 { UserDefaults.standard.set(true, forKey: "startDone"); return nil }
         self.logs = min(3, logs); self.friend = friend
+    }
+
+    /// nobody in a room with you, and nobody you follow
+    static func alone(_ s: Snapshot) -> Bool {
+        previewAlone || !(s.rooms.contains { s.members(of: $0.id).count > 1 } || s.follows.contains { $0.follower == s.me.id })
     }
 }
 
@@ -181,7 +193,7 @@ struct StartSteps: View {
     /// or find someone by name
     @ViewBuilder private var people: some View {
         let inRoom = room != nil
-        let sub = state.friend ? "You're in \(room?.name ?? "your room") with \(max(1, members - 1)) more."
+        let sub = state.friend ? (members > 1 ? "You're in \(room?.name ?? "your room") with \(members - 1) more." : "What they log is in your Feed.")
             : inRoom ? "Send \(room?.name ?? "your room")'s link. Their logs fill your Feed, and For you starts picking for you both."
             : "A room is you and a few friends whose taste you trust. Their logs fill your Feed."
         VStack(alignment: .leading, spacing: 0) {
@@ -207,6 +219,51 @@ struct StartSteps: View {
                 .padding(.leading, 62).padding(.trailing, 16).padding(.bottom, 16).padding(.top, -4)
             }
         }
+    }
+}
+
+/// for someone logging on their own: one row to bring somebody in, and it goes when you close it
+struct InviteRow: View {
+    @Environment(AppModel.self) private var model
+    var room: Room?
+    var close: () -> Void
+    @State private var roomSheet = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button { model.peopleSearch = true; model.open(.search) } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Better with someone else in it").font(K.row).foregroundStyle(K.text)
+                    Text("Send a link, or find someone.").font(K.sub).foregroundStyle(K.secondary)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }
+            .accessibilityHint("Finds someone by their handle")
+            Group {
+                if let room, let url = model.inviteLink(room) {
+                    ShareLink(item: url, message: Text("Come into \(room.name) on Print Run — this link takes you straight in.")) { invite }
+                } else {
+                    Button { roomSheet = true } label: { invite }
+                }
+            }
+            Button { Haptics.tap(); close() } label: {
+                Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(K.secondary)
+                    .frame(width: 30, height: 30).background(Circle().fill(K.raised))
+                    .frame(width: 36, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Don't show this")
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, 16).padding(.trailing, 10).padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+        .padding(.horizontal, K.gutter)
+        .sheet(isPresented: $roomSheet) { NewRoomSheet() }
+    }
+
+    private var invite: some View {
+        Text("Invite").font(.fit(size: 15, weight: .semibold)).foregroundStyle(.black).lineLimit(1).fixedSize()
+            .padding(.horizontal, 15).frame(height: 36).background(Capsule().fill(.white))
     }
 }
 

@@ -60,7 +60,7 @@ struct Launch {
         // the bubbles, used more: a shark nudged, Me too from the Feed
         case sharknudge, metoo
         // a Letterboxd file read, and brought in
-        case importer, imported
+        case importer, importing, imported, invite, feedalone
         // Miami Vice re-rated from 2 stars to 4½: asked where it goes now
         case rerank
         // the Feed: Everyone, and Home scrolled to Popular this week

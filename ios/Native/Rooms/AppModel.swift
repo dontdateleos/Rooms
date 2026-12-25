@@ -115,6 +115,10 @@ final class AppModel {
             // the ask is put off, so Home leads with what you're on
             UserDefaults.standard.set(["tv:2": Date().timeIntervalSince1970], forKey: "staleSnooze")
         case .home, .foryou, .popular, .tonight, .month, .soon: UserDefaults.standard.removeObject(forKey: "staleSnooze")
+        case .invite: StartState.previewAlone = true
+        case .feedalone:
+            FeedTab.previewAlone = true; tab = .feed
+            UserDefaults.standard.set("", forKey: "feedRoom")
         case .start: StartState.preview = StartState(logs: 1, friend: false)
         case .library, .journal, .journallist, .ranked, .rankask, .rankask2, .upnextmore, .toplace, .rankdrag, .journalfind:
             tab = .library
@@ -182,7 +186,7 @@ final class AppModel {
             w.release = Stamp.today(Date().addingTimeInterval(40 * 86400))
             front = .title(w)
         case .titleseason: front = work("tv:1").map(Front.title)
-        case .importer, .imported: front = .importer
+        case .importer, .importing, .imported: front = .importer
         case .toplace:
             Task { @MainActor in
                 // an order made, then its last three taken out, so they wait to be placed

@@ -15,9 +15,23 @@ struct FeedTab: View {
     @State private var lastLook: Date?
     /// how many forties of the feed are laid out
     @State private var pages = 1
+    /// nobody to follow yet, so it opened on Everyone. Held while you're here: following someone
+    /// from a post doesn't take the page out from under you
+    @State private var alone: Bool
+    /// CI's shot of it
+    static var previewAlone = false
+
+    init(snap: Snapshot) {
+        self.snap = snap
+        _alone = State(initialValue: Self.nobody(snap))
+    }
+
+    private static func nobody(_ s: Snapshot) -> Bool {
+        previewAlone || StartState.alone(s)
+    }
 
     var body: some View {
-        let all = room == Self.everyoneKey
+        let all = room == Self.everyoneKey || (alone && room.isEmpty)
         let roomId = snap.rooms.contains { $0.id == room } ? room : nil
         let key = roomId ?? ""
         let ended = snap.feedWhole || model.feedEnds.contains(key)
@@ -29,7 +43,7 @@ struct FeedTab: View {
         VStack(alignment: .leading, spacing: 16) {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    Chip(text: "Friends", on: roomId == nil && !all) { pick("") }
+                    Chip(text: "Friends", on: roomId == nil && !all) { alone = false; pick("") }
                     ForEach(snap.rooms) { r in Chip(text: r.name, on: roomId == r.id, symbol: Symbols.room(r)) { pick(r.id) } }
                     Chip(text: "Everyone", on: all) { pick(Self.everyoneKey) }
                     AddChip(text: "+ Room") { Haptics.tap(); adding = true }
@@ -52,6 +66,18 @@ struct FeedTab: View {
                                   final: ci ? false : shown.final, daysLeft: shown.daysLeft)
                     }
                 }
+            }
+            if all, Self.nobody(snap) {
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Follow someone with good taste").font(K.row).foregroundStyle(K.text)
+                        Text("Then this opens on them.").font(K.sub).foregroundStyle(K.secondary)
+                    }
+                    Button("Find someone") { model.peopleSearch = true; model.open(.search) }.buttonStyle(PillButtonStyle(wide: false))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .card(padding: 16)
+                .padding(.horizontal, K.gutter)
             }
             if quiet {
                 VStack(alignment: .leading, spacing: 6) {
@@ -111,6 +137,7 @@ struct FeedTab: View {
             .presentationBackground(K.ground)
         }
         .onAppear {
+            alone = Self.nobody(snap)
             lastLook = model.feedMark
             model.feedSeen()
             // CI's shots of a room and of + Room
