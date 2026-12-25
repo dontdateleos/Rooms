@@ -55,15 +55,15 @@ YOUR ROOMS ARE YOURS
 A room is only seen by the people in it. Report and block are always one tap away, and you can close your account from Settings.
 
 ## What's new in this version
-(For 2.0.2. Submitted with an OK, 22 December 2026.)
+(For 2.0.3. A draft: not submitted, waiting on an OK.)
 
-Your AI: make a key in Settings and the assistant you already use can read your log and suggest what's next. Nothing goes in until you say yes, and you can take the key back any time.
+A new look: a new icon, a new opening and one orange throughout.
 
-What you're on now sits in one slim row at the top of Home. The header has the Print Run fan.
+Your year in review counts properly now, and never puts a "Just me" log on a picture you share. Your room's year stays up through January.
 
-Notifications from your rooms get the same language check as everything else.
+Bringing your log from Letterboxd or Goodreads keeps the day you watched or read something, and tells you what it couldn't match instead of guessing.
 
-Small changes. Still your call what to watch next.
+Logging on a bad signal is steadier. Download everything gives you a full copy of what you've logged. Rename a room, or take someone out of one you opened.
 
 ## Screenshots
 `store/screenshots/iphone-6.9-1.jpg` to `-6.jpg`, 1320×2868: the **6.9" Display** slot, in order
