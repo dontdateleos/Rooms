@@ -59,7 +59,7 @@ A room is only seen by the people in it. Report and block are always one tap awa
 
 A new look: a new icon, a new opening and one orange throughout.
 
-Your year in review counts properly now, and never puts a "Just me" log on a picture you share. Your room's year stays up through January.
+Your year in review ends on one picture to share, and counts properly now. A "Just me" log never shows on it. Your room's year stays up through January, and its picture no longer says who logged what.
 
 Bringing your log from Letterboxd or Goodreads keeps the day you watched or read something, and tells you what it couldn't match instead of guessing.
 
