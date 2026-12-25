@@ -55,7 +55,7 @@ YOUR ROOMS ARE YOURS
 A room is only seen by the people in it. Report and block are always one tap away, and you can close your account from Settings.
 
 ## What's new in this version
-(For 2.0.3. A draft: not submitted, waiting on an OK.)
+(For 2.0.3. The owner OK'd sending it to review on 25 December 2026.)
 
 A new look: a new icon, a new opening and one orange throughout.
 
