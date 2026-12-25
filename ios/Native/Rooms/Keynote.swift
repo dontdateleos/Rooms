@@ -195,7 +195,7 @@ enum Said {
         guard let d = Stamp.date(stamp) else { return "" }
         let s = now.timeIntervalSince(d)
         if s < 60 * 45 { return "now" }
-        if s < 86400 { return "\(Int(s / 3600))h" }
+        if s < 86400 { return "\(max(1, Int(s / 3600)))h" }
         if s < 86400 * 7 { return "\(Int(s / 86400))d" }
         if s < 86400 * 35 { return "\(Int(s / 86400 / 7))w" }
         return d.formatted(.dateTime.month(.abbreviated).day())
