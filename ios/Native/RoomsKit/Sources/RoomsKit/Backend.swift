@@ -163,8 +163,12 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         // For you reads every room member's whole-thing scores (roomPicks); lists you
         // saved, and the handles of whoever made the lists, come with them
         let memberIds = Array(Set(snap.roomMembers.map(\.userId)))
-        async let taste: [Entry] = memberIds.isEmpty ? [] : db.from("entries").select(Self.tasteSelect)
-            .in("user_id", values: memberIds).eq("part", value: false).eq("private", value: false).limit(5000).execute().value
+        async let taste: [Entry] = memberIds.isEmpty ? [] : Self.pages(upTo: 3000) { from, to in
+            // newest first, so a room's year is whole even when someone brings in a long log
+            try await db.from("entries").select(Self.tasteSelect)
+                .in("user_id", values: memberIds).eq("part", value: false).eq("private", value: false)
+                .order("rated_on", ascending: false).order("id").range(from: from, to: to).execute().value
+        }
         struct Save: Decodable { var list_id: String }
         async let saves: [Save] = db.from("theme_list_saves").select("list_id").eq("user_id", value: me.id).execute().value
         async let theirRuns: [ThemeList] = myPeople.isEmpty ? [] : db.from("theme_lists").select("*").in("owner", values: myPeople)
@@ -371,12 +375,12 @@ extension SupabaseService {
     }
 
     /// the database gives a thousand rows at a time: this asks until there are no more
-    static func pages<T: Sendable>(_ get: @Sendable (_ from: Int, _ to: Int) async throws -> [T]) async throws -> [T] {
+    static func pages<T: Sendable>(upTo most: Int = .max, _ get: @Sendable (_ from: Int, _ to: Int) async throws -> [T]) async throws -> [T] {
         var out: [T] = []
         while true {
             let page = try await get(out.count, out.count + 999)
             out += page
-            if page.count < 1000 { return out }
+            if page.count < 1000 || out.count >= most { return out }
         }
     }
 

@@ -7,14 +7,15 @@ import RoomsKit
 enum ShareWhat: Identifiable {
     case log(Entry, Work)
     case week
-    case roomYear(Room)
+    /// a room's best of a year, the year settled when it's opened so midnight can't change it
+    case roomYear(Room, String)
     case page
     var id: String {
         switch self {
         case .page: "page"
         case .log(let e, _): "log" + e.id
         case .week: "week"
-        case .roomYear(let r): "year" + r.id
+        case .roomYear(let r, let y): "year" + r.id + y
         }
     }
 }
@@ -56,7 +57,7 @@ struct SharePictureSheet: View {
                     .opacity(ready ? 1 : 0.4)
             }
             Button {
-                guard let img = renderShare(card, model: model) else { return }
+                guard let img = renderShare(card, model: model) else { Haptics.nope(); return }
                 Haptics.tap()
                 sending = ShareImage(image: img)
             } label: {
@@ -91,7 +92,7 @@ struct SharePictureSheet: View {
         switch what {
         case .log: "Share your log"
         case .week: "Share your week"
-        case .roomYear(let r): "Share \(r.name)'s year"
+        case .roomYear(let r, _): "Share \(r.name)'s year"
         case .page: "Share your page"
         }
     }
@@ -101,7 +102,7 @@ struct SharePictureSheet: View {
         switch what {
         case .log(_, let w): return [w]
         case .week: return (ShareCards.week(s, today: Stamp.today())?.entries ?? []).compactMap { $0.work ?? s.work($0.workId) }
-        case .roomYear(let r): return ShareCards.roomYear(s, roomId: r.id, year: String(Stamp.today().prefix(4))).compactMap { s.work($0.workId) }
+        case .roomYear(let r, let y): return ShareCards.roomYear(s, roomId: r.id, year: y).compactMap { s.work($0.workId) }
         case .page: return []
         }
     }
@@ -117,9 +118,8 @@ struct SharePictureSheet: View {
             case .week:
                 if let wk = ShareCards.week(s, today: Stamp.today()) { WeekCard(week: wk, who: s.me, snap: s) }
                 else { Text("Nothing logged this week yet").foregroundStyle(K.secondary).frame(width: 360, height: 640).background(.black) }
-            case .roomYear(let r):
-                RoomYearCard(room: r, picks: ShareCards.roomYear(s, roomId: r.id, year: String(Stamp.today().prefix(4))),
-                             year: String(Stamp.today().prefix(4)), snap: s)
+            case .roomYear(let r, let y):
+                RoomYearCard(room: r, picks: ShareCards.roomYear(s, roomId: r.id, year: y), year: y, snap: s)
             case .page: PageCard(snap: s)
             }
         }

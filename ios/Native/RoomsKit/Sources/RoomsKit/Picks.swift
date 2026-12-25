@@ -12,6 +12,8 @@ extension Entry {
         guard case .object(let o)? = context else { return false }
         return o.values.contains { v in v.string.map { Taste.dnfWords.contains($0) } ?? false }
     }
+    /// brought in or logged with no day of its own: seen before you joined, whenever that was
+    public var seenBefore: Bool { context?["before"]?.bool == true }
     /// a score as taste: giving up counts as at most two stars (tasteScore)
     public var tasteScore: Int { gaveUp ? min(score, 4) : score }
 }

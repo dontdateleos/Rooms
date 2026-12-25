@@ -11,7 +11,9 @@ public enum ShareCards {
     }
 
     public static func week(_ s: Snapshot, today: String) -> Week? {
+        // a picture is for other people: nothing kept to yourself, nor what you'd seen before
         let recent = s.mine.filter { e in
+            if e.private == true || e.seenBefore { return false }
             guard let d = FreshTag.days(from: e.ratedOn, to: today) else { return false }
             return (0..<7).contains(d)
         }
@@ -49,23 +51,18 @@ public enum ShareCards {
     }
 
     /// a room's best of the year: whole things two or more of you logged, highest average
-    /// first (more of you breaks a tie); when hardly anything is shared, singles fill in
+    /// first (more of you breaks a tie), then what one of you loved. Nothing under 3½★: this is the best of it
     public static func roomYear(_ s: Snapshot, roomId: String, year: String) -> [Pick] {
         let members = Set(s.roomMembers.filter { $0.roomId == roomId }.map(\.userId))
         let pool = (s.taste.isEmpty ? s.mine + s.feed : s.taste)
-            .filter { members.contains($0.userId) && $0.ratedOn.hasPrefix(year) && !PartID.isPart($0.workId) && $0.private != true }
+            .filter { members.contains($0.userId) && $0.ratedOn.hasPrefix(year) && !PartID.isPart($0.workId) && $0.private != true && !$0.seenBefore }
         // each person's latest on each work
-        var latest: [String: Entry] = [:]
-        for e in pool {
-            let k = e.userId + "|" + e.workId
-            if let had = latest[k], had.ratedOn >= e.ratedOn { continue }
-            latest[k] = e
-        }
-        let byWork = Dictionary(grouping: latest.values, by: \.workId)
+        let byWork = Dictionary(grouping: Review.latest(pool), by: \.workId)
         let picks = byWork.map { id, es in
             Pick(workId: id, average: Double(es.map(\.score).reduce(0, +)) / Double(es.count), count: es.count,
                  lovers: es.filter { $0.score >= 8 }.sorted { ($0.score, $1.userId) > ($1.score, $0.userId) }.map(\.userId))
         }
+        .filter { $0.average >= 7 }
         let order: (Pick, Pick) -> Bool = { a, b in (a.average, a.count, b.workId) > (b.average, b.count, a.workId) }
         let shared = picks.filter { $0.count >= 2 }.sorted(by: order)
         let singles = picks.filter { $0.count < 2 }.sorted(by: order)

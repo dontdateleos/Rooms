@@ -139,9 +139,13 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 ## You
 
 The year, the week and the page to share are one card. A count opens the Journal on that kind.
-Your year in review opens from here in December and January. "Bring your log" (`Importer`)
+Your year in review opens from here in December and January. A
+picture you share never names a "Just me" log, though your own totals count it. A room's year stays
+on offer through January. "Bring your log" (`Importer`)
 takes Letterboxd, Goodreads, Steam, TV Time and Trakt: rated rows are logged on their own day,
-unrated ones go to Up next or are left out, and anything already logged is left alone.
+unrated ones go to Up next or are left out, and anything already logged is left alone. Seen but
+never rated (Goodreads' read shelf, Letterboxd's diary and `watched.csv`) is always left out, and a
+row with no close match is listed, never guessed.
 "Download everything" (`export_me`) hands over one JSON file, deleted from the phone once it's sent.
 
 ## Links and the phone's own bits

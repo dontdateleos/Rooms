@@ -374,7 +374,7 @@ async function invitePage(request, url, env) {
   if (!landing(url)) return page(request, hopHTML({ title:`${title} · Print Run`, desc, img, sized:!cover, to:`${home}${path}#join=${clean}` }), { open:true });
   return page(request, landHTML(request, room ? { title:`${title} · Print Run`, desc, img, kicker:"An invite", heading:title,
       sub:inHere ? `${inHere}, logging what they watch, read and play.` : "", posters:covers.slice(0, 4).map(c => ({ title:"", cover:c })), code:clean.toUpperCase(),
-      steps:["Get Print Run on your iPhone and make an account.", "Tap this link again and you're in. Or choose Join a room and type the code."] }
+      steps:["Get Print Run on your iPhone and make an account.", "Tap this link again and you're in. Or choose Join one on Home and type the code."] }
     : { title:"You're invited to a room · Print Run", desc, img, kicker:"An invite", heading:"That code didn't open a room",
       sub:"It may have been changed since it was sent. Ask whoever sent it for a fresh one.", steps:[] }), { open:true, cache:"no-store" });
 }

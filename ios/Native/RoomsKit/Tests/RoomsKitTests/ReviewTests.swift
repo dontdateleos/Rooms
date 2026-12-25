@@ -32,12 +32,37 @@ final class ReviewTests: XCTestCase {
             e("mo", "film:2", 3, "2026-04-02"), e("rue", "film:2", 4, "2026-04-03"), e("me", "film:2", 4, "2026-07-01"),
         ]
         let y = Review.year("2026", me: "me", entries: es, members: ["me", "mo", "rue"]) { $0.hasPrefix("book") ? .book : .film }
-        XCTAssertEqual(y.finished, 4)
-        XCTAssertEqual(y.byKind[.film], 3)
+        XCTAssertEqual(y.finished, 3, "what you walked out of isn't finished")
+        XCTAssertEqual(y.byKind[.film], 2)
         XCTAssertEqual(y.top.map(\.workId), ["film:1", "book:1", "film:2"])
         XCTAssertEqual(y.gaveUp.map(\.workId), ["film:3"])
         XCTAssertEqual(y.roomWorst?.workId, "film:2")
         XCTAssertEqual(y.roomWorst?.scores.count, 3)
+    }
+
+    /// a picture you send never names what you kept to yourself; your own count still has it
+    func testASharedYearKeepsYourSecrets() {
+        var secret = e("me", "film:1", 10, "2026-03-01"); secret.private = true
+        var walked = e("me", "film:2", 3, "2026-03-02", quit: true); walked.private = true
+        var bad = e("me", "film:3", 1, "2026-03-03"); bad.private = true
+        var old = e("me", "film:4", 10, "2026-12-25"); old.context = .object(["imported": .bool(true), "before": .bool(true)])
+        var fall = e("me", "tv:1:s2", 2, "2026-04-02"); fall.private = true
+        let es = [secret, walked, bad, old, fall, e("me", "tv:1:s1", 9, "2026-04-01"), e("mo", "film:3", 2, "2026-03-04"), e("me", "book:1", 8, "2026-05-01")]
+        let own = Review.year("2026", me: "me", entries: es, members: ["me", "mo"]) { _ in .film }
+        XCTAssertEqual(own.top.map(\.workId), ["film:1", "book:1", "film:3"], "nor is an undated import this year's")
+        XCTAssertEqual(own.shark?.show, "tv:1")
+        XCTAssertNil(own.roomWorst, "a room only counts what it can see")
+        let sent = Review.year("2026", me: "me", entries: es, members: ["me", "mo"], forShare: true) { _ in .film }
+        XCTAssertEqual(sent.top.map(\.workId), ["book:1"])
+        XCTAssertTrue(sent.gaveUp.isEmpty)
+        XCTAssertNil(sent.shark)
+        XCTAssertEqual(sent.finished, own.finished)
+    }
+
+    func testTheRoomsYearOutlastsMidnight() {
+        XCTAssertEqual(Review.roomYear(today: "2026-12-31"), "2026")
+        XCTAssertEqual(Review.roomYear(today: "2027-01-01"), "2026")
+        XCTAssertEqual(Review.roomYear(today: "2027-02-01"), "2027")
     }
 
     func testTheMonthsAwards() {

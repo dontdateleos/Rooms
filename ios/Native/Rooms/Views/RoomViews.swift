@@ -152,7 +152,7 @@ struct RoomSheet: View {
             if model.launch.screen == .roompeople { try? await Task.sleep(for: .seconds(0.8)); managing = true }
             if model.launch.screen == .roomsymbol { try? await Task.sleep(for: .seconds(0.8)); picking = true }
             guard model.launch.screen == .shareyear else { return }
-            try? await Task.sleep(for: .seconds(1)); picture = .roomYear(room)
+            try? await Task.sleep(for: .seconds(1)); picture = .roomYear(room, Review.roomYear(today: Stamp.today()))
         }
         .confirmationDialog("Leave \(room.name)?", isPresented: $leaving, titleVisibility: .visible) {
             Button(ids.count <= 1 ? "Leave and close it" : "Leave", role: .destructive) {
@@ -260,9 +260,10 @@ struct RoomSheet: View {
                     .buttonStyle(.pill)
                 }
             }
-            if let snap = model.snapshot, !ShareCards.roomYear(snap, roomId: room.id, year: String(Stamp.today().prefix(4))).isEmpty {
-                Button { Haptics.tap(); picture = .roomYear(room) } label: {
-                    Label("Share our \(String(Stamp.today().prefix(4)))", systemImage: "square.and.arrow.up")
+            let year = Review.roomYear(today: Stamp.today())
+            if let snap = model.snapshot, !ShareCards.roomYear(snap, roomId: room.id, year: year).isEmpty {
+                Button { Haptics.tap(); picture = .roomYear(room, year) } label: {
+                    Label("Share our \(year)", systemImage: "square.and.arrow.up")
                 }
                 .buttonStyle(.greyPill)
             }

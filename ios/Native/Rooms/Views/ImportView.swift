@@ -188,7 +188,7 @@ struct ImportView: View {
     // MARK: doing it
 
     private func readIt() {
-        let r = Importer.read(text)
+        let r = Importer.read(text, file: fileName)
         guard !r.items.isEmpty else { msg = "Couldn't find a title column in that."; return }
         let k = forced ?? r.kind ?? (r.items.allSatisfy { $0.kind != nil } ? r.items[0].kind : nil)
         guard let k else { msg = "We couldn't tell what these are. Pick films, shows, books or games above."; return }
@@ -273,7 +273,7 @@ extension AppModel {
         if let id = x.id {
             hit = Work(id: id, kind: k, title: x.title, year: x.year.isEmpty ? nil : x.year)
         } else {
-            hit = Importer.pick(await catalog.search(x.title, kinds: [k]).hits, for: x)
+            hit = Importer.match(await catalog.search(x.title, kinds: [k]).hits, for: x, kind: k)
         }
         guard let hit else { return (outbox.online ? .missed : .failed, nil) }
         if skip.contains(hit.id) || snapshot?.logged(hit.id) == true { return (.had, hit.id) }

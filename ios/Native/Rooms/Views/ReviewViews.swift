@@ -42,8 +42,13 @@ struct YearStoryView: View {
     var body: some View {
         if let s = model.snapshot {
             let room = s.rooms.first
-            let y = Review.year(year, me: s.me.id, entries: s.mine + s.myParts + s.feed,
-                                members: Set(room.map { s.members(of: $0.id) } ?? [s.me.id])) { s.work($0)?.kind }
+            // the room's whole year, not just the newest of it the feed holds
+            let theirs = s.taste.isEmpty ? s.feed : s.taste.filter { $0.userId != s.me.id }
+            let entries = s.mine + s.myParts + theirs
+            let members = Set(room.map { s.members(of: $0.id) } ?? [s.me.id])
+            let y = Review.year(year, me: s.me.id, entries: entries, members: members) { s.work($0)?.kind }
+            // what goes on a picture leaves out anything you kept to yourself
+            let sent = Review.year(year, me: s.me.id, entries: entries, members: members, forShare: true) { s.work($0)?.kind }
             let slides = slides(y, room: room)
             // the first page is orange: ink on it, white on the dark ones
             let over = slides.indices.contains(page) && slides[page].name == .intro ? K.onOrange : Color.white
@@ -83,14 +88,15 @@ struct YearStoryView: View {
                 }
                 .padding(.horizontal, 18).padding(.top, 8)
                 // a picture of this slide, to send or post
-                if slides.indices.contains(page), slides[page].name != .outro {
+                if slides.indices.contains(page), canShare(slides[page].name, sent) {
                     VStack {
                         Spacer()
                         Button {
                             Haptics.tap()
                             let sl = slides[page]
-                            let card = ShareFrame(colour: sl.colour, kicker: "MY \(year)", words: over) { slide(sl.name, y, s, room: room, forShare: true) }
-                            sharing = renderShare(card, model: model).map { ShareImage(image: $0) }
+                            let card = ShareFrame(colour: sl.colour, kicker: "MY \(year)", words: over) { slide(sl.name, sent, s, room: room, forShare: true) }
+                            guard let img = renderShare(card, model: model) else { Haptics.nope(); return }
+                            sharing = ShareImage(image: img)
                         } label: {
                             Label("Share this", systemImage: "square.and.arrow.up")
                                 .font(.system(size: 16, weight: .bold)).foregroundStyle(.black)
@@ -105,11 +111,32 @@ struct YearStoryView: View {
             .sheet(item: $sharing) { ActivitySheet(items: [$0.image]).presentationDetents([.medium, .large]) }
             .preferredColorScheme(.dark)
             .task {
+                // the covers, so a picture sent off a slow line still has them
+                var ids: [String] = y.top.map(\.workId)
+                ids += y.gaveUp.prefix(6).map(\.workId)
+                if let w = y.shark?.show { ids.append(w) }
+                if let w = y.roomWorst?.workId { ids.append(w) }
+                let urls = ids.compactMap { s.work($0)?.coverURL }
+                await withTaskGroup(of: Void.self) { g in for u in urls { g.addTask { _ = await ImageStore.shared.image(u) } } }
+            }
+            .task {
                 // the pages settle on the first one as they appear, so move once they have
                 guard let n = startAt, let i = slides.firstIndex(where: { $0.name == n }) else { return }
                 try? await Task.sleep(for: .milliseconds(400))
                 page = i
             }
+        }
+    }
+
+    /// nothing to send from a slide that's empty, or that's only what you kept to yourself
+    private func canShare(_ n: Slide.Name, _ sent: Review.Year) -> Bool {
+        switch n {
+        case .intro, .numbers: sent.finished > 0
+        case .top: !sent.top.isEmpty
+        case .shark: sent.shark != nil
+        case .gaveUp: !sent.gaveUp.isEmpty
+        case .symbols, .worst: true
+        case .outro: false
         }
     }
 
@@ -144,9 +171,9 @@ struct YearStoryView: View {
         }.joined(separator: " · ")
     }
 
-    /// your own logs this year, for why you loved things
+    /// what you liked this year (3½★ and up), for why you liked it
     private var mineThisYear: [Entry] {
-        (model.snapshot?.mine ?? []).filter { $0.ratedOn.hasPrefix(year) }
+        (model.snapshot?.mine ?? []).filter { $0.ratedOn.hasPrefix(year) && $0.score >= 7 && !$0.gaveUp }
     }
 
     /// what you said most, in words: "kept me hooked", 12 times
@@ -184,10 +211,10 @@ struct YearStoryView: View {
             VStack(alignment: .leading, spacing: 18) {
                 Spacer()
                 Text("What you finished").font(.system(size: 18, weight: .bold)).foregroundStyle(.white.opacity(0.8))
-                ForEach(Kind.allCases, id: \.self) { k in
+                ForEach(Kind.allCases.filter { (y.byKind[$0] ?? 0) > 0 }, id: \.self) { k in
                     HStack(alignment: .firstTextBaseline, spacing: 14) {
                         Text("\(y.byKind[k] ?? 0)").font(.system(size: 64, weight: .black)).foregroundStyle(.white).monospacedDigit()
-                        Text(k.plural).font(.system(size: 22, weight: .bold)).foregroundStyle(.white.opacity(0.75))
+                        Text(y.byKind[k] == 1 ? String(k.plural.dropLast()) : k.plural).font(.system(size: 22, weight: .bold)).foregroundStyle(.white.opacity(0.75))
                     }
                 }
                 Spacer()

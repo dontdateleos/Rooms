@@ -1,5 +1,5 @@
 # Puts a new caption on each framed App Store screenshot (store/screenshots/iphone-6.9-N.jpg):
-# paints over the old headline band and sets the new line in Inter Display Bold, white on the
+# paints over the old headline band and sets the new line in Inter Display Bold, ink on the
 # same orange. Captions carry the words people search (Apple reads screenshot text for search).
 #   python3 tools/store-shots/recaption.py
 from PIL import Image, ImageDraw, ImageFont
@@ -21,5 +21,5 @@ for n, text in enumerate(CAPTIONS, 1):
         if r - l <= im.width - 150 or size <= 60: break
         size -= 2
     mid = 96 + (top - 14 - 96) / 2          # the old headlines sat a little below the band's middle
-    d.multiline_text(((im.width - (r - l)) / 2 - l, mid - (t + b) / 2), text, font=f, fill=(255, 255, 255), spacing=size * 0.22, align="center")
+    d.multiline_text(((im.width - (r - l)) / 2 - l, mid - (t + b) / 2), text, font=f, fill=(13, 13, 13), spacing=size * 0.22, align="center")
     im.save(path, quality=93, subsampling=0); print(n, text.replace("\n", " / "), size, top)

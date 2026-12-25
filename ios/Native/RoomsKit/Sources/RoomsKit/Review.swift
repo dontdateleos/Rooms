@@ -98,24 +98,33 @@ public enum Review {
         var by: [String: Entry] = [:]
         for e in es where !PartID.isPart(e.workId) && e.part != true {
             let k = e.userId + "|" + e.workId
-            if (by[k]?.ratedOn ?? "") <= e.ratedOn { by[k] = e }
+            guard let had = by[k] else { by[k] = e; continue }
+            // two on one day: the one written later
+            if (had.ratedOn, had.createdAt ?? "") < (e.ratedOn, e.createdAt ?? "") { by[k] = e }
         }
         return Array(by.values)
     }
 
-    public static func year(_ y: String, me: String, entries: [Entry], members: Set<String>, kindOf: (String) -> Kind?) -> Year {
-        let inYear = entries.filter { $0.ratedOn.hasPrefix(y) }
-        let mine = latest(inYear.filter { $0.userId == me })
+    /// `forShare`: the year as other people may see it. A log kept to yourself still counts in
+    /// the totals, but its title is never on a picture you send. What a room did leaves those
+    /// out either way, and what you'd seen before you joined isn't this year's.
+    public static func year(_ y: String, me: String, entries: [Entry], members: Set<String>, forShare: Bool = false,
+                            kindOf: (String) -> Kind?) -> Year {
+        let inYear = entries.filter { $0.ratedOn.hasPrefix(y) && !$0.seenBefore }
+        let all = latest(inYear.filter { $0.userId == me })
+        // finished means finished, as Home's month and the Journal count it
+        let done = all.filter { !$0.gaveUp }
+        let named = forShare ? latest(inYear.filter { $0.userId == me && $0.private != true }) : all
         var byKind: [Kind: Int] = [:]
-        for e in mine { if let k = kindOf(e.workId) { byKind[k, default: 0] += 1 } }
-        let top = mine.filter { !$0.gaveUp }.sorted { ($0.score, $0.ratedOn) > ($1.score, $1.ratedOn) }.prefix(5)
-        let gave = mine.filter(\.gaveUp).sorted { $0.ratedOn > $1.ratedOn }
+        for e in done { if let k = kindOf(e.workId) { byKind[k, default: 0] += 1 } }
+        let top = named.filter { !$0.gaveUp }.sorted { ($0.score, $0.ratedOn, $0.id) > ($1.score, $1.ratedOn, $1.id) }.prefix(5)
+        let gave = named.filter(\.gaveUp).sorted { $0.ratedOn > $1.ratedOn }
         // the best season can be from before the year; only the fall has to be in it
-        let shark = sharks(entries.filter { $0.userId == me }, period: y).first
-        let room = latest(inYear.filter { members.contains($0.userId) })
+        let shark = sharks(entries.filter { $0.userId == me && !(forShare && $0.private == true) }, period: y).first
+        let room = latest(inYear.filter { members.contains($0.userId) && $0.private != true })
         let worst = picks(room).filter { $0.scores.count >= 2 && $0.average <= 5 }
             .min { ($0.average, -$0.scores.count, $0.workId) < ($1.average, -$1.scores.count, $1.workId) }
-        return Year(year: y, finished: mine.count, byKind: byKind, top: Array(top), shark: shark, gaveUp: gave, roomWorst: worst)
+        return Year(year: y, finished: done.count, byKind: byKind, top: Array(top), shark: shark, gaveUp: gave, roomWorst: worst)
     }
 
     static func picks(_ latest: [Entry]) -> [Pick] {
@@ -179,6 +188,9 @@ public enum Review {
         let days = cal.range(of: .day, in: .month, for: first)?.count ?? 30
         return (String(format: "%04d-%02d", parts[0], parts[1]), false, days - parts[2])
     }
+
+    /// the year a room can share: the one just gone through January, else this one
+    public static func roomYear(today: String) -> String { storyYear(today: today) ?? String(today.prefix(4)) }
 
     /// the year in review on offer: December's own year, and last year through January
     public static func storyYear(today: String) -> String? {

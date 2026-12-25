@@ -365,6 +365,8 @@ final class AppModel {
     func claimed(_ me: Profile) async {
         await load(me)
         phase = .ready
+        // the invite that brought you here, tapped before you had an account
+        await followHeld()
     }
 
     func signOut() async {

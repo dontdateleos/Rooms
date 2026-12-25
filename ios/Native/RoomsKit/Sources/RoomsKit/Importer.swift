@@ -43,9 +43,10 @@ public struct ImportRead: Equatable, Sendable {
 
 public enum Importer {
     /// a file's JSON is Trakt's; anything else is read as a CSV
-    public static func read(_ text: String) -> ImportRead {
+    /// `file`: its name, since Letterboxd's watched.csv and watchlist.csv look the same inside
+    public static func read(_ text: String, file: String = "") -> ImportRead {
         let t = text.drop { $0.isWhitespace }
-        return t.first == "[" || t.first == "{" ? trakt(text) : csv(text)
+        return t.first == "[" || t.first == "{" ? trakt(text) : csv(text, file: file)
     }
 
     /// quoted cells, doubled quotes, \r\n or \n; rows with nothing in them go
@@ -72,7 +73,7 @@ public enum Importer {
 
     /// letterboxd: Date,Name,Year,Letterboxd URI,Rating · goodreads: Title,Author,My Rating,Date Read
     /// · steam: name,hours · TV Time: tv_show_name,episode… — anything with a title column works
-    public static func csv(_ text: String) -> ImportRead {
+    public static func csv(_ text: String, file: String = "") -> ImportRead {
         let rows = parseCSV(text)
         guard rows.count >= 2 else { return ImportRead(kind: nil, items: []) }
         let head = rows[0].map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
@@ -83,7 +84,7 @@ public enum Importer {
         }
         let iYear = col("year", "original publication year", "first published")
         let iRating = col("rating", "my rating", "score")
-        let iDate = col("date", "date read", "watched date", "date added", "watched_at", "created_at", "updated_at")
+        let iDate = col("watched date", "date read", "date", "date added", "watched_at", "created_at", "updated_at")
         let iAuthor = col("author", "director", "developer")
         let tvTime = col("series_name", "tv_show_name", "show_name", "series name", "show name") != nil
         let kind: Kind? = tvTime ? .tv
@@ -92,16 +93,23 @@ public enum Importer {
             : col("my rating") != nil || col("author") != nil ? .book
             : col("hours") != nil || col("app id", "appid") != nil ? .game
             : nil
+        // Goodreads says which shelf each book is on; a diary, or Letterboxd's watched.csv, is
+        // all things you've seen. Seen but never rated has nothing to log and isn't up next
+        let iShelf = col("exclusive shelf")
+        let seen = col("watched date") != nil || file.lowercased().hasPrefix("watched")
         func at(_ r: [String], _ i: Int?) -> String {
             guard let i, i < r.count else { return "" }
             return r[i].trimmingCharacters(in: .whitespacesAndNewlines)
         }
         let items: [ImportItem] = rows.dropFirst().compactMap { r in
-            let title = at(r, iTitle)
+            let title = iShelf != nil ? plainTitle(at(r, iTitle)) : at(r, iTitle)
             guard !title.isEmpty else { return nil }
             let rating = Double(at(r, iRating)).flatMap { $0 > 0 ? $0 : nil }
+            let shelf = at(r, iShelf).lowercased()
             return ImportItem(title: title, year: String(at(r, iYear).prefix(4)), rating: rating,
-                              date: Importer.dayOf(at(r, iDate)), author: at(r, iAuthor), now: tvTime)
+                              date: Importer.dayOf(at(r, iDate)), author: at(r, iAuthor),
+                              now: tvTime || shelf == "currently-reading",
+                              watched: seen || !["", "to-read", "currently-reading"].contains(shelf))
         }
         // an episode log is a row per episode: one show, many rows — keep each title once,
         // the rated row over the unrated one, then the later
@@ -154,6 +162,43 @@ public enum Importer {
         let items = order.compactMap { by[$0] }
         let first = items.first?.kind
         return ImportRead(kind: items.allSatisfy { $0.kind == first } ? first : nil, items: items)
+    }
+
+    /// Goodreads puts the series on the end, "Leviathan Wakes (The Expanse, #1)", which no
+    /// catalogue has in its titles
+    static func plainTitle(_ t: String) -> String {
+        let s = t.replacingOccurrences(of: #"\s*\([^()]*#[^()]*\)\s*$"#, with: "", options: .regularExpression)
+        return s.isEmpty ? t : s
+    }
+
+    /// a title as its words, without case, accents or punctuation
+    static func words(_ t: String) -> [String] {
+        t.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en"))
+            .replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "\u{2019}", with: "")
+            .replacingOccurrences(of: "&", with: " and ")
+            .split { !$0.isLetter && !$0.isNumber }.map(String.init)
+    }
+
+    /// what a row is, of what the catalog found, or nil when nothing's close enough: a row we
+    /// couldn't match is listed for you, a wrong film in your log isn't. The title has to be the
+    /// same, or one the start of the other ("Say Nothing: A True Story"). A film or show has to be
+    /// within a year; a book's year is only its edition's, so its author breaks a tie instead
+    public static func match(_ hits: [Work], for x: ImportItem, kind: Kind) -> Work? {
+        let want = words(x.title)
+        let screen = kind == .film || kind == .tv
+        let close = hits.filter { h in
+            let have = words(h.title)
+            return !have.isEmpty && !want.isEmpty && (have.starts(with: want) || want.starts(with: have))
+        }
+        // called something else here, but it's what the search put first and it's from that year
+        guard !close.isEmpty else { return screen && !x.year.isEmpty ? hits.first.flatMap { $0.year == x.year ? $0 : nil } : nil }
+        let same = close.filter { words($0.title) == want }
+        let best = same + close.filter { words($0.title) != want }
+        if screen, let y = Int(x.year) {
+            return best.first { $0.year == x.year } ?? best.first { h in h.year.flatMap { Int($0) }.map { abs($0 - y) <= 1 } ?? false }
+        }
+        if let last = words(x.author).last, let by = best.first(where: { words($0.creator ?? "").contains(last) }) { return by }
+        return best.first { !x.year.isEmpty && $0.year == x.year } ?? best.first
     }
 
     /// of what the catalog found, the one from the right year, else the first
