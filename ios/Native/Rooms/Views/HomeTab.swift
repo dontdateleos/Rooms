@@ -176,7 +176,7 @@ struct StartSteps: View {
                         have: state.logs, of: 3)
             }
             Button { model.open(.importer) } label: {
-                Text("Or bring your log from Letterboxd, Goodreads or Steam")
+                Text("Or bring your log from Letterboxd, Goodreads or Trakt")
                     .font(K.sub).foregroundStyle(K.orange)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, 62).padding(.trailing, 16).padding(.bottom, 14).padding(.top, -6)
@@ -233,7 +233,7 @@ struct InviteRow: View {
         HStack(spacing: 12) {
             Button { model.peopleSearch = true; model.open(.search) } label: {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Better with someone else in it").font(K.row).foregroundStyle(K.text)
+                    Text("Better with company").font(K.row).foregroundStyle(K.text)
                     Text("Send a link, or find someone.").font(K.sub).foregroundStyle(K.secondary)
                 }
                 .multilineTextAlignment(.leading)
