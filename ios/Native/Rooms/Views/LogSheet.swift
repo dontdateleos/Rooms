@@ -30,6 +30,8 @@ struct LogSheet: View {
     @State private var again = false
     @State private var later: Task<Void, Never>?
     @State private var gone = false
+    /// it waited on the phone and went from there, which told your rooms
+    @State private var told = false
     /// changed since it was last saved, and saved at all since it opened
     @State private var pending = false
     @State private var touched = false
@@ -414,11 +416,15 @@ struct LogSheet: View {
         let rerate = !queued && score > 0 && edit.map { $0.score != score } == true
         let id = w.id
         // a new log, once its words are in: your rooms hear about it, unless it's just for you
-        let new = logged != nil && edit == nil, work = w
+        let work = w
         let stars = score, words = note, on = Stamp.today(day), justMe = who == .me
         later?.cancel()
         Task {
-            if pending || saving { await save(closing: true) }
+            // the first save can still be going: wait for it, so its words go in and it's told
+            let until = Date().addingTimeInterval(30)
+            while saving, Date() < until { try? await Task.sleep(for: .milliseconds(80)) }
+            if pending { await save(closing: true) }
+            let new = logged != nil && edit == nil && !told
             if rerate { await model.rerated(id) } else if touched { await model.load() }
             if new { model.tellRooms(work, score: stars, note: words, day: on, justMe: justMe) }
         }
@@ -436,14 +442,14 @@ struct LogSheet: View {
                                note: note.trimmingCharacters(in: .whitespacesAndNewlines),
                                loved: loved, context: context, roomOnly: who == .room,
                                isPrivate: who == .me || wasPrivate ? who == .me : nil)
-        if let p = draft.problem { if !closing { Haptics.nope(); message = p }; return }
+        if let p = draft.problem { Haptics.nope(); if closing { model.say(p) } else { message = p }; return }
         // no signal when you logged it: what you add waits with it
         pending = false
         if queued {
             if model.outbox.update(work: w.id, draft: draft) { return }
             // it went while the sheet was open: the rest goes onto the log itself
-            guard let e = model.snapshot?.myEntry(w.id) else { return }
-            logged = e; queued = false
+            guard let e = model.outbox.sent[w.id] else { return }
+            logged = e; queued = false; told = true
         }
         touched = touched || current != nil
         saving = true
@@ -454,8 +460,10 @@ struct LogSheet: View {
                 await model.decidePick(p, taken: true)
             }
         } catch {
-            if !closing { Haptics.nope(); message = RoomsError.plain(error) }
-            else { model.say("Couldn't save that change") }
+            // still to save: the next change, or closing the sheet, tries it again
+            pending = current != nil
+            if closing || gone { Haptics.nope(); model.say(current == nil ? "Couldn't save your log of \(w.title)" : "Couldn't save that change") }
+            else { Haptics.nope(); message = RoomsError.plain(error) }
         }
         saving = false
         if again { again = false; await save(closing: closing) }

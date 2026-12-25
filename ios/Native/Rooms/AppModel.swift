@@ -125,6 +125,8 @@ final class AppModel {
             UserDefaults.standard.removeObject(forKey: "sharpened.film")
         default: break
         }
+        // a download left behind if the app closed while you were choosing where it goes
+        SavedFile.clear()
         outbox.cameBack = { [weak self] in Task { await self?.backOnline() } }
         snoozed = UserDefaults.standard.dictionary(forKey: "staleSnooze") as? [String: Double] ?? [:]
         // the bell starts from the moment you first arrive, not with a pile of history; the

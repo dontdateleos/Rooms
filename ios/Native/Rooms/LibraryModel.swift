@@ -55,6 +55,8 @@ extension AppModel {
 
     func saveRankOrder(_ k: Kind, _ items: [String]) async {
         guard let me, var s = snapshot else { return }
+        // your order didn't load: what's on screen isn't it, so never save over the real one
+        guard s.ranksLoaded else { Haptics.nope(); say("Couldn't load your order. Try again in a moment."); await load(); return }
         let listId = Library.savedOrder(s, kind: k)?.listId
         // show it now
         if let id = listId {

@@ -192,7 +192,7 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         for e in snap.taste { if let w = e.work, snap.works[w.id] == nil { snap.works[w.id] = w } }
         let listWorks = Set(snap.themeItems.map(\.workId)).subtracting(snap.works.keys)
         let owners = Set(snap.themeLists.map(\.owner) + snap.roomMembers.map(\.userId) + snap.followers.map(\.follower)).subtracting(snap.people.keys).subtracting([me.id])
-        async let lw: [Work] = listWorks.isEmpty ? [] : db.from("works").select("*").in("id", values: Array(listWorks)).execute().value
+        async let lw: [Work] = Self.works(db, Array(listWorks))
         async let op: [Profile] = owners.isEmpty ? [] : db.from("profiles").select("id,handle,bio,avatar").in("id", values: Array(owners)).execute().value
         for w in (try? await lw) ?? [] { snap.works[w.id] = w }
         for p in (try? await op) ?? [] { snap.people[p.id] = p }
@@ -654,6 +654,15 @@ extension SupabaseService {
 
     /// everything on these runs, a thousand rows at a time: one answer never holds more, and
     /// the rest used to go missing without a word
+    /// titles by id, eighty at a time: any more and the address gets too long to send
+    static func works(_ db: SupabaseClient, _ ids: [String]) async throws -> [Work] {
+        var out: [Work] = []
+        for start in stride(from: 0, to: ids.count, by: 80) {
+            out += try await db.from("works").select("*").in("id", values: Array(ids[start..<min(start + 80, ids.count)])).execute().value as [Work]
+        }
+        return out
+    }
+
     static func runItems(_ db: SupabaseClient, _ ids: [String]) async throws -> [ThemeListItem] {
         var out: [ThemeListItem] = []
         for start in stride(from: 0, to: ids.count, by: 80) {

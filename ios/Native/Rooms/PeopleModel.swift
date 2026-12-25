@@ -52,6 +52,10 @@ extension AppModel {
         guard let me else { return false }
         do {
             try await service.block(id, userId: me.id)
+            // gone from what's already on the phone too, not just the next fetch
+            everyone.removeAll { $0.userId == id }
+            for k in older.keys { older[k]?.removeAll { $0.userId == id } }
+            for k in monthLogs.keys { monthLogs[k]?.removeAll { $0.userId == id } }
             say("Blocked \(name(id) ?? "them")")
             await load()
             return true

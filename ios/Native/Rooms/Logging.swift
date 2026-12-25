@@ -185,6 +185,22 @@ extension AppModel {
             let kept = PendingLog(draft: draft, work: work, parents: parents, userId: me.id)
             quietUndo = { [weak self] in
                 guard let self else { return false }
+                // it may have gone while the sheet was open: then it's taken back from there
+                let there = self.outbox.find(kept.id)?.sentAs ?? (self.outbox.find(kept.id) == nil ? self.outbox.sent[work.id]?.id : nil)
+                if let there {
+                    do { try await self.service.deleteEntry(id: there) }
+                    catch { self.oops(error, "Couldn't take that back"); return false }
+                    if next.contains(where: { $0.workId == work.id }) {
+                        try? await self.service.setUpNext(work.id, on: true, userId: me.id, listId: self.snapshot?.upNextListId)
+                    }
+                    if let n = nows.first(where: { $0.userId == me.id && $0.workId == work.id }) {
+                        try? await self.service.startNow(work.id, at: n.at, userId: me.id, started: false)
+                    }
+                    self.outbox.drop(kept.id)
+                    await self.load()
+                    self.say("Taken back")
+                    return true
+                }
                 self.outbox.drop(kept.id)
                 self.optimistic { s in s.nows = nows; s.upNext = next }
                 self.say("Taken back")

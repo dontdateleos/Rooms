@@ -15,6 +15,8 @@ struct PendingLog: Codable, Identifiable {
     var userId: String?
     /// sends that fell over on the server's side; let go after a few
     var tries: Int? = 0
+    /// the entry it went in as, when it was changed on its way and the change hasn't gone yet
+    var sentAs: String?
 }
 
 @MainActor @Observable final class Outbox {
@@ -25,6 +27,8 @@ struct PendingLog: Codable, Identifiable {
     /// is there a way out to the internet right now (NWPathMonitor's answer)
     private(set) var online = true
     @ObservationIgnored private let monitor = NWPathMonitor()
+    /// what the waiting logs went in as, by title, for a sheet still open on one
+    private(set) var sent: [String: Entry] = [:]
     /// called when the connection comes back, to send what's waiting
     @ObservationIgnored var cameBack: (() -> Void)?
 
@@ -43,6 +47,13 @@ struct PendingLog: Codable, Identifiable {
     }
 
     func add(_ p: PendingLog) { waiting.append(p); save() }
+    func find(_ id: UUID) -> PendingLog? { waiting.first { $0.id == id } }
+    func went(_ p: PendingLog, as e: Entry) { sent[p.work.id] = e; drop(p.id) }
+    /// it's up there already: a later send changes that one, never adds another
+    func mark(_ id: UUID, sentAs entry: String) {
+        guard let i = waiting.firstIndex(where: { $0.id == id }) else { return }
+        waiting[i].sentAs = entry; save()
+    }
     func drop(_ id: UUID) { waiting.removeAll { $0.id == id }; save() }
     /// one more failed try; true once it has had enough of them
     func failed(_ id: UUID) -> Bool {
@@ -93,18 +104,36 @@ extension AppModel {
         sending = true
         defer { sending = false }
         var sent = 0
-        for p in outbox.waiting where p.userId == nil || p.userId == me.id {
+        for id in outbox.waiting.filter({ $0.userId == nil || $0.userId == me.id }).map(\.id) {
+            guard var p = outbox.find(id) else { continue }
             do {
                 let saved = try await service.ensureWork(p.work, parents: p.parents)
-                var d = p.draft; d.workId = saved.id
-                _ = try await service.save(d, userId: me.id, editId: nil)
+                var entry: Entry
+                var back = false
+                repeat {
+                    var d = p.draft; d.workId = saved.id
+                    entry = try await service.save(d, userId: me.id, editId: p.sentAs)
+                    outbox.mark(id, sentAs: entry.id)
+                    // the sheet can still be open on it: a word added or "Just me" tapped while
+                    // it was going goes up too, before anyone's told, and an Undo takes it back
+                    guard let now = outbox.find(id) else { back = true; break }
+                    if now.draft == p.draft { break }
+                    p = now
+                } while true
+                if back {
+                    do { try await service.deleteEntry(id: entry.id) } catch { oops(error, "Couldn't take that back") }
+                    continue
+                }
+                outbox.went(p, as: entry)
+                sent += 1
                 // it was taken out of these on the phone when it was kept, so the snapshot
                 // can't say; taking out what isn't there does no harm
                 if let list = snapshot?.upNextListId { _ = try? await service.setUpNext(saved.id, on: false, userId: me.id, listId: list) }
                 try? await service.stopNow(saved.id, userId: me.id)
-                outbox.drop(p.id); sent += 1
                 tellRooms(p.work, score: p.draft.score, note: p.draft.note, day: p.draft.ratedOn, justMe: p.draft.isPrivate == true)
             } catch {
+                // taken back while it was going
+                if outbox.find(id) == nil { continue }
                 if outbox.isOffline(error) { break }
                 // the server said no for good, or has fallen over six times: let it go. A
                 // hiccup on the server's side keeps it for the next go.

@@ -218,7 +218,8 @@ struct ImportView: View {
                 // be kind to the catalog
                 if !model.service.isDemo { try? await Task.sleep(for: .milliseconds(120)) }
             }
-            await model.load()
+            // on its own: Stop cancels this job, and what did come in still has to show
+            await Task { await model.load() }.value
             running = false
             job = nil
             stopping = false
