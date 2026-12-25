@@ -169,7 +169,7 @@ struct ClaimView: View {
                     .onSubmit { Task { await claim() } }
             }
             .keynoteField().padding(.top, 32)
-            Button("Start my run") { Task { await claim() } }
+            Button("Start logging") { Task { await claim() } }
                 .buttonStyle(.pill).padding(.top, 20).disabled(busy)
             if let message {
                 Text(message).font(.fit(size: 15, weight: .medium)).foregroundStyle(K.text).padding(.top, 16)

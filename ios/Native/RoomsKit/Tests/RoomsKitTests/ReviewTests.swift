@@ -59,6 +59,32 @@ final class ReviewTests: XCTestCase {
         XCTAssertEqual(sent.finished, own.finished)
     }
 
+    func testAYearOfSeasonsAndEpisodesIsntEmpty() {
+        var secret = e("me", "tv:3:s1", 10, "2026-05-01"); secret.private = true
+        let es = [e("me", "tv:1:s1", 9, "2026-02-01"), e("me", "tv:1:s2", 7, "2026-03-01"), e("me", "tv:2:s1e1", 6, "2026-04-01"),
+                  e("me", "tv:2:s1e2", 8, "2026-04-02"), secret, e("mo", "tv:4:s1", 10, "2026-01-01"), e("me", "tv:5:s1", 9, "2025-01-01")]
+        let y = Review.year("2026", me: "me", entries: es, members: ["me"]) { _ in .tv }
+        XCTAssertTrue(y.byParts)
+        XCTAssertEqual(y.finished, 3)
+        XCTAssertEqual(y.byKind, [.tv: 3])
+        XCTAssertEqual(y.top.map(\.workId), ["tv:3", "tv:1", "tv:2"])
+        XCTAssertEqual(y.top.map(\.score), [10, 8, 7])
+        let sent = Review.year("2026", me: "me", entries: es, members: ["me"], forShare: true) { _ in .tv }
+        XCTAssertEqual(sent.top.map(\.workId), ["tv:1", "tv:2"], "a season kept to yourself isn't named")
+        XCTAssertEqual(sent.finished, 3)
+        // one whole thing, and the count is what you finished, as the Journal has it
+        let whole = Review.year("2026", me: "me", entries: es + [e("me", "film:1", 8, "2026-06-01")], members: ["me"]) { $0.hasPrefix("film") ? .film : .tv }
+        XCTAssertFalse(whole.byParts)
+        XCTAssertEqual(whole.finished, 1)
+    }
+
+    func testYourRankedOrderSettlesATie() {
+        let es = [e("me", "film:1", 9, "2026-01-01"), e("me", "book:1", 9, "2026-02-01"), e("me", "film:2", 9, "2026-03-01"),
+                  e("me", "film:3", 9, "2026-04-01"), e("me", "film:4", 10, "2026-01-02")]
+        let y = Review.year("2026", me: "me", entries: es, members: ["me"], order: [.film: ["film:1", "film:2", "film:4"]]) { $0.hasPrefix("book") ? .book : .film }
+        XCTAssertEqual(y.top.map(\.workId), ["film:4", "film:3", "film:1", "book:1", "film:2"], "stars first, then your order; what isn't placed keeps its spot")
+    }
+
     func testTheRoomsYearOutlastsMidnight() {
         XCTAssertEqual(Review.roomYear(today: "2026-12-31"), "2026")
         XCTAssertEqual(Review.roomYear(today: "2027-01-01"), "2026")

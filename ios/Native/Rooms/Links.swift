@@ -42,6 +42,10 @@ extension AppModel {
             UserDefaults.standard.set(id, forKey: "feedRoom")
             front = nil; tab = .feed
         case .bell: front = .notes
+        case .year:
+            // on offer in December and January, as on your page
+            guard let y = Review.storyYear(today: Stamp.today()) else { front = .you; return }
+            front = nil; yearStoryAt = nil; yearStory = y
         case .run(let id):
             // the page fetches it if it isn't here yet
             front = .list(id)

@@ -46,9 +46,10 @@ struct YearStoryView: View {
             let theirs = s.taste.isEmpty ? s.feed : s.taste.filter { $0.userId != s.me.id }
             let entries = s.mine + s.myParts + theirs
             let members = Set(room.map { s.members(of: $0.id) } ?? [s.me.id])
-            let y = Review.year(year, me: s.me.id, entries: entries, members: members) { s.work($0)?.kind }
+            let order = Dictionary(uniqueKeysWithValues: Kind.allCases.map { ($0, Library.ranked(s, kind: $0).placed) })
+            let y = Review.year(year, me: s.me.id, entries: entries, members: members, order: order) { s.work($0)?.kind }
             // what goes on a picture leaves out anything you kept to yourself
-            let sent = Review.year(year, me: s.me.id, entries: entries, members: members, forShare: true) { s.work($0)?.kind }
+            let sent = Review.year(year, me: s.me.id, entries: entries, members: members, forShare: true, order: order) { s.work($0)?.kind }
             let slides = slides(y, room: room)
             // the first page is orange: ink on it, white on the dark ones
             let over = slides.indices.contains(page) && slides[page].name == .intro ? K.onOrange : Color.white
@@ -203,7 +204,7 @@ struct YearStoryView: View {
             VStack(spacing: 0) {
                 Spacer()
                 CutNumber(text: String(year.suffix(2)), height: 190, colour: .black, rolls: !forShare)
-                Text(y.finished == 0 ? "Your \(year)" : "\(y.finished) \(y.finished == 1 ? "thing" : "things"),\nfinished.")
+                Text(y.finished == 0 ? "Your \(year)" : y.headline)
                     .font(.system(size: 38, weight: .black)).tracking(-1).foregroundStyle(.black)
                     .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
                     .padding(.top, 34)
@@ -215,7 +216,7 @@ struct YearStoryView: View {
         case .numbers:
             VStack(alignment: .leading, spacing: 18) {
                 Spacer()
-                Text("What you finished").font(.system(size: 18, weight: .bold)).foregroundStyle(.white.opacity(0.8))
+                Text(y.byParts ? "What you watched" : "What you finished").font(.system(size: 18, weight: .bold)).foregroundStyle(.white.opacity(0.8))
                 ForEach(Kind.allCases.filter { (y.byKind[$0] ?? 0) > 0 }, id: \.self) { k in
                     HStack(alignment: .firstTextBaseline, spacing: 14) {
                         Text("\(y.byKind[k] ?? 0)").font(.system(size: 64, weight: .black)).foregroundStyle(.white).monospacedDigit()
@@ -328,6 +329,14 @@ struct YearStoryView: View {
     }
 }
 
+private extension Review.Year {
+    /// "16 things, finished."; or for a year of seasons and episodes, "3 shows, bit by bit."
+    var headline: String {
+        byParts ? "\(finished) \(finished == 1 ? "show" : "shows"),\nbit by bit."
+            : "\(finished) \(finished == 1 ? "thing" : "things"),\nfinished."
+    }
+}
+
 /// your year on one picture: its number cut out, how much you finished, your five best, and
 /// whose it is. Nothing you kept to yourself is on it (Review.year, forShare)
 struct YearPoster: View {
@@ -340,7 +349,7 @@ struct YearPoster: View {
         let width: CGFloat = covers.count > 3 ? 84 : 98
         VStack(spacing: 0) {
             CutNumber(text: String(year.year.suffix(2)), height: 116, colour: K.onOrange, rolls: false)
-            Text("\(year.finished) \(year.finished == 1 ? "thing" : "things"),\nfinished.")
+            Text(year.headline)
                 .font(.system(size: 36, weight: .black)).tracking(-1).foregroundStyle(K.onOrange)
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
                 .padding(.top, 14)

@@ -11,6 +11,8 @@ public enum DeepLink: Equatable, Sendable {
     /// a room's feed, and the bell: where notifications go
     case room(String)
     case bell
+    /// your year in review, from December's notification
+    case year
 
     public static let host = "rooms.jordandf1.workers.dev"
     public static let scheme = "printrun"
@@ -24,6 +26,7 @@ public enum DeepLink: Equatable, Sendable {
             parts = url.pathComponents.filter { $0 != "/" }
         } else { return nil }
         if url.scheme == scheme, parts.first == "bell" { return .bell }
+        if url.scheme == scheme, parts.first == "year" { return .year }
         guard parts.count >= 2 else { return nil }
         let what = parts[0].lowercased(), raw = parts[1].removingPercentEncoding ?? parts[1]
         switch what {
@@ -48,11 +51,12 @@ public enum DeepLink: Equatable, Sendable {
     }
 
     /// where a tapped notification goes, from the page it was sent with: a title (#work=film:1),
-    /// a room (#room=…) or the bell. The rest (the web app's games) just opens the app
+    /// a room (#room=…), the bell or your year (#wrapped is its old name). The rest (the web app's games) just opens the app
     public static func notified(_ link: String) -> URL? {
         guard let hash = link.range(of: "#") else { return nil }
         let bits = link[hash.upperBound...].split(separator: "&").first.map(String.init) ?? ""
         if bits == "bell" { return URL(string: "\(scheme)://bell") }
+        if bits == "year" || bits == "wrapped" { return URL(string: "\(scheme)://year") }
         for (key, what) in [("work=", "work"), ("room=", "room")] where bits.hasPrefix(key) {
             let id = String(bits.dropFirst(key.count))
             return id.isEmpty ? nil : URL(string: "\(scheme)://\(what)/" + (id.removingPercentEncoding ?? id))

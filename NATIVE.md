@@ -145,8 +145,9 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 The year, the week and the page to share are one card. A count opens the Journal on that kind.
 Your year in review opens from here in December and January, and ends on the whole year as one
 orange poster to share (the owner's pick, A): your count, five covers and your handle. A
-picture you share never names a "Just me" log, though your own totals count it. A room's year stays
-on offer through January. "Bring your log" (`Importer`)
+picture you share never names a "Just me" log, though your own totals count it. Ties
+in your five best follow your Ranked order, and someone who only logs seasons and episodes gets
+their shows instead of an empty year. A room's year stays on offer through January. "Bring your log" (`Importer`)
 takes Letterboxd, Goodreads, Steam, TV Time and Trakt: rated rows are logged on their own day,
 unrated ones go to Up next or are left out, and anything already logged is left alone. Seen but
 never rated (Goodreads' read shelf, Letterboxd's diary and `watched.csv`) is always left out, and a
@@ -160,7 +161,7 @@ came or a single file (the owner's pick, B; `Zip`). It asks what they are only w
 - `/i/`, `/u/` and `/w/` on the worker and `printrun://` open the app. `/s/` (a run) opens its web
   page until 2.0.3 is on the App Store, since 2.0.2 would open and do nothing. Then add `/s/*` to
   the worker's `appLinks`.
-- A tapped notification goes to the title, the room or the bell. Your rooms hear when you finish
+- A tapped notification goes to the title, the room, the bell or your year (1 December's). Your rooms hear when you finish
   something (the newest replaces the last; never "just me", seasons, episodes or old logs), and
   you hear about reactions, replies and "watch this". Anything a person sends is titled with
   their handle. Off in settings stays off.

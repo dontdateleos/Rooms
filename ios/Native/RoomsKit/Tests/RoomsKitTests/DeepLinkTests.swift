@@ -22,6 +22,8 @@ final class DeepLinkTests: XCTestCase {
         XCTAssertEqual(go("/Rooms/#work=film%3A949"), .work("film:949"))
         XCTAssertEqual(go("/Rooms/#room=0b6f2c1e-1111&sec=play"), .room("0b6f2c1e-1111"))
         XCTAssertEqual(go("/Rooms/#bell"), .bell)
+        XCTAssertEqual(go("./#year"), .year)
+        XCTAssertEqual(go("./#wrapped"), .year, "last December's, still sitting on a phone")
         XCTAssertNil(go("./#clues"))
         XCTAssertNil(go(""))
         XCTAssertNil(DeepLink.parse(URL(string: "https://rooms.jordandf1.workers.dev/room/abc")!), "only notifications go to a room")

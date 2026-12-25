@@ -91,6 +91,38 @@ public enum Review {
         public var gaveUp: [Entry]
         /// the room's lowest average, of things at least two of you logged
         public var roomWorst: Pick?
+        /// nothing whole was logged, so what's counted is shows logged by the season or episode
+        public var byParts = false
+    }
+
+    /// shows someone logged a season or an episode at a time, one entry each: the average of
+    /// their seasons, on the last day of it
+    static func fromParts(_ es: [Entry]) -> [Entry] {
+        let es = es.filter { PartID.isPart($0.workId) && !$0.gaveUp }
+        let scores = seasons(es)
+        return Dictionary(grouping: es, by: { PartID($0.workId)?.show ?? "" }).compactMap { show, logs in
+            guard !show.isEmpty, var e = logs.max(by: { ($0.ratedOn, $0.id) < ($1.ratedOn, $1.id) }),
+                  let ss = scores[e.userId]?[show]?.values, !ss.isEmpty else { return nil }
+            e.workId = show; e.work = nil
+            e.score = Int((Double(ss.map { $0.score }.reduce(0, +)) / Double(ss.count)).rounded())
+            return e
+        }
+    }
+
+    /// best first, then newest; where the same kind has the same stars, your Ranked order
+    /// settles it (`order`: each kind's titles as you placed them)
+    static func best(_ es: [Entry], order: [Kind: [String]], kindOf: (String) -> Kind?) -> [Entry] {
+        var out = es.sorted { ($0.score, $0.ratedOn, $0.id) > ($1.score, $1.ratedOn, $1.id) }
+        for (kind, ids) in order {
+            let place = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+            for score in Set(out.map(\.score)) {
+                // the slots this kind has among these stars, filled again in your order
+                let slots = out.indices.filter { out[$0].score == score && place[out[$0].workId] != nil && kindOf(out[$0].workId) == kind }
+                let mine = slots.map { out[$0] }.sorted { place[$0.workId]! < place[$1.workId]! }
+                for (i, e) in zip(slots, mine) { out[i] = e }
+            }
+        }
+        return out
     }
 
     /// whole works only, your latest log of each
@@ -109,22 +141,29 @@ public enum Review {
     /// the totals, but its title is never on a picture you send. What a room did leaves those
     /// out either way, and what you'd seen before you joined isn't this year's.
     public static func year(_ y: String, me: String, entries: [Entry], members: Set<String>, forShare: Bool = false,
-                            kindOf: (String) -> Kind?) -> Year {
+                            order: [Kind: [String]] = [:], kindOf: (String) -> Kind?) -> Year {
         let inYear = entries.filter { $0.ratedOn.hasPrefix(y) && !$0.seenBefore }
         let all = latest(inYear.filter { $0.userId == me })
         // finished means finished, as Home's month and the Journal count it
-        let done = all.filter { !$0.gaveUp }
-        let named = forShare ? latest(inYear.filter { $0.userId == me && $0.private != true }) : all
+        var done = all.filter { !$0.gaveUp }
+        var named = forShare ? latest(inYear.filter { $0.userId == me && $0.private != true }) : all
+        // somebody who only scores seasons and episodes still had a year
+        let parts = done.isEmpty ? fromParts(inYear.filter { $0.userId == me }) : []
+        if !parts.isEmpty {
+            done = parts
+            named += forShare ? fromParts(inYear.filter { $0.userId == me && $0.private != true }) : parts
+        }
         var byKind: [Kind: Int] = [:]
         for e in done { if let k = kindOf(e.workId) { byKind[k, default: 0] += 1 } }
-        let top = named.filter { !$0.gaveUp }.sorted { ($0.score, $0.ratedOn, $0.id) > ($1.score, $1.ratedOn, $1.id) }.prefix(5)
+        let top = best(named.filter { !$0.gaveUp }, order: order, kindOf: kindOf).prefix(5)
         let gave = named.filter(\.gaveUp).sorted { $0.ratedOn > $1.ratedOn }
         // the best season can be from before the year; only the fall has to be in it
         let shark = sharks(entries.filter { $0.userId == me && !(forShare && $0.private == true) }, period: y).first
         let room = latest(inYear.filter { members.contains($0.userId) && $0.private != true })
         let worst = picks(room).filter { $0.scores.count >= 2 && $0.average <= 5 }
             .min { ($0.average, -$0.scores.count, $0.workId) < ($1.average, -$1.scores.count, $1.workId) }
-        return Year(year: y, finished: done.count, byKind: byKind, top: Array(top), shark: shark, gaveUp: gave, roomWorst: worst)
+        return Year(year: y, finished: done.count, byKind: byKind, top: Array(top), shark: shark, gaveUp: gave, roomWorst: worst,
+                    byParts: !parts.isEmpty)
     }
 
     static func picks(_ latest: [Entry]) -> [Pick] {
