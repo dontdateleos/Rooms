@@ -89,7 +89,8 @@ one in the logo, the site and the other apps. Small orange words go on black onl
 - "+ Me too" on a friend's post fills in their stars and bubbles but logs nothing until you say so.
 - Three rooms at most. The room page has who's in it, what each is on now, "Waiting on you"
   (two or more loved it, or one gave it 5★, and you haven't logged it), the latest, then the
-  code, the link, the year picture and leaving.
+  code, the link, the year picture and leaving. The year picture is titles and average stars only,
+  never who logged them or how many did (the owner's call): most logs are for the room.
 - A room you opened (the owner's call): tap its name to rename it; "Who's in it" takes someone
   out, and its code stops working for them.
 - A room's awards (the owner's pick, 1A) are one low row with the days left beside the month; a

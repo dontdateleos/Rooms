@@ -318,7 +318,7 @@ struct WeekCard: View {
     }
 }
 
-/// a room's top five of the year, with who loved each
+/// a room's top five of the year, and never who logged them
 struct RoomYearCard: View {
     var room: Room
     var picks: [ShareCards.Pick]
@@ -335,13 +335,10 @@ struct RoomYearCard: View {
                     HStack(spacing: 12) {
                         Text("\(i + 1)").font(.system(size: 18, weight: .heavy)).foregroundStyle(i == 0 ? K.orange : .white.opacity(0.6)).frame(width: 18)
                         Poster(work: w, width: 40, radius: 5)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(w?.title ?? "").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).lineLimit(1)
-                            Text("\(Score.label(Int((p.average).rounded()))) from \(p.count == 1 ? "1 of you" : "\(p.count) of you")")
-                                .font(.system(size: 13)).foregroundStyle(.white.opacity(0.65))
-                        }
+                        Text(w?.title ?? "").font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
+                            .lineLimit(2).minimumScaleFactor(0.85)
                         Spacer(minLength: 4)
-                        FaceStack(people: p.lovers.prefix(3).map { snap.person($0) }, size: 26)
+                        Text(Score.label(Int(p.average.rounded()))).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).fixedSize()
                     }
                     .padding(.vertical, 9)
                     .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.1)).frame(height: 0.5) }

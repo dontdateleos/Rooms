@@ -42,12 +42,12 @@ public enum ShareCards {
         }
     }
 
-    /// one of a room's top five: what, its average, how many, and who loved it (4★ and up)
+    /// one of a room's top five: what, its average, and how many logged it (for the order only). The
+    /// picture never says who or how many: most logs are for the room, and a picture goes anywhere
     public struct Pick: Sendable {
         public var workId: String
         public var average: Double
         public var count: Int
-        public var lovers: [String]
     }
 
     /// a room's best of the year: whole things two or more of you logged, highest average
@@ -59,8 +59,7 @@ public enum ShareCards {
         // each person's latest on each work
         let byWork = Dictionary(grouping: Review.latest(pool), by: \.workId)
         let picks = byWork.map { id, es in
-            Pick(workId: id, average: Double(es.map(\.score).reduce(0, +)) / Double(es.count), count: es.count,
-                 lovers: es.filter { $0.score >= 8 }.sorted { ($0.score, $1.userId) > ($1.score, $0.userId) }.map(\.userId))
+            Pick(workId: id, average: Double(es.map(\.score).reduce(0, +)) / Double(es.count), count: es.count)
         }
         .filter { $0.average >= 7 }
         let order: (Pick, Pick) -> Bool = { a, b in (a.average, a.count, b.workId) > (b.average, b.count, a.workId) }
