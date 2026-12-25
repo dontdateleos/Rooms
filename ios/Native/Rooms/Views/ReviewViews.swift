@@ -57,7 +57,7 @@ struct YearStoryView: View {
                     .animation(.easeInOut(duration: 0.3), value: page)
                 TabView(selection: $page) {
                     ForEach(slides.indices, id: \.self) { i in
-                        slide(slides[i].name, y, s, room: room)
+                        slide(slides[i].name, slides[i].name == .outro ? sent : y, s, room: room)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .padding(.horizontal, 26).padding(.top, 70).padding(.bottom, 84)
                             .contentShape(Rectangle())
@@ -93,9 +93,7 @@ struct YearStoryView: View {
                         Spacer()
                         Button {
                             Haptics.tap()
-                            let sl = slides[page]
-                            let card = ShareFrame(colour: sl.colour, kicker: "MY \(year)", words: over) { slide(sl.name, sent, s, room: room, forShare: true) }
-                            guard let img = renderShare(card, model: model) else { Haptics.nope(); return }
+                            guard let img = picture(slides[page], sent, s, room: room, words: over) else { Haptics.nope(); return }
                             sharing = ShareImage(image: img)
                         } label: {
                             Label("Share this", systemImage: "square.and.arrow.up")
@@ -113,6 +111,7 @@ struct YearStoryView: View {
             .task {
                 // the covers, so a picture sent off a slow line still has them
                 var ids: [String] = y.top.map(\.workId)
+                ids += sent.top.map(\.workId)
                 ids += y.gaveUp.prefix(6).map(\.workId)
                 if let w = y.shark?.show { ids.append(w) }
                 if let w = y.roomWorst?.workId { ids.append(w) }
@@ -128,15 +127,21 @@ struct YearStoryView: View {
         }
     }
 
+    /// a slide as the picture you send; the last one is the whole year's
+    private func picture(_ sl: Slide, _ sent: Review.Year, _ s: Snapshot, room: Room?, words: Color) -> UIImage? {
+        if sl.name == .outro { return renderShare(YearPoster(year: sent, mix: kinds(sent), snap: s), model: model) }
+        let card = ShareFrame(colour: sl.colour, kicker: "MY \(year)", words: words) { slide(sl.name, sent, s, room: room, forShare: true) }
+        return renderShare(card, model: model)
+    }
+
     /// nothing to send from a slide that's empty, or that's only what you kept to yourself
     private func canShare(_ n: Slide.Name, _ sent: Review.Year) -> Bool {
         switch n {
-        case .intro, .numbers: sent.finished > 0
+        case .intro, .numbers, .outro: sent.finished > 0
         case .top: !sent.top.isEmpty
         case .shark: sent.shark != nil
         case .gaveUp: !sent.gaveUp.isEmpty
         case .symbols, .worst: true
-        case .outro: false
         }
     }
 
@@ -295,6 +300,17 @@ struct YearStoryView: View {
                 small("Life's too short.")
                 Spacer()
             }
+        // the whole year on one picture, as it goes out when you share it
+        case .outro where y.finished > 0:
+            GeometryReader { g in
+                let k = min(g.size.width / 360, g.size.height / 640)
+                YearPoster(year: y, mix: kinds(y), snap: s)
+                    .scaleEffect(k)
+                    .frame(width: 360 * k, height: 640 * k)
+                    .clipShape(RoundedRectangle(cornerRadius: 24 * k, style: .continuous))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .padding(.top, 14)
         case .outro:
             VStack(spacing: 22) {
                 Spacer()
@@ -309,6 +325,51 @@ struct YearStoryView: View {
                 Spacer()
             }
         }
+    }
+}
+
+/// your year on one picture: its number cut out, how much you finished, your five best, and
+/// whose it is. Nothing you kept to yourself is on it (Review.year, forShare)
+struct YearPoster: View {
+    var year: Review.Year
+    var mix: String
+    var snap: Snapshot
+
+    var body: some View {
+        let covers = year.top.map { snap.work($0.workId) ?? $0.work }
+        let width: CGFloat = covers.count > 3 ? 84 : 98
+        VStack(spacing: 0) {
+            CutNumber(text: String(year.year.suffix(2)), height: 116, colour: K.onOrange, rolls: false)
+            Text("\(year.finished) \(year.finished == 1 ? "thing" : "things"),\nfinished.")
+                .font(.system(size: 36, weight: .black)).tracking(-1).foregroundStyle(K.onOrange)
+                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
+                .padding(.top, 14)
+            Text(mix).font(.system(size: 13, weight: .semibold)).foregroundStyle(K.onOrange)
+                .lineLimit(1).minimumScaleFactor(0.7).padding(.top, 6)
+            VStack(spacing: 8) {
+                row(Array(covers.prefix(3)), width)
+                if covers.count > 3 { row(Array(covers.dropFirst(3)), width) }
+            }
+            .padding(.top, 16)
+            Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                CharacterView(snap.me, size: 44)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(snap.me.handle).font(.system(size: 17, weight: .heavy)).foregroundStyle(K.onOrange).lineLimit(1)
+                    Text("on Print Run, free on the App Store").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(K.onOrange)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.horizontal, 24).padding(.top, 28).padding(.bottom, 20)
+        .frame(width: 360, height: 640)
+        .background(K.orange)
+        .environment(\.faceGroundInk, 0)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func row(_ ws: [Work?], _ width: CGFloat) -> some View {
+        HStack(spacing: 8) { ForEach(ws.indices, id: \.self) { i in Poster(work: ws[i], width: width, radius: 7) } }
     }
 }
 

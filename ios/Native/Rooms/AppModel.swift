@@ -249,10 +249,10 @@ final class AppModel {
                 try? await Task.sleep(for: .seconds(1.5))
                 if let w = self.work("film:4") { self.milestone = Milestone(n: 100, work: w, score: 8) }
             }
-        case .yearstory, .yearshark, .yearsymbols:
+        case .yearstory, .yearshark, .yearsymbols, .yearposter:
             Task { @MainActor in
                 await self.seedSeasons()
-                self.yearStoryAt = screen == .yearshark ? .shark : screen == .yearsymbols ? .symbols : nil
+                self.yearStoryAt = screen == .yearshark ? .shark : screen == .yearsymbols ? .symbols : screen == .yearposter ? .outro : nil
                 self.yearStory = Review.storyYear(today: Stamp.today()) ?? String(Stamp.today().prefix(4))
             }
         // rating Slow Horses' third season well below the first: the shark comes picked

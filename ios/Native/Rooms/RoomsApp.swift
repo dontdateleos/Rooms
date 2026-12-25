@@ -56,7 +56,7 @@ struct Launch {
         // phase 5: Library and You
         case journal, journallist, ranked, rankask, rankask2, homebook, waiting, settings, character, profile
         // phase 6: rooms and finding people
-        case room, newroom, findpeople, widgets, awards, awardsall, yearstory, yearshark, yearsymbols
+        case room, newroom, findpeople, widgets, awards, awardsall, yearstory, yearshark, yearsymbols, yearposter
         // the bubbles, used more: a shark nudged, Me too from the Feed
         case sharknudge, metoo
         // a Letterboxd file read, and brought in

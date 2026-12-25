@@ -139,7 +139,8 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 ## You
 
 The year, the week and the page to share are one card. A count opens the Journal on that kind.
-Your year in review opens from here in December and January. A
+Your year in review opens from here in December and January, and ends on the whole year as one
+orange poster to share (the owner's pick, A): your count, five covers and your handle. A
 picture you share never names a "Just me" log, though your own totals count it. A room's year stays
 on offer through January. "Bring your log" (`Importer`)
 takes Letterboxd, Goodreads, Steam, TV Time and Trakt: rated rows are logged on their own day,
