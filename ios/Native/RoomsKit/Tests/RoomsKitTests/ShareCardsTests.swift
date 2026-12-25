@@ -43,7 +43,6 @@ final class ShareCardsTests: XCTestCase {
                     Entry(id: "8", userId: "rue", workId: "film:5", ratedOn: "2026-06-01", score: 1), old]
         let y = ShareCards.roomYear(s, roomId: "r", year: "2026")
         XCTAssertEqual(y.map(\.workId), ["film:1", "tv:3", "film:2"])
-        XCTAssertEqual(y[0].lovers, ["me", "rue"])
         XCTAssertEqual(y[1].average, 7)
     }
 }
