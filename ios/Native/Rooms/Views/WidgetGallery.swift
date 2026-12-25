@@ -13,12 +13,15 @@ struct WidgetGallery: View {
         VStack(spacing: 22) {
             Text("Home Screen").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
                 .padding(.top, 70)
+            // the store's picture goes without the empty one, so the wide one leads
+            if StoreShots.drawn { tile(snap, .systemMedium).frame(width: 338, height: 158) }
             HStack(spacing: 22) {
                 tile(snap, .systemSmall).frame(width: 158, height: 158)
                 // before you've opened the app
-                tile(nil, .systemSmall).frame(width: 158, height: 158)
+                if !StoreShots.drawn { tile(nil, .systemSmall).frame(width: 158, height: 158) }
             }
-            tile(snap, .systemMedium).frame(width: 338, height: 158)
+            .frame(width: 338, alignment: .leading)
+            if !StoreShots.drawn { tile(snap, .systemMedium).frame(width: 338, height: 158) }
             Spacer()
         }
         .frame(maxWidth: .infinity)

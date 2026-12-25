@@ -7,7 +7,8 @@ extension AppModel {
     /// what's waiting, with the first few titles found so Home can show their covers
     func loadPicks() async {
         guard let p = try? await service.aiPicks() else { return }
-        picks = p
+        // the store's pictures don't name anyone else's app
+        picks = StoreShots.drawn ? [] : p
         for pick in p.prefix(3) where pickWorks[pick.id] == nil {
             if let w = await pickWork(pick) { pickWorks[pick.id] = w }
         }
