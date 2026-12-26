@@ -158,9 +158,7 @@ came or a single file (the owner's pick, B; `Zip`). It asks what they are only w
 
 ## Links and the phone's own bits
 
-- `/i/`, `/u/` and `/w/` on the worker and `printrun://` open the app. `/s/` (a run) opens its web
-  page until 2.0.3 is on the App Store, since 2.0.2 would open and do nothing. Then add `/s/*` to
-  the worker's `appLinks`.
+- `/i/`, `/u/`, `/w/` and `/s/` (a run) on the worker, and `printrun://`, open the app.
 - A tapped notification goes to the title, the room, the bell or your year (1 December's). Your rooms hear when you finish
   something (the newest replaces the last; never "just me", seasons, episodes or old logs), and
   you hear about reactions, replies and "watch this". Anything a person sends is titled with
