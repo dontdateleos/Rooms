@@ -152,9 +152,7 @@ row with no close match is listed, never guessed.
 
 ## Links and the phone's own bits
 
-- `/i/`, `/u/` and `/w/` on the worker and `printrun://` open the app. `/s/` (a run) opens its web
-  page until 2.0.3 is on the App Store, since 2.0.2 would open and do nothing. Then add `/s/*` to
-  the worker's `appLinks`.
+- `/i/`, `/u/`, `/w/` and `/s/` (a run) on the worker, and `printrun://`, open the app.
 - A tapped notification goes to the title, the room or the bell. Your rooms hear when you finish
   something (the newest replaces the last; never "just me", seasons, episodes or old logs), and
   you hear about reactions, replies and "watch this". Anything a person sends is titled with
