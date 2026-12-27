@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20",
+ "updated": "2026-12-27",
  "items": [
   {
    "id": "film:1567605",
@@ -57,6 +57,16 @@
    "why": null
   },
   {
+   "id": "tv:103540",
+   "kind": "tv",
+   "title": "Percy Jackson and the Olympians",
+   "year": "2023",
+   "cover": "https://image.tmdb.org/t/p/w342/zofPiEpwCRYaezOncTlQwXebHFU.jpg",
+   "date": "2026-11-20",
+   "where": "Disney+",
+   "why": "New season"
+  },
+  {
    "id": "tv:117488",
    "kind": "tv",
    "title": "Yellowjackets",
@@ -81,7 +91,7 @@
    "kind": "film",
    "title": "Avengers: Doomsday",
    "year": "2026",
-   "cover": "https://image.tmdb.org/t/p/w342/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
+   "cover": "https://image.tmdb.org/t/p/w342/3DSrNTHvf7Kiaz6yCqx1665pm9T.jpg",
    "date": "2026-12-16",
    "where": "In cinemas",
    "why": null
