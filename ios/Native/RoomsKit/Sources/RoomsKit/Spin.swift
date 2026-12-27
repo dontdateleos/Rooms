@@ -27,6 +27,7 @@ public enum Spin {
         public var works: [Work]
         /// how many of them are yours; the rest are popular titles filling it out
         public var saved: Int
+        public init(works: [Work], saved: Int) { self.works = works; self.saved = saved }
         /// "6 from your Up next", "2 from your Up next, 4 popular", "4 popular this week"
         public var line: String {
             let more = works.count - saved
