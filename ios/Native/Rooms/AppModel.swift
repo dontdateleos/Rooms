@@ -110,7 +110,7 @@ final class AppModel {
         // so each shot of the room's offer finds it unanswered
         if launch.screen == .hear { UserDefaults.standard.removeObject(forKey: "hearAnswered") }
         // the year card's only in CI's own shot of it, whatever month the shots are taken in
-        if launch.demo { UserDefaults.standard.set(launch.screen == .yearcard ? "" : Review.storyYear(today: Stamp.today()) ?? "", forKey: YearCard.key) }
+        if launch.demo { UserDefaults.standard.set(launch.screen == .yearcard ? "" : Review.storyYear(today: Stamp.today()) ?? "", forKey: HomeYearCard.key) }
         switch launch.screen {
         case .feed, .feedroom, .hear, .room, .newroom, .awards, .awardsall, .everyone, .shareyear, .roomsymbol, .roompeople:
             tab = .feed

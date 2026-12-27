@@ -41,7 +41,7 @@ struct YearStoryView: View {
 
     var body: some View {
         // opened, so Home's card has done its job
-        story.onAppear { if !model.service.isDemo || model.launch.screen == .yearcard { UserDefaults.standard.set(year, forKey: YearCard.key) } }
+        story.onAppear { if !model.service.isDemo || model.launch.screen == .yearcard { UserDefaults.standard.set(year, forKey: HomeYearCard.key) } }
     }
 
     @ViewBuilder private var story: some View {
@@ -344,7 +344,7 @@ extension Review.Year {
 
 /// Home in December and January: your year in review, one tap away (the owner's pick, 2B). The
 /// one time a year Home goes orange. It goes once you've opened the year, from anywhere, or closed it
-struct YearCard: View {
+struct HomeYearCard: View {
     @Environment(AppModel.self) private var model
     var year: Review.Year
     var close: () -> Void
