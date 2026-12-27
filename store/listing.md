@@ -55,15 +55,13 @@ YOUR ROOMS ARE YOURS
 A room is only seen by the people in it. Report and block are always one tap away, and you can close your account from Settings.
 
 ## What's new in this version
-(For 2.0.3. The owner OK'd sending it to review on 25 December 2026.)
+(For 2.1.0. A draft: not submitted, waiting on an OK.)
 
-A new look: a new icon, a new opening and one orange throughout.
+Easier to start on your own. Home gets out of the way once you've logged three things, and Feed opens on everyone until you have people of your own.
 
-Your year in review ends on one picture to share, and counts properly now. A "Just me" log never shows on it. Your room's year stays up through January, and its picture no longer says who logged what.
+Bring your log in one go. Hand over the zip from Letterboxd or Trakt just as it came, or your Goodreads file, and Print Run works out what's in it.
 
-Bringing your log from Letterboxd or Goodreads keeps the day you watched or read something, and tells you what it couldn't match instead of guessing.
-
-Logging on a bad signal is steadier. Download everything gives you a full copy of what you've logged. Rename a room, or take someone out of one you opened.
+If you log shows a season or an episode at a time, your year in review counts them now. When your best five are tied, your Ranked order decides.
 
 ## Screenshots
 `store/screenshots/iphone-6.9-1.jpg` to `-6.jpg`, 1320×2868: the **6.9" Display** slot, in order
