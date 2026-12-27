@@ -40,6 +40,11 @@ struct YearStoryView: View {
     }
 
     var body: some View {
+        // opened, so Home's card has done its job
+        story.onAppear { if !model.service.isDemo || model.launch.screen == .yearcard { UserDefaults.standard.set(year, forKey: YearCard.key) } }
+    }
+
+    @ViewBuilder private var story: some View {
         if let s = model.snapshot {
             let room = s.rooms.first
             // the room's whole year, not just the newest of it the feed holds
@@ -329,11 +334,60 @@ struct YearStoryView: View {
     }
 }
 
-private extension Review.Year {
+extension Review.Year {
     /// "16 things, finished."; or for a year of seasons and episodes, "3 shows, bit by bit."
     var headline: String {
         byParts ? "\(finished) \(finished == 1 ? "show" : "shows"),\nbit by bit."
             : "\(finished) \(finished == 1 ? "thing" : "things"),\nfinished."
+    }
+}
+
+/// Home in December and January: your year in review, one tap away (the owner's pick, 2B). The
+/// one time a year Home goes orange. It goes once you've opened the year, from anywhere, or closed it
+struct YearCard: View {
+    @Environment(AppModel.self) private var model
+    var year: Review.Year
+    var close: () -> Void
+
+    static let key = "yearCardDone"
+
+    /// what you finished in it, counted as the review itself counts
+    static func of(_ y: String, _ s: Snapshot) -> Review.Year? {
+        Review.year(y, me: s.me.id, entries: s.mine + s.myParts, members: []) { s.work($0)?.kind }
+    }
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Button { Haptics.tap(); model.yearStoryAt = nil; model.yearStory = year.year } label: {
+                HStack(spacing: 16) {
+                    CutNumber(text: String(year.year.suffix(2)), height: 76, colour: K.onOrange)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(year.headline).font(.fit(size: 22, weight: .heavy)).tracking(-0.6)
+                            .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+                        HStack(spacing: 4) {
+                            Text("See your year")
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                        }
+                        .font(.fit(size: 14, weight: .semibold))
+                    }
+                    .foregroundStyle(K.onOrange)
+                    Spacer(minLength: 30)
+                }
+                .padding(16)
+                .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("yearcard")
+            .accessibilityLabel("Your \(year.year) in review. \(year.headline.replacingOccurrences(of: "\n", with: " "))")
+            Button { Haptics.tap(); close() } label: {
+                Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(K.onOrange)
+                    .frame(width: 30, height: 30).background(Circle().fill(K.onOrange.opacity(0.13)))
+                    .frame(width: 50, height: 50).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Don't show this")
+        }
+        .buttonStyle(.plain)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.orange))
+        .padding(.horizontal, K.gutter)
     }
 }
 

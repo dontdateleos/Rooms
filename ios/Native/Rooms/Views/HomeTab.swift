@@ -12,6 +12,8 @@ struct HomeTab: View {
     var snap: Snapshot
     @AppStorage("monthReviewed") private var reviewed = ""
     @AppStorage("inviteClosed") private var inviteClosed = false
+    /// the year whose review has been opened, or whose card was closed
+    @AppStorage(YearCard.key) private var yearDone = ""
     @State private var review: MonthSoFar?
     /// put on Up next from For you just now: they stay, ticked, rather than vanish under your thumb
     @State private var added: Set<String> = []
@@ -48,6 +50,10 @@ struct HomeTab: View {
             }
             if start == nil, !inviteClosed, StartState.alone(snap) {
                 InviteRow(room: StartState.previewAlone ? nil : snap.rooms.first) { withAnimation { inviteClosed = true } }.padding(.top, -10)
+            }
+            if start == nil, let y = Review.yearCard(today: Stamp.today(), done: yearDone),
+               let mine = YearCard.of(y, snap), mine.finished > 0 {
+                YearCard(year: mine) { withAnimation { yearDone = y } }.padding(.top, -10).transition(.opacity)
             }
             // everything with a question in it shares one card: what you've finished, what you're
             // on, and what your AI sent, one at a time

@@ -1,5 +1,6 @@
 import SwiftUI
 import RoomsKit
+import UserNotifications
 
 /// The Feed (renderPeople and the room's talk in index.html): your people's logs, newest
 /// first. Two or more of them on one title is one row with everyone's face and score dealt
@@ -13,6 +14,10 @@ struct FeedTab: View {
     @State private var opened: Room?
     /// where you'd got to last time, held while you're here (the mark moves on as you arrive)
     @State private var lastLook: Date?
+    /// the row that offers a room's notifications, until it's been answered
+    @AppStorage("hearAnswered") private var hearAnswered = false
+    /// the phone hasn't been asked: once it has, only its Settings can change the answer
+    @State private var unasked = false
     /// how many forties of the feed are laid out
     @State private var pages = 1
     /// nobody to follow yet, so it opened on Everyone. Held while you're here: following someone
@@ -55,6 +60,13 @@ struct FeedTab: View {
                 Button { Haptics.tap(); opened = r } label: { RoomStrip(room: r, snap: snap) }
                     .buttonStyle(.plain)
                     .accessibilityHint("Opens the room")
+                if unasked, !hearAnswered, snap.members(of: roomId).count > 1 {
+                    HearRow(room: r) { on in
+                        withAnimation { hearAnswered = true }
+                        // our words first, then the phone's own question
+                        if on { Task { if await model.turnOnPush() { model.say("Notifications on") } } }
+                    }
+                }
                 // last month's awards, final, through the first week; this month's so far after
                 // that (CI's shot always shows this month's)
                 if let shown = Review.awardsShown(today: Stamp.today()) {
@@ -115,6 +127,11 @@ struct FeedTab: View {
                 } else if !rows.isEmpty { CaughtUp() }
             }
             .padding(.horizontal, K.gutter)
+        }
+        .task {
+            // the demo never asks, but for CI's shot of the row
+            if model.service.isDemo { unasked = model.launch.screen == .hear; return }
+            unasked = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .notDetermined
         }
         .task(id: all) { if all { await model.loadEveryone() } }
         .task(id: "\(key)|\(snap.feed.first?.id ?? "")") {
@@ -189,6 +206,36 @@ private struct TryAgain: View {
     }
 }
 
+
+/// a room with someone else in it, once: do you want to hear from it? (the owner's pick, 1A)
+private struct HearRow: View {
+    var room: Room
+    var answer: (Bool) -> Void
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Hear from \(room.name)").font(K.row).foregroundStyle(K.text).lineLimit(2)
+                Text("When someone finishes something.").font(K.sub).foregroundStyle(K.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button { Haptics.tap(); answer(true) } label: {
+                Text("Turn on").font(.fit(size: 15, weight: .semibold)).foregroundStyle(.black).lineLimit(1).fixedSize()
+                    .padding(.horizontal, 15).frame(height: 36).background(Capsule().fill(.white))
+            }
+            .accessibilityLabel("Turn on notifications")
+            Button { Haptics.tap(); answer(false) } label: {
+                Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(K.secondary)
+                    .frame(width: 30, height: 30).background(Circle().fill(K.raised))
+                    .frame(width: 36, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Don't show this")
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, 16).padding(.trailing, 10).padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+        .padding(.horizontal, K.gutter)
+    }
+}
 
 /// the room's people across the top, so you know whose feed this is
 private struct RoomStrip: View {

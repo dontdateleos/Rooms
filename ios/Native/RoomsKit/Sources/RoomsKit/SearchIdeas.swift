@@ -12,6 +12,17 @@ public enum SearchIdeas {
         return Array(([t] + recent.filter { $0.lowercased() != t.lowercased() }).prefix(keep))
     }
 
+    /// someone who hasn't logged three things yet, who gets "Seen any of these?". A show logged
+    /// an episode at a time is one thing
+    public static func isNew(_ s: Snapshot) -> Bool {
+        Set((s.mine + s.myParts).map { PartID.showOf($0.workId) }).count < 3
+    }
+
+    /// the covers under "Seen any of these?": one of each kind in turn, of the kinds chosen
+    public static func famous(_ all: [Work], kinds: [Kind], limit: Int = 12) -> [Work] {
+        Popular.deal(kinds.map { k in all.filter { $0.kind == k } }, max: limit)
+    }
+
     public struct Pick: Equatable, Sendable {
         public var workId: String
         /// who logged it, newest first

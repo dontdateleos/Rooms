@@ -25,6 +25,8 @@ public protocol Catalog: Sendable {
 
     /// popular this week, beyond your people (popularNow)
     func popular() async -> [Work]
+    /// what nearly everyone's seen, read or played, a dozen of each kind
+    func famous() async -> [Work]
     /// coming out in the next four months, the most anticipated first picked (renderWaiting)
     func soon(kinds: Set<Kind>) async -> [OutSoon.Item]
     /// everything a director, showrunner, author or studio made, newest first (creatorWorks)
@@ -439,6 +441,19 @@ public struct WorkerCatalog: Catalog {
             gm.append(w)
         }
         return Popular.deal([sc.filter { $0.kind == .film }, sc.filter { $0.kind == .tv }, bk, gm])
+    }
+
+    public func famous() async -> [Work] {
+        async let films = try? await worker.tmdb("discover/movie", ["sort_by": "vote_count.desc", "include_adult": "false", "page": "1"])
+        async let shows = try? await worker.tmdb("discover/tv", ["sort_by": "vote_count.desc", "page": "1"])
+        async let books = try? await worker.openLibrary("/search.json", ["q": "ratings_count:[500 TO *]", "sort": "already_read", "limit": "16",
+                                                                         "fields": "key,title,cover_i,author_name,first_publish_year"])
+        async let games = try? await worker.igdb("games", body: "where total_rating_count > 1000 & version_parent = null; sort total_rating_count desc; fields name,first_release_date,cover.image_id; limit 14;")
+        let fs = (await films).map { Popular.screen($0, kind: .film) } ?? []
+        let ss = (await shows).map { Popular.screen($0, kind: .tv) } ?? []
+        let bs = (await books).map(Popular.books) ?? []
+        let gs = ((await games)?.array ?? []).compactMap(Sources.game).filter { $0.cover != nil }
+        return [fs, ss, bs, gs].flatMap { $0.prefix(12) }
     }
 
     public func soon(kinds: Set<Kind>) async -> [OutSoon.Item] {

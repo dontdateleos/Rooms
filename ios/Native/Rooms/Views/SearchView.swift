@@ -19,6 +19,9 @@ struct SearchView: View {
     @FocusState private var focused: Bool
     @State private var forPeople = false
     @State private var tries = 0
+    /// fewer than three logs when it opened, so it leads with covers to rate. Held while it's
+    /// open: the third log doesn't take them out from under your thumb
+    @State private var isNew = false
 
     private var kinds: [Kind] { kindsRaw.split(separator: ",").compactMap { Kind(rawValue: String($0)) } }
 
@@ -96,6 +99,7 @@ struct SearchView: View {
                         if forPeople {
                             Text("Type a title, who made it, or someone's handle.").font(K.body).foregroundStyle(K.secondary).padding(K.gutter)
                         } else {
+                            if isNew { SeenAny(kinds: kinds) { focused = true } }
                             SearchIdeasView(recent: recent, pick: { term = $0 }, forget: { recentRaw = "" })
                         }
                     }
@@ -112,6 +116,8 @@ struct SearchView: View {
             if let words = model.searchPrefill { term = words; model.searchPrefill = nil }
             else if model.launch.screen == .search, term.isEmpty { term = "mann" }
             else if model.launch.screen == .searchideas { recentRaw = "le guin\nseverance\nheat" }
+            else if model.launch.screen == .seenany { recentRaw = ""; isNew = true }
+            else if !forPeople, let s = model.snapshot, SearchIdeas.isNew(s) { isNew = true }
             else { focused = true }
         }
         .onDisappear {
@@ -305,6 +311,56 @@ struct PersonHitRow: View {
         let shared = s.rooms.first { r in s.roomMembers.contains { $0.roomId == r.id && $0.userId == person.id } }
         if let shared { return "In \(shared.name)" }
         return person.bio.flatMap { $0.isEmpty ? nil : $0 }
+    }
+}
+
+/// For someone new: covers of things nearly everyone's seen, a tap to rate each (the owner's
+/// pick, 3B). The keyboard waits until you tap the box.
+private struct SeenAny: View {
+    @Environment(AppModel.self) private var model
+    var kinds: [Kind]
+    /// nothing to show, so the keyboard comes up after all
+    var none: () -> Void
+    @State private var looked = false
+
+    var body: some View {
+        let list = SearchIdeas.famous(model.famous, kinds: kinds)
+        VStack(alignment: .leading, spacing: 0) {
+            if !list.isEmpty {
+                let done = model.snapshot.map { !SearchIdeas.isNew($0) } ?? false
+                Text("Seen any of these?").font(.fit(size: 22, weight: .bold)).foregroundStyle(K.text)
+                Text(done ? "That's three. Rate as many as you like." : "Tap one to rate it. Three gets you started.")
+                    .font(K.sub).foregroundStyle(K.secondary).padding(.top, 3).padding(.bottom, 14)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
+                    ForEach(list) { w in
+                        let mine = model.snapshot?.myEntry(w.id)
+                        Button {
+                            Haptics.tap()
+                            if let mine { model.logging = LogTarget(work: w, edit: mine) } else { model.logging = LogTarget(work: w) }
+                        } label: {
+                            FlexPoster(work: w)
+                                .overlay {
+                                    if let mine {
+                                        RoundedRectangle(cornerRadius: K.posterRadius, style: .continuous).fill(.black.opacity(0.6))
+                                        ScoreText(score: mine.score, size: 22, colour: .white)
+                                    }
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(w.title)
+                        .accessibilityIdentifier("seen:\(w.id)")
+                    }
+                }
+            } else if !looked {
+                HeadsLoading().frame(maxWidth: .infinity).padding(.vertical, 60)
+            }
+        }
+        .padding(.horizontal, K.gutter).padding(.top, 8)
+        .task {
+            await model.loadFamous()
+            looked = true
+            if model.famous.isEmpty { none() }
+        }
     }
 }
 

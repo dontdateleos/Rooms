@@ -57,9 +57,15 @@ A room is only seen by the people in it. Report and block are always one tap awa
 ## What's new in this version
 (For 2.1.0. A draft: not submitted, waiting on an OK.)
 
-Easier to start on your own. Home gets out of the way once you've logged three things, and Feed opens on everyone until you have people of your own.
+Can't decide? Spin. Flick through your Up next from Home and see where it stops. Say how long you've got if you like.
+
+Your year in review is on Home through January.
+
+Easier to start on your own. Search opens on things you've probably seen, so your first three take a minute. Home gets out of the way once you've logged three things, and Feed opens on everyone until you have people of your own.
 
 Bring your log in one go. Hand over the zip from Letterboxd or Trakt just as it came, or your Goodreads file, and Print Run works out what's in it.
+
+Rooms can tell you when someone finishes something. You'll be asked once, in the room.
 
 If you log shows a season or an episode at a time, your year in review counts them now. When your best five are tied, your Ranked order decides.
 

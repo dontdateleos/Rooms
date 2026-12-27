@@ -6,18 +6,17 @@ import RoomsKit
 // and Your month. All from data the app already has.
 
 /// one thing from your Up next to start now, picked by what your people loved and what's on
-/// your services, with the reason; Another goes to the next one
+/// your services, with the reason. Spin is for when it isn't that one (SpinView)
 struct TonightCard: View {
     @Environment(AppModel.self) private var model
     var snap: Snapshot
     /// Library opens on whichever shelf it was left on, so this says which
     @AppStorage("shelf") private var shelf = LibraryTab.Shelf.upNext
-    @State private var at = 0
 
     var body: some View {
         let picks = Tonight.picks(snap, today: Stamp.today(), on: { model.services.onMine($0).map(Services.name) })
         if !picks.isEmpty {
-            let p = picks[(Tonight.start(picks, today: Stamp.today()) + at) % picks.count]
+            let p = picks[Tonight.start(picks, today: Stamp.today())]
             VStack(alignment: .leading, spacing: 12) {
                 SectionHead(title: "Tonight") {
                     Button { shelf = .upNext; model.tab = .library } label: {
@@ -30,7 +29,7 @@ struct TonightCard: View {
                     }
                     .buttonStyle(.plain)
                 }
-                card(p, more: picks.count > 1)
+                card(p, more: picks.count > 1 || !model.popular.isEmpty)
                     .id(p.id)
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 if !model.services.onMine(p.work.id).isEmpty { JustWatchCredit() }
@@ -66,7 +65,7 @@ struct TonightCard: View {
                     }
                     .buttonStyle(PillButtonStyle(wide: false))
                     if more {
-                        Button("Another") { withAnimation(.spring(duration: 0.35)) { at += 1 } }
+                        Button("Spin") { model.open(.spin) }
                             .buttonStyle(GreyPillButtonStyle(wide: false))
                     }
                 }

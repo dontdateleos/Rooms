@@ -461,6 +461,9 @@ public struct DemoCatalog: Catalog {
         return Popular.deal(Kind.allCases.map { k in fresh.filter { $0.kind == k } })
     }
 
+    /// anything in the demo that's out
+    public func famous() async -> [Work] { whole.filter { !(($0.release ?? "") > Stamp.today()) } }
+
     /// the demo's own works that aren't out yet
     public func soon(kinds: Set<Kind>) async -> [OutSoon.Item] {
         let today = Stamp.today()

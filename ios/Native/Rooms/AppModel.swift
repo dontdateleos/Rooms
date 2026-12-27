@@ -35,6 +35,8 @@ final class AppModel {
     var makingRun = false
     /// popular this week, beyond your people; asked again after twelve hours
     var popular: [Work] = []
+    /// what nearly everyone's seen, for search's "Seen any of these?"
+    var famous: [Work] = []
     /// coming out in the next four months; asked again after twelve hours
     var soon: [OutSoon.Item] = []
     @ObservationIgnored var soonAt: Date?
@@ -105,8 +107,12 @@ final class AppModel {
         // CI's screenshots: nobody blinks or hops mid-shot
         if launch.screen != nil { Life.shared.still = true }
         if launch.demo && ProcessInfo.processInfo.arguments.contains("-drawn") { StoreShots.drawn = true }
+        // so each shot of the room's offer finds it unanswered
+        if launch.screen == .hear { UserDefaults.standard.removeObject(forKey: "hearAnswered") }
+        // the year card's only in CI's own shot of it, whatever month the shots are taken in
+        if launch.demo { UserDefaults.standard.set(launch.screen == .yearcard ? "" : Review.storyYear(today: Stamp.today()) ?? "", forKey: YearCard.key) }
         switch launch.screen {
-        case .feed, .feedroom, .room, .newroom, .awards, .awardsall, .everyone, .shareyear, .roomsymbol, .roompeople:
+        case .feed, .feedroom, .hear, .room, .newroom, .awards, .awardsall, .everyone, .shareyear, .roomsymbol, .roompeople:
             tab = .feed
             // the demo's room is The Pit (r1); the plain feed shot is Friends
             UserDefaults.standard.set(launch.screen == .everyone ? "everyone" : launch.screen == .feed || launch.screen == .newroom ? "" : "r1", forKey: "feedRoom")
@@ -170,7 +176,8 @@ final class AppModel {
         }
         func entry(_ id: String) -> Entry? { snap.feed.first { $0.id == id } ?? snap.mine.first { $0.id == id } }
         switch screen {
-        case .search, .searchideas: front = .search
+        case .search, .searchideas, .seenany: front = .search
+        case .spin, .spinlanded: front = .spin
         case .findpeople: searchPrefill = "cas"; front = .search
         case .bell:
             Task { @MainActor in

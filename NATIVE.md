@@ -62,6 +62,12 @@ one in the logo, the site and the other apps. Small orange words go on black onl
   long press can say you gave up.
 - Then Tonight (one thing from Up next to start now, with the reason), For you, Out this week,
   your people, Popular this week and Coming out.
+- **Spin**, on the Tonight card, opens a reel you flick (the owner's pick, B; `Spin`, `SpinView`). It's Up
+  next without what isn't out, filled out with popular titles when there are fewer than four. Which one it stops on is
+  picked evenly before the covers move, never the same one twice running. "How long have you got?" is
+  one optional question, and a film of unknown length never claims to fit.
+- In December and January an orange card opens your year (the owner's pick, 2B). It goes for that
+  year once the review's been opened from anywhere, or the card's closed.
 - Each title shows once, in the highest section that wants it (new episodes and what people are
   on can repeat one).
 - For you is what your people loved that *you* haven't seen. The "half of it hasn't seen it"
@@ -93,6 +99,9 @@ one in the logo, the site and the other apps. Small orange words go on black onl
   never who logged them or how many did (the owner's call): most logs are for the room.
 - A room you opened (the owner's call): tap its name to rename it; "Who's in it" takes someone
   out, and its code stops working for them.
+- A room with someone else in it offers its notifications in one row (the owner's pick, 1A): our
+  words first, then the phone's question. It goes for good once answered, and isn't there if the
+  phone's already been asked.
 - A room's awards (the owner's pick, 1A) are one low row with the days left beside the month; a
   tap opens them all. They show all month as "so far" and are final through the first week
   after. They never come from a private log.
@@ -127,6 +136,12 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 - A season is rated under its episodes; an episode you've rated opens your rating instead of
   unticking. The services you pay for come first.
 - Wherever a streaming service is named, `JustWatchCredit` sits under it: their terms ask for it.
+
+## Search
+
+- Until you've logged three things it opens on "Seen any of these?" (the owner's pick, 3B): twelve
+  covers of what nearly everyone knows (`Catalog.famous`), a tap to rate each. The keyboard waits
+  until you tap the box. A show logged by the episode counts as one thing.
 
 ## Log sheet
 

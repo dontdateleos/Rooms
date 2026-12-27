@@ -10,18 +10,26 @@ public enum Popular {
             guard let kind, let id = r["id"]?.int, let t = r["title"]?.string ?? r["name"]?.string,
                   let cover = Sources.tmdbImage(r["poster_path"]) else { return nil }
             let day = r["release_date"]?.string ?? r["first_air_date"]?.string ?? ""
-            return Work(id: "\(kind.rawValue):\(id)", kind: kind, title: t, year: day.isEmpty ? nil : String(day.prefix(4)), cover: cover)
+            var w = Work(id: "\(kind.rawValue):\(id)", kind: kind, title: t, year: day.isEmpty ? nil : String(day.prefix(4)), cover: cover)
+            // the reel leaves out what isn't out yet
+            if day.count >= 10 { w.release = String(day.prefix(10)) }
+            return w
         }
     }
 
     /// /trending/weekly.json
     public static func books(_ d: JSONValue) -> [Work] {
-        (d["works"]?.array ?? []).compactMap { b in
+        (d["works"]?.array ?? d["docs"]?.array ?? []).compactMap { b in
             guard let key = b["key"]?.string, let t = b["title"]?.string, let c = b["cover_i"]?.int else { return nil }
             return Work(id: "book:" + key.replacingOccurrences(of: "/works/", with: ""), kind: .book, title: t,
                         year: b["first_publish_year"]?.int.map(String.init), cover: "https://covers.openlibrary.org/b/id/\(c)-M.jpg",
                         creator: b["author_name"]?.strings.first)
         }
+    }
+
+    /// discover/movie and discover/tv: the same shape without saying which it is
+    public static func screen(_ d: JSONValue, kind: Kind) -> [Work] {
+        OutSoon.screen(d, kind: kind).map(\.work).filter { $0.cover != nil }
     }
 
     /// one from each in turn (films, shows, books, games), so no one kind fills the row

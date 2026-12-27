@@ -21,6 +21,7 @@ struct FrontSheet: View {
                 case .person(let id): PersonPage(id: id)
                 case .notes: NotesPage()
                 case .importer: ImportView()
+                case .spin: SpinView()
                 }
             }
             .navigationDestination(for: Work.self) { TitlePage(hit: $0).environment(\.pushed, true) }

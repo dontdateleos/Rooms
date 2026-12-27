@@ -12,22 +12,31 @@ public enum Tonight {
         public var id: String { work.id }
     }
 
-    /// Up next that's out, not logged and not on the go, best first.
-    /// `on` says which of your services a title streams on, by name.
-    public static func picks(_ s: Snapshot, today: String, on: (String) -> [String] = { _ in [] }) -> [Pick] {
-        // where each of them stands now: a second log replaces the first
+    /// where each of your people stands now on every title: a second log replaces the first
+    static func latest(_ s: Snapshot) -> [String: [Entry]] {
         var latest: [String: Entry] = [:]
         for e in s.tasteEntries where e.userId != s.me.id {
             let k = e.userId + "|" + e.workId
             if let had = latest[k], (had.ratedOn, had.createdAt ?? "") >= (e.ratedOn, e.createdAt ?? "") { continue }
             latest[k] = e
         }
-        let theirs = Dictionary(grouping: latest.values, by: \.workId)
+        return Dictionary(grouping: latest.values, by: \.workId)
+    }
+
+    /// whoever liked it most
+    static func best(_ es: [Entry]) -> Entry? {
+        es.max { ($0.tasteScore, $0.ratedOn, $0.id) < ($1.tasteScore, $1.ratedOn, $1.id) }
+    }
+
+    /// Up next that's out, not logged and not on the go, best first.
+    /// `on` says which of your services a title streams on, by name.
+    public static func picks(_ s: Snapshot, today: String, on: (String) -> [String] = { _ in [] }) -> [Pick] {
+        let theirs = latest(s)
         var out: [Pick] = []
         for (i, item) in Library.arranged(s).enumerated() {
             guard let w = item.work ?? s.work(item.workId), !PartID.isPart(w.id), !s.logged(w.id),
                   !((w.release ?? "") > today), s.myNow(w.id) == nil else { continue }
-            let best = (theirs[w.id] ?? []).max { ($0.tasteScore, $0.ratedOn, $0.id) < ($1.tasteScore, $1.ratedOn, $1.id) }
+            let best = Self.best(theirs[w.id] ?? [])
             let services = on(w.id)
             // three and a half stars or more lifts it; under three counts against it, so a
             // friend's one star never beats something nobody's said anything about
@@ -51,7 +60,7 @@ public enum Tonight {
 
     /// Which of them today opens on, so it isn't the same one every night: the best five take
     /// turns, a day each. Those with a reason to say come first; ones a friend didn't like
-    /// (their weight's well under zero) wait behind Another.
+    /// (their weight's well under zero) never open it.
     public static func start(_ picks: [Pick], today: String) -> Int {
         let good = picks.prefix(5).filter { $0.weight > -9 }
         let said = good.filter { $0.reason != "From your Up next" }.count

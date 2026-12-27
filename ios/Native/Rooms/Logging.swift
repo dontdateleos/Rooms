@@ -17,10 +17,12 @@ enum Front: Identifiable, Equatable {
     case notes
     /// bringing a log from Letterboxd and the rest
     case importer
+    /// Tonight's reel
+    case spin
     var id: String {
         switch self {
         case .search: "search"; case .title(let w): "title:" + w.id; case .entry(let e): "entry:" + e.id; case .list(let id): "list:" + id
-        case .you: "you"; case .person(let id): "person:" + id; case .notes: "notes"; case .importer: "importer"
+        case .you: "you"; case .person(let id): "person:" + id; case .notes: "notes"; case .importer: "importer"; case .spin: "spin"
         }
     }
     /// a title page grows out of its poster
@@ -367,6 +369,11 @@ extension AppModel {
         if let at = popularAt, Date().timeIntervalSince(at) < 12 * 3600, !popular.isEmpty { return }
         let got = await catalog.popular()
         if !got.isEmpty { popular = got; popularAt = Date() }
+    }
+
+    /// the covers for someone new, once while the app's open
+    func loadFamous() async {
+        if famous.isEmpty { famous = await catalog.famous() }
     }
 
     func loadSoon() async {

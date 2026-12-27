@@ -67,6 +67,9 @@ struct Launch {
         case everyone, popular
         // Home: Tonight and Out this week; Your month's sheet; Coming out
         case tonight, month, soon
+        // Tonight's reel, waiting and stopped; the year card; a room's offer of notifications;
+        // search for someone new
+        case spin, spinlanded, yearcard, hear, seenany
         // Ranked with three films not placed yet, leading
         case toplace
         // a title page's sheets: add to a run, tell someone

@@ -179,6 +179,10 @@ struct ScoreText: View {
 // MARK: haptics
 
 enum Haptics {
+    /// one cover passing on the reel
+    @MainActor static func tick() { reel.selectionChanged() }
+    @MainActor static func ready() { reel.prepare() }
+    @MainActor private static let reel = UISelectionFeedbackGenerator()
     /// a tap that changed something
     static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
     static func done() { UINotificationFeedbackGenerator().notificationOccurred(.success) }

@@ -231,6 +231,11 @@ public enum Review {
     /// the year a room can share: the one just gone through January, else this one
     public static func roomYear(today: String) -> String { storyYear(today: today) ?? String(today.prefix(4)) }
 
+    /// the year Home's orange card is for: the one on offer, until it's been opened or closed
+    public static func yearCard(today: String, done: String) -> String? {
+        storyYear(today: today).flatMap { $0 == done ? nil : $0 }
+    }
+
     /// the year in review on offer: December's own year, and last year through January
     public static func storyYear(today: String) -> String? {
         let parts = today.prefix(10).split(separator: "-").compactMap { Int($0) }
