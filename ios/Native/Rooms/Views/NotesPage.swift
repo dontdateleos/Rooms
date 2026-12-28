@@ -3,11 +3,10 @@ import RoomsKit
 
 /// The bell (openNotes in index.html): somebody doing something to you, newest first, and
 /// each row offering the thing you'd want to do back. What's new since you last looked is
-/// lit; it's all marked seen as it opens.
+/// marked with a dot; it's all marked seen as it opens.
 struct NotesPage: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    /// the mark as it was when the page opened, so what was new stays lit while you read
+    /// the mark as it was when the page opened, so what was new keeps its dot while you read
     @State private var mark: String?
 
     var body: some View {
@@ -15,7 +14,7 @@ struct NotesPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text("What happened").font(K.display).foregroundStyle(K.text)
-                    .padding(.horizontal, K.gutter).padding(.top, 18).padding(.bottom, 14)
+                    .padding(.horizontal, K.gutter).padding(.top, 54).padding(.bottom, 14)
                 if ns.isEmpty {
                     VStack(spacing: 14) {
                         EmptyFace()
@@ -39,11 +38,8 @@ struct NotesPage: View {
         .scrollIndicators(.hidden)
         .refreshable { await model.load() }
         .background(K.ground)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Done") { dismiss() }.font(.fit(size: 15, weight: .bold)).foregroundStyle(K.orange)
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
+        .overlay(alignment: .topLeading) { BackButton().padding(.leading, 14).padding(.top, 6) }
         .onAppear {
             guard mark == nil else { return }
             mark = model.noteMark

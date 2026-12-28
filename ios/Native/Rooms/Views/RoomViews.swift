@@ -140,6 +140,7 @@ struct RoomSheet: View {
         .scrollIndicators(.hidden)
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
+        .overlay(alignment: .topLeading) { BackButton().padding(.leading, 14).padding(.top, 6) }
         .sharePicture($picture)
         .sheet(isPresented: $picking) { RoomSymbolPicker(room: live) }
         .sheet(isPresented: $managing) { RoomPeopleSheet(room: live, ids: ids) }
@@ -393,8 +394,8 @@ struct QueueButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: on ? "bookmark.fill" : "plus").contentTransition(.symbolEffect(.replace))
-                .font(.system(size: 14, weight: .bold)).foregroundStyle(on ? K.text : .black)
-                .frame(width: 34, height: 34).background(Circle().fill(on ? K.raised : .white))
+                .font(.system(size: 14, weight: .bold)).foregroundStyle(on ? K.onOrange : .black)
+                .frame(width: 34, height: 34).background(Circle().fill(on ? K.orange : .white))
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)

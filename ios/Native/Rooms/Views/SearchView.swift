@@ -216,16 +216,7 @@ struct HitRow: View {
                         .padding(.trailing, -6)
                         .accessibilityLabel("\(work.kind.verb) it")
                     }
-                    Button {
-                        Task { await model.setUpNext(work, on: !queued) }
-                    } label: {
-                        Image(systemName: queued ? "bookmark.fill" : "plus")
-                            .font(.fit(size: 14, weight: .bold)).foregroundStyle(queued ? K.text : .black)
-                            .frame(width: 32, height: 32)
-                            .background(Circle().fill(queued ? K.raised : .white))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(queued ? "In Up next" : "Add to Up next")
+                    QueueButton(on: queued) { Task { await model.setUpNext(work, on: !queued) } }
                 }
             }
             .padding(.horizontal, K.gutter).padding(.vertical, 8)
