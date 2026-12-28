@@ -19,6 +19,8 @@ public struct Note: Identifiable, Hashable, Sendable {
     /// the handover to answer, and the line that came with it (or what they replied)
     public var handoverId: String?
     public var note: String?
+    /// the other things on your Up next they finished within a day of it (`Notes.together`)
+    public var others: [String] = []
 }
 
 public enum Notes {
@@ -53,17 +55,36 @@ public enum Notes {
         return out.sorted { $0.at > $1.at }
     }
 
+    /// what one person finished off your Up next within a day of itself shares a row, the newest leading
+    public static func together(_ ns: [Note]) -> [Note] {
+        var out: [Note] = []
+        for n in ns {
+            if n.kind == .upNext, let w = n.workId, let at = Stamp.date(n.at),
+               let i = out.firstIndex(where: { o in
+                   o.kind == .upNext && o.personId == n.personId && o.workId != w && !o.others.contains(w)
+                       && Stamp.date(o.at).map { abs($0.timeIntervalSince(at)) <= 86400 } == true
+               }) {
+                out[i].others.append(w)
+            } else { out.append(n) }
+        }
+        return out
+    }
+
     /// the ones since you last opened the bell
     public static func fresh(_ ns: [Note], since mark: String) -> [Note] { ns.filter { $0.at > mark } }
 
     /// the words after the name (noteRow)
-    public static func line(_ n: Note, title: String?) -> String {
+    public static func line(_ n: Note, title: String?, other: String? = nil) -> String {
         switch n.kind {
         case .follow: return "started following you"
         case .react:
             let verb = ReactionKind.verb(n.react ?? "like")
             return title.map { "\(verb) what you said about \($0)" } ?? "\(verb) something you wrote"
         case .reply: return title.map { "replied to you about \($0)" } ?? "replied to you"
+        case .upNext where n.others.count == 1:
+            return "finished \(title ?? "something") and \(other ?? "something else"), both on your Up next"
+        case .upNext where n.others.count > 1:
+            return "finished \(title ?? "something") and \(n.others.count) others on your Up next"
         case .upNext:
             return "finished \(title ?? "something"), which is on your Up next" + (n.score.map { " · " + Score.label($0) } ?? "")
         case .handover:

@@ -11,7 +11,7 @@ struct NotesPage: View {
     @State private var mark: String?
 
     var body: some View {
-        let ns = model.notes
+        let ns = Notes.together(model.notes)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text("What happened").font(K.display).foregroundStyle(K.text)
@@ -87,18 +87,29 @@ private struct NoteRow: View {
                     .background(Capsule().fill(on ? K.raised : .white))
                     .buttonStyle(.plain)
             } else if let work {
-                Poster(work: work, width: 34, radius: 4)
+                // things finished together each open from their own cover
+                HStack(spacing: -14) {
+                    ForEach([work] + note.others.prefix(1).compactMap { s?.work($0) }) { w in
+                        NavigationLink(value: w) {
+                            Poster(work: w, width: 34, radius: 4)
+                                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(K.ground).padding(-2))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Open \(w.title)")
+                    }
+                }
             }
         }
         .padding(.horizontal, K.gutter).padding(.vertical, 12)
-        .background(fresh ? K.orange.opacity(0.08) : .clear)
-        .overlay(alignment: .leading) { if fresh { Rectangle().fill(K.orange).frame(width: 3) } }
+        .overlay(alignment: .leading) {
+            if fresh { Circle().fill(K.orange).frame(width: 7, height: 7).padding(.leading, 7).accessibilityLabel("New") }
+        }
     }
 
     private func words(_ p: Profile?, _ w: Work?) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             (Text(p?.handle ?? "somebody").fontWeight(.semibold).foregroundColor(K.text)
-             + Text(" " + Notes.line(note, title: w?.title)).foregroundColor(K.text.opacity(0.85)))
+             + Text(" " + Notes.line(note, title: w?.title, other: note.others.first.flatMap { model.snapshot?.work($0)?.title })).foregroundColor(K.text.opacity(0.85)))
                 .font(.fit(size: 15)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             if let n = note.note, !n.isEmpty {
                 Text("“\(n)”").font(.fit(size: 14)).foregroundStyle(K.secondary).lineLimit(3)

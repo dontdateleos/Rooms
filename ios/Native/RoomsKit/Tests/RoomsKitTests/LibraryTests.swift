@@ -284,6 +284,17 @@ final class NotesTests: XCTestCase {
         XCTAssertEqual(Notes.line(n, title: "Heat"), "finished Heat, which is on your Up next · 4½★")
         XCTAssertEqual(Notes.fresh(ns, since: "9999").count, 0)
     }
+
+    func testThingsFinishedTogetherShareARow() {
+        func n(_ id: String, _ who: String, _ w: String, _ at: String) -> Note { Note(kind: .upNext, id: id, at: at, personId: who, workId: w, score: 8) }
+        let ns = [n("1", "mo", "film:1", "2026-12-20T10:00:00Z"), n("2", "ali", "film:1", "2026-12-20T09:00:00Z"),
+                  n("3", "mo", "film:2", "2026-12-19T20:00:00Z"), n("4", "mo", "film:3", "2026-12-15T20:00:00Z")]
+        let t = Notes.together(ns)
+        XCTAssertEqual(t.map(\.id), ["1", "2", "4"])
+        XCTAssertEqual(t[0].others, ["film:2"])
+        XCTAssertEqual(Notes.line(t[0], title: "Heat", other: "Thief"), "finished Heat and Thief, both on your Up next")
+        XCTAssertEqual(Notes.line(t[2], title: "Ali"), "finished Ali, which is on your Up next · 4★")
+    }
 }
 
 final class UpNextMoreTests: XCTestCase {

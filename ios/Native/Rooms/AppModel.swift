@@ -215,7 +215,7 @@ final class AppModel {
                 }
             }
         case .you: front = .you
-        case .settings, .credits, .download, .crest, .yourai, .aikey: front = .you
+        case .settings, .settingsyou, .services, .credits, .closing, .crest, .yourai, .aikey: front = .you
         case .ailog:
             Task { @MainActor in
                 await self.loadPicks()
@@ -233,7 +233,7 @@ final class AppModel {
         case .creator: front = work("film:1").map(Front.title)
         case .joinlink: openLink(URL(string: "https://\(DeepLink.host)/i/HEIST7/Rooms/?by=rue")!)
         case .watching: front = work("tv:2").map(Front.title)
-        case .log: if let w = work("film:4") { front = .title(w); later(LogTarget(work: w)) }
+        case .log, .logday: if let w = work("film:4") { front = .title(w); later(LogTarget(work: w)) }
         case .logged: if let w = work("film:7") { front = .title(w); later(LogTarget(work: w, edit: snap.myEntry(w.id))) }
         case .entry: front = entry("e9").map(Front.entry)
         case .list: front = .list("tl1")

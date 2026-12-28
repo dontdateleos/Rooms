@@ -96,8 +96,10 @@ struct Launch {
         case bell, upnextmore
         // something not out yet; a show's page down at its episodes
         case titlesoon, titleseason
-        // the credits: a title page at Where to watch, Settings at About; and at Download everything
-        case titlewatch, credits, download, crest
+        // a title page at Where to watch; Settings' own pages, and its foot
+        case titlewatch, settingsyou, services, credits, closing, crest
+        // the log sheet with its calendar open
+        case logday
         // Ranked with a row held, on its way up; the Journal's search and filters open
         case rankdrag, journalfind
         // the opening, held at its end

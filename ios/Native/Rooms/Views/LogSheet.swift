@@ -22,6 +22,7 @@ struct LogSheet: View {
     @State private var message: String?
     @State private var bounce = 0
     @State private var confirmDelete = false
+    @State private var pickingDay = false
     /// the log this sheet made when you let go of the stars
     @State private var logged: Entry?
     /// no signal when you let go: the log waits on the phone, and the rest can't follow it
@@ -249,13 +250,28 @@ struct LogSheet: View {
             HStack(spacing: 8) {
                 Chip(text: "Today", on: isToday) { Haptics.tap(); day = Date() }
                 Chip(text: "Yesterday", on: isYesterday) { Haptics.tap(); day = cal.date(byAdding: .day, value: -1, to: Date()) ?? Date() }
-                // another day: the date itself is the chip, and opens the calendar
-                DatePicker("Another day", selection: $day, in: ...Date(), displayedComponents: .date)
-                    .labelsHidden().datePickerStyle(.compact).tint(K.orange)
-                    .opacity(isToday || isYesterday ? 0.55 : 1)
-                    .accessibilityLabel("Another day")
+                // another day: a calendar, then the date itself once you've picked one
+                Button { Haptics.tap(); pickingDay = true } label: {
+                    Group {
+                        if isToday || isYesterday { Image(systemName: "calendar") }
+                        else { Text(day.formatted(.dateTime.day().month(.abbreviated))) }
+                    }
+                    .font(.fit(size: 14, weight: .semibold)).foregroundStyle(isToday || isYesterday ? K.text : .black)
+                    .padding(.horizontal, 13).frame(height: 34)
+                    .background(Capsule().fill(isToday || isYesterday ? K.card : .white))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Another day")
+                .accessibilityValue(isToday || isYesterday ? "" : day.formatted(date: .long, time: .omitted))
+                .popover(isPresented: $pickingDay) {
+                    DatePicker("Another day", selection: $day, in: ...Date(), displayedComponents: .date)
+                        .labelsHidden().datePickerStyle(.graphical).tint(K.orange)
+                        .frame(width: 320).padding(12)
+                        .presentationCompactAdaptation(.popover)
+                        .preferredColorScheme(.dark)
+                }
+                .onChange(of: day) { _, _ in pickingDay = false }
                 if let rewatch {
-                    Rectangle().fill(K.hairlineStrong).frame(width: 0.5, height: 22)
                     Chip(text: rewatch.b, on: ctx["first"]?.string == rewatch.b) {
                         Haptics.tap()
                         ctx["first"] = ctx["first"]?.string == rewatch.b ? nil : .string(rewatch.b)
@@ -361,10 +377,11 @@ struct LogSheet: View {
         } else if model.launch.screen == .sharknudge {
             score = 4
             released()
-        } else if model.launch.screen == .log {
+        } else if model.launch.screen == .log || model.launch.screen == .logday {
             // CI's picture of the sheet part way through: logged, with a few bubbles picked
             score = 8; loved = ["the acting", "kept me hooked", "person:Al Pacino"]
             Task { await save() }
+            if model.launch.screen == .logday { Task { try? await Task.sleep(for: .seconds(2.5)); pickingDay = true } }
         }
         Task { @MainActor in await Task.yield(); filled = true }
     }

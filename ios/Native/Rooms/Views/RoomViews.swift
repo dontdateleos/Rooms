@@ -268,7 +268,7 @@ struct RoomSheet: View {
                 .buttonStyle(.greyPill)
             }
             Button("Leave \(room.name)") { leaving = true }
-                .font(.fit(size: 15, weight: .semibold)).foregroundStyle(Color(hex: 0xFF453A)).padding(.top, 4)
+                .font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.red).padding(.top, 4)
         }
     }
 }
@@ -296,7 +296,7 @@ struct RoomPeopleSheet: View {
                             Text(s?.person(id)?.handle ?? "someone").font(K.row).foregroundStyle(K.text).lineLimit(1)
                             Spacer()
                             Button("Remove") { going = id }
-                                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(Color(hex: 0xFF453A))
+                                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.red)
                                 .padding(.horizontal, 14).frame(height: 32).background(Capsule().fill(K.raised))
                                 .buttonStyle(.plain)
                         }
@@ -380,15 +380,26 @@ struct WaitingRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            Button { Task { await model.setUpNext(work, on: !queued) } } label: {
-                Image(systemName: queued ? "bookmark.fill" : "plus")
-                    .font(.fit(size: 14, weight: .bold)).foregroundStyle(queued ? K.text : .black)
-                    .frame(width: 32, height: 32).background(Circle().fill(queued ? K.raised : .white))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(queued ? "In Up next" : "Add to Up next")
+            QueueButton(on: queued) { Task { await model.setUpNext(work, on: !queued) } }
         }
         .padding(.horizontal, K.gutter).padding(.vertical, 6)
+    }
+}
+
+/// the round plus that puts something on Up next, a bookmark once it's there
+struct QueueButton: View {
+    var on: Bool
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: on ? "bookmark.fill" : "plus").contentTransition(.symbolEffect(.replace))
+                .font(.system(size: 14, weight: .bold)).foregroundStyle(on ? K.text : .black)
+                .frame(width: 34, height: 34).background(Circle().fill(on ? K.raised : .white))
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, -5)
+        .accessibilityLabel(on ? "In Up next" : "Add to Up next")
     }
 }
 

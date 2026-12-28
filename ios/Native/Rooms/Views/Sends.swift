@@ -274,13 +274,8 @@ struct HandoverAnswer: View {
     var note: Note
     var body: some View {
         if let id = note.handoverId, let h = model.snapshot?.handovers.first(where: { $0.id == id }) {
-            HStack(spacing: 8) {
-                Button { Task { await model.answer(h, yes: true) } } label: { Label("Up next", systemImage: "plus").lineLimit(1) }
-                    .font(.fit(size: 14, weight: .semibold)).foregroundStyle(.black)
-                    .fixedSize()
-                    .padding(.horizontal, 14).frame(height: 32)
-                    .background(Capsule().fill(.white))
-                    .buttonStyle(.plain)
+            HStack(spacing: 6) {
+                QueueButton(on: false) { Task { await model.answer(h, yes: true) } }
                 Button { Task { await model.answer(h, yes: false) } } label: {
                     Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(K.secondary)
                         .frame(width: 32, height: 32).background(Circle().fill(K.raised))

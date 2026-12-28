@@ -32,9 +32,7 @@ struct TitlePage: View {
                     })
                 VStack(alignment: .leading, spacing: 26) {
                     actions(mine: mine)
-                    if let mine { YourLog(entry: mine, work: w) }
-                    // only once there is something to count: before anyone has logged it, a row of dashes says nothing
-                    if mine != nil || !theirs.isEmpty { Numbers(mine: mine, theirs: theirs, work: w) }
+                    if let mine { YourLog(entry: mine, theirs: theirs, work: w) }
                     if mine != nil { PeopleSay(entries: theirs) }
                     if let now = snap?.myNow(w.id) { WatchingCard(work: w, now: now) }
                     if !theirs.isEmpty || !watchingNow.isEmpty { People(entries: theirs, watching: watchingNow, rated: mine != nil, work: w) }
@@ -365,6 +363,8 @@ func latestPerPerson(_ es: [Entry]) -> [Entry] {
 struct YourLog: View {
     @Environment(AppModel.self) private var model
     var entry: Entry
+    /// what your people gave it: one line under yours
+    var theirs: [Entry]
     var work: Work
     @State private var shown = false
 
@@ -383,12 +383,24 @@ struct YourLog: View {
                     Text(loved.map { $0.hasPrefix("person:") ? String($0.dropFirst(7)) : $0 }.joined(separator: " · "))
                         .font(K.sub).foregroundStyle(K.secondary)
                 }
+                if let avg = Agreement.average(theirs) {
+                    Hairline().padding(.top, 2)
+                    (Text("Your people \(avg)★").fontWeight(.semibold).foregroundColor(K.text)
+                     + Text(rest).foregroundColor(K.secondary))
+                        .font(.fit(size: 15)).multilineTextAlignment(.leading)
+                }
             }
             .card()
         }
         .buttonStyle(.plain)
         .padding(.horizontal, K.gutter)
         .accessibilityHint("Change your log")
+    }
+
+    /// " · 4 logged it · 75% agree"
+    private var rest: String {
+        let agree = Agreement.of(theirs.map(\.score) + [entry.score])
+        return " · \(theirs.count) logged it" + (agree.map { " · \($0)% agree" } ?? "")
     }
 }
 
@@ -407,52 +419,6 @@ struct NoteText: View {
         // only a note with a spoiler takes the tap, so tapping a plain note still opens your log
         .modifier(Poke(on: Spoiler.hasOne(note)) { withAnimation { shown.toggle() } })
         .accessibilityLabel(shown || !Spoiler.hasOne(note) ? Spoiler.plain(note) : "Has a spoiler. Tap to show.")
-    }
-}
-
-// MARK: the numbers
-
-/// you · your people · logged it · agree. Your people's two stay hushed until you rate it.
-struct Numbers: View {
-    @Environment(AppModel.self) private var model
-    var mine: Entry?
-    var theirs: [Entry]
-    var work: Work
-
-    var body: some View {
-        let scores = theirs.map(\.score)
-        let agree = Agreement.of(scores + (mine.map { [$0.score] } ?? []))
-        HStack(spacing: 0) {
-            // your stars open the log sheet: to rate it again, or for the first time
-            Button { Haptics.tap(); model.logging = LogTarget(work: work, edit: mine) } label: {
-                cell(mine.map { Score.label($0.score) } ?? "–", "You", hushed: false)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(mine == nil ? "Rate it" : "Change your rating")
-            divider
-            cell(Agreement.average(theirs).map { $0 + "★" } ?? "–", "Your people", hushed: mine == nil && !theirs.isEmpty)
-            divider
-            cell("\(theirs.count)", "Logged it", hushed: false)
-            divider
-            cell(agree.map { "\($0)%" } ?? "–", "Agree", hushed: mine == nil && agree != nil)
-        }
-        .padding(.vertical, 14)
-        .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous).fill(K.card))
-        .padding(.horizontal, K.gutter)
-    }
-
-    private var divider: some View { Rectangle().fill(K.hairlineStrong).frame(width: 0.5, height: 30) }
-
-    private func cell(_ value: String, _ label: String, hushed: Bool) -> some View {
-        VStack(spacing: 3) {
-            Text(value).font(.fit(size: 19, weight: .bold)).monospacedDigit().foregroundStyle(K.text)
-                .blur(radius: hushed ? 7 : 0)
-            Text(label).font(.fit(size: 11, weight: .semibold)).foregroundStyle(K.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(hushed ? "\(label): after you rate it" : "\(label): \(value)")
     }
 }
 

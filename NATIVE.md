@@ -27,7 +27,7 @@ Views are in `ios/Native/Rooms/Views`, the logic in `ios/Native/RoomsKit`.
 | Library | Up next, Journal, Ranked | `LibraryTab`, `UpNextMoreView`, `RowHold` |
 | Title page | Plot, scores, your people, where to watch, episodes | `TitlePage`, `CreatorPage` |
 | Log sheet | Stars, bubbles, words, day | `LogSheet` |
-| You | Your page, friends' profiles, settings, year in review, Your AI | `YouViews`, `ReviewViews`, `YourAIView` |
+| You | Your page, friends' profiles, settings, year in review, Your AI | `YouViews`, `SettingsViews`, `ReviewViews`, `YourAIView` |
 | Search | Films and TV, books, games, and people, in one search | `SearchView` |
 | Bell | Follows, faces on what you wrote, friends finishing your Up next | `NotesPage` |
 
@@ -70,8 +70,9 @@ one in the logo, the site and the other apps. Small orange words go on black onl
   year once the review's been opened from anywhere, or the card's closed.
 - Each title shows once, in the highest section that wants it (new episodes and what people are
   on can repeat one).
+- For you is four rows at most, each a cover, one line of why and a round plus (the owner's pick).
 - For you is what your people loved that *you* haven't seen. The "half of it hasn't seen it"
-  rule is only for a room's own picks. No match % until you share three. A × hides a title from
+  rule is only for a room's own picks. A × hides a title from
   Home for a week, whichever row it was in. "Right now" is the last fortnight.
 - Your month is a sheet shown once, in the first week of the next month.
 - Just finished and Hot take were left out: the Feed covers the first.
@@ -132,6 +133,7 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 - "Watched it" (or "Log again"), then a grey "Start watching" pill that turns orange once you've
   started (the owner's pick, B). Up next is the bookmark beside logging; Tell someone is in •••.
 - Something not out yet leads with Up next and its date.
+- Your stars show once: your card, with what your people gave it on one line under it (the owner's pick).
 - Your people's scores are hidden until you rate. Then "Your people say" counts their bubbles.
 - A season is rated under its episodes; an episode you've rated opens your rating instead of
   unticking. The services you pay for come first.
@@ -149,7 +151,8 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
   There's no Save button. What you add after shows at once and is sent when the sheet closes.
 - One set of bubbles follows the score (`Reasons`), with "+ other". Pick as many as you like.
   They show as plain words, not "Loved …". The two you use most come first.
-- A new log has Today / Yesterday / another day and Rewatch. "Just me" sits under the words,
+- A new log has Today / Yesterday / a calendar and Rewatch, all in view (the owner's pick). The calendar
+  turns into the date once you've picked one. "Just me" sits under the words,
   beside Hide a spoiler. "Still watching it" never loses your place.
 - With no signal, a log waits on the phone and goes when you're back (`Outbox`).
 - A show **jumps the shark** when a later season scores 1½★ or more under its best earlier
@@ -157,7 +160,9 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 
 ## You
 
-The year, the week and the page to share are one card. A count opens the Journal on that kind.
+Tap your head to change it. Settings is one list that fits a screen, and each row opens its own small
+page. In the bell an orange dot marks what's new, and what one person finished off your Up next within a
+day shares a row (the owner's picks). The year, the week and the page to share are one card. A count opens the Journal on that kind.
 Your year in review opens from here in December and January, and ends on the whole year as one
 orange poster to share (the owner's pick, A): your count, five covers and your handle. A
 picture you share never names a "Just me" log, though your own totals count it. Ties

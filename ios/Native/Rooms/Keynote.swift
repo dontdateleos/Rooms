@@ -20,6 +20,8 @@ enum K {
     static let orange = Color(hex: 0xFF5A1F)
     /// words and signs on orange: ink, twice as easy to read there as white
     static let onOrange = Color(hex: 0x0D0D0D)
+    /// what can't be undone
+    static let red = Color(hex: 0xFF453A)
     /// "you'd likely give it"
     static let likely = Color(hex: 0xFFD60A)
 

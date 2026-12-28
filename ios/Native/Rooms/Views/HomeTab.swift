@@ -77,7 +77,7 @@ struct HomeTab: View {
             if go.count > 1 { AlsoOnTheGo(nows: Array(go.dropFirst()), snap: snap) }
             TonightCard(snap: snap).id("tonight")
             // the next thing to start comes before news: For you right under Tonight
-            ForYou(snap: snap, picks: forYou, whys: whys) { added.insert($0) }.id("foryou")
+            ForYou(snap: snap, picks: forYou) { added.insert($0) }.id("foryou")
             OutThisWeek(snap: snap)
             PeopleNow(snap: snap)
             PopularRow(snap: snap, without: shown.union(queued).subtracting(addedPopular)) { addedPopular.insert($0) }.id("popular")
@@ -722,20 +722,18 @@ struct PersonNowCard: View {
 /// closest to yours who loved it, how close, what you'd likely give it, the list it's next
 /// in, with Up next one tap away (homePicks, paintForYou)
 struct ForYou: View {
-    @Environment(AppModel.self) private var model
     var snap: Snapshot
     var picks: [Pick]
-    var whys: [String: ListWhy]
     var onAdd: (String) -> Void
 
     var body: some View {
         if !picks.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
                 SectionHead(title: "For you") { Text("from your people").font(K.sub).foregroundStyle(K.secondary) }
                 VStack(spacing: 0) {
                     ForEach(picks) { p in
-                        ForYouRow(pick: p, why: whys[p.work.id], list: whys[p.work.id].flatMap { model.list($0.listId) }, snap: snap) { onAdd(p.work.id) }
-                        if p.id != picks.last?.id { Hairline().padding(.leading, K.gutter + 86) }
+                        ForYouRow(pick: p, snap: snap) { onAdd(p.work.id) }
+                        if p.id != picks.last?.id { Hairline().padding(.leading, K.gutter + 78) }
                     }
                 }
             }
@@ -743,11 +741,10 @@ struct ForYou: View {
     }
 }
 
+/// a cover, who loved it with what you'd likely give it, and a plus
 struct ForYouRow: View {
     @Environment(AppModel.self) private var model
     var pick: Pick
-    var why: ListWhy?
-    var list: ListCard?
     var snap: Snapshot
     var onAdd: () -> Void
     @State private var adding = false
@@ -755,61 +752,42 @@ struct ForYouRow: View {
     var body: some View {
         let w = pick.work
         let inUp = snap.inUpNext(w.id)
-        HStack(alignment: .top, spacing: 16) {
-            Poster(work: w, width: 70, radius: 7)
-                .onTapGesture { model.open(.title(w)) }
-            VStack(alignment: .leading, spacing: 6) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(w.title).font(K.row).foregroundStyle(K.text).lineLimit(2)
-                    Text([w.kind.label, w.year].compactMap { $0 }.joined(separator: " · ")).font(K.sub).foregroundStyle(K.secondary)
+        HStack(spacing: 14) {
+            Button { model.open(.title(w)) } label: {
+                HStack(spacing: 14) {
+                    Poster(work: w, width: 64, radius: 6)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(w.title).font(K.row).foregroundStyle(K.text).lineLimit(2)
+                        Text([w.kind.label, w.year].compactMap { $0 }.joined(separator: " · ")).font(K.sub).foregroundStyle(K.secondary)
+                        why.padding(.top, 4)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
-                .onTapGesture { model.open(.title(w)) }
-                who
-                if let why { ListReason(list: list, text: why.text, snap: snap) }
-                Text("You'd likely give it \(pick.likely)").font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.likely)
-                Button {
-                    adding = true
-                    onAdd()
-                    Task { await model.setUpNext(w, on: true, quiet: true); adding = false }
-                } label: {
-                    Text(inUp ? "In Up next ✓" : "+ Up next").contentTransition(.numericText())
-                }
-                .buttonStyle(UpNextChipStyle(on: inUp))
-                .disabled(inUp || adding)
-                .padding(.top, 2)
-                .animation(.spring(duration: 0.3), value: inUp)
             }
-            Spacer(minLength: 0)
+            .buttonStyle(.plain)
+            QueueButton(on: inUp) {
+                adding = true
+                onAdd()
+                Task { await model.setUpNext(w, on: true, quiet: true); adding = false }
+            }
+            .disabled(inUp || adding)
         }
-        .padding(.horizontal, K.gutter).padding(.vertical, 14)
+        .padding(.horizontal, K.gutter).padding(.vertical, 11)
     }
 
-    @ViewBuilder private var who: some View {
-        if let c = pick.closest(me: snap.me.id) {
-            let others = pick.others(me: snap.me.id)
-            HStack(spacing: 7) {
-                CharacterView(snap.person(c.id), size: FaceSize.small)
-                (Text(snap.person(c.id)?.handle ?? "someone").bold() + Text(" loved it")
-                 + Text(others > 0 ? " +\(others)" : "").foregroundColor(K.secondary)
-                 + Text(c.match.map { $0 >= 55 ? " · \($0)% match" : "" } ?? ""))
-                    .font(.fit(size: 14)).foregroundStyle(K.text).lineLimit(1)
-            }
-        }
-    }
-}
-
-/// "Next in Cities at night · you've seen 3 of 5", with the list's maker
-struct ListReason: View {
-    var list: ListCard?
-    var text: String
-    var snap: Snapshot
-    var body: some View {
+    @ViewBuilder private var why: some View {
+        let likely = Text("you'd likely give it \(pick.likely)").foregroundColor(K.likely)
         HStack(spacing: 7) {
-            if let list, !list.curated, list.owner != snap.me.id { CharacterView(snap.person(list.owner), size: FaceSize.small) }
-            else { Image(systemName: "list.bullet").font(.system(size: 11, weight: .bold)).foregroundStyle(K.secondary).frame(width: 22) }
-            Text(text).font(.fit(size: 14)).foregroundStyle(K.secondary).lineLimit(2)
+            if let c = pick.closest(me: snap.me.id) {
+                CharacterView(snap.person(c.id), size: FaceSize.small)
+                (Text(snap.person(c.id)?.handle ?? "someone").fontWeight(.semibold).foregroundColor(K.text)
+                 + Text(" · ").foregroundColor(K.secondary) + likely)
+                    .accessibilityLabel("\(snap.person(c.id)?.handle ?? "someone") loved it. You'd likely give it \(pick.likely)")
+            } else { likely }
         }
+        .font(.fit(size: 14)).lineLimit(2).minimumScaleFactor(0.85)
     }
 }
 

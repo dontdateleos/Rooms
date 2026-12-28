@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import UserNotifications
 import RoomsKit
 
 // You (your character, counts, favourites, your lists, settings) and other people's pages,
@@ -8,7 +7,7 @@ import RoomsKit
 // index.html. Both open in the front sheet, so a title, a list or a person pushes inside it.
 
 /// where You goes inside its sheet
-enum YouStop: Hashable { case settings, ai }
+enum YouStop: Hashable { case settings, name, services, importer, ai, blocked, credits, closing }
 
 // MARK: You
 
@@ -26,8 +25,6 @@ struct YouPage: View {
                 VStack(alignment: .leading, spacing: 26) {
                     cover(s)
                     counts(s)
-                    Button("Change your head") { model.picking = true }
-                        .buttonStyle(.greyPill).padding(.horizontal, K.gutter)
                     share(s)
                     favourites(s)
                     lists(s)
@@ -100,8 +97,19 @@ struct YouPage: View {
                     .lineLimit(1).minimumScaleFactor(0.3)
                     .frame(maxWidth: .infinity)
                     .offset(y: -20)
-                CharacterView(character: c, size: FaceSize.big, poke: true)
-                    .offset(y: 20)
+                // tap it to change it, as with a room's symbol
+                Button { Haptics.tap(); model.picking = true } label: {
+                    CharacterView(character: c, size: FaceSize.big)
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "pencil").font(.system(size: 12, weight: .bold)).foregroundStyle(K.text)
+                                .frame(width: 28, height: 28).background(Circle().fill(K.raised))
+                                .overlay(Circle().strokeBorder(K.card, lineWidth: 2).padding(-2))
+                                .offset(x: 2, y: 2)
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Change your head")
+                .offset(y: 20)
             }
             .frame(height: 200)
             Text(s.me.handle).font(.fit(size: 26, weight: .heavy)).foregroundStyle(K.text)
@@ -267,270 +275,6 @@ struct CharacterPicker: View {
         .background(K.ground)
         .presentationDragIndicator(.visible)
         .presentationBackground(K.ground)
-    }
-}
-
-// MARK: Settings
-
-/// The foot of Settings, as in every Thinkswim app: the studio's crest, who made it, the version.
-private struct StudioFoot: View {
-    var version: String
-    var body: some View {
-        VStack(spacing: 3) {
-            Image("crest").resizable().scaledToFit().frame(width: 46).padding(.bottom, 9).accessibilityHidden(true)
-            Text("Made by Thinkswim").font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.text)
-            Text("Brisbane · Est. 2026").font(K.sub).foregroundStyle(K.secondary)
-            Text(version).font(K.sub).monospacedDigit().foregroundStyle(K.tertiary).textSelection(.enabled).padding(.top, 9)
-        }
-        .frame(maxWidth: .infinity).padding(.top, 20)
-    }
-}
-
-/// Download everything's file, on the phone only while you choose where it goes
-struct SavedFile: Identifiable {
-    let id = UUID()
-    let url: URL
-    private static var folder: URL { FileManager.default.temporaryDirectory.appendingPathComponent("download", isDirectory: true) }
-
-    init(_ data: Data) throws {
-        try FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
-        url = Self.folder.appendingPathComponent(Export.fileName(today: Stamp.today()))
-        try data.write(to: url, options: [.atomic, .completeFileProtection])
-    }
-
-    static func clear() { try? FileManager.default.removeItem(at: folder) }
-}
-
-struct SettingsPage: View {
-    @Environment(AppModel.self) private var model
-    @State private var handle = ""
-    @State private var bio = ""
-    @State private var said = ""
-    @State private var saving = false
-    @State private var push = false
-    @State private var blocked: [Profile] = []
-    @State private var closing = ""
-    @State private var closeSaid = ""
-    @State private var leaving = false
-    /// the account's on its way out: once is enough
-    @State private var gone = false
-    @State private var denied = false
-    @State private var packing = false
-    @State private var packSaid = ""
-    @State private var file: SavedFile?
-
-    var body: some View {
-        ScrollViewReader { reader in ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                group("You") {
-                    field("Handle") {
-                        TextField("", text: $handle).textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .onChange(of: handle) { _, h in if h.count > 24 { handle = String(h.prefix(24)) } }
-                    }
-                    field("A line under your name") {
-                        TextField("", text: $bio, prompt: Text("watches too much, sleeps too little").foregroundColor(K.tertiary))
-                            .onChange(of: bio) { _, b in if b.count > 80 { bio = String(b.prefix(80)) } }
-                    }
-                    HStack {
-                        Button(saving ? "Saving" : "Save") { save() }.buttonStyle(PillButtonStyle(wide: false)).disabled(saving || !changed)
-                        Text(said).font(K.sub).foregroundStyle(said == "Saved" ? K.secondary : K.orange)
-                    }
-                }
-                group("What you subscribe to") {
-                    Text("Up next shows what's on these, and tells you when something you mean to watch turns up on one.")
-                        .font(K.sub).foregroundStyle(K.secondary)
-                    Wrap(spacing: 8) {
-                        ForEach(Services.all, id: \.key) { s in
-                            Chip(text: s.name, on: model.services.mine.contains(s.key)) { Haptics.tap(); model.services.toggle(s.key) }
-                        }
-                    }
-                }
-                group("Bring your log") {
-                    Text("Your ratings from Letterboxd, Goodreads, Steam, TV Time or Trakt, matched and logged here.")
-                        .font(K.sub).foregroundStyle(K.secondary)
-                    NavigationLink { ImportView().environment(\.pushed, true) } label: {
-                        Text("Import a log from another app").font(.fit(size: 17, weight: .semibold)).foregroundStyle(K.text)
-                            .frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(K.raised))
-                    }
-                    .buttonStyle(.plain)
-                }
-                group("Your AI") {
-                    Text("Let Grok, or any assistant that can make web requests, read your log and send you picks. Nothing changes until you say so.")
-                        .font(K.sub).foregroundStyle(K.secondary)
-                    NavigationLink(value: YouStop.ai) {
-                        HStack {
-                            Text("Your AI").font(K.body).foregroundStyle(K.text)
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(K.tertiary)
-                        }
-                        .card(padding: 14)
-                    }
-                    .buttonStyle(.plain)
-                }
-                group("Notifications") {
-                    Toggle(isOn: Binding(get: { push }, set: { on in Task { push = await model.setPush(on); await look() } })) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("When your people log something").font(K.body).foregroundStyle(K.text)
-                            Text("And when someone reacts, replies or tells you to watch something").font(K.sub).foregroundStyle(K.secondary)
-                        }
-                    }
-                    .tint(K.orange)
-                    .card(padding: 14)
-                    if denied {
-                        Text("Your iPhone has them switched off for Print Run.").font(K.sub).foregroundStyle(K.secondary)
-                        Button("Open iPhone settings") { if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) } }
-                            .buttonStyle(GreyPillButtonStyle(wide: false))
-                    }
-                }
-                if !blocked.isEmpty {
-                    group("Blocked · \(blocked.count)") {
-                        VStack(spacing: 0) {
-                            ForEach(blocked) { p in
-                                HStack(spacing: 12) {
-                                    CharacterView(p, size: FaceSize.row)
-                                    Text(p.handle).font(K.row).foregroundStyle(K.text)
-                                    Spacer()
-                                    Button("Unblock") { Task { await model.unblock(p.id); await loadBlocked() } }.buttonStyle(.quiet)
-                                }
-                                .padding(.vertical, 8)
-                            }
-                        }
-                        .card(padding: 14)
-                    }
-                }
-                group("About") {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Link("Privacy policy", destination: URL(string: "https://thinkswim.com.au/printrun-privacy.html")!)
-                        Link("Terms of use", destination: URL(string: "https://thinkswim.com.au/printrun-terms.html")!)
-                        Link("Contact us", destination: URL(string: "mailto:support@thinkswim.com.au")!)
-                    }
-                    .font(K.body).tint(K.orange)
-                    // TMDB's own logo, as they draw it: their terms ask for it beside the words
-                    Image("tmdb").resizable().scaledToFit().frame(width: 108).padding(.top, 6).accessibilityLabel("TMDB")
-                    Text("Film and TV information and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.\nWhere to watch: availability from JustWatch, via TMDB.\nGame information and covers from IGDB.com.\nBook information and covers from Open Library.")
-                        .font(K.sub).foregroundStyle(K.tertiary).fixedSize(horizontal: false, vertical: true)
-                }
-                .id("about")
-                group("Account") {
-                    Button("Log out") { leaving = true }.buttonStyle(.greyPill)
-                        .confirmationDialog("Log out?", isPresented: $leaving, titleVisibility: .visible) {
-                            Button("Log out") { Task { await model.logOut() } }
-                        } message: { Text("Your log stays where it is. This phone stops getting notifications until you're back.") }
-                }
-                group("Your log, to keep") {
-                    Text("Everything your account holds, in one file: your logs, runs, people and the rest.")
-                        .font(K.sub).foregroundStyle(K.secondary)
-                    Button { download() } label: {
-                        Text(packing ? "Getting it ready" : "Download everything").font(.fit(size: 17, weight: .semibold)).foregroundStyle(K.text)
-                            .frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(K.raised))
-                    }
-                    .buttonStyle(.plain).disabled(packing)
-                    if !packSaid.isEmpty { Text(packSaid).font(K.sub).foregroundStyle(K.orange) }
-                }
-                .id("download")
-                group("Close your account") {
-                    Text("Everything you've logged, your runs and your rooms go, and it can't be undone. Type your handle to be sure.")
-                        .font(K.sub).foregroundStyle(K.secondary)
-                    TextField("", text: $closing, prompt: Text(model.me?.handle ?? "").foregroundColor(K.tertiary))
-                        .textInputAutocapitalization(.never).autocorrectionDisabled().keynoteField()
-                    Button("Delete my account") { close() }
-                        .font(.fit(size: 17, weight: .semibold)).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(Capsule().fill(Color(hex: 0xFF453A).opacity(canClose ? 1 : 0.3)))
-                        .disabled(!canClose || gone)
-                    if !closeSaid.isEmpty { Text(closeSaid).font(K.sub).foregroundStyle(K.orange) }
-                }
-                StudioFoot(version: Self.version).id("foot")
-            }
-            .padding(.horizontal, K.gutter).padding(.top, 14).padding(.bottom, 40)
-        }
-        .task {
-            let to: String
-            switch model.launch.screen { case .credits: to = "about"; case .download: to = "download"; case .crest: to = "foot"; default: return }
-            try? await Task.sleep(for: .seconds(1)); reader.scrollTo(to, anchor: .center)
-        } }
-        .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.interactively)
-        .background(K.ground)
-        .toolbar(.hidden, for: .navigationBar)
-        .modifier(PageBar(title: "Settings"))
-        // the file holds your email and all you've written, so it goes once you've sent it on
-        .sheet(item: $file, onDismiss: { SavedFile.clear() }) { ActivitySheet(items: [$0.url]).presentationDetents([.medium, .large]) }
-        .onAppear {
-            handle = model.me?.handle ?? ""
-            bio = model.me?.bio ?? ""
-            push = model.pushIsOn
-        }
-        .task { await loadBlocked() }
-        .task { await look() }
-        // back from the iPhone's own settings: it may be on now
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in Task { await look() } }
-    }
-
-    private static let version: String = {
-        let i = Bundle.main.infoDictionary
-        return "Print Run \(i?["CFBundleShortVersionString"] as? String ?? "") (\(i?["CFBundleVersion"] as? String ?? ""))"
-    }()
-
-    private var changed: Bool {
-        handle.lowercased().trimmingCharacters(in: .whitespaces) != model.me?.handle.lowercased()
-            || bio.trimmingCharacters(in: .whitespacesAndNewlines) != (model.me?.bio ?? "")
-    }
-
-    /// the switch says what's true: on only if the phone allows it too
-    private func look() async {
-        denied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
-        push = model.pushIsOn && !denied
-    }
-
-    private var canClose: Bool {
-        !closing.isEmpty && closing.lowercased().trimmingCharacters(in: .whitespaces) == model.me?.handle.lowercased()
-    }
-
-    private func loadBlocked() async {
-        guard let me = model.me else { return }
-        blocked = (try? await model.service.blocked(userId: me.id)) ?? []
-    }
-
-    private func save() {
-        let h = handle.lowercased().trimmingCharacters(in: .whitespaces)
-        if let p = NameFilter.handleProblem(h) { Haptics.nope(); said = p; return }
-        saving = true; said = ""
-        Task {
-            let p = await model.saveProfile(handle: h, bio: bio)
-            saving = false
-            said = p ?? "Saved"
-        }
-    }
-
-    private func download() {
-        packing = true
-        packSaid = ""
-        Task {
-            defer { packing = false }
-            do { file = try SavedFile(try await model.service.exportMe()) } catch { packSaid = RoomsError.plain(error) }
-        }
-    }
-
-    private func close() {
-        guard !gone else { return }
-        gone = true
-        closeSaid = "Closing it"
-        Task { if let p = await model.closeAccount() { closeSaid = p; gone = false } }
-    }
-
-    private func group<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(K.section).foregroundStyle(K.text)
-            c()
-        }
-    }
-
-    private func field<C: View>(_ label: String, @ViewBuilder _ c: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(K.caption).foregroundStyle(K.secondary)
-            c().keynoteField()
-        }
     }
 }
 

@@ -29,7 +29,16 @@ struct FrontSheet: View {
             .navigationDestination(for: CreatorRef.self) { CreatorPage(ref: $0).environment(\.pushed, true) }
             .navigationDestination(for: PersonRef.self) { PersonPage(id: $0.id).environment(\.pushed, true) }
             .navigationDestination(for: YouStop.self) { stop in
-                Group { switch stop { case .settings: SettingsPage(); case .ai: YourAIPage() } }.environment(\.pushed, true)
+                Group { switch stop { 
+                    case .settings: SettingsPage()
+                    case .name: SettingsName()
+                    case .services: SettingsServices()
+                    case .importer: ImportView()
+                    case .ai: YourAIPage()
+                    case .blocked: SettingsBlocked()
+                    case .credits: SettingsCredits()
+                    case .closing: SettingsClose()
+                }  }.environment(\.pushed, true)
             }
         }
         .modifier(RankHost(here: model.logging == nil))
@@ -40,12 +49,13 @@ struct FrontSheet: View {
         .environment(\.zoomSpace, nil)
         .task {
             // CI's shot of settings goes there from You, and a director's page from Heat
-            if start == .you, let sc = model.launch.screen, [Launch.Screen.settings, .credits, .download, .crest, .yourai, .aikey].contains(sc) {
+            if start == .you, let sc = model.launch.screen, [Launch.Screen.settings, .settingsyou, .services, .credits, .closing, .crest, .yourai, .aikey].contains(sc) {
                 try? await Task.sleep(for: .seconds(0.6))
                 path.append(YouStop.settings)
-                if sc != .settings && sc != .credits && sc != .download && sc != .crest {
+                let stops: [Launch.Screen: YouStop] = [.settingsyou: .name, .services: .services, .credits: .credits, .closing: .closing, .yourai: .ai, .aikey: .ai]
+                if let stop = stops[sc] {
                     try? await Task.sleep(for: .seconds(0.5))
-                    path.append(YouStop.ai)
+                    path.append(stop)
                 }
             }
             if case .title(let w) = start, model.launch.screen == .creator, let c = w.creator {

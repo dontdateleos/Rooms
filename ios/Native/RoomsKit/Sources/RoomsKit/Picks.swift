@@ -199,7 +199,7 @@ public enum Picks {
         return max(1, min(10, mean[u]! + lean))
     }
 
-    /// Home's three: what your people loved that you'd likely give three stars or more,
+    /// Home's four: what your people loved that you'd likely give three stars or more,
     /// across your rooms, with one you're partway through a list for coming in second
     /// (homePicks). `without` is what Home already shows further up
     public static func home(_ s: Snapshot, today: String, whys: [String: ListWhy] = [:], without: Set<String> = []) -> [Pick] {
@@ -212,13 +212,13 @@ public enum Picks {
             best[x.work.id] = x
         }
         var top = Array(best.values.filter { ($0.mine ?? 0) >= 6 }
-            .sorted { ($0.mine ?? 0, $1.work.id) > ($1.mine ?? 0, $0.work.id) }.prefix(3))
+            .sorted { ($0.mine ?? 0, $1.work.id) > ($1.mine ?? 0, $0.work.id) }.prefix(4))
         guard !top.isEmpty else { return [] }
         let next = all.filter { x in whys[x.work.id]?.next == true && (x.mine ?? 0) >= 6 && !s.logged(x.work.id)
             && s.myNow(x.work.id) == nil && !top.contains { $0.work.id == x.work.id } }
             .max { ($0.mine ?? 0) < ($1.mine ?? 0) }
         if let nx = next, !top.contains(where: { whys[$0.work.id]?.next == true }) {
-            if top.count >= 3 { top.removeLast() }
+            if top.count >= 4 { top.removeLast() }
             top.insert(nx, at: min(1, top.count))
         }
         return top
