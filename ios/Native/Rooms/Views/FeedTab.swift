@@ -488,7 +488,7 @@ struct FeedCard: View {
         let mine = e.userId == model.me?.id
         let note = e.note ?? ""
         let held = model.held(e)
-        let of = model.snapshot?.whole(e.work) ?? (e.work, nil)
+        let of: (work: Work?, part: String?) = model.snapshot?.whole(e.work) ?? (work: e.work, part: nil)
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 WhoButton(entry: e, name: mine ? "you" : e.profile?.handle ?? "someone")
