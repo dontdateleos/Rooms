@@ -1,3 +1,4 @@
+import Foundation
 import RoomsKit
 
 /// Features that are built and switched off. Off, never deleted, until the owner says otherwise.
