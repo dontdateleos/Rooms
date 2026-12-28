@@ -295,7 +295,7 @@ struct LogSheet: View {
             ForEach(w.kind.ticks, id: \.key) { t in
                 HStack(spacing: 8) {
                     ForEach([t.a, t.b], id: \.self) { label in
-                        Chip(text: label, on: ctx[t.key]?.string == label) {
+                        Chip(text: label, on: ctx[t.key]?.string == label, ground: K.raised) {
                             Haptics.tap()
                             ctx[t.key] = ctx[t.key]?.string == label ? nil : .string(label)
                         }

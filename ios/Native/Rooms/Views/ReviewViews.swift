@@ -192,9 +192,9 @@ struct YearStoryView: View {
         Reasons.tally(mineThisYear).first { !$0.key.hasPrefix("person:") && Symbols.reason($0.key) != nil }
     }
 
-    private func big(_ t: String, _ size: CGFloat = 40) -> some View {
+    private func big(_ t: String, _ size: CGFloat = 40, _ align: TextAlignment = .center) -> some View {
         Text(t).font(.system(size: size, weight: .black)).tracking(-1).foregroundStyle(.white)
-            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
+            .multilineTextAlignment(align).lineLimit(3).minimumScaleFactor(0.6)
     }
 
     private func small(_ t: String) -> some View {
@@ -234,7 +234,7 @@ struct YearStoryView: View {
         case .top:
             VStack(alignment: .leading, spacing: 14) {
                 Spacer()
-                big("Your best of \(year)", 34).frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
+                big("Your best of \(year)", 34, .leading).frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(y.top.indices, id: \.self) { i in
                     let e = y.top[i]
                     let w = s.work(e.workId) ?? e.work
@@ -250,7 +250,7 @@ struct YearStoryView: View {
             }
         case .symbols:
             VStack(alignment: .leading, spacing: 14) {
-                big("Why you\nliked things", 38).frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
+                big("Why you\nliked things", 38, .leading).frame(maxWidth: .infinity, alignment: .leading)
                 SymbolScatter(items: Symbols.year(mineThisYear)).frame(maxWidth: .infinity, maxHeight: .infinity)
                 if let m = mostSaid {
                     Text("\u{201C}\(m.key)\u{201D}, \(m.n == 1 ? "once" : "\(m.n) times").")

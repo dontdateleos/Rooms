@@ -113,7 +113,7 @@ struct CreatorPage: View {
                     .overlay(alignment: .bottomLeading) {
                         if let mine {
                             Text(Score.label(mine.score)).font(.fit(size: 12, weight: .heavy)).foregroundStyle(K.orange)
-                                .padding(.horizontal, 7).frame(height: 22).background(Capsule().fill(.black.opacity(0.75))).padding(6)
+                                .padding(.horizontal, 7).frame(height: 22).background(Capsule().fill(.black.opacity(0.9))).padding(6)
                         } else if future, let y = w.year {
                             Text(y).font(.fit(size: 11, weight: .bold)).foregroundStyle(.white)
                                 .padding(.horizontal, 7).frame(height: 20).background(Capsule().fill(.black.opacity(0.7))).padding(6)

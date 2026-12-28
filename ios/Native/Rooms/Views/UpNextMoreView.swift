@@ -34,11 +34,8 @@ struct SeriesNextView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            Button(adding == r.id ? "…" : "Add") { Task { await add(r) } }
-                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(.black)
-                .padding(.horizontal, 16).frame(height: 32)
-                .background(Capsule().fill(.white))
-                .buttonStyle(.plain)
+            QueueButton(on: false) { Task { await add(r) } }
+                .opacity(adding == r.id ? 0.5 : 1)
                 .disabled(adding != nil)
         }
         .padding(.horizontal, K.gutter).padding(.vertical, 8)

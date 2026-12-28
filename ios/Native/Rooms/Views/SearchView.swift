@@ -249,6 +249,8 @@ struct Chip: View {
     var dot = false
     /// a cut-out symbol before the words (a log reason's)
     var symbol: String? = nil
+    /// what it sits on when it's off: raised on a card, where the card's own grey wouldn't show
+    var ground = K.card
     var action: () -> Void
     var body: some View {
         Button(action: action) {
@@ -259,7 +261,7 @@ struct Chip: View {
             .font(.fit(size: 14, weight: .semibold))
                 .foregroundStyle(on ? .black : tint ? K.orange : K.text)
                 .padding(.leading, symbol == nil ? 14 : 11).padding(.trailing, 14).frame(height: 34)
-                .background(Capsule().fill(on ? .white : tint ? K.orange.opacity(0.16) : K.card))
+                .background(Capsule().fill(on ? .white : tint ? K.orange.opacity(0.16) : ground))
                 .modifier(Land(on: on, frames: Moves.chipPop, duration: 0.32))
         }
         .buttonStyle(.plain)

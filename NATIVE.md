@@ -71,6 +71,8 @@ one in the logo, the site and the other apps. Small orange words go on black onl
 - Each title shows once, in the highest section that wants it (new episodes and what people are
   on can repeat one).
 - For you is four rows at most, each a cover, one line of why and a round plus (the owner's pick).
+- The round plus is the one way onto Up next, and turns into an orange bookmark once it's there. Only
+  the wide card at the top of Runs spells it out.
 - For you is what your people loved that *you* haven't seen. The "half of it hasn't seen it"
   rule is only for a room's own picks. A × hides a title from
   Home for a week, whichever row it was in. "Right now" is the last fortnight.

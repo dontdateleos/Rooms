@@ -143,7 +143,8 @@ struct PageCard: View {
             Text("on Print Run").font(.system(size: 15, weight: .medium)).foregroundStyle(ink.opacity(0.6))
             HStack(spacing: 30) {
                 stat("\(snap.mine.count)", "logged")
-                stat("\(snap.mine.filter { $0.ratedOn.hasPrefix(year) }.count)", "this year")
+                // the same count as the Journal: what you put down isn't in it
+                stat("\(Library.bars(snap, year: year, kind: nil).total)", "this year")
                 stat("\(runs)", runs == 1 ? "run" : "runs")
             }
             .padding(.top, 26)
@@ -297,7 +298,7 @@ struct WeekCard: View {
                         Poster(work: w, width: cols == 1 ? 220 : 148, radius: 8)
                             .overlay(alignment: .bottomTrailing) {
                                 Text(Score.label(e.score)).font(.system(size: 14, weight: .heavy)).foregroundStyle(K.orange)
-                                    .padding(.horizontal, 8).frame(height: 24).background(Capsule().fill(.black.opacity(0.75))).padding(8)
+                                    .padding(.horizontal, 8).frame(height: 24).background(Capsule().fill(.black.opacity(0.9))).padding(8)
                             }
                         if few, let w {
                             Text(w.title).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).lineLimit(2)

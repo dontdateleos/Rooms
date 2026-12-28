@@ -143,9 +143,9 @@ struct SettingsPage: View {
                         NavigationLink(value: YouStop.blocked) { SettingsRow(title: "Blocked", value: "\(blocked)") }
                         line
                     }
-                    Button { leaving = true } label: { Text("Log out").font(K.body).foregroundStyle(K.text).settingsRow() }
-                        .confirmationDialog("Log out?", isPresented: $leaving, titleVisibility: .visible) {
-                            Button("Log out") { Task { await model.logOut() } }
+                    Button { leaving = true } label: { Text("Sign out").font(K.body).foregroundStyle(K.text).settingsRow() }
+                        .confirmationDialog("Sign out?", isPresented: $leaving, titleVisibility: .visible) {
+                            Button("Sign out") { Task { await model.logOut() } }
                         } message: { Text("Your log stays where it is. This phone stops getting notifications until you're back.") }
                     line
                     NavigationLink(value: YouStop.closing) { SettingsRow(title: "Close your account", colour: K.red) }

@@ -103,7 +103,7 @@ extension AppModel {
         UIApplication.shared.unregisterForRemoteNotifications()
     }
 
-    /// "Log out": the phone stops getting notifications first
+    /// "Sign out": the phone stops getting notifications first
     func logOut() async {
         await pushOff()
         await signOut()

@@ -92,11 +92,14 @@ struct FinishCard: View {
                         Text("Next is \(next.title)").font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
                     }
                     Meter(fraction: Double(seen) / Double(max(1, n))).padding(.top, 3)
-                    Spacer(minLength: 0)
+                    // where the chip goes, so bigger text can't run under it
+                    Spacer(minLength: 5)
+                    Color.clear.frame(height: 32)
                 }
                 Spacer(minLength: 0)
             }
-            .frame(height: 144, alignment: .top)
+            .frame(minHeight: 144, alignment: .top)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -507,7 +510,7 @@ struct ListHead: View {
     }
 }
 
-/// one thing on a list: your score if you've logged it, else + Up next
+/// one thing on a list: your score if you've logged it, else the round plus
 struct ListItemRow: View {
     @Environment(AppModel.self) private var model
     var list: ListCard
@@ -561,10 +564,9 @@ struct ListItemRow: View {
     @ViewBuilder private func trailing(_ mine: Int) -> some View {
         if mine > 0 { ScoreText(score: mine, size: 15) }
         else if snap.logged(work.id) { Text("Logged").font(K.caption).foregroundStyle(K.secondary) }
-        else if snap.inUpNext(work.id) { Text("up next").font(K.caption).foregroundStyle(K.secondary) }
         else {
-            Button("+ Up next") { Task { await model.setUpNext(work, on: true, quiet: true) } }
-                .buttonStyle(UpNextChipStyle(on: false))
+            let on = snap.inUpNext(work.id)
+            QueueButton(on: on) { Task { await model.setUpNext(work, on: !on, quiet: true) } }
         }
     }
 }

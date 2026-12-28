@@ -15,6 +15,7 @@ struct TitlePage: View {
     @State private var series: Series?
     @State private var aboutOpen = false
     @State private var scrolled = false
+    @State private var heroHeight: CGFloat = 400
     @State private var sheet: TitleSheet?
     @State private var deleting: Entry?
 
@@ -27,9 +28,7 @@ struct TitlePage: View {
         ScrollViewReader { reader in ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 hero
-                    .background(GeometryReader { g in
-                        Color.clear.preference(key: ScrollKey.self, value: g.frame(in: .named("page")).maxY)
-                    })
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
                 VStack(alignment: .leading, spacing: 26) {
                     actions(mine: mine)
                     if let mine { YourLog(entry: mine, theirs: theirs, work: w) }
@@ -51,6 +50,11 @@ struct TitlePage: View {
                 .padding(.top, 20)
                 .padding(.bottom, 50)
             }
+            // read off the whole page: the top stops reporting once it's off the screen, and
+            // a jump down the page never brought the slim bar in
+            .background(GeometryReader { g in
+                Color.clear.preference(key: ScrollKey.self, value: g.frame(in: .named("page")).minY + heroHeight)
+            })
         }
         .task {
             let to: String

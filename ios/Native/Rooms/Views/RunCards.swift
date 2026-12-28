@@ -67,7 +67,7 @@ struct RunCard: View {
                 Text(work.title).font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                     .padding(.top, isNext ? 2 : 0)
                 Group {
-                    if isNext { Text("Next up").foregroundStyle(K.orange) }
+                    if isNext { Text("Next").foregroundStyle(K.orange) }
                     else if mine > 0 { ScoreText(score: mine, size: 13, colour: K.secondary) }
                     else if seen { Text("Logged") }
                     else if snap.inUpNext(work.id) { Text("up next") }
@@ -87,7 +87,7 @@ struct RunCard: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(list.numbered ? "\(number). " : "")\(work.title)\(isNext ? ", next up" : seen ? ", seen" : "")")
+        .accessibilityLabel("\(list.numbered ? "\(number). " : "")\(work.title)\(isNext ? ", next" : seen ? ", seen" : "")")
     }
 }
 

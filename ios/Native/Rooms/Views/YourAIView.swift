@@ -18,11 +18,8 @@ struct YourAIPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Your AI").font(K.display).foregroundStyle(K.text)
-                    Text("Your AI reads what you've logged and suggests what's next. You still decide.")
-                        .font(K.body).foregroundStyle(K.secondary).fixedSize(horizontal: false, vertical: true)
-                }
+                Text("Your AI reads what you've logged and suggests what's next. You still decide.")
+                    .font(K.body).foregroundStyle(K.secondary).fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 12) {
                     step(1, "Make a key below. You'll see it once.")
                     step(2, "Paste it into Grok, or any assistant that can make web requests, with the briefing we copy for you.")
@@ -78,7 +75,7 @@ struct YourAIPage: View {
         .scrollIndicators(.hidden)
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
-        .modifier(PageBar(title: "Settings"))
+        .modifier(PageBar(title: "Your AI"))
         .task {
             await reload()
             // CI's shot of a key just made
@@ -227,18 +224,27 @@ struct PickRow: View {
                 Text(pick.line).font(K.sub).foregroundStyle(K.secondary).lineLimit(2)
             }
             Spacer(minLength: 4)
-            Button(pick.action == .log ? "Log it" : "Add") {
-                busy = true
-                Task { await model.takePick(pick); busy = false }
+            Group {
+                if pick.action == .log {
+                    Button("Log it", action: take)
+                        .font(.fit(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white))
+                        .buttonStyle(.plain)
+                } else {
+                    QueueButton(on: false, action: take)
+                }
             }
-            .font(.fit(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white.opacity(busy ? 0.5 : 1)))
-            .buttonStyle(.plain)
+            .opacity(busy ? 0.5 : 1)
             .disabled(busy)
             RowX(label: "Not now") { Task { await model.decidePick(pick, taken: false) } }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .accessibilityElement(children: .contain)
+    }
+
+    private func take() {
+        busy = true
+        Task { await model.takePick(pick); busy = false }
     }
 }

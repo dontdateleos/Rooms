@@ -372,8 +372,8 @@ struct UpNextCell: View {
                 .overlay(alignment: .bottomLeading) {
                     // what kind it is, in the cut-out set
                     if !editing {
-                        Cut(name: Symbols.kind(work.kind), size: 20).foregroundStyle(.white)
-                            .shadow(color: .black.opacity(0.6), radius: 3).padding(8)
+                        Cut(name: Symbols.kind(work.kind), size: 17).foregroundStyle(.white)
+                            .frame(width: 28, height: 28).background(Circle().fill(.black.opacity(0.6))).padding(6)
                     }
                 }
                 .overlay(alignment: .bottomTrailing) { tick }
