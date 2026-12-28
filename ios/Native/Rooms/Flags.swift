@@ -3,13 +3,12 @@ import RoomsKit
 
 /// Features that are built and switched off. Off, never deleted, until the owner says otherwise.
 enum Flags {
-    /// "Wanted in here" on a room's page. On once the privacy page says Up next can be shared
-    static let roomWants = false
+    /// "Wanted in here" on a room's page. The privacy page says how sharing Up next works
+    static let roomWants = true
 }
 
 extension AppModel {
-    /// CI photographs it while it's off
-    var roomWantsOn: Bool { Flags.roomWants || launch.screen == .roomwants || launch.screen == .roomwantsask }
+    var roomWantsOn: Bool { Flags.roomWants }
 
     /// why this post waits until you get there, or nil when it's fine to show
     func held(_ e: Entry) -> Ahead.Held? {

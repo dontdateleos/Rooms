@@ -108,7 +108,7 @@ struct Launch {
         case logday
         // words about a season you haven't reached, in the Feed and on their own page
         case ahead, aheadentry
-        // what the room wants to watch, shared and not yet (both off in the app); something on Up next not out yet
+        // what the room wants to watch, shared and not yet; something on Up next not out yet
         case roomwants, roomwantsask, titleout
         // Ranked with a row held, on its way up; the Journal's search and filters open
         case rankdrag, journalfind

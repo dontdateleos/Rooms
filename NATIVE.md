@@ -98,7 +98,7 @@ one in the logo, the site and the other apps. Small orange words go on black onl
   words and replies everywhere it appears. Something you haven't started, or have logged, hides nothing.
   A notification leaves the stars and words out when someone in the room is partway through it.
 - **Wanted in here** (`WantedHere`, `room_wants`) is what two or more of a room have on Up next, for the
-  people who chose to share theirs with it. **Switched off** (`Flags.roomWants`) until the privacy page says so.
+  people who chose to share theirs with it. It's off until each person turns it on, and `privacy.html` says how it works, so change both together.
 - Someone else's post has Report and Block in its ••• menu; a reply is reported by pressing and
   holding it; an entry's own page has "Report this". App Review's guideline 1.2 needs all three.
 - "+ Me too" on a friend's post fills in their stars and bubbles but logs nothing until you say so.

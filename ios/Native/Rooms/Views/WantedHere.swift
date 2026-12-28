@@ -3,8 +3,7 @@ import RoomsKit
 
 /// "Wanted in here", on a room's page: what two or more of you have on Up next, and a reel of
 /// them for the night. Up next is private, so nothing's here until you share yours with the room,
-/// and it only counts the people who have. Switched off (Flags.roomWants) until the privacy page
-/// says so.
+/// and it only counts the people who have. The privacy page says how it works, so change both together.
 struct WantedHere: View {
     @Environment(AppModel.self) private var model
     var room: Room
