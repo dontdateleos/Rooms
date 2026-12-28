@@ -288,8 +288,6 @@ struct RecCard: View {
 
 struct ListPage: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.pushed) private var pushed
     var listId: String
     @State private var busy = false
     @State private var editing = false
@@ -304,14 +302,6 @@ struct ListPage: View {
             }
             .interactiveDismissDisabled(editing)
             .navigationBarBackButtonHidden(editing)
-            .toolbar {
-                // opened on its own, the way out is a chevron like everywhere else
-                if !editing && !pushed {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button { dismiss() } label: { Image(systemName: "chevron.down") }.accessibilityLabel("Close")
-                    }
-                }
-            }
             .onAppear { if model.launch.screen == .runedit && listId == "tl3" { editing = true } }
         } else if looked {
             Text("That run isn't there any more").font(K.body).foregroundStyle(K.secondary)
