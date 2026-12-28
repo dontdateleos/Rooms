@@ -132,8 +132,9 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 
 ## Title page
 
-- "Watched it" (or "Log again"), then a grey "Start watching" pill that turns orange once you've
-  started (the owner's pick, B). Up next is the bookmark beside logging; Tell someone is in •••.
+- Only the buttons you need (the owner's pick): "Watched it" and a grey "Start watching", then "Log
+  again" alone once it's logged, with "Start watching" in •••. While you're on it the Watching card
+  takes their place, and "Put it down" is in •••. Up next is the bookmark; Tell someone is in •••.
 - Something not out yet leads with Up next and its date.
 - Your stars show once: your card, with what your people gave it on one line under it (the owner's pick).
 - Your people's scores are hidden until you rate. Then "Your people say" counts their bubbles.
@@ -143,6 +144,7 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 
 ## Search
 
+- Always starts on All; one tap narrows it to one kind, as in the Journal (the owner's pick).
 - Until you've logged three things it opens on "Seen any of these?" (the owner's pick, 3B): twelve
   covers of what nearly everyone knows and you haven't logged (`Catalog.famous`), a tap to rate each. The keyboard waits
   until you tap the box. A show logged by the episode counts as one thing.
@@ -153,7 +155,7 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
   There's no Save button. What you add after shows at once and is sent when the sheet closes.
 - One set of bubbles follows the score (`Reasons`), with "+ other". Pick as many as you like.
   They show as plain words, not "Loved …". The two you use most come first.
-- A new log has Today / Yesterday / a calendar and Rewatch, all in view (the owner's pick). The calendar
+- Every log, new or being changed, has Today / Yesterday / a calendar and Rewatch in view (the owner's pick). The calendar
   turns into the date once you've picked one. "Just me" sits under the words,
   beside Hide a spoiler. "Still watching it" never loses your place.
 - With no signal, a log waits on the phone and goes when you're back (`Outbox`).

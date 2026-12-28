@@ -785,14 +785,13 @@ struct EntryView: View {
         let mine = e.userId == model.me?.id
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .top, spacing: 14) {
-                    Poster(work: e.work, width: 74)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(e.work?.title ?? "").font(K.title).foregroundStyle(K.text).lineLimit(3)
-                        Text("\(mine ? "you" : e.profile?.handle ?? "") \((e.work?.kind.verb ?? "Logged").lowercased()) it \(Said.day(e.ratedOn))")
-                            .font(K.sub).foregroundStyle(K.secondary)
-                    }
-                    Spacer(minLength: 0)
+                // the name opens it, so there's no wide button saying the name again
+                if let w = e.work {
+                    NavigationLink(value: w) { top(e, mine: mine) }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens \(w.title)")
+                } else {
+                    top(e, mine: mine)
                 }
                 HStack(spacing: 12) {
                     NavigationLink(value: PersonRef(id: e.userId)) {
@@ -803,6 +802,7 @@ struct EntryView: View {
                     ScoreText(score: e.score, size: 30)
                     Spacer()
                     if !mine { ReactButton(entry: e).padding(.leading, -10) }
+                    else if let w = e.work { Chip(text: "Edit", on: false, ground: K.raised) { model.logging = LogTarget(work: w, edit: e) } }
                 }
                 let ticks = (e.work?.kind.ticks ?? []).compactMap { e.context?[$0.key]?.string }
                 if !ticks.isEmpty || !(e.loved ?? []).isEmpty {
@@ -825,17 +825,9 @@ struct EntryView: View {
                     HStack(spacing: 10) { ReactedFaces(entry: e); Text(l).font(K.sub).foregroundStyle(K.secondary) }
                 }
                 ReplyThread(entry: e)
-                VStack(spacing: 10) {
-                    if let w = e.work {
-                        NavigationLink(value: w) { Text("Open \(w.title)") }.buttonStyle(GreyPillButtonStyle())
-                    }
-                    if mine, let w = e.work {
-                        Button("Edit") { model.logging = LogTarget(work: w, edit: e) }.buttonStyle(.quiet)
-                    } else if !mine {
-                        Button("Report this") { reporting = true }.buttonStyle(.quiet)
-                    }
+                if !mine {
+                    Button("Report this") { reporting = true }.buttonStyle(.quiet).padding(.top, 8)
                 }
-                .padding(.top, 8)
             }
             .padding(.horizontal, K.gutter).padding(.top, 54).padding(.bottom, 40)
         }
@@ -844,6 +836,21 @@ struct EntryView: View {
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .topLeading) { BackButton().padding(.leading, 14).padding(.top, 6) }
         .sheet(isPresented: $reporting) { ReportSheet(id: entry.userId, who: entry.profile?.handle ?? "them", entry: entry.id, what: "this post") }
+    }
+
+    private func top(_ e: Entry, mine: Bool) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Poster(work: e.work, width: 74)
+            VStack(alignment: .leading, spacing: 4) {
+                (Text(e.work?.title ?? "").font(K.title).foregroundColor(K.text)
+                    + Text("\u{00A0}") + Text(Image(systemName: "chevron.right")).font(.fit(size: 16, weight: .semibold)).foregroundColor(K.secondary))
+                    .lineLimit(3).multilineTextAlignment(.leading)
+                Text("\(mine ? "you" : e.profile?.handle ?? "") \((e.work?.kind.verb ?? "Logged").lowercased()) it \(Said.day(e.ratedOn))")
+                    .font(K.sub).foregroundStyle(K.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
     }
 }
 

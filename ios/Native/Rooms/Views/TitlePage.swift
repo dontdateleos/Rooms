@@ -30,10 +30,14 @@ struct TitlePage: View {
                 hero
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroHeight = $0 }
                 VStack(alignment: .leading, spacing: 26) {
-                    actions(mine: mine)
+                    // while you're on it, the card has every step and takes the buttons' place
+                    if let now = snap?.myNow(w.id) {
+                        WatchingCard(work: w, now: now) { bookmark; more(mine: mine, on: true, soon: false) }
+                    } else {
+                        actions(mine: mine)
+                    }
                     if let mine { YourLog(entry: mine, theirs: theirs, work: w) }
                     if mine != nil { PeopleSay(entries: theirs) }
-                    if let now = snap?.myNow(w.id) { WatchingCard(work: w, now: now) }
                     if !theirs.isEmpty || !watchingNow.isEmpty { People(entries: theirs, watching: watchingNow, rated: mine != nil, work: w) }
                     if w.kind == .tv && !w.isPart { Episodes(show: w).id("episodes") }
                     if let watch, !(watch.included.isEmpty && watch.paid.isEmpty) { WhereToWatch(options: watch).id("watch") }
@@ -195,75 +199,74 @@ struct TitlePage: View {
     }
 
     private func actions(mine: Entry?) -> some View {
-        let snap = model.snapshot
-        let queued = snap?.inUpNext(w.id) == true
-        let on = snap?.myNow(w.id) != nil
-        let soon = mine == nil && !on && (w.release ?? "") > Stamp.today()
+        let queued = model.snapshot?.inUpNext(w.id) == true
+        let soon = mine == nil && (w.release ?? "") > Stamp.today()
         return HStack(spacing: 10) {
             if soon { soonAction(queued: queued) } else {
-            Button { model.logging = LogTarget(work: w, edit: nil) } label: {
-                Text(mine == nil ? "\(w.kind.verb) it" : "Log again")
-                    .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, K.textScale > 1.1 ? 6 : 10)
-            }
-            .buttonStyle(PillButtonStyle())
-            // a pill of its own that says what it does (the owner's pick, B): "Start watching",
-            // then "Watching" in orange; tapped again it asks before putting it down
-            if on {
-                Menu {
-                    Button { Task { await model.stopNow(w) } } label: { Label("Put it down", systemImage: "stop") }
-                } label: {
-                    HStack(spacing: 7) {
-                        Circle().fill(K.orange).frame(width: 9, height: 9)
-                        Text(w.kind.nowVerb).foregroundStyle(K.orange)
-                    }
-                    .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, K.textScale > 1.1 ? 6 : 10)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(Capsule().fill(K.raised))
-                }
-                .accessibilityLabel("\(w.kind.nowVerb), tap to put it down")
-            } else {
-                Button { Task { await model.startNow(w) } } label: {
-                    // the words alone: with a play mark in front they ran to the pill's edges
-                    Text("Start " + w.kind.verbTo + "ing")
+                Button { model.logging = LogTarget(work: w, edit: nil) } label: {
+                    Text(mine == nil ? "\(w.kind.verb) it" : "Log again")
                         .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, K.textScale > 1.1 ? 6 : 10)
                 }
-                .buttonStyle(GreyPillButtonStyle())
+                .buttonStyle(PillButtonStyle())
+                // once it's logged, starting it again is under the dots
+                if mine == nil {
+                    Button { Task { await model.startNow(w) } } label: {
+                        // the words alone: with a play mark in front they ran to the pill's edges
+                        Text(startWords)
+                            .font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, K.textScale > 1.1 ? 6 : 10)
+                    }
+                    .buttonStyle(GreyPillButtonStyle())
+                }
+                bookmark
             }
-            // Up next sits beside logging, one tap: the thing you do most with a title you
-            // haven't logged. Tell someone lives in the menu
-            RoundAction(symbol: queued ? "bookmark.fill" : "bookmark", label: queued ? "In Up next" : "Add to Up next", on: queued) {
-                Haptics.tap()
-                Task { await model.setUpNext(w, on: !queued) }
-            }
-            }
-            Menu {
-                if soon {
-                    Button { model.logging = LogTarget(work: w, edit: nil) } label: { Label("\(w.kind.verb) it already", systemImage: "star") }
-                }
-                Button { sheet = .tell } label: { Label("Tell someone", systemImage: "paperplane") }
-                if let mine {
-                    Button { model.logging = LogTarget(work: w, edit: mine) } label: { Label("Change your log", systemImage: "pencil") }
-                    Button { sheet = .share } label: { Label("Share as a picture", systemImage: "square.and.arrow.up") }
-                }
-                Button { sheet = .addRun } label: { Label("Add to a run", systemImage: "square.stack") }
-                if let link = DeepLink.link(work: w, by: model.me?.handle) {
-                    ShareLink(item: link, message: Text("\(w.title), on Print Run")) { Label("Send a link", systemImage: "link") }
-                }
-                if on {
-                    Button { Task { await model.stopNow(w) } } label: { Label("Put it down", systemImage: "stop") }
-                }
-                if let mine {
-                    Button(role: .destructive) { deleting = mine } label: { Label("Delete your log", systemImage: "trash") }
-                }
-            } label: {
-                RoundActionLabel(symbol: "ellipsis", label: "More", on: false)
-            }
+            more(mine: mine, on: false, soon: soon)
         }
         .padding(.horizontal, K.gutter)
     }
+
+    private var startWords: String { "Start " + w.kind.verbTo + "ing" }
+
+    /// Up next sits beside logging, one tap: the thing you do most with a title you haven't
+    /// logged. Tell someone lives in the menu
+    private var bookmark: some View {
+        let queued = model.snapshot?.inUpNext(w.id) == true
+        return RoundAction(symbol: queued ? "bookmark.fill" : "bookmark", label: queued ? "In Up next" : "Add to Up next", on: queued) {
+            Haptics.tap()
+            Task { await model.setUpNext(w, on: !queued) }
+        }
+    }
+
+    /// everything else, under the three dots
+    private func more(mine: Entry?, on: Bool, soon: Bool) -> some View {
+        Menu {
+            if soon {
+                Button { model.logging = LogTarget(work: w, edit: nil) } label: { Label("\(w.kind.verb) it already", systemImage: "star") }
+            }
+            if mine != nil && !on {
+                Button { Task { await model.startNow(w) } } label: { Label(startWords, systemImage: "play") }
+            }
+            Button { sheet = .tell } label: { Label("Tell someone", systemImage: "paperplane") }
+            if let mine {
+                Button { model.logging = LogTarget(work: w, edit: mine) } label: { Label("Change your log", systemImage: "pencil") }
+                Button { sheet = .share } label: { Label("Share as a picture", systemImage: "square.and.arrow.up") }
+            }
+            Button { sheet = .addRun } label: { Label("Add to a run", systemImage: "square.stack") }
+            if let link = DeepLink.link(work: w, by: model.me?.handle) {
+                ShareLink(item: link, message: Text("\(w.title), on Print Run")) { Label("Send a link", systemImage: "link") }
+            }
+            if on {
+                Button { Task { await model.stopNow(w) } } label: { Label("Put it down", systemImage: "stop") }
+            }
+            if let mine {
+                Button(role: .destructive) { deleting = mine } label: { Label("Delete your log", systemImage: "trash") }
+            }
+        } label: {
+            RoundActionLabel(symbol: "ellipsis", label: "More", on: false)
+        }
+    }
 }
 
-/// "Watched it" sits beside these: Up next, Watching, More
+/// the round buttons beside the wide one: Up next, More
 struct RoundAction: View {
     var symbol: String
     var label: String
@@ -429,10 +432,12 @@ struct NoteText: View {
 // MARK: what you're on
 
 /// what you're up to on it: next episode, the page, or just where you said
-struct WatchingCard: View {
+struct WatchingCard<Extra: View>: View {
     @Environment(AppModel.self) private var model
     var work: Work
     var now: Now
+    /// beside "Finished it": Up next and the three dots
+    @ViewBuilder var extra: Extra
     @State private var page: Double = 0
     @State private var at = ""
 
@@ -488,15 +493,23 @@ struct WatchingCard: View {
                 }
                 .frame(height: 4)
             }
-            HStack {
-                Button("Finished it") { model.logging = LogTarget(work: work, edit: nil) }.buttonStyle(.quiet)
-                Spacer()
-                Button("Put it down") { Task { await model.stopNow(work) } }.buttonStyle(.quiet)
+            HStack(spacing: 10) {
+                // the white button when there's no next episode to tick off
+                if work.kind == .tv && next != nil { finished.buttonStyle(GreyPillButtonStyle()) }
+                else { finished.buttonStyle(PillButtonStyle()) }
+                extra
             }
+            .padding(.top, 2)
         }
         .card()
         .padding(.horizontal, K.gutter)
         .task(id: work.id) { await SeasonsOf.shared.fetch(work, catalog: model.catalog) }
+    }
+
+    private var finished: some View {
+        Button { model.logging = LogTarget(work: work, edit: nil) } label: {
+            Text("Finished it").font(.fit(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 6)
+        }
     }
 
     /// nowLine in index.html, when no place is given

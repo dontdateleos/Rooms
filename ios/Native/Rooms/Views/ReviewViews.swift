@@ -548,7 +548,7 @@ private struct AwardChip: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     if award.kind == .shark { FinShape().fill(label.colour).frame(width: 11, height: 9) }
-                    Text(award.kind == .shark ? "Shark" : label.text).font(.fit(size: 11, weight: .heavy)).tracking(0.5).textCase(.uppercase)
+                    Text(award.kind == .shark ? "Shark" : label.text).font(.fit(size: 12.5, weight: .semibold))
                         .foregroundStyle(label.colour)
                 }
                 Text(work?.title ?? "").font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
@@ -681,7 +681,7 @@ private struct AwardCard: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 5) {
                         if hi { FinShape().fill(label.colour).frame(width: 13, height: 11) }
-                        Text(label.text).font(.fit(size: 11.5, weight: .heavy)).tracking(0.6).textCase(.uppercase)
+                        Text(label.text).font(.fit(size: 13, weight: .semibold))
                             .foregroundStyle(label.colour)
                     }
                     Text(w?.title ?? "").font(.fit(size: 17, weight: .bold)).foregroundStyle(K.text).lineLimit(2)

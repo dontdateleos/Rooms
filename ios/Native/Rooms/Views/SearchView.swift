@@ -7,7 +7,8 @@ import RoomsKit
 struct SearchView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("searchKinds") private var kindsRaw = "film,tv,book,game"
+    /// what it's narrowed to: nothing is All, where it always starts
+    @State private var kind: Kind?
     /// what you looked for lately, newest first, one per line
     @AppStorage("recentSearches") private var recentRaw = ""
     @State private var term = ""
@@ -23,7 +24,7 @@ struct SearchView: View {
     /// open: the third log doesn't take them out from under your thumb
     @State private var isNew = false
 
-    private var kinds: [Kind] { kindsRaw.split(separator: ",").compactMap { Kind(rawValue: String($0)) } }
+    private var kinds: [Kind] { kind.map { [$0] } ?? Kind.allCases }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,8 +50,9 @@ struct SearchView: View {
 
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
+                    Chip(text: "All", on: kind == nil) { kind = nil; Haptics.tap() }
                     ForEach(Kind.allCases, id: \.self) { k in
-                        Chip(text: k.plural, on: kinds.contains(k), symbol: Symbols.kind(k)) { toggle(k) }
+                        Chip(text: k.plural, on: kind == k) { kind = kind == k ? nil : k; Haptics.tap() }
                     }
                 }
                 .padding(.horizontal, K.gutter)
@@ -91,7 +93,7 @@ struct SearchView: View {
                                 .font(K.body).foregroundStyle(K.secondary).multilineTextAlignment(.center)
                             if !result.failed.isEmpty { Button("Try again") { tries += 1 }.buttonStyle(GreyPillButtonStyle(wide: false)) }
                             else if narrowed {
-                                Button("Look in everything") { kindsRaw = Kind.allCases.map(\.rawValue).joined(separator: ",") }.buttonStyle(GreyPillButtonStyle(wide: false))
+                                Button("Look in everything") { kind = nil }.buttonStyle(GreyPillButtonStyle(wide: false))
                             }
                         }
                         .frame(maxWidth: .infinity).padding(K.gutter).padding(.top, 20)
@@ -110,7 +112,7 @@ struct SearchView: View {
         }
         .background(K.ground)
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: term + "|" + kindsRaw + "|\(tries)") { await search() }
+        .task(id: term + "|" + (kind?.rawValue ?? "") + "|\(tries)") { await search() }
         .onAppear {
             if model.peopleSearch { forPeople = true; model.peopleSearch = false }
             if let words = model.searchPrefill { term = words; model.searchPrefill = nil }
@@ -128,7 +130,7 @@ struct SearchView: View {
         }
     }
 
-    private var narrowed: Bool { kinds.count < Kind.allCases.count }
+    private var narrowed: Bool { kind != nil }
     private var failedNames: String { result.failed.map { $0.plural.lowercased() }.joined(separator: " or ") }
     private var recent: [String] { recentRaw.split(separator: "\n").map(String.init) }
 
@@ -142,13 +144,6 @@ struct SearchView: View {
                 && (w.title.lowercased().contains(t) || (w.creator ?? "").lowercased().contains(t))
         }
         .sorted { (s.myEntry($0.id)?.score ?? 0, $0.title) > (s.myEntry($1.id)?.score ?? 0, $1.title) }
-    }
-
-    private func toggle(_ k: Kind) {
-        Haptics.tap()
-        var on = kinds
-        if on.contains(k) { if on.count > 1 { on.removeAll { $0 == k } } } else { on.append(k) }
-        kindsRaw = Kind.allCases.filter(on.contains).map(\.rawValue).joined(separator: ",")
     }
 
     private func search() async {

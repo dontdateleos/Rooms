@@ -5,7 +5,7 @@ import RoomsKit
 /// Under the stars, one set of bubbles whose question and words follow your score
 /// (`Reasons`), pick as many as you like, with the people who made it in the same set, and a
 /// word if you want. Everything you add is saved as you go: there's no Save button. Changing
-/// a log also opens "When and how": the day, the ticks, who sees it.
+/// a log also has a card at the end: where you watched it, who sees it, and Delete.
 struct LogSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -61,12 +61,12 @@ struct LogSheet: View {
                 header
                 stars
                 if logged != nil || queued { loggedBar.transition(.move(edge: .top).combined(with: .opacity)) }
+                if score > 0 || edit != nil { whenRow }
                 if score > 0 {
-                    if edit == nil { whenRow }
                     reasons
                     noteBox
                 }
-                if edit != nil { whenAndHow }
+                if edit != nil { howAndWho }
                 if let message { Text(message).font(K.sub).foregroundStyle(K.orange) }
                 footer
             }
@@ -230,7 +230,7 @@ struct LogSheet: View {
                     note = Spoiler.toggleWhole(note)
                 }
                 .disabled(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                // changing a log has the whole choice, under When and how
+                // changing a log has the whole choice, in the card below
                 if edit == nil {
                     Chip(text: "Just me", on: who == .me) { Haptics.tap(); who = who == .me ? .room : .me }
                         .accessibilityHint("Keeps this one off everyone's feed")
@@ -240,7 +240,7 @@ struct LogSheet: View {
         }
     }
 
-    /// a new log's day and whether it's a rewatch, one tap each: not everything is logged
+    /// the day and whether it's a rewatch, one tap each: not everything is logged
     /// the night you finish it
     private var whenRow: some View {
         let cal = Calendar.current
@@ -286,13 +286,11 @@ struct LogSheet: View {
         })
     }
 
-    /// the folded part: when, how, who sees it (open when changing a log)
-    private var whenAndHow: some View {
+    /// at the end when changing a log: how you watched it and who sees it
+    private var howAndWho: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("When and how").font(K.row).foregroundStyle(K.text)
-            DatePicker("Day", selection: $day, in: ...Date(), displayedComponents: .date)
-                .font(K.body).foregroundStyle(K.text).tint(K.orange)
-            ForEach(w.kind.ticks, id: \.key) { t in
+            // "first" is the Rewatch chip beside the day
+            ForEach(w.kind.ticks.filter { $0.key != "first" }, id: \.key) { t in
                 HStack(spacing: 8) {
                     ForEach([t.a, t.b], id: \.self) { label in
                         Chip(text: label, on: ctx[t.key]?.string == label, ground: K.raised) {
