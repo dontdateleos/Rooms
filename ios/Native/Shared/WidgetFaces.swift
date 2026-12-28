@@ -13,7 +13,6 @@ enum Look {
     static let card = Color(hex: "#1D1A25")
     static let ink = Color(hex: "#F4EDE2")
     static let mute = Color(hex: "#A099B4")
-    static let pink = Color(hex: "#F7B3CF")
     static let orange = Color(hex: "#FF5A1F")
     static let onOrange = Color(hex: "#0D0D0D")
     static func kind(_ k: String) -> Color {

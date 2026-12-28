@@ -60,7 +60,7 @@ struct CreatorPage: View {
                     Text("Couldn't find what else they made.").font(K.body).foregroundStyle(K.secondary).padding(.top, 30)
                     Button("Try again") { works = nil; tries += 1 }.buttonStyle(GreyPillButtonStyle(wide: false)).padding(.top, 14)
                 } else {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 14) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3), spacing: 14) {
                         ForEach(shown) { w in tile(w) }
                     }
                     .padding(.top, 16)

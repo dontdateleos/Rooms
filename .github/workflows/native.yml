@@ -8,7 +8,7 @@ name: Native app
 on:
   push:
     branches: [main]
-    paths: [ios/Native/**, icons/blob/**, .github/workflows/native.yml]
+    paths: [ios/Native/**, .github/workflows/native.yml]
   workflow_dispatch:
 concurrency:
   group: native-${{ github.ref }}

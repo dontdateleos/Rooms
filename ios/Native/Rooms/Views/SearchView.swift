@@ -175,7 +175,7 @@ private struct Group_<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let title {
-                Text(title).font(K.caption).textCase(.uppercase).tracking(0.5).foregroundStyle(K.secondary)
+                Text(title).font(K.caption).foregroundStyle(K.secondary)
                     .padding(.horizontal, K.gutter).padding(.top, 18).padding(.bottom, 6)
             }
             content
@@ -379,7 +379,7 @@ private struct SearchIdeasView: View {
         VStack(alignment: .leading, spacing: 0) {
             if !recent.isEmpty {
                 HStack {
-                    Text("Recent").font(K.caption).textCase(.uppercase).tracking(0.5).foregroundStyle(K.secondary)
+                    Text("Recent").font(K.caption).foregroundStyle(K.secondary)
                     Spacer()
                     Button("Clear", action: forget).font(K.caption).foregroundStyle(K.tertiary).buttonStyle(.plain)
                 }
@@ -402,7 +402,7 @@ private struct SearchIdeasView: View {
                 let picks = SearchIdeas.thisWeek(s.feed, me: s.me.id, today: Stamp.today())
                     .compactMap { p in s.work(p.workId).map { (p, $0) } }
                 if !picks.isEmpty {
-                    Text("Your people this week").font(K.caption).textCase(.uppercase).tracking(0.5).foregroundStyle(K.secondary)
+                    Text("Your people this week").font(K.caption).foregroundStyle(K.secondary)
                         .padding(.horizontal, K.gutter).padding(.top, 24).padding(.bottom, 10)
                     ScrollView(.horizontal) {
                         HStack(alignment: .top, spacing: 12) {

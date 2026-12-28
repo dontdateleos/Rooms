@@ -45,7 +45,7 @@ struct YourAIPage: View {
                 Button("Make a key and copy") { making = true }.buttonStyle(.pill)
                 if !keys.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("KEYS").font(K.caption).foregroundStyle(K.secondary)
+                        Text("Keys").font(K.caption).foregroundStyle(K.secondary)
                         VStack(spacing: 0) {
                             ForEach(Array(keys.enumerated()), id: \.element.id) { i, k in
                                 if i > 0 { Hairline() }
@@ -145,7 +145,7 @@ struct MakeKeySheet: View {
                     .textSelection(.enabled)
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(K.raised))
-                Text("NAME").font(K.caption).foregroundStyle(K.secondary)
+                Text("Name").font(K.caption).foregroundStyle(K.secondary)
                 Text(label).font(K.body).foregroundStyle(K.text)
                     .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(K.raised))

@@ -350,20 +350,7 @@ final class ServicesTests: XCTestCase {
     }
 }
 
-final class EyesTests: XCTestCase {
-    func testEveryCharacterOnOfferCanBlink() {
-        for c in 0..<Blob.colourways.count {
-            for k in Blob.keep {
-                let e = Eyes.of(Blob(colourway: c, getup: k, box: 0))
-                XCTAssertNotNil(e, "c\(c)-\(k)")
-                XCTAssertEqual(e?.spots.count, 2)
-                XCTAssertTrue(e?.lid.hasPrefix("#") ?? false)
-            }
-        }
-        let e = Eyes.of(Blob(colourway: 0, getup: 0, box: 0))
-        XCTAssertEqual(e?.spots.first, Eyes.Spot(x: 54.8, y: 60.5, rx: 5.3, ry: 8.3))
-    }
-
+final class NextStepTests: XCTestCase {
     func testNextStepMovesYouOn() {
         XCTAssertEqual(NextStep.after("S1 E6", kind: "tv"), NextStep(label: "Watched E7", at: "S1 E7"))
         XCTAssertEqual(NextStep.after(nil, kind: "tv"), NextStep(label: "Watched E1", at: "S1 E1"))

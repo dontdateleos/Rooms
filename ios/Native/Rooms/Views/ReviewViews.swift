@@ -491,10 +491,11 @@ struct AwardsRow: View {
         let out = DateFormatter(); out.dateFormat = "MMMM"
         return f.date(from: m).map(out.string) ?? m
     }
-    private var nextMonthName: String {
+    /// the day they're final, the way the phone writes dates
+    private var finalDay: String {
         let p = month.split(separator: "-").compactMap { Int($0) }
-        guard p.count == 2 else { return "" }
-        return Self.name(String(format: "%04d-%02d", p[1] == 12 ? p[0] + 1 : p[0], p[1] == 12 ? 1 : p[1] + 1))
+        guard p.count == 2, let d = Stamp.date(String(format: "%04d-%02d-01", p[1] == 12 ? p[0] + 1 : p[0], p[1] == 12 ? 1 : p[1] + 1)) else { return "" }
+        return d.formatted(.dateTime.day().month(.wide))
     }
 
     var body: some View {
@@ -528,7 +529,7 @@ struct AwardsRow: View {
                 .scrollIndicators(.hidden)
             }
             .sheet(isPresented: $all, onDismiss: { if let w = next { next = nil; model.open(.title(w)) } }) {
-                AwardsSheet(awards: aw, snap: snap, room: room, monthName: monthName, nextMonthName: nextMonthName,
+                AwardsSheet(awards: aw, snap: snap, room: room, monthName: monthName, finalDay: finalDay,
                             final: final, daysLeft: daysLeft) { next = $0; all = false }
             }
             .onAppear { if model.launch.screen == .awardsall { all = true } }
@@ -568,7 +569,7 @@ private struct AwardsSheet: View {
     var snap: Snapshot
     var room: Room
     var monthName: String
-    var nextMonthName: String
+    var finalDay: String
     var final: Bool
     var daysLeft: Int
     /// a title's page can't open over this sheet, so it closes first
@@ -602,7 +603,7 @@ private struct AwardsSheet: View {
                         CutNumber(text: "\(daysLeft)", height: 64, colour: K.orange, down: true)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(daysLeft == 1 ? "day to go" : "days to go").font(.fit(size: 18, weight: .bold)).foregroundStyle(K.text)
-                            Text("Final on 1 \(nextMonthName).").font(K.sub).foregroundStyle(K.secondary)
+                            Text("Final on \(finalDay).").font(K.sub).foregroundStyle(K.secondary)
                         }
                         Spacer(minLength: 0)
                     }

@@ -822,7 +822,7 @@ struct EntryView: View {
                         .overlay(alignment: .leading) { Rectangle().fill(K.kind(e.work?.kind ?? .film)).frame(width: 3) }
                 }
                 if let l = Feed.likeLine(e, me: model.me?.id ?? "", name: { model.name($0) }) {
-                    HStack(spacing: 6) { ReactedFaces(entry: e); Text(l).font(K.sub).foregroundStyle(K.secondary) }
+                    HStack(spacing: 10) { ReactedFaces(entry: e); Text(l).font(K.sub).foregroundStyle(K.secondary) }
                 }
                 ReplyThread(entry: e)
                 VStack(spacing: 10) {

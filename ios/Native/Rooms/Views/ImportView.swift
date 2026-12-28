@@ -157,7 +157,7 @@ struct ImportView: View {
         var bits: [String] = []
         if !x.year.isEmpty { bits.append(x.year) }
         if let r = x.rating { bits.append(Score.label(max(1, min(10, Int((r * 2).rounded()))))) }
-        if !x.date.isEmpty { bits.append(x.date) }
+        if let d = Stamp.date(x.date) { bits.append(d.formatted(.dateTime.day().month(.abbreviated).year())) }
         return VStack(alignment: .leading, spacing: 2) {
             Text(x.title).font(K.body).foregroundStyle(K.text).lineLimit(1)
             if !bits.isEmpty { Text(bits.joined(separator: " · ")).font(K.sub).foregroundStyle(K.secondary) }

@@ -247,32 +247,8 @@ struct CharacterView: View {
     }
 }
 
-/// the cut that keeps the character inside its box below half way up (BLOB_BOX), on a 100 grid
-struct BlobBox: Shape {
-    func path(in r: CGRect) -> Path {
-        let k = r.width / 100
-        var p = Path()
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * k, y: r.minY + y * k) }
-        p.move(to: pt(-20, -40)); p.addLine(to: pt(120, -40)); p.addLine(to: pt(120, 60)); p.addLine(to: pt(92, 60))
-        p.addArc(tangent1End: pt(92, 100), tangent2End: pt(70, 100), radius: 22 * k)
-        p.addArc(tangent1End: pt(8, 100), tangent2End: pt(8, 78), radius: 22 * k)
-        p.addLine(to: pt(8, 60)); p.addLine(to: pt(-20, 60)); p.closeSubpath()
-        return p
-    }
-}
-
-/// the badge's cut: the circle, and everything above half way (where the character comes out)
-struct BadgeCut: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path(ellipseIn: r)
-        p.addRect(CGRect(x: r.minX - r.width * 0.3, y: r.minY - r.height * 0.4, width: r.width * 1.6, height: r.height * 0.9))
-        return p
-    }
-}
-
-/// the 48 character pictures, from the web app's own icons/blob folder (copied in by project.yml),
-/// and the sixteen flat heads that now stand in for them (Resources/Heads: a solid "bare" layer and an
-/// "eyes" layer, both white, tinted with the person's ink)
+/// the sixteen heads (Resources/Heads: a solid "bare" layer and an "eyes" layer, both white, tinted
+/// with the person's ink)
 enum CharacterImages {
     private static let cache = NSCache<NSString, UIImage>()
     /// a head whole, or its "bare" (no eyes) or "eyes" layer
@@ -282,39 +258,6 @@ enum CharacterImages {
         guard let path = Bundle.main.path(forResource: name, ofType: "png"), let img = UIImage(contentsOfFile: path) else { return nil }
         cache.setObject(img, forKey: name as NSString)
         return img
-    }
-    static func image(_ name: String) -> UIImage? {
-        if let i = cache.object(forKey: name as NSString) { return i }
-        guard let path = Bundle.main.path(forResource: name, ofType: "webp", inDirectory: "blob"),
-              let img = UIImage(contentsOfFile: path) else { return nil }
-        cache.setObject(img, forKey: name as NSString)
-        return img
-    }
-
-    /// how far the white edge reaches, as a share of the picture's width
-    static let edgePad: CGFloat = 0.05
-
-    /// the picture with a white sticker edge round it, padded by edgePad on every side;
-    /// made once per character: white copies of it nudged out in a circle, it on top
-    static func edged(_ name: String) -> UIImage? {
-        let key = (name + "+edge") as NSString
-        if let i = cache.object(forKey: key) { return i }
-        guard let img = image(name) else { return nil }
-        let side = img.size.width
-        let pad = side * edgePad, r = pad * 0.92
-        let out = CGSize(width: side + pad * 2, height: side + pad * 2)
-        let fmt = UIGraphicsImageRendererFormat.default(); fmt.scale = img.scale
-        let white = img.withTintColor(.white, renderingMode: .alwaysOriginal)
-        let edged = UIGraphicsImageRenderer(size: out, format: fmt).image { _ in
-            for i in 0..<24 {
-                let a = Double(i) / 24 * 2 * .pi
-                white.draw(in: CGRect(x: pad + r * cos(a), y: pad + r * sin(a), width: side, height: side))
-            }
-            white.draw(in: CGRect(x: pad, y: pad, width: side, height: side))
-            img.draw(in: CGRect(x: pad, y: pad, width: side, height: side))
-        }
-        cache.setObject(edged, forKey: key)
-        return edged
     }
 }
 

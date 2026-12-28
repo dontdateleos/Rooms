@@ -124,7 +124,7 @@ struct UpNextShelf: View {
     @State private var editing = false
     @State private var order: [String] = []
     @State private var dragging: String?
-    private let cols = Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)
+    private let cols = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 3)
 
     var body: some View {
         let today = Stamp.today()
@@ -600,7 +600,7 @@ struct MonthBlock: View {
     var asGrid: Bool
     /// says the year too, when a search has several of them together
     var named = false
-    private let cols = Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
+    private let cols = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 4)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {

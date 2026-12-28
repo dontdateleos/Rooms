@@ -36,13 +36,6 @@ final class CharacterTests: XCTestCase {
             XCTAssertEqual(c.box, r.box, "box \(r.handle)")
         }
     }
-    func testEveryCharacterHasAPicture() {
-        // the 48 pictures in icons/blob: eight colourways, the six kept get-ups
-        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../../icons/blob").standardized
-        for c in 0..<Blob.colourways.count { for k in Blob.keep {
-            XCTAssertTrue(FileManager.default.fileExists(atPath: dir.appendingPathComponent("c\(c)-\(k).webp").path), "c\(c)-\(k).webp")
-        } }
-    }
 }
 
 final class NameFilterTests: XCTestCase {

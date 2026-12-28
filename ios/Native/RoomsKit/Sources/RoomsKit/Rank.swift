@@ -80,11 +80,6 @@ public enum Rank {
         return !es.isEmpty && es.allSatisfy { $0.private == true }
     }
 
-    /// in the archive at all: logged, or a show you rated parts of
-    public static func inArchive(_ s: Snapshot, _ id: String) -> Bool {
-        s.mine.contains { $0.workId == id } || showsFromParts(s).contains { $0.id == id }
-    }
-
     /// the first order: best score first, then the most recent
     public static func seed(_ s: Snapshot, kind: Kind) -> [String] {
         let shared = Set(s.mine.filter { $0.private != true }.map(\.workId))

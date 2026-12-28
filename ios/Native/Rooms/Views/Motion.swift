@@ -255,57 +255,6 @@ enum Move: CaseIterable {
     }
 }
 
-/// the lid coming down over both eyes, and the little curve of a shut eye as it closes, drawn
-/// in the picture's own frame (90 wide, set 5 in and 10 down on the tile's 100 grid)
-struct Lids: View, Animatable {
-    var eyes: Eyes
-    var k: CGFloat
-    var t: Double
-    var twice: Bool
-
-    var animatableData: Double {
-        get { t }
-        set { t = newValue }
-    }
-
-    private static let once: Frames = [(0, Pose(sy: 0, o: 0)), (0.3, Pose(sy: 0.75, o: 0)), (0.4, Pose(sy: 1, o: 1)),
-                                       (0.6, Pose(sy: 1, o: 1)), (0.7, Pose(sy: 0.75, o: 0)), (1, Pose(sy: 0, o: 0))]
-    private static let double: Frames = [(0, Pose(sy: 0, o: 0)), (0.15, Pose(sy: 1, o: 1)), (0.22, Pose(sy: 1, o: 1)),
-                                         (0.4, Pose(sy: 0, o: 0)), (0.62, Pose(sy: 1, o: 1)), (0.72, Pose(sy: 1, o: 1)), (1, Pose(sy: 0, o: 0))]
-
-    var body: some View {
-        let p = Moves.at(twice ? Self.double : Self.once, t)
-        if p.sy > 0.01 {
-            let lid = Color(hexString: eyes.lid), eye = Color(hexString: eyes.eye)
-            let top = eyes.spots.map { $0.y - $0.ry * 1.14 }.min() ?? 50
-            ZStack(alignment: .topLeading) {
-                ForEach(Array(eyes.spots.enumerated()), id: \.offset) { _, e in
-                    Ellipse()
-                        .fill(EllipticalGradient(stops: [.init(color: lid, location: 0.8), .init(color: lid.opacity(0), location: 1)],
-                                                 center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
-                        .frame(width: e.rx * 2.36 * k, height: e.ry * 2.28 * k)
-                        .position(x: (e.x - 5) * k, y: (e.y - 10) * k)
-                }
-            }
-            .frame(width: 90 * k, height: 90 * k, alignment: .topLeading)
-            .scaleEffect(x: 1, y: p.sy, anchor: UnitPoint(x: 0.5, y: (top - 10) / 90))
-            .overlay {
-                Path { path in
-                    for e in eyes.spots {
-                        let y = (e.y - 10 + e.ry * 0.05) * k
-                        path.move(to: CGPoint(x: (e.x - 5 - e.rx * 0.62) * k, y: y))
-                        path.addQuadCurve(to: CGPoint(x: (e.x - 5 + e.rx * 0.62) * k, y: y),
-                                          control: CGPoint(x: (e.x - 5) * k, y: (e.y - 10 + e.ry * 0.5) * k))
-                    }
-                }
-                .stroke(eye, style: StrokeStyle(lineWidth: (eyes.spots.first?.rx ?? 4) * 0.34 * k, lineCap: .round))
-                .opacity(p.o)
-            }
-            .allowsHitTesting(false)
-        }
-    }
-}
-
 // MARK: a heart's burst
 
 /// a ring and a handful of small hearts flying out from a heart you've just tapped

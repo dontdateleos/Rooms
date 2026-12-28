@@ -24,10 +24,6 @@ targets:
     sources:
       - path: Rooms
       - path: Shared
-      # the 48 characters, straight from the web app's folder, as Rooms.app/blob/*.webp
-      - path: ../../icons/blob
-        type: folder
-        buildPhase: resources
     dependencies:
       - package: RoomsKit
       - target: RoomsWidget

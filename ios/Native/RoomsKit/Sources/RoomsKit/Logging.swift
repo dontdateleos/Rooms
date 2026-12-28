@@ -5,15 +5,6 @@ import Foundation
 // much people agree.
 
 extension Kind {
-    /// what you loved, one pick (KINDS[k].craft)
-    public var craft: [String] {
-        switch self {
-        case .film: ["the story", "the acting", "how it looked", "the music", "the ending", "the vibe", "great lines", "kept me hooked"]
-        case .tv: ["the story", "the characters", "the acting", "how it looked", "the music", "the ending", "great lines", "kept me hooked"]
-        case .book: ["the story", "the characters", "the writing", "the world", "the ideas", "the ending", "great lines", "couldn't put it down"]
-        case .game: ["how it plays", "the story", "the world", "how it looked", "the music", "the levels", "the ending", "couldn't stop playing"]
-        }
-    }
     /// the folded "when and how" ticks: (context key, one, the other)
     public var ticks: [(key: String, a: String, b: String)] {
         switch self {

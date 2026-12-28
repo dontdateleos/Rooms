@@ -1,7 +1,7 @@
 import Foundation
 
-/// The characters (the new look's avatars): one blob in a get-up and a colourway, a cut-out
-/// image icons/blob/c{colourway}-{getup}.webp standing in a box of one of five colours.
+/// The characters: a head in an ink. It's saved as the web app's "colourway-getup" picture and one of
+/// five box colours, so the names of those stay here.
 /// Whoever hasn't picked gets one made from their id, so it never changes.
 /// Ported from blobOf, blobBg and avHash in index.html; Reference.swift checks they agree.
 public struct Blob: Hashable, Sendable {  // "Character" would shadow Swift's own
@@ -44,10 +44,7 @@ public struct Blob: Hashable, Sendable {  // "Character" would shadow Swift's ow
 
     public init(_ p: Profile) { self.init(profileId: p.id, handle: p.handle, avatar: p.avatar) }
 
-    /// the picture's file name, without .webp
-    public var imageName: String { "c\(colourway)-\(getup)" }
     public var name: String { Blob.getups[getup] }
-    public var boxHex: String { Blob.boxes[box].hex }
 
     /// The heads (the owner's set of sixteen, flat and hand-cut now) are the characters now: nothing else to
     /// pick. A head is kept in the same saved "colourway-getup" the web app reads: colourway

@@ -239,7 +239,6 @@ struct LogSheet: View {
         }
     }
 
-    /// the folded part: when, how, who sees it (open when changing a log)
     /// a new log's day and whether it's a rewatch, one tap each: not everything is logged
     /// the night you finish it
     private var whenRow: some View {
@@ -271,6 +270,7 @@ struct LogSheet: View {
         })
     }
 
+    /// the folded part: when, how, who sees it (open when changing a log)
     private var whenAndHow: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("When and how").font(K.row).foregroundStyle(K.text)

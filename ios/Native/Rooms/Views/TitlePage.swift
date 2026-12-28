@@ -472,7 +472,7 @@ struct WatchingCard: View {
         let next = work.kind != .tv ? nil : p?.season == nil ? "S1 E1" : p?.nextUp(in: SeasonsOf.shared.of(work))
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(work.kind.nowVerb.uppercased()).font(K.caption).tracking(0.6).foregroundStyle(K.orange)
+                Text(work.kind.nowVerb).font(K.caption).foregroundStyle(K.orange)
                 Spacer()
                 Text(sinceLine).font(K.sub).foregroundStyle(K.secondary)
             }
