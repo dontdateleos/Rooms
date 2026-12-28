@@ -54,22 +54,19 @@ struct TitlePage: View {
                 .padding(.top, 20)
                 .padding(.bottom, 50)
             }
-            // read off the whole page: the top stops reporting once it's off the screen, and
-            // a jump down the page never brought the slim bar in
-            .background(GeometryReader { g in
-                Color.clear.preference(key: ScrollKey.self, value: g.frame(in: .named("page")).minY + heroHeight)
-            })
+            // read straight off the page: the top stops reporting once it's off the screen, and
+            // passed up as a preference it never arrived
+            .onGeometryChange(for: Bool.self) { [heroHeight] g in
+                g.frame(in: .scrollView).minY + heroHeight < 90
+            } action: { past in
+                withAnimation(.easeOut(duration: 0.18)) { scrolled = past }
+            }
         }
         .task {
             let to: String
             switch model.launch.screen { case .titleseason: to = "episodes"; case .titlewatch: to = "watch"; default: return }
             try? await Task.sleep(for: .seconds(1.5)); reader.scrollTo(to, anchor: .center)
         } }
-        .coordinateSpace(name: "page")
-        .onPreferenceChange(ScrollKey.self) { y in
-            let s = y < 90
-            if s != scrolled { withAnimation(.easeOut(duration: 0.18)) { scrolled = s } }
-        }
         .scrollIndicators(.hidden)
         .background(K.ground)
         .ignoresSafeArea(edges: .top)
@@ -351,11 +348,6 @@ struct SlimBar: View {
         .overlay(alignment: .bottom) { Hairline() }
         .transition(.opacity)
     }
-}
-
-private struct ScrollKey: PreferenceKey {
-    static let defaultValue: CGFloat = 1000
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
 /// each person's latest
