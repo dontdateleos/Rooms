@@ -218,7 +218,7 @@ struct RoomSheet: View {
                             HStack(spacing: 12) {
                                 CharacterView(s.person(e.userId), size: 30)
                                 Text(e.userId == s.me.id ? "You" : s.person(e.userId)?.handle ?? "someone").font(K.row).foregroundStyle(K.text)
-                                    + Text("  \(w.title)").font(K.body).foregroundStyle(K.secondary)
+                                    + Text("  \(s.named(w))").font(K.body).foregroundStyle(K.secondary)
                                 Spacer(minLength: 8)
                                 if model.held(e) != nil { HeldMark() } else { ScoreText(score: e.score, size: 15, colour: e.userId == s.me.id ? K.orange : K.text) }
                             }

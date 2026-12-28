@@ -290,6 +290,8 @@ struct FeedLead: View {
     @Environment(AppModel.self) private var model
     var work: Work?
     var score: Int?
+    /// which season or episode of it
+    var part: String? = nil
 
     var body: some View {
         let still = Stills.shared.url(work)
@@ -336,10 +338,13 @@ struct FeedLead: View {
             .overlay(alignment: .bottom) {
                 HStack(alignment: .lastTextBaseline, spacing: 12) {
                     if still != nil {
-                        Text(work?.title ?? "").font(.fit(size: 24, weight: .semibold)).foregroundStyle(.white)
-                            .lineLimit(2).multilineTextAlignment(.leading)
-                            .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
-                            .padding(.bottom, 6)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(work?.title ?? "").font(.fit(size: 24, weight: .semibold)).foregroundStyle(.white)
+                                .lineLimit(2).multilineTextAlignment(.leading)
+                            if let part { Text(part).font(.fit(size: 15, weight: .medium)).foregroundStyle(.white.opacity(0.75)) }
+                        }
+                        .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
+                        .padding(.bottom, 6)
                     }
                     Spacer(minLength: 0)
                     if let score {
@@ -357,6 +362,7 @@ struct FeedLead: View {
     }
 
     private var byline: String? {
+        if let part { return part }
         let s = [work?.creator?.components(separatedBy: ",").first, work?.year].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         return s.isEmpty ? nil : s
     }

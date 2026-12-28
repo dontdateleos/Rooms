@@ -190,7 +190,9 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         }
         snap.collect()
         for e in snap.taste { if let w = e.work, snap.works[w.id] == nil { snap.works[w.id] = w } }
-        let listWorks = Set(snap.themeItems.map(\.workId)).subtracting(snap.works.keys)
+        // and the show behind each season or episode someone logged, for its name
+        let shows = snap.feed.compactMap { PartID($0.workId)?.show }
+        let listWorks = Set(snap.themeItems.map(\.workId) + shows).subtracting(snap.works.keys)
         let owners = Set(snap.themeLists.map(\.owner) + snap.roomMembers.map(\.userId) + snap.followers.map(\.follower)).subtracting(snap.people.keys).subtracting([me.id])
         async let lw: [Work] = Self.works(db, Array(listWorks))
         async let op: [Profile] = owners.isEmpty ? [] : db.from("profiles").select("id,handle,bio,avatar").in("id", values: Array(owners)).execute().value

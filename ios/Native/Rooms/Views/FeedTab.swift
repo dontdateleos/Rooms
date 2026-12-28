@@ -458,8 +458,8 @@ struct LogLine: View {
             ForEach(entries) { x in
                 Button { model.open(.entry(x)) } label: {
                     HStack(spacing: 12) {
-                        Poster(work: x.work, width: 30, radius: 4)
-                        Text(x.work?.title ?? "").font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
+                        Poster(work: model.snapshot?.whole(x.work).work ?? x.work, width: 30, radius: 4)
+                        Text(model.snapshot?.named(x.work) ?? "").font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                         Spacer()
                         if model.held(x) != nil { HeldMark() } else { ScoreText(score: x.score, size: 14, colour: K.secondary) }
                     }
@@ -488,6 +488,7 @@ struct FeedCard: View {
         let mine = e.userId == model.me?.id
         let note = e.note ?? ""
         let held = model.held(e)
+        let of = model.snapshot?.whole(e.work) ?? (e.work, nil)
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 WhoButton(entry: e, name: mine ? "you" : e.profile?.handle ?? "someone")
@@ -511,8 +512,8 @@ struct FeedCard: View {
                 }
             }
 
-            Button { if let w = e.work { model.open(.title(w)) } } label: {
-                FeedLead(work: e.work, score: held == nil ? e.score : nil)
+            Button { if let w = of.work { model.open(.title(w)) } } label: {
+                FeedLead(work: of.work, score: held == nil ? e.score : nil, part: of.part)
             }
             .buttonStyle(.plain)
 
@@ -839,7 +840,7 @@ struct EntryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 // the name opens it, so there's no wide button saying the name again
-                if let w = e.work {
+                if let w = model.snapshot?.whole(e.work).work ?? e.work {
                     NavigationLink(value: w) { top(e, mine: mine) }
                         .buttonStyle(.plain)
                         .accessibilityHint("Opens \(w.title)")
@@ -898,9 +899,9 @@ struct EntryView: View {
 
     private func top(_ e: Entry, mine: Bool) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            Poster(work: e.work, width: 74)
+            Poster(work: model.snapshot?.whole(e.work).work ?? e.work, width: 74)
             VStack(alignment: .leading, spacing: 4) {
-                (Text(e.work?.title ?? "").font(K.title).foregroundColor(K.text)
+                (Text(model.snapshot?.named(e.work) ?? e.work?.title ?? "").font(K.title).foregroundColor(K.text)
                     + Text("\u{00A0}") + Text(Image(systemName: "chevron.right")).font(.fit(size: 16, weight: .semibold)).foregroundColor(K.secondary))
                     .lineLimit(3).multilineTextAlignment(.leading)
                 Text("\(mine ? "you" : e.profile?.handle ?? "") \((e.work?.kind.verb ?? "Logged").lowercased()) it \(Said.day(e.ratedOn))")

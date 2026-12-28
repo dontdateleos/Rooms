@@ -541,7 +541,7 @@ struct ReviewRow: View {
         HStack(alignment: .top, spacing: 14) {
             Poster(work: entry.work, width: 44, radius: 5)
             VStack(alignment: .leading, spacing: 3) {
-                Text(entry.work?.title ?? "").font(K.row).foregroundStyle(K.text).lineLimit(1)
+                Text(model.snapshot?.named(entry.work) ?? entry.work?.title ?? "").font(K.row).foregroundStyle(K.text).lineLimit(1)
                 Text([entry.work?.kind.label, Said.day(entry.ratedOn)].compactMap { $0 }.joined(separator: " · ")).font(K.sub).foregroundStyle(K.secondary)
                 if let held {
                     Text("About \(held.about). \(held.you)").font(.fit(size: 14)).foregroundStyle(K.tertiary).lineLimit(2)

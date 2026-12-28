@@ -55,6 +55,14 @@ final class AheadTests: XCTestCase {
         XCTAssertNil(Ahead.held(entry("mo", "film:9"), s))
     }
 
+    func testASeasonIsNamedByItsShow() {
+        let s = snap("S1 E6")
+        XCTAssertEqual(s.named(Work(id: "tv:2:s2", kind: .tv, title: "Season 2")), "It · Season 2")
+        XCTAssertEqual(s.named(Work(id: "tv:2:s2e4", kind: .tv, title: "Orange Sticker")), "It · S2 E4")
+        XCTAssertEqual(s.named(Work(id: "tv:9:s2", kind: .tv, title: "Season 2")), "Season 2", "a show we don't have")
+        XCTAssertEqual(s.named(s.works["tv:2"]), "It")
+    }
+
     func testBooksAndGames() {
         let b = snap("p. 120 of 496", on: "book:2", kind: .book)
         XCTAssertEqual(Ahead.held(entry("ali", "book:2"), b), Ahead.Held(about: "the whole book", you: "You're on page 120."))

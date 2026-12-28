@@ -212,9 +212,9 @@ struct TitlePage: View {
         case .yes: Text("We'll tell you the day it's out.").font(K.sub).foregroundStyle(K.secondary)
         case .unasked:
             HStack(spacing: 10) {
-                Text("Want to know the day it's out?").font(K.sub).foregroundStyle(K.secondary)
+                Text("Want to know when it's out?").font(K.sub).foregroundStyle(K.secondary)
                 Spacer(minLength: 0)
-                Button("Turn on notifications") { Haptics.tap(); Task { _ = await model.setPush(true) } }.buttonStyle(.quiet)
+                Button("Notify me") { Haptics.tap(); Task { _ = await model.setPush(true) } }.buttonStyle(.quiet)
             }
         case .no, .unknown: EmptyView()
         }

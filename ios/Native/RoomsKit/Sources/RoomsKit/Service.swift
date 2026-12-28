@@ -54,6 +54,18 @@ public struct Snapshot: Sendable {
     }
 
     public func work(_ id: String) -> Work? { works[id] }
+    /// a season or episode as the show it's from, wearing its own cover if it has one, and which
+    /// part it is: "Season 2" on its own says nothing. Anything else is itself
+    public func whole(_ w: Work?) -> (work: Work?, part: String?) {
+        guard let w, let p = PartID(w.id), var show = works[p.show] else { return (w, nil) }
+        if let c = w.cover, !c.isEmpty { show.cover = c }
+        return (show, p.episode.map { "S\(p.season) E\($0)" } ?? p.name)
+    }
+    /// "The Leftovers · Season 2"
+    public func named(_ w: Work?) -> String {
+        let (x, part) = whole(w)
+        return [x?.title, part].compactMap { $0 }.joined(separator: " · ")
+    }
     public func person(_ id: String) -> Profile? { id == me.id ? me : people[id] }
     /// what you're on now
     public var myNow: Now? { nows.filter { $0.userId == me.id }.max { ($0.updatedAt ?? "") < ($1.updatedAt ?? "") } }
