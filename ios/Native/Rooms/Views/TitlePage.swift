@@ -198,7 +198,30 @@ struct TitlePage: View {
     private func actions(mine: Entry?) -> some View {
         let queued = model.snapshot?.inUpNext(w.id) == true
         let soon = mine == nil && (w.release ?? "") > Stamp.today()
-        return HStack(spacing: 10) {
+        return VStack(alignment: .leading, spacing: 10) {
+            buttons(mine: mine, queued: queued, soon: soon)
+            if soon && queued { outDay }
+        }
+        .padding(.horizontal, K.gutter)
+        .task { await model.keepOutDays() }
+    }
+
+    /// under something on Up next that isn't out: that we'll say when it is, or how to have us say
+    @ViewBuilder private var outDay: some View {
+        switch model.canTell {
+        case .yes: Text("We'll tell you the day it's out.").font(K.sub).foregroundStyle(K.secondary)
+        case .unasked:
+            HStack(spacing: 10) {
+                Text("Want to know the day it's out?").font(K.sub).foregroundStyle(K.secondary)
+                Spacer(minLength: 0)
+                Button("Turn on notifications") { Haptics.tap(); Task { _ = await model.setPush(true) } }.buttonStyle(.quiet)
+            }
+        case .no, .unknown: EmptyView()
+        }
+    }
+
+    private func buttons(mine: Entry?, queued: Bool, soon: Bool) -> some View {
+        HStack(spacing: 10) {
             if soon { soonAction(queued: queued) } else {
                 Button { model.logging = LogTarget(work: w, edit: nil) } label: {
                     Text(mine == nil ? "\(w.kind.verb) it" : "Log again")
@@ -218,7 +241,6 @@ struct TitlePage: View {
             }
             more(mine: mine, on: false, soon: soon)
         }
-        .padding(.horizontal, K.gutter)
     }
 
     private var startWords: String { "Start " + w.kind.verbTo + "ing" }

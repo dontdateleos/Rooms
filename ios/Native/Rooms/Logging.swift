@@ -280,7 +280,7 @@ extension AppModel {
         guard let s = snapshot, !justMe, !PartID.isPart(w.id),
               day >= Stamp.today(Date().addingTimeInterval(-2 * 86400)) else { return }
         for r in s.rooms where s.members(of: r.id).count > 1 {
-            let n = Ping.logged(w, score: score, note: note, by: s.me.handle, room: r.id)
+            let n = Ping.logged(w, score: score, note: note, by: s.me.handle, room: r.id, quiet: Ahead.someoneIsOn(w.id, in: r.id, s))
             Task { await service.tell(n) }
         }
     }

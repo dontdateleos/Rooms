@@ -225,6 +225,22 @@ extension DemoService {
         }
     }
 
+    /// mo and ali share theirs, and each has a few of what you have
+    public func roomWants(_ roomId: String) async throws -> RoomWants {
+        let d = data, s = d.snapshot()
+        let mates = ["mo", "ali"].compactMap { h in d.profiles.first { $0.handle == h }?.id }
+        guard d.sharesNext.contains(roomId) else { return RoomWants(sharers: mates) }
+        let mine = s.upNext.filter { !s.logged($0.workId) && s.myNow($0.workId) == nil && ($0.work?.release ?? "") <= Stamp.today() }
+        let wants = mine.prefix(4).enumerated().map { i, it in
+            RoomWants.Want(workId: it.workId, who: (i % 2 == 0 ? mates : [mates[i / 2 % mates.count]]) + [d.me.id], work: it.work)
+        }
+        return RoomWants(on: true, sharers: mates + [d.me.id], wants: wants.sorted { $0.who.count > $1.who.count })
+    }
+
+    public func setShareNext(_ roomId: String, on: Bool) async throws {
+        change { d in if on { d.sharesNext.insert(roomId) } else { d.sharesNext.remove(roomId) } }
+    }
+
     public func renameRoom(_ roomId: String, name: String) async throws -> Room {
         if let p = Self.roomProblem(name) { throw RoomsError.message(p) }
         return try change { d in
@@ -538,6 +554,8 @@ public struct DemoData: Sendable {
     public var follows: [Follow]
     /// who you've blocked
     public var blocks: [String] = []
+    /// the rooms that can see your Up next
+    public var sharesNext: Set<String> = []
     /// "watch this", both ways
     public var handovers: [Handover] = []
     /// your AI's keys, and what it sent

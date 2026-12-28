@@ -55,6 +55,8 @@ extension AppModel {
     func syncNative() {
         guard !service.isDemo, let s = snapshot else { return }
         widgetSync(s)
+        PhoneSearch.update(s)
+        Task { await keepOutDays() }
         quickActions()
         liveTidy(s)
         for n in s.nows where n.userId == s.me.id && !PartID.isPart(n.workId) { liveNow(n, in: s) }
@@ -75,7 +77,7 @@ extension AppModel {
         // with no room yet it's you and whoever you follow
         let room = s.rooms.first
         let ids = room.map { Set(s.members(of: $0.id)) } ?? Set((s.mine + s.feed).map(\.userId))
-        let es = (s.mine + s.feed).filter { ids.contains($0.userId) && !PartID.isPart($0.workId) && $0.private != true }
+        let es = (s.mine + s.feed).filter { ids.contains($0.userId) && !PartID.isPart($0.workId) && $0.private != true && held($0) == nil }
             .sorted { ($0.createdAt ?? $0.ratedOn) > ($1.createdAt ?? $1.ratedOn) }
         let logs: [RoomSnapshot.Log] = es.prefix(4).compactMap { e in
             guard let w = e.work ?? s.work(e.workId) else { return nil }
@@ -121,6 +123,8 @@ extension AppModel {
     func forgetOnPhone() {
         for a in [SharedStore.account, TickQueue.account, "shared-links"] { SharedStore.remove(account: a) }
         WidgetCenter.shared.reloadAllTimelines()
+        PhoneSearch.forget()
+        dropOutDays()
         Task { for a in Activity<NowAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) } }
     }
 
@@ -153,6 +157,7 @@ extension AppModel {
         if !moved.isEmpty { say(moved.count == 1 ? "Up to \(moved[0].at)" : "\(moved.count) shows moved on") }
         await takeShared()
         await takeQuick()
+        await takeSpoken()
         await loadPicks()
     }
 

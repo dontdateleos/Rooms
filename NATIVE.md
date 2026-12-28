@@ -79,7 +79,7 @@ one in the logo, the site and the other apps. Small orange words go on black onl
 - Your month is a sheet shown once, in the first week of the next month.
 - Just finished and Hot take were left out: the Feed covers the first.
 - Start steps bring your people in first (open or join a room, send its link, find someone),
-  then log three. Three logs finishes them, friends or not (the owner's pick, A). After that,
+  then log three, or bring a log from another app (a grey button). Three logs finishes them, friends or not (the owner's pick, A). After that,
   someone still on their own gets one row to invite somebody, and closing it is for good.
 
 ## Feed and rooms
@@ -93,6 +93,12 @@ one in the logo, the site and the other apps. Small orange words go on black onl
 - Imports and what you loved when you joined are history, not news, so they're in no feed and
   no awards. On a season, each score says which episodes it's for, and scores for different
   episodes aren't averaged.
+- **What's ahead of you waits** (`Ahead`). While you're partway through something, a post about a part
+  you haven't reached says what it's about and where you are, with "Show it", and hides its score,
+  words and replies everywhere it appears. Something you haven't started, or have logged, hides nothing.
+  A notification leaves the stars and words out when someone in the room is partway through it.
+- **Wanted in here** (`WantedHere`, `room_wants`) is what two or more of a room have on Up next, for the
+  people who chose to share theirs with it. **Switched off** (`Flags.roomWants`) until the privacy page says so.
 - Someone else's post has Report and Block in its ••• menu; a reply is reported by pressing and
   holding it; an entry's own page has "Report this". App Review's guideline 1.2 needs all three.
 - "+ Me too" on a friend's post fills in their stars and bubbles but logs nothing until you say so.
@@ -166,7 +172,7 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 
 Tap your head to change it. Settings is one list that fits a screen, and each row opens its own small
 page. In the bell an orange dot marks what's new, and what one person finished off your Up next within a
-day shares a row (the owner's picks). The year, the week and the page to share are one card. A count opens the Journal on that kind.
+day shares a row (the owner's picks). How you rate is the same chart your friends' pages have. The year, the week and the page to share are one card. A count opens the Journal on that kind.
 Your year in review opens from here in December and January, and ends on the whole year as one
 orange poster to share (the owner's pick, A): your count, five covers and your handle. A
 picture you share never names a "Just me" log, though your own totals count it. Ties
@@ -181,6 +187,14 @@ came or a single file (the owner's pick, B; `Zip`). It asks what they are only w
 "Download everything" (`export_me`) hands over one JSON file, deleted from the phone once it's sent.
 
 ## Links and the phone's own bits
+
+- **The iPhone's search and Siri** (`PhoneSearch`, `Findable`): what you're on, Up next and your log are in
+  the phone's own search, and "Log Heat in Print Run" opens the log sheet. Siri knows titles you're on or
+  have on Up next by name; for anything else, "Log something in Print Run" asks which. It never logs without
+  your stars. All of it stays on the phone and goes when you sign out.
+- **Out today** (`OutDays`): something on Up next that isn't out yet gets a notification at nine on the day,
+  kept by the phone. New episodes still come from the worker.
+- We never ask for App Store ratings (the owner's call).
 
 - `/i/`, `/u/`, `/w/` and `/s/` (a run) on the worker, and `printrun://`, open the app.
 - A tapped notification goes to the title, the room, the bell or your year (1 December's). Your rooms hear when you finish

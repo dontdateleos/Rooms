@@ -247,6 +247,10 @@ public protocol RoomsService: Sendable {
     func removeMember(_ roomId: String, userId: String) async throws
     /// the room's cut-out symbol, one of Symbols.rooms; anyone in it can (set_room_symbol)
     func setRoomSymbol(_ roomId: String, symbol: String) async throws
+    /// what two or more of a room have on Up next, among those who share theirs with it (room_wants)
+    func roomWants(_ roomId: String) async throws -> RoomWants
+    /// share your Up next with a room, or stop (set_share_next)
+    func setShareNext(_ roomId: String, on: Bool) async throws
     /// anybody by their handle, closest first (find_people)
     func findPeople(_ query: String) async throws -> [Profile]
     /// a room by its code, before you're in it: its name and who's there (peek_room)
@@ -292,7 +296,13 @@ public struct Ping: Encodable, Equatable, Sendable {
 
     /// your rooms hear what you finished: "mo watched Heat", "★★★★½ · “…”". Spoilers stay hidden,
     /// and the next one replaces it, so a busy evening is one notification
-    public static func logged(_ w: Work, score: Int, note: String?, by handle: String, room: String) -> Ping {
+    /// `quiet` when someone in there is partway through it: it says that you've finished, not what
+    /// you made of it
+    public static func logged(_ w: Work, score: Int, note: String?, by handle: String, room: String, quiet: Bool = false) -> Ping {
+        if quiet {
+            return Ping(room: room, title: "\(handle) \(w.kind.verb.lowercased()) \(w.title)", body: "What they made of it is in the app.",
+                        tag: "log-" + room, kind: "activity", url: home + "#room=" + room)
+        }
         let words = String(Feed.noteText(note).prefix(90))
         let stars = String(repeating: "★", count: score / 2) + (score % 2 == 1 ? "½" : "")
         return Ping(room: room, title: "\(handle) \(w.kind.verb.lowercased()) \(w.title)", body: stars + (words.isEmpty ? "" : " · “\(words)”"),

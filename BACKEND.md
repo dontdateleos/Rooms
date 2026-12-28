@@ -39,7 +39,7 @@ version in people's hands calls these names, so they stay; this is what each one
 | `works` | Titles: a film, show, book or game |
 | `entries` | Logs. `private` is "Just me"; `part` is a season or episode |
 | `theme_lists`, `theme_list_items`, "stack", `peek_stack`, `/s/<id>` | Runs |
-| `lists`, `list_items` | Up next |
+| `lists`, `list_items` | Up next. Private to its owner; `room_wants` tells a room's sharers (`room_members.share_next`) which titles two or more of them have |
 | `nows` | On the go |
 | `handovers` | "Tell someone" |
 | `seen` | Episodes ticked off |

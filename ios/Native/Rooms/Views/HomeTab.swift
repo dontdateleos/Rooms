@@ -181,13 +181,13 @@ struct StartSteps: View {
                 StepRow(n: 2, title: "Log three things you loved", sub: "Films, shows, books or games. Your stars teach Print Run your taste.",
                         have: state.logs, of: 3)
             }
-            Button { model.open(.importer) } label: {
-                Text("Or bring your log from Letterboxd, Goodreads or Trakt")
-                    .font(K.sub).foregroundStyle(K.orange)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 62).padding(.trailing, 16).padding(.bottom, 14).padding(.top, -6)
-                    .contentShape(Rectangle())
+            VStack(alignment: .leading, spacing: 7) {
+                Button { model.open(.importer) } label: { Text("Bring your log with you").lineLimit(1).minimumScaleFactor(0.8) }
+                    .buttonStyle(GreyPillButtonStyle(wide: false))
+                Text("Letterboxd, Goodreads or Trakt").font(K.sub).foregroundStyle(K.secondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 62).padding(.trailing, 16).padding(.bottom, 16).padding(.top, -2)
         }
         .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous).fill(K.card))
         .padding(.horizontal, K.gutter)

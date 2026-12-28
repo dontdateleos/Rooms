@@ -2802,7 +2802,7 @@ begin
     'blocked', (select coalesce(jsonb_agg(jsonb_build_object('handle', p.handle, 'since', b.created_at)), '[]') from blocks b join profiles p on p.id = b.blocked where b.blocker = me),
     'told_someone', (select coalesce(jsonb_agg(jsonb_build_object('from', a.handle, 'to', z.handle, 'title', w.title, 'work_id', h.work_id, 'note', h.note, 'at', h.created_at, 'accepted', h.accepted)), '[]')
                   from handovers h join profiles a on a.id = h.sender join profiles z on z.id = h.recipient join works w on w.id = h.work_id where me in (h.sender, h.recipient)),
-    'rooms', (select coalesce(jsonb_agg(jsonb_build_object('name', r.name, 'joined_at', m.joined_at, 'you_opened_it', r.created_by is not distinct from me)), '[]')
+    'rooms', (select coalesce(jsonb_agg(jsonb_build_object('name', r.name, 'joined_at', m.joined_at, 'you_opened_it', r.created_by is not distinct from me, 'shares_up_next', m.share_next)), '[]')
                   from room_members m join rooms r on r.id = m.room_id where m.user_id = me),
     'reports_you_sent', (select coalesce(jsonb_agg(jsonb_build_object('reason', x.reason, 'note', x.note, 'at', x.created_at)), '[]') from reports x where x.reporter = me),
     'notifications', (select coalesce(jsonb_agg(jsonb_build_object('kind', case when x.endpoint like 'apns:%' then 'iPhone' else 'browser' end, 'since', x.created_at)), '[]') from push_subs x where x.user_id = me),
@@ -2880,3 +2880,42 @@ alter default privileges in schema public grant all on tables to anon;
 alter default privileges in schema public grant all on sequences to anon;
 alter default privileges in schema public grant execute on functions to anon;
 revoke all on push_sends from anon, authenticated;
+
+-- ---------- v66: what a room wants to watch ----------
+-- Up next is private: lists and list_items answer only their owner. This is the one way round
+-- that, and each person opens it for themselves, one room at a time. It gives back titles on
+-- two or more of the sharers' lists, never one that's on a single list, and only to someone
+-- who shares theirs too. Leaving a room takes the row, and the yes, with it.
+alter table room_members add column if not exists share_next boolean not null default false;
+create or replace function set_share_next(p_room uuid, p_on boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  update room_members set share_next = coalesce(p_on, false) where room_id = p_room and user_id = auth.uid();
+  if not found then raise exception 'not in this room'; end if;
+end $$;
+revoke all on function set_share_next(uuid, boolean) from public, anon;
+grant execute on function set_share_next(uuid, boolean) to authenticated;
+
+create or replace function room_wants(p_room uuid)
+returns jsonb language plpgsql security definer stable set search_path = public as $$
+declare sharing boolean; them uuid[]; wants jsonb := '[]';
+begin
+  select m.share_next into sharing from room_members m where m.room_id = p_room and m.user_id = auth.uid();
+  if not found then raise exception 'not in this room'; end if;
+  select coalesce(array_agg(m.user_id order by m.joined_at, m.user_id), '{}') into them
+    from room_members m where m.room_id = p_room and m.share_next and not apart_from(m.user_id);
+  if sharing then
+    -- each person's Up next is their oldest list, as the app reads it
+    with shelf as (select distinct on (l.owner) l.id, l.owner from lists l where l.owner = any(them) order by l.owner, l.created_at, l.id),
+    picked as (select i.work_id, array_agg(s.owner) as who, max(i.added_at) as at
+                 from list_items i join shelf s on s.id = i.list_id
+                group by i.work_id having count(*) >= 2
+                order by count(*) desc, max(i.added_at) desc limit 20)
+    select coalesce(jsonb_agg(jsonb_build_object('work_id', p.work_id, 'who', p.who, 'work', to_jsonb(w))
+                              order by cardinality(p.who) desc, p.at desc), '[]')
+      into wants from picked p join works w on w.id = p.work_id;
+  end if;
+  return jsonb_build_object('on', sharing, 'sharers', to_jsonb(them), 'wants', wants);
+end $$;
+revoke all on function room_wants(uuid) from public, anon;
+grant execute on function room_wants(uuid) to authenticated;

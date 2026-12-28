@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreSpotlight
 import RoomsKit
 
 @main
@@ -22,6 +23,11 @@ struct RoomsApp: App {
                 // an invite, someone's page or a title, from a link or printrun://
                 .onOpenURL { model.openLink($0) }
                 .onChange(of: scenePhase) { _, now in if now == .active { Task { await model.cameForward() } } }
+                // one of your titles, found in the iPhone's own search
+                .onContinueUserActivity(CSSearchableItemActionType) { a in
+                    if let id = a.userInfo?[CSSearchableItemActivityIdentifier] as? String, let u = URL(string: "\(DeepLink.scheme)://work/\(id)") { model.openLink(u) }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: SpokenLog.came)) { _ in Task { await model.takeSpoken() } }
                 .onReceive(NotificationCenter.default.publisher(for: QuickAction.came)) { _ in Task { await model.takeQuick() } }
                 // a step taken on the widget or the lock screen while the app is running goes now
                 .onReceive(NotificationCenter.default.publisher(for: Step.came)) { _ in Task { await model.cameForward() } }
@@ -100,6 +106,10 @@ struct Launch {
         case titlewatch, settingsyou, services, credits, closing, crest
         // the log sheet with its calendar open
         case logday
+        // words about a season you haven't reached, in the Feed and on their own page
+        case ahead, aheadentry
+        // what the room wants to watch, shared and not yet (both off in the app); something on Up next not out yet
+        case roomwants, roomwantsask, titleout
         // Ranked with a row held, on its way up; the Journal's search and filters open
         case rankdrag, journalfind
         // the opening, held at its end

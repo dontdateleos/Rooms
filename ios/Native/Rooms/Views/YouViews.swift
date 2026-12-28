@@ -25,6 +25,7 @@ struct YouPage: View {
                 VStack(alignment: .leading, spacing: 26) {
                     cover(s)
                     counts(s)
+                    if let r = RoomsKit.People.rates(s.mine) { RatesCard(rates: r, who: "you") }
                     share(s)
                     favourites(s)
                     lists(s)
@@ -506,7 +507,7 @@ struct RatesCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHead(title: "How \(who) rates") {
+            SectionHead(title: who == "you" ? "How you rate" : "How \(who) rates") {
                 Text("\(rates.count) rated").font(K.sub).foregroundStyle(K.secondary)
             }
             VStack(spacing: 6) {
@@ -533,19 +534,23 @@ struct RatesCard: View {
 
 /// one of their reviews: cover, title, when, score, and what they said
 struct ReviewRow: View {
+    @Environment(AppModel.self) private var model
     var entry: Entry
     var body: some View {
+        let held = model.held(entry)
         HStack(alignment: .top, spacing: 14) {
             Poster(work: entry.work, width: 44, radius: 5)
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.work?.title ?? "").font(K.row).foregroundStyle(K.text).lineLimit(1)
                 Text([entry.work?.kind.label, Said.day(entry.ratedOn)].compactMap { $0 }.joined(separator: " · ")).font(K.sub).foregroundStyle(K.secondary)
-                if let n = entry.note, !n.isEmpty {
+                if let held {
+                    Text("About \(held.about). \(held.you)").font(.fit(size: 14)).foregroundStyle(K.tertiary).lineLimit(2)
+                } else if let n = entry.note, !n.isEmpty {
                     Text(Feed.noteText(n)).font(.fit(size: 14)).foregroundStyle(K.text.opacity(0.85)).lineLimit(2)
                 }
             }
             Spacer(minLength: 8)
-            ScoreText(score: entry.score, size: 15, colour: K.secondary)
+            if held != nil { HeldMark() } else { ScoreText(score: entry.score, size: 15, colour: K.secondary) }
         }
         .padding(.horizontal, K.gutter).padding(.vertical, 8)
         .contentShape(Rectangle())

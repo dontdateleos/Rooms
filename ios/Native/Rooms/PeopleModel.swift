@@ -87,10 +87,12 @@ extension AppModel {
         if on {
             guard await turnOnPush() else { say("Your phone didn't allow it"); return false }
             say("Notifications on")
+            await keepOutDays()
             return true
         }
         await pushOff()
         UserDefaults.standard.set(true, forKey: "pushStopped")
+        await keepOutDays()
         say("Notifications off")
         return false
     }

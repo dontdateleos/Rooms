@@ -130,6 +130,7 @@ struct RoomSheet: View {
                 .frame(maxWidth: .infinity).padding(.top, 28)
                 if let s {
                     onNow(s)
+                    if model.roomWantsOn { WantedHere(room: live, snap: s) }
                     waiting(s)
                     lately(s)
                 }
@@ -219,7 +220,7 @@ struct RoomSheet: View {
                                 Text(e.userId == s.me.id ? "You" : s.person(e.userId)?.handle ?? "someone").font(K.row).foregroundStyle(K.text)
                                     + Text("  \(w.title)").font(K.body).foregroundStyle(K.secondary)
                                 Spacer(minLength: 8)
-                                ScoreText(score: e.score, size: 15, colour: e.userId == s.me.id ? K.orange : K.text)
+                                if model.held(e) != nil { HeldMark() } else { ScoreText(score: e.score, size: 15, colour: e.userId == s.me.id ? K.orange : K.text) }
                             }
                             .lineLimit(1)
                             .padding(.horizontal, K.gutter).padding(.vertical, 7)

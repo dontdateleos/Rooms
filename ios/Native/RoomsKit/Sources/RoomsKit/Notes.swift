@@ -45,7 +45,7 @@ public enum Notes {
         let waiting = Set(s.upNext.map(\.workId))
         for e in s.feed where waiting.contains(e.workId) && !s.logged(e.workId) && recent(e.createdAt) {
             out.append(Note(kind: .upNext, id: "u" + e.id, at: e.createdAt ?? "", personId: e.userId,
-                            workId: e.workId, entryId: e.id, score: e.score))
+                            workId: e.workId, entryId: e.id, score: Ahead.held(e, s) == nil ? e.score : nil))
         }
         // waiting for an answer, however old: it stays till you say yes or no
         for h in s.handedToMe {

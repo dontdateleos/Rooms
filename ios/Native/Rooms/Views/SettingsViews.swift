@@ -107,7 +107,7 @@ struct SettingsPage: View {
                     Toggle(isOn: Binding(get: { push }, set: { on in Task { push = await model.setPush(on); await look() } })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Notifications").font(K.body).foregroundStyle(K.text)
-                            Text(denied ? "Your iPhone has them switched off for Print Run." : "When your people log, react, reply or tell you to watch something")
+                            Text(denied ? "Your iPhone has them switched off for Print Run." : "When your people do something, or something on your Up next is out")
                                 .font(K.sub).foregroundStyle(K.secondary)
                         }
                         .padding(.vertical, 4)

@@ -7,6 +7,8 @@ import RoomsKit
 struct SpinView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var calm
+    /// a room's own reel: what two or more of them want. nil is your Up next
+    var only: RoomWants?
     @State private var time = Spin.Time.any
     /// what's on the reel, in the order it runs, held still until you change how long you've got
     @State private var reel: [Work] = []
@@ -230,6 +232,10 @@ struct SpinView: View {
 
     private func pool(_ t: Spin.Time) -> Spin.Pool {
         guard let s = model.snapshot else { return Spin.Pool(works: [], saved: 0) }
+        if let only {
+            let w = only.reel(s, time: t, today: Stamp.today(), known: known)
+            return Spin.Pool(works: w, saved: w.count)
+        }
         return Spin.pool(s, popular: model.popular, time: t, today: Stamp.today(), known: known)
     }
 
@@ -238,7 +244,7 @@ struct SpinView: View {
         let p = pool(time)
         run = nil; grab = nil; landed = nil; on = nil; rest = 0
         reel = Array(p.works.shuffled().prefix(Self.most))
-        line = p.line
+        line = only == nil ? p.line : "\(p.works.count) that two or more of you want"
         look()
     }
 
@@ -251,7 +257,7 @@ struct SpinView: View {
             Task { @MainActor in try? await Task.sleep(for: .seconds(0.3)); spin(to: "film:2") }
         }
         let had = model.popular.count
-        await model.loadPopular()
+        if only == nil { await model.loadPopular() }
         // popular titles came after it opened: only a reel nobody's touched is dealt again
         if model.popular.count != had, run == nil, grab == nil, landed == nil { deal() } else { look() }
         // films saved without their length, looked up so they can answer "how long"

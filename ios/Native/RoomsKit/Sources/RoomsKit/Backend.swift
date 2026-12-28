@@ -437,6 +437,15 @@ extension SupabaseService {
         try await client.rpc("set_room_symbol", params: ["p_room": roomId, "p_symbol": symbol]).execute()
     }
 
+    public func roomWants(_ roomId: String) async throws -> RoomWants {
+        try await client.rpc("room_wants", params: ["p_room": roomId]).execute().value
+    }
+
+    public func setShareNext(_ roomId: String, on: Bool) async throws {
+        struct P: Encodable { var p_room: String; var p_on: Bool }
+        try await client.rpc("set_share_next", params: P(p_room: roomId, p_on: on)).execute()
+    }
+
     public func renameRoom(_ roomId: String, name: String) async throws -> Room {
         if let p = Self.roomProblem(name) { throw RoomsError.message(p) }
         return try await client.rpc("rename_room", params: ["p_room": roomId, "p_name": name.trimmingCharacters(in: .whitespacesAndNewlines)]).execute().value

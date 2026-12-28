@@ -88,6 +88,10 @@ final class AppModel {
     /// what your AI sent that's waiting on Home, and the titles found for them
     var picks: [AIPick] = []
     var pickWorks: [String: Work] = [:]
+    /// posts about a part you haven't reached that you asked to see anyway
+    var shownAhead = Set(UserDefaults.standard.stringArray(forKey: "shownAhead") ?? [])
+    /// what the phone says about telling you when something's out
+    var canTell = CanTell.unknown
     /// logs made with no signal, waiting to go
     let outbox: Outbox
     @ObservationIgnored var sending = false
@@ -112,10 +116,10 @@ final class AppModel {
         // the year card's only in CI's own shot of it, whatever month the shots are taken in
         if launch.demo { UserDefaults.standard.set(launch.screen == .yearcard ? "" : Review.storyYear(today: Stamp.today()) ?? "", forKey: HomeYearCard.key) }
         switch launch.screen {
-        case .feed, .feedroom, .hear, .room, .newroom, .awards, .awardsall, .everyone, .shareyear, .roomsymbol, .roompeople:
+        case .feed, .feedroom, .hear, .room, .roomwants, .roomwantsask, .ahead, .newroom, .awards, .awardsall, .everyone, .shareyear, .roomsymbol, .roompeople:
             tab = .feed
             // the demo's room is The Pit (r1); the plain feed shot is Friends
-            UserDefaults.standard.set(launch.screen == .everyone ? "everyone" : launch.screen == .feed || launch.screen == .newroom ? "" : "r1", forKey: "feedRoom")
+            UserDefaults.standard.set(launch.screen == .everyone ? "everyone" : launch.screen == .feed || launch.screen == .newroom || launch.screen == .ahead ? "" : "r1", forKey: "feedRoom")
         case .lists, .newlist: tab = .lists
         case .homenow, .homebook:
             // the ask is put off, so Home leads with what you're on
@@ -188,6 +192,15 @@ final class AppModel {
                 }
                 self.front = .notes
             }
+        // mo's words on The Leftovers' second season, while you're at S1 E6
+        case .ahead, .aheadentry:
+            Task { @MainActor in
+                await self.seedAhead()
+                if screen == .aheadentry, let e = self.snapshot?.feed.first(where: { $0.workId == "tv:2:s2" }) { self.front = .entry(e) }
+            }
+        // on Up next and not out yet
+        case .titleout:
+            if let w = work("film:20") { front = .title(w) }
         case .titlesoon:
             var w = Work(id: "film:9001", kind: .film, title: "The Long Way Back", year: "2027")
             w.release = Stamp.today(Date().addingTimeInterval(40 * 86400))
@@ -300,6 +313,14 @@ final class AppModel {
             _ = try? await service.ensureWork(season, parents: [show])
             _ = try? await service.save(EntryDraft(workId: season.id, ratedOn: Stamp.today(), score: score), userId: u, editId: nil)
         }
+        await load()
+    }
+
+    func seedAhead() async {
+        guard service.isDemo, let show = work("tv:2") else { return }
+        let season = Work(id: "tv:2:s2", kind: .tv, title: "Season 2")
+        _ = try? await service.ensureWork(season, parents: [show])
+        _ = try? await service.save(EntryDraft(workId: season.id, ratedOn: Stamp.today(), score: 10, note: "The best season of anything. That finale."), userId: "u-mo", editId: nil)
         await load()
     }
 
