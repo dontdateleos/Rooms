@@ -41,7 +41,7 @@ struct SpinView: View {
     var body: some View {
         GeometryReader { g in
             // a short phone, or big type, gives the covers less room, so the buttons always fit
-            let tall = min(300, max(130, g.size.height - 440 * K.textScale))
+            let tall = min(300, max(90, g.size.height - 440 * K.textScale))
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(landed == nil ? "Flick to spin." : "Tonight, then.").font(K.title).foregroundStyle(K.text)
@@ -169,7 +169,7 @@ struct SpinView: View {
             let names = got.included.map(\.name)
             let yours = names.filter { n in Services.keys([n]).contains { model.services.mine.contains($0) } }
             let say = Array((yours.isEmpty ? names : yours).prefix(2))
-            if !say.isEmpty { withAnimation(.easeOut(duration: 0.2)) { on = "On " + say.joined(separator: " or ") } }
+            if !say.isEmpty { withAnimation(.easeOut(duration: 0.2)) { on = "on " + say.joined(separator: " or ") } }
         }
     }
 
@@ -184,7 +184,7 @@ struct SpinView: View {
             Text(w.map(Spin.facts) ?? " ").font(.fit(size: 15)).foregroundStyle(K.secondary).lineLimit(1).padding(.top, 4)
             HStack(spacing: 6) {
                 if let why { CharacterView(model.snapshot?.person(why.who), size: FaceSize.small) }
-                Text(said.isEmpty ? " " : said)
+                Text(said.isEmpty ? " " : why == nil ? said.prefix(1).uppercased() + String(said.dropFirst()) : said)
                     .font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(1).minimumScaleFactor(0.75)
             }
             .frame(minHeight: FaceSize.small)

@@ -216,6 +216,7 @@ private struct HearRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Hear from \(room.name)").font(K.row).foregroundStyle(K.text).lineLimit(2)
                 Text("When someone finishes something.").font(K.sub).foregroundStyle(K.secondary)
+                    .lineLimit(K.textScale > 1 ? 2 : 1).minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button { Haptics.tap(); answer(true) } label: {

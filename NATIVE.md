@@ -140,7 +140,7 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 ## Search
 
 - Until you've logged three things it opens on "Seen any of these?" (the owner's pick, 3B): twelve
-  covers of what nearly everyone knows (`Catalog.famous`), a tap to rate each. The keyboard waits
+  covers of what nearly everyone knows and you haven't logged (`Catalog.famous`), a tap to rate each. The keyboard waits
   until you tap the box. A show logged by the episode counts as one thing.
 
 ## Log sheet

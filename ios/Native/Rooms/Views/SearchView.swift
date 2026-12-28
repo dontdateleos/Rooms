@@ -322,12 +322,15 @@ private struct SeenAny: View {
     /// nothing to show, so the keyboard comes up after all
     var none: () -> Void
     @State private var looked = false
+    /// what you'd logged already when it opened: no use asking about those
+    @State private var had: Set<String> = []
 
     var body: some View {
-        let list = SearchIdeas.famous(model.famous, kinds: kinds)
+        let list = SearchIdeas.famous(model.famous.filter { !had.contains($0.id) }, kinds: kinds)
         VStack(alignment: .leading, spacing: 0) {
             if !list.isEmpty {
-                let done = model.snapshot.map { !SearchIdeas.isNew($0) } ?? false
+                // (CI's shot of it is the demo's, who's logged plenty)
+                let done = model.launch.screen != .seenany && model.snapshot.map { !SearchIdeas.isNew($0) } ?? false
                 Text("Seen any of these?").font(.fit(size: 22, weight: .bold)).foregroundStyle(K.text)
                 Text(done ? "That's three. Rate as many as you like." : "Tap one to rate it. Three gets you started.")
                     .font(K.sub).foregroundStyle(K.secondary).padding(.top, 3).padding(.bottom, 14)
@@ -356,6 +359,7 @@ private struct SeenAny: View {
             }
         }
         .padding(.horizontal, K.gutter).padding(.top, 8)
+        .onAppear { if !looked { had = Set(model.snapshot?.mine.map(\.workId) ?? []) } }
         .task {
             await model.loadFamous()
             looked = true
