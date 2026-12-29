@@ -2961,6 +2961,8 @@ revoke all on function is_part_of(text, text) from public, anon;
 grant execute on function is_part_of(text, text) to authenticated, service_role;
 alter table works add column if not exists checked boolean not null default false;
 alter table works add column if not exists checked_at timestamptz;
+-- which of its details the source gave: only those are held, so a gap can still be filled in
+alter table works add column if not exists known text[] not null default '{}';
 create index if not exists works_unchecked_idx on works (checked_at nulls first) where not checked;
 
 create or replace function works_keep_title() returns trigger language plpgsql as $$
@@ -2969,17 +2971,17 @@ begin
   if tg_op = 'UPDATE' then
     new.id := old.id; new.kind := old.kind;
     if not looked then
-      new.checked := old.checked; new.checked_at := old.checked_at;
+      new.checked := old.checked; new.checked_at := old.checked_at; new.known := old.known;
       if coalesce(old.title, '') <> '' then new.title := old.title; end if;
       if old.checked then
-        if coalesce(old.year, '') <> '' then new.year := old.year; end if;
-        if coalesce(old.cover, '') <> '' then new.cover := old.cover; end if;
-        if coalesce(old.creator, '') <> '' then new.creator := old.creator; end if;
+        if 'year' = any(old.known) then new.year := old.year; end if;
+        if 'cover' = any(old.known) then new.cover := old.cover; end if;
+        if 'creator' = any(old.known) then new.creator := old.creator; end if;
       end if;
     end if;
     if is_part_of(old.id, old.parent_id) then new.parent_id := old.parent_id; end if;
   elsif not looked then
-    new.checked := false; new.checked_at := null;
+    new.checked := false; new.checked_at := null; new.known := '{}';
   end if;
   if new.parent_id is not null and not is_part_of(new.id, new.parent_id) then new.parent_id := null; end if;
   return new;
@@ -2993,7 +2995,7 @@ update entries e set part = false from works w where w.id = e.work_id and e.part
 create or replace function works_to_check(p_max int default 20) returns table (id text, kind text)
 language sql security definer stable set search_path = public as $$
   select w.id, w.kind from works w
-   where w.id ~ '^(film:[0-9]+|tv:[0-9]+(:s[0-9]+(e[0-9]+)?)?|book:OL[0-9]+W|game:[0-9]+)$'
+   where w.id ~ '^(film:[0-9]{1,10}|tv:[0-9]{1,10}(:s[0-9]{1,4}(e[0-9]{1,5})?)?|book:OL[0-9]{1,12}W|game:[0-9]{1,10})$'
      and ((not w.checked and (w.checked_at is null or w.checked_at < now() - interval '3 days'))
        or (w.checked and w.checked_at < now() - interval '7 days' and w.release > to_char(now() - interval '14 days', 'YYYY-MM-DD')))
    order by w.checked, w.checked_at nulls first, (w.parent_id is not null), w.updated_at desc
@@ -3002,18 +3004,28 @@ $$;
 revoke all on function works_to_check(int) from public, anon, authenticated;
 grant execute on function works_to_check(int) to service_role;
 
--- what the source says. Nothing in p_title means it couldn't be found: it's asked again later
+-- what the source says. Nothing in p_title means it couldn't be found, or didn't answer: it's
+-- asked again later, so it can't hold up the rest. A cover from before the rule about where they
+-- come from (works_cover_source) goes, or nothing about the title could be saved
 create or replace function work_checked(p_id text, p_title text default null, p_year text default null, p_cover text default null, p_creator text default null)
 returns void language plpgsql security definer set search_path = public as $$
 begin
   perform set_config('app.checking', 'on', true);
   if coalesce(p_title, '') = '' then
-    update works set checked_at = now() where id = p_id;
+    update works set checked_at = now(), cover = case when cover ~ '^https://(image\.tmdb\.org|images\.igdb\.com|covers\.openlibrary\.org)/' then cover end where id = p_id;
   else
-    update works set title = left(p_title, 500), year = coalesce(nullif(p_year, ''), year), cover = coalesce(nullif(p_cover, ''), cover),
+    update works set title = left(p_title, 500), year = coalesce(nullif(p_year, ''), year), cover = coalesce(nullif(p_cover, ''), case when cover ~ '^https://(image\.tmdb\.org|images\.igdb\.com|covers\.openlibrary\.org)/' then cover end),
       creator = case when coalesce(p_creator, '') <> '' then left(p_creator, 500) when bad_word(creator) then '' else creator end,
+      known = array['title'] || case when p_year <> '' then array['year'] else '{}' end || case when p_cover <> '' then array['cover'] else '{}' end
+        || case when p_creator <> '' then array['creator'] else '{}' end,
       checked = true, checked_at = now() where id = p_id;
   end if;
+  perform set_config('app.checking', '', true);
+end $$;
+-- the ones done before it was written down what the source gave are done again
+do $$ begin
+  perform set_config('app.checking', 'on', true);
+  update works set checked = false, checked_at = null where checked and known = '{}';
   perform set_config('app.checking', '', true);
 end $$;
 revoke all on function work_checked(text, text, text, text, text) from public, anon, authenticated;
@@ -3101,7 +3113,8 @@ declare x record;
 begin
   for x in select * from (values ('entries', 'created_at', null), ('replies', 'created_at', null), ('reactions', 'created_at', null),
       ('handovers', 'created_at', null), ('follows', 'created_at', null), ('reports', 'created_at', null), ('list_items', 'added_at', null),
-      ('theme_list_items', 'added_at', null), ('theme_lists', 'created_at', 'updated_at')) as t(tbl, a, b) loop
+      ('theme_list_items', 'added_at', null), ('theme_lists', 'created_at', 'updated_at'),
+      ('lists', 'created_at', null), ('works', 'updated_at', null)) as t(tbl, a, b) loop
     if exists (select 1 from information_schema.columns c where c.table_schema = 'public' and c.table_name = x.tbl and c.column_name = x.a) then
       execute format('drop trigger if exists a_stamp_time on %I', x.tbl);
       execute format('create trigger a_stamp_time before insert or update on %I for each row execute function stamp_time(%L%s)',
@@ -3113,11 +3126,15 @@ update entries set created_at = now() where created_at > now() + interval '1 day
 update theme_lists set updated_at = now() where updated_at > now() + interval '1 day';
 
 -- public logs reach people you've never met, so they have an upper rate as well. What you
--- bring in from another app isn't in that feed and isn't counted
+-- bring in from another app isn't in that feed and isn't counted. Opening up one that was kept
+-- to yourself or your rooms counts as well; one that's already there and sent again doesn't
 create or replace function public_brake() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if new.room_only or new.private or new.part or new.context ? 'imported' then return new; end if;
+  if tg_op = 'UPDATE' then
+    if not (old.room_only or old.private or old.part or coalesce(old.context ? 'imported', false)) or old.created_at < now() - interval '1 day' then return new; end if;
+  elsif exists (select 1 from entries e where e.id = new.id and e.user_id = new.user_id) then return new; end if;
   if (select count(*) from entries e where e.user_id = new.user_id and e.created_at > now() - interval '1 hour'
         and not e.room_only and not e.private and not e.part and not coalesce(e.context ? 'imported', false)) >= 60 then
     raise exception 'That''s a lot at once. Give it a little while and try again.';
@@ -3125,7 +3142,7 @@ begin
   return new;
 end $$;
 drop trigger if exists public_brake on entries;
-create trigger public_brake before insert on entries for each row execute function public_brake();
+create trigger public_brake before insert or update on entries for each row execute function public_brake();
 -- Everyone asks for the newest public logs, which nothing was indexed for
 create index if not exists entries_created_idx on entries (created_at desc);
 

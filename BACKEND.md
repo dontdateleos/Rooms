@@ -23,7 +23,7 @@ Three parts, all deployed from this repo by `.github/workflows/backend.yml` when
   database says when something was added, not the phone.
 - **Titles are shared.** Anyone signed in can add one, so each hour the worker looks up the next
   few at their source and saves what they're really called (`works_to_check`, `work_checked`).
-  From then on only the worker changes a title, year, cover or maker.
+  From then on only the worker changes its title, or any year, cover or maker the source gave.
 - **A report keeps a copy** of what it's about, so it outlives the post.
 - **The worker holds the secrets** (TMDB, IGDB, the push keys and Supabase's service key),
   set as Cloudflare secrets from GitHub secrets. It answers only the app's origins, asks each

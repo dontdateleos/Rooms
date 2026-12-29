@@ -837,7 +837,7 @@ async function runSchedule(env, at = localNow(env.TZ || "Australia/Sydney")) {
 /* ---------- what a title is called ----------
    Anyone signed in can add a title to the shared catalogue, and the app sends what it's
    called. Each hour the next few are looked up at their source and the answer is saved; from
-   then on only this changes them (works_to_check and work_checked in schema.sql). Kept to
+   then on only this changes what the source gave (works_to_check and work_checked in schema.sql). Kept to
    fifteen, so a run stays inside what Cloudflare lets one worker ask for at a time. */
 async function checkTitles(env, max = 15) {
   if (!env.SUPABASE_SERVICE_KEY || !env.TMDB_KEY) return 0;
@@ -846,7 +846,8 @@ async function checkTitles(env, max = 15) {
   let done = 0;
   for (const w of await r.json()) {
     const said = await sourceSays(env, w.id).catch(() => undefined);
-    if (said === undefined) continue;   /* the source didn't answer: next hour */
+    /* one the source has nothing for, or wouldn't answer for, is marked as tried and comes
+       round again in three days, so it never holds up the rest */
     const s = await svcRpc(env, "work_checked", { p_id:w.id, p_title:said?.title || null, p_year:said?.year || null, p_cover:said?.cover || null, p_creator:said?.creator || null });
     if (s.ok && said) done++; }
   return done; }
@@ -866,8 +867,10 @@ async function sourceSays(env, id) {
   if (kind === "tv") { const m = /^s(\d+)(?:e(\d+))?$/.exec(part); if (!m) return null;
     const d = await tm(`tv/${raw}/season/${m[1]}${m[2] ? `/episode/${m[2]}` : ""}`);
     return d && { title:d.name || (m[2] ? `Episode ${m[2]}` : `Season ${m[1]}`), year:year(d.air_date), cover:pic(d.poster_path || d.still_path) }; }
-  if (kind === "book") { const d = await get(`https://openlibrary.org/works/${raw}.json`, { headers:{ "User-Agent":whoWeAre(env) } });
-    return d?.title ? { title:d.title } : null; }
+  if (kind === "book") { const q = new URLSearchParams({ q:`key:"/works/${raw}"`, fields:"key,title,author_name,first_publish_year,cover_i", limit:"1" });
+    const d = (await get(`https://openlibrary.org/search.json?${q}`, { headers:{ "User-Agent":whoWeAre(env) } }))?.docs?.[0];
+    return d?.title && d.key === `/works/${raw}` ? { title:d.title, year:String(d.first_publish_year || ""), creator:d.author_name?.[0] || "",
+      cover:d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : "" } : null; }
   if (kind === "game") { if (!env.IGDB_CLIENT_ID || !env.IGDB_CLIENT_SECRET) return undefined;
     const r = await igdbAsk(env, "games", `where id = ${+raw}; fields name,first_release_date,cover.image_id,involved_companies.developer,involved_companies.company.name; limit 1;`);
     if (!r.ok) return undefined;

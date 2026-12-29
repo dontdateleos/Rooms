@@ -55,5 +55,5 @@ const FRIEND_LOGS = {
   for (const [handle, id] of [["demo_mia", mia], ["demo_tom", tom]]) {
     await rest("DELETE", `entries?user_id=eq.${id}`);
     await rest("POST", "entries", FRIEND_LOGS[handle].map(([work_id, score, note, h]) => ({ user_id:id, work_id, score, note:note || null, rated_on:day(h), created_at:ago(h), room_only:true })), "return=minimal"); }
-  console.log(`Review account ready: ${REVIEW_EMAIL}, in the room "Movie Night" (code ${room.code}) with demo_mia and demo_tom.`);
+  console.log(`Review account ready: ${REVIEW_EMAIL}, in the room "Movie Night" with demo_mia and demo_tom.`);
 })().catch(e => { console.error(e.message); process.exit(1); });
