@@ -123,20 +123,27 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
 
         var snap = Snapshot(me: me)
         snap.mine = try await mine
-        snap.nows = ((try? await myNows) ?? was?.nows.filter { $0.userId == me.id } ?? [])
-            + ((try? await nows) ?? was?.nows.filter { $0.userId != me.id } ?? [])
+        // in small steps, each with its type said: as one line it's more than the compiler will take on
+        let hadNows: [Now] = was?.nows ?? []
+        let mineNow: [Now] = (try? await myNows) ?? hadNows.filter { $0.userId == me.id }
+        let theirsNow: [Now] = (try? await nows) ?? hadNows.filter { $0.userId != me.id }
+        snap.nows = mineNow + theirsNow
         snap.follows = (try? await follows) ?? was?.follows ?? []
         snap.followers = (try? await followers) ?? was?.followers ?? []
-        let ownRuns = (try? await myThemeLists) ?? was?.themeLists.filter { $0.owner == me.id } ?? []
+        let hadRuns: [ThemeList] = was?.themeLists ?? []
+        let ownRuns: [ThemeList] = (try? await myThemeLists) ?? hadRuns.filter { $0.owner == me.id }
         let ownIds = Set(ownRuns.map(\.id))
-        snap.themeLists = ownRuns + ((try? await themeLists) ?? was?.themeLists ?? []).filter { !ownIds.contains($0.id) && $0.owner != me.id }
-        let gotRooms = try? await members
-        let myRooms = gotRooms ?? was?.roomMembers.filter { $0.userId == me.id } ?? []
+        let newestRuns: [ThemeList] = (try? await themeLists) ?? hadRuns
+        snap.themeLists = ownRuns + newestRuns.filter { !ownIds.contains($0.id) && $0.owner != me.id }
+        let hadMembers: [RoomMember] = was?.roomMembers ?? []
+        let gotRooms: [RoomMember]? = try? await members
+        let myRooms: [RoomMember] = gotRooms ?? hadMembers.filter { $0.userId == me.id }
         let gotLists = try? await lists
         let upNextList = gotLists?.first
         // an order that couldn't be read is the one you had, and never looks like having none
         do { snap.topLists = try await tops } catch { snap.topLists = was?.topLists ?? []; snap.ranksLoaded = was?.ranksLoaded ?? false }
-        snap.seen = (try? await seen).map { Set($0.map(\.workId)) } ?? was?.seen ?? []
+        let gotSeen: [Seen]? = try? await seen
+        if let gotSeen { snap.seen = Set(gotSeen.map(\.workId)) } else { snap.seen = was?.seen ?? [] }
         snap.handovers = (try? await hands) ?? was?.handovers ?? []
         snap.upNextListId = gotLists == nil ? was?.upNextListId : upNextList?.id
 
@@ -153,10 +160,12 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
                 .order("top_list_id").order("work_id").range(from: from, to: to).execute().value
         }
 
-        let gotNext = try? await upNext
-        snap.upNext = (gotLists == nil ? nil : gotNext) ?? was?.upNext ?? []
-        snap.themeItems = (try? await items) ?? was?.themeItems.filter { listIds.contains($0.listId) } ?? []
-        snap.themeLikes = (try? await likes) ?? was?.themeLikes.filter { listIds.contains($0.listId) } ?? []
+        let gotNext: [ListItem]? = try? await upNext
+        let hadNext: [ListItem] = was?.upNext ?? []
+        snap.upNext = gotLists == nil ? hadNext : gotNext ?? hadNext
+        let hadItems: [ThemeListItem] = was?.themeItems ?? [], hadLikes: [ThemeListLike] = was?.themeLikes ?? []
+        snap.themeItems = (try? await items) ?? hadItems.filter { listIds.contains($0.listId) }
+        snap.themeLikes = (try? await likes) ?? hadLikes.filter { listIds.contains($0.listId) }
         snap.rooms = (try? await rooms) ?? was?.rooms ?? []
         snap.roomMembers = (try? await roomPeople) ?? was?.roomMembers ?? []
         do { snap.topItems = try await topItems } catch {
@@ -187,7 +196,8 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         async let theirRuns: [ThemeList] = myPeople.isEmpty ? [] : db.from("theme_lists").select("*").in("owner", values: myPeople)
             .order("updated_at", ascending: false).limit(100).execute().value
         snap.taste = (try? await taste) ?? was?.taste ?? []
-        snap.savedLists = (try? await saves).map { Set($0.map(\.list_id)) } ?? was?.savedLists ?? []
+        let gotSaves: [Save]? = try? await saves
+        if let gotSaves { snap.savedLists = Set(gotSaves.map(\.list_id)) } else { snap.savedLists = was?.savedLists ?? [] }
         // your people's runs come whole, however many strangers have moved one since
         var had = Set(snap.themeLists.map(\.id))
         var more = ((try? await theirRuns) ?? []).filter { had.insert($0.id).inserted }
