@@ -160,6 +160,8 @@ extension AppModel {
                     outbox.drop(p.id)
                     Haptics.nope()
                     say(p.isChange == true ? "Couldn't save your change to \(p.work.title)" : "Couldn't send your log of \(p.work.title)")
+                    // back to how it really is
+                    if p.isChange == true { await load() }
                 } else { break }
             }
         }

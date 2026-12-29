@@ -357,7 +357,7 @@ final class AppModel {
                 // no signal, or the server fell over: open on the you we kept, not the sign-in
                 // screen; it all loads when the line comes back, or the next time you open it
                 guard let kept = Self.keptProfile(userId) else { throw error }
-                snapshot = Snapshot(me: kept)
+                snapshot = Self.nothingRead(kept)
                 loadError = outbox.isOffline(error) ? "No connection. Logs you make now send when you're back." : "Couldn't load everything. Pull down to try again."
                 phase = .ready
                 return
@@ -373,6 +373,13 @@ final class AppModel {
             loadError = RoomsError.plain(error)
             phase = .signedOut
         }
+    }
+
+    /// just you, with nothing read yet. Your orders in Ranked aren't known to be empty, so nothing
+    /// may start new ones over them
+    static func nothingRead(_ me: Profile) -> Snapshot {
+        var s = Snapshot(me: me); s.ranksLoaded = false
+        return s
     }
 
     /// you, kept on the phone so a start with no signal still opens the app
@@ -410,7 +417,7 @@ final class AppModel {
             if !service.isDemo, !sending, !outbox.waiting(for: me.id).isEmpty { Task { await sendWaiting() } }
         } catch {
             guard whose == visit else { return }
-            if snapshot == nil { snapshot = Snapshot(me: me) }
+            if snapshot == nil { snapshot = Self.nothingRead(me) }
             loadError = RoomsError.plain(error)
         }
     }

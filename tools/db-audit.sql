@@ -43,6 +43,9 @@ select 'function ' || p.proname || '(' || pg_get_function_identity_arguments(p.o
 select length(code) as letters, count(*) as rooms from rooms group by 1 order by 1;
 \echo '== 8c. rooms nobody holds (should be none)'
 select count(*) from rooms r where created_by is null or not exists (select 1 from room_members m where m.room_id = r.id and m.user_id = r.created_by);
+\echo '== 8e. titles looked up at their source, by kind (counts only)'
+select kind, count(*) filter (where checked) as checked, count(*) filter (where not checked and checked_at is not null) as not_found,
+       count(*) filter (where checked_at is null) as to_do, max(checked_at) as last_looked from works group by 1 order by 1;
 \echo '== 8d. the other app in this database (sc_): who may call what'
 select p.proname, p.prosecdef as definer, has_function_privilege('anon', p.oid, 'execute') as anyone, has_function_privilege('authenticated', p.oid, 'execute') as signed_in
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname ~ '^_?sc_' order by 1;
