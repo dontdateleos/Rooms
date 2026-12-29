@@ -2,8 +2,7 @@
 # that touches it: RoomsKit's unit tests, the app built for the simulator, then every screen
 # launched in the demo (-demo -screen <name>) and photographed. The pictures are kept as an
 # artifact and also printed into the log as base64 between SHOT markers, so they can be read
-# from the log alone. No signing here; TestFlight stays on testflight.yml until the Swift app
-# is ready for testers.
+# from the log alone. No signing here: TestFlight is testflight-native.yml, run by hand.
 name: Native app
 on:
   push:
@@ -95,9 +94,10 @@ jobs:
             -destination "id=$DEV" -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee uitest.log | grep -E "error:|Test Case|Executed|\*\* TEST" | head -60
       # "[short]" in the commit message: Home and Feed on the shortest iPhone too. A new simulator
-      # is slow to start (10 minutes or so), so it's only for changes that could crowd a small screen
+      # is slow to start (10 minutes or so), so it's only for changes that could crowd a small
+      # screen, and for runs started by hand
       - name: Photograph Home and Feed on an iPhone SE
-        if: contains(github.event.head_commit.message, '[short]')
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[short]')
         timeout-minutes: 25
         run: |
           APP=$(find build/Build/Products -name "Rooms.app" -path "*iphonesimulator*" | head -1)
