@@ -197,10 +197,10 @@ public enum Library {
     /// the order shown: saved order, only what's still in your archive, then anything not
     /// placed yet, by score and then newest
     public static func ranked(_ s: Snapshot, kind: Kind) -> (placed: [String], unplaced: [String]) {
-        let archive = Set(Rank.seed(s, kind: kind))
-        guard let saved = savedOrder(s, kind: kind), !saved.items.isEmpty else { return ([], Rank.seed(s, kind: kind)) }
-        let placed = saved.items.filter { archive.contains($0) }
-        return (placed, Rank.unplaced(s, kind: kind, order: placed))
+        let all = Rank.seed(s, kind: kind), archive = Set(all)
+        guard let saved = savedOrder(s, kind: kind), !saved.items.isEmpty else { return ([], all) }
+        let placed = saved.items.filter { archive.contains($0) }, have = Set(placed)
+        return (placed, all.filter { !have.contains($0) })
     }
 
     /// where a row held at `top` (its top edge, from the top of the list) belongs

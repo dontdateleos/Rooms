@@ -60,6 +60,19 @@ extension AppModel {
         quickActions()
         liveTidy(s)
         for n in s.nows where n.userId == s.me.id && !PartID.isPart(n.workId) { liveNow(n, in: s) }
+        Task { await knowSeasons() }
+    }
+
+    /// how long each season is, for the steps offered outside the app: asked once a show, then
+    /// what's on the Home Screen and the Lock Screen is put right
+    private func knowSeasons() async {
+        let shows = onTheGo.prefix(3).map(\.work).filter { $0.kind == .tv && SeasonsOf.shared.of($0).isEmpty }
+        guard !shows.isEmpty else { return }
+        for w in shows { await SeasonsOf.shared.fetch(w, catalog: catalog) }
+        guard let s = snapshot, shows.contains(where: { !SeasonsOf.shared.of($0).isEmpty }) else { return }
+        quickActions()
+        widgetSync(s)
+        for n in s.nows where n.userId == s.me.id && shows.contains(where: { $0.id == n.workId }) { liveNow(n, in: s) }
     }
 
     /// your room's newest logs and what's next, for the widget
@@ -77,7 +90,7 @@ extension AppModel {
         // with no room yet it's you and whoever you follow
         let room = s.rooms.first
         let ids = room.map { Set(s.members(of: $0.id)) } ?? Set((s.mine + s.feed).map(\.userId))
-        let es = (s.mine + s.feed).filter { ids.contains($0.userId) && !PartID.isPart($0.workId) && $0.private != true && held($0) == nil }
+        let es = (s.mine + s.feed).filter { ids.contains($0.userId) && !PartID.isPart($0.workId) && $0.private != true && !Feed.quiet($0) && held($0) == nil }
             .sorted { ($0.createdAt ?? $0.ratedOn) > ($1.createdAt ?? $1.ratedOn) }
         let logs: [RoomSnapshot.Log] = es.prefix(4).compactMap { e in
             guard let w = e.work ?? s.work(e.workId) else { return nil }
@@ -91,7 +104,8 @@ extension AppModel {
         var snap = RoomSnapshot(room: room?.name ?? "Print Run", colour: room?.colour ?? "#F7B3CF", tonight: next?.title, tonightCover: next?.cover,
                                 logs: logs, updated: Date().timeIntervalSince1970 * 1000)
         snap.on = onTheGo.prefix(2).map { n, w in
-            RoomSnapshot.On(key: w.id, title: w.title, kind: w.kind.rawValue, verb: w.kind.nowVerb, at: n.at, cover: w.cover)
+            RoomSnapshot.On(key: w.id, title: w.title, kind: w.kind.rawValue, verb: w.kind.nowVerb, at: n.at, cover: w.cover,
+                            lengths: w.kind == .tv ? seasonLengths(SeasonsOf.shared.of(w)) : nil)
         }
         return snap
     }
@@ -105,7 +119,7 @@ extension AppModel {
         else if let p = pr?.page, let of = pr?.of { detail = "p. \(p) of \(of)" }
         else if let p = pr?.percent { detail = "\(p)%" }
         let state = NowAttributes.ContentState(detail: detail, progress: pr?.percent.map { Double($0) / 100 } ?? -1,
-                                               next: w.kind == .tv ? pr?.next : nil)
+                                               next: w.kind == .tv ? pr?.nextUp(in: SeasonsOf.shared.of(w)) : nil)
         let started = Stamp.date(n.startedOn).map { min($0, Date()) } ?? Date()
         let attrs = NowAttributes(key: w.id, title: w.title, verb: w.kind.nowVerb, colour: K.kindHex(w.kind),
                                   started: started.timeIntervalSince1970 * 1000)
@@ -124,6 +138,7 @@ extension AppModel {
         for a in [SharedStore.account, TickQueue.account, "shared-links"] { SharedStore.remove(account: a) }
         WidgetCenter.shared.reloadAllTimelines()
         PhoneSearch.forget()
+        UIApplication.shared.shortcutItems = []
         dropOutDays()
         Task { for a in Activity<NowAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) } }
     }
@@ -142,6 +157,7 @@ extension AppModel {
     func cameForward() async {
         guard phase == .ready, !service.isDemo else { return }
         await sendWaiting()
+        if outbox.online { await followHeld() }
         // with no signal they stay where they are, for the next time
         let ticks = outbox.online ? TickQueue.take() : []
         var moved: [TickQueue.Tick] = []
@@ -158,25 +174,37 @@ extension AppModel {
         await takeShared()
         await takeQuick()
         await takeSpoken()
+        // it can have been in the background for days
+        if await freshen(), everyoneIs == .done { await loadEveryone() }
         await loadPicks()
     }
 
-    /// the newest thing shared to Rooms from another app opens to log
+    /// the newest thing shared to Rooms from another app opens to log. Only that one leaves the
+    /// queue, and only once it's been read: with no signal it waits, and the rest are there next time
     private func takeShared() async {
         let account = "shared-links"
-        guard let d = SharedStore.read(account: account),
-              let items = (try? JSONSerialization.jsonObject(with: d)) as? [[String: Any]], let it = items.last else { return }
-        SharedStore.write(Data("[]".utf8), account: account)
+        func queue() -> [[String: Any]] {
+            SharedStore.read(account: account).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [[String: Any]] } ?? []
+        }
+        guard logging == nil, outbox.online, let it = queue().last else { return }
+        func took() {
+            // read again: something else can have been shared meanwhile
+            var left = queue()
+            if let i = left.lastIndex(where: { NSDictionary(dictionary: $0).isEqual(to: it) }) { left.remove(at: i) }
+            if let d = try? JSONSerialization.data(withJSONObject: left) { SharedStore.write(d, account: account) }
+        }
         let answer = SharedLink.read(url: it["url"] as? String ?? "", text: it["text"] as? String ?? "", title: it["title"] as? String ?? "")
         switch answer {
         case .work(let id, let kind):
             say("Looking it up…")
             let w = await catalog.detail(Work(id: id, kind: kind, title: ""))
-            if !w.title.isEmpty { open(.title(w)) }
+            if !w.title.isEmpty { took(); open(.title(w)) }
+            else if outbox.online { took(); say("Couldn't find that one") }
         case .search(let words, _):
+            took()
             searchPrefill = words
             open(.search)
-        case nil: break
+        case nil: took()
         }
     }
 

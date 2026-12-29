@@ -50,7 +50,7 @@ struct Shell: View {
         .sheet(item: $model.invite) { InviteSheet(offer: $0) }
         .modifier(YearStoryHost(here: model.front == nil))
         .modifier(MilestoneHost(here: model.front == nil))
-        .overlay(alignment: .bottom) { WaitingNote().padding(.bottom, TabBar.height + 26) }
+        .overlay(alignment: .topLeading) { WaitingNote().padding(.leading, K.gutter).padding(.top, 16) }
         .overlay { if model.front == nil { ToastView(bottom: 96) } }
         .overlay { FlightView() }
     }

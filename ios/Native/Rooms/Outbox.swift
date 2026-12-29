@@ -17,6 +17,8 @@ struct PendingLog: Codable, Identifiable {
     var tries: Int? = 0
     /// the entry it went in as, when it was changed on its way and the change hasn't gone yet
     var sentAs: String?
+    /// a change to a log that was already up (`sentAs`), not a new one
+    var isChange: Bool? = nil
 }
 
 @MainActor @Observable final class Outbox {
@@ -48,7 +50,18 @@ struct PendingLog: Codable, Identifiable {
 
     func add(_ p: PendingLog) { waiting.append(p); save() }
     func find(_ id: UUID) -> PendingLog? { waiting.first { $0.id == id } }
-    func went(_ p: PendingLog, as e: Entry) { sent[p.work.id] = e; drop(p.id) }
+    func went(_ p: PendingLog, as e: Entry) { if p.isChange != true { sent[p.work.id] = e }; drop(p.id) }
+    /// what's waiting that's this person's: someone else's stays until they're back
+    func waiting(for me: String?) -> [PendingLog] { waiting.filter { $0.userId == nil || $0.userId == me } }
+    /// a change to a log with one already waiting: the newer takes its place, so they can't land
+    /// out of order. False when there's none
+    func change(_ entry: String, to draft: EntryDraft) -> Bool {
+        guard let i = waiting.firstIndex(where: { $0.isChange == true && $0.sentAs == entry }) else { return false }
+        waiting[i].draft = draft
+        save()
+        return true
+    }
+    func dropChange(_ entry: String) { waiting.removeAll { $0.isChange == true && $0.sentAs == entry }; save() }
     /// it's up there already: a later send changes that one, never adds another
     func mark(_ id: UUID, sentAs entry: String) {
         guard let i = waiting.firstIndex(where: { $0.id == id }) else { return }
@@ -66,7 +79,7 @@ struct PendingLog: Codable, Identifiable {
     /// with it and goes in the same send
     /// false when it's already gone: what you added has to be saved onto the log itself
     func update(work id: String, draft: EntryDraft) -> Bool {
-        guard let i = waiting.lastIndex(where: { $0.work.id == id }) else { return false }
+        guard let i = waiting.lastIndex(where: { $0.work.id == id && $0.isChange != true }) else { return false }
         waiting[i].draft = draft
         save()
         return true
@@ -85,7 +98,8 @@ struct PendingLog: Codable, Identifiable {
     }
     private static let noLine: Set<Int> = [NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorTimedOut,
                                            NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost, NSURLErrorDataNotAllowed,
-                                           NSURLErrorInternationalRoamingOff, NSURLErrorDNSLookupFailed]
+                                           NSURLErrorInternationalRoamingOff, NSURLErrorDNSLookupFailed,
+                                           NSURLErrorSecureConnectionFailed, NSURLErrorCallIsActive]
 
     private func save() {
         guard keep else { return }
@@ -103,8 +117,8 @@ extension AppModel {
         guard let me, !outbox.waiting.isEmpty, !sending else { return }
         sending = true
         defer { sending = false }
-        var sent = 0
-        for id in outbox.waiting.filter({ $0.userId == nil || $0.userId == me.id }).map(\.id) {
+        var sent = 0, changes = 0
+        for id in outbox.waiting(for: me.id).map(\.id) {
             guard var p = outbox.find(id) else { continue }
             do {
                 let saved = try await service.ensureWork(p.work, parents: p.parents)
@@ -112,6 +126,7 @@ extension AppModel {
                 var back = false
                 repeat {
                     var d = p.draft; d.workId = saved.id
+                    d.id = d.id ?? id.uuidString.lowercased()
                     entry = try await service.save(d, userId: me.id, editId: p.sentAs)
                     outbox.mark(id, sentAs: entry.id)
                     // the sheet can still be open on it: a word added or "Just me" tapped while
@@ -120,6 +135,10 @@ extension AppModel {
                     if now.draft == p.draft { break }
                     p = now
                 } while true
+                if p.isChange == true {
+                    if !back { outbox.went(p, as: entry); sent += 1; changes += 1; hold(entry) }
+                    continue
+                }
                 if back {
                     do { try await service.deleteEntry(id: entry.id) } catch { oops(error, "Couldn't take that back") }
                     continue
@@ -140,29 +159,32 @@ extension AppModel {
                 if RoomsError.refused(error) || outbox.failed(p.id) {
                     outbox.drop(p.id)
                     Haptics.nope()
-                    say("Couldn't send your log of \(p.work.title)")
+                    say(p.isChange == true ? "Couldn't save your change to \(p.work.title)" : "Couldn't send your log of \(p.work.title)")
                 } else { break }
             }
         }
         if sent > 0 {
             await load()
-            say(sent == 1 ? "Sent your log" : "Sent \(sent) logs")
+            say(changes == 0 ? (sent == 1 ? "Sent your log" : "Sent \(sent) logs") : sent == 1 ? "Saved your change" : "Sent \(sent) changes")
         }
     }
 }
 
-/// the small orange note over the tab bar while logs are waiting to go
+/// the small orange note at the top, level with the bell, while logs are waiting to go. It sat
+/// over the tab bar, where it covered Home's main button
 struct WaitingNote: View {
     @Environment(AppModel.self) private var model
     var body: some View {
-        let n = model.outbox.waiting.count
+        let mine = model.outbox.waiting(for: model.me?.id), n = mine.count
+        let what = mine.contains { $0.isChange == true } ? "change" : "log"
         if n > 0 {
-            Label(n == 1 ? "1 log waiting to send" : "\(n) logs waiting to send", systemImage: "icloud.slash")
+            Label(n == 1 ? "1 \(what) waiting to send" : "\(n) \(what)s waiting to send", systemImage: "icloud.slash")
                 .font(.fit(size: 12.5, weight: .bold)).foregroundStyle(K.onOrange)
                 .padding(.horizontal, 12).frame(height: 28)
                 .background(Capsule().fill(K.orange))
                 .shadow(color: .black.opacity(0.45), radius: 8, y: 3)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .allowsHitTesting(false)
                 .accessibilityLabel("\(n) waiting to send when you're back online")
         }
     }

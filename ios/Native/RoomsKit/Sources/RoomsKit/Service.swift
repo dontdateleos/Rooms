@@ -7,7 +7,13 @@ public struct Snapshot: Sendable {
     public var people: [String: Profile]
     public var works: [String: Work]
     /// yours, newest rated first
-    public var mine: [Entry]
+    public var mine: [Entry] { didSet { mineAt = Self.places(mine) } }
+    /// where your latest entry on each title sits, so asking doesn't read your whole log
+    private var mineAt: [String: Int] = [:]
+    private var partsAt: [String: Int] = [:]
+    private static func places(_ es: [Entry]) -> [String: Int] {
+        Dictionary(es.enumerated().map { ($1.workId, $0) }, uniquingKeysWith: { a, _ in a })
+    }
     /// your people's, newest first, with their work and profile attached
     public var feed: [Entry]
     /// is that everything they've logged, or only the newest of it?
@@ -28,7 +34,7 @@ public struct Snapshot: Sendable {
     /// empty answer to mean you never ranked (and seed over your order)
     public var ranksLoaded = true
     /// your scores on seasons and episodes, kept apart from the rest (myParts in index.html)
-    public var myParts: [Entry] = []
+    public var myParts: [Entry] = [] { didSet { partsAt = Self.places(myParts) } }
     /// episodes you've ticked off
     public var seen: Set<String> = []
     /// your Up next list, once there is one
@@ -51,6 +57,7 @@ public struct Snapshot: Sendable {
         self.me = me; self.people = people; self.works = works; self.mine = mine; self.feed = feed; self.nows = nows
         self.upNext = upNext; self.themeLists = themeLists; self.themeItems = themeItems; self.themeLikes = themeLikes
         self.follows = follows; self.rooms = rooms; self.roomMembers = roomMembers; self.topLists = topLists; self.topItems = topItems
+        mineAt = Self.places(mine)
     }
 
     public func work(_ id: String) -> Work? { works[id] }
@@ -73,7 +80,10 @@ public struct Snapshot: Sendable {
     public func myNow(_ workId: String) -> Now? { nows.first { $0.userId == me.id && $0.workId == workId } }
     public func inUpNext(_ workId: String) -> Bool { upNext.contains { $0.workId == workId } }
     /// your latest entry on a work
-    public func myEntry(_ workId: String) -> Entry? { (PartID.isPart(workId) ? myParts : mine).first { $0.workId == workId } }
+    public func myEntry(_ workId: String) -> Entry? {
+        if let i = mineAt[workId], !PartID.isPart(workId) { return mine[i] }
+        return partsAt[workId].map { myParts[$0] }
+    }
     public func logged(_ workId: String) -> Bool { myEntry(workId) != nil }
     /// what your people are on now, newest first
     public var theirNows: [Now] { nows.filter { $0.userId != me.id }.sorted { ($0.updatedAt ?? "") > ($1.updatedAt ?? "") } }
@@ -156,7 +166,9 @@ public protocol RoomsService: Sendable {
     /// nil: signed in but no handle yet
     func profile(id: String) async throws -> Profile?
     func claimHandle(userId: String, handle: String) async throws -> Profile
-    func snapshot(for me: Profile) async throws -> Snapshot
+    /// everything the tabs read. A part that couldn't be read this time stays as it was in
+    /// `keeping`, so a bad connection never empties a list
+    func snapshot(for me: Profile, keeping was: Snapshot?) async throws -> Snapshot
 
     // MARK: logging
 
@@ -165,8 +177,8 @@ public protocol RoomsService: Sendable {
     /// the full work saved to works, ready to be logged or listed (ensureWork). A season or
     /// an episode goes in after the things it belongs to, so pass those as `parents`.
     func ensureWork(_ w: Work, parents: [Work]) async throws -> Work
-    /// every entry on a work you're allowed to see, yours and your people's, newest first
-    func entries(forWork id: String) async throws -> [Entry]
+    /// these people's entries on a work, newest first: yours and your people's
+    func entries(forWork id: String, by people: [String]) async throws -> [Entry]
     /// insert, or update `editId`; gives back the saved entry
     func save(_ draft: EntryDraft, userId: String, editId: String?) async throws -> Entry
     func deleteEntry(id: String) async throws
@@ -296,6 +308,8 @@ public protocol RoomsService: Sendable {
 
 public struct Ping: Encodable, Equatable, Sendable {
     public var room: String?
+    /// more than one room, told in one go, so someone in two of them hears it once
+    public var rooms: [String]?
     public var to: String?
     public var title: String
     public var body: String
@@ -332,7 +346,14 @@ public struct Ping: Encodable, Equatable, Sendable {
     }
 }
 
+extension Ping {
+    /// the same news for all of these rooms
+    public func toRooms(_ ids: [String]) -> Ping { var p = self; if ids.count > 1 { p.rooms = ids }; return p }
+}
+
 extension RoomsService {
+    public func snapshot(for me: Profile) async throws -> Snapshot { try await snapshot(for: me, keeping: nil) }
+
     /// what a reply has to pass before it goes
     public static func replyProblem(_ body: String) -> String? {
         let t = body.trimmingCharacters(in: .whitespacesAndNewlines)

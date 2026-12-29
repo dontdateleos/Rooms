@@ -74,6 +74,8 @@ struct RoomSnapshot: Codable {
         var verb: String
         var at: String?
         var cover: String?
+        /// how many episodes each season has, so there's no ninth of eight
+        var lengths: [Int]? = nil
     }
     var room: String
     var colour: String

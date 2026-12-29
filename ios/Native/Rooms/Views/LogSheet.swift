@@ -27,6 +27,8 @@ struct LogSheet: View {
     @State private var logged: Entry?
     /// no signal when you let go: the log waits on the phone, and the rest can't follow it
     @State private var queued = false
+    /// the new log's own id, the same however many times it takes to send
+    @State private var newId = UUID().uuidString.lowercased()
     @State private var saving = false
     @State private var again = false
     @State private var later: Task<Void, Never>?
@@ -456,7 +458,7 @@ struct LogSheet: View {
         let draft = EntryDraft(workId: w.id, ratedOn: Stamp.today(day), score: score,
                                note: note.trimmingCharacters(in: .whitespacesAndNewlines),
                                loved: loved, context: context, roomOnly: who == .room,
-                               isPrivate: who == .me || wasPrivate ? who == .me : nil)
+                               isPrivate: who == .me || wasPrivate ? who == .me : nil, id: edit == nil && logged == nil ? newId : nil)
         if let p = draft.problem { Haptics.nope(); if closing { model.say(p) } else { message = p }; return }
         // no signal when you logged it: what you add waits with it
         pending = false
@@ -491,7 +493,7 @@ struct LogSheet: View {
         let back = await model.undoQuietLog()
         saving = false
         guard back else { return }
-        pending = false; touched = false
+        pending = false; touched = false; newId = UUID().uuidString.lowercased()
         withAnimation { logged = nil; queued = false; score = 0; loved = []; note = ""; ctx = [:]; day = Date(); who = .room }
     }
 }

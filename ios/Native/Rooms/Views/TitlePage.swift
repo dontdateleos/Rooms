@@ -24,7 +24,7 @@ struct TitlePage: View {
     var body: some View {
         let snap = model.snapshot
         let mine = snap?.myEntry(w.id)
-        let theirs = latestPerPerson(entries.filter { $0.userId != snap?.me.id })
+        let theirs = latestPerPerson(entries.filter { snap?.friendIds.contains($0.userId) == true })
         ScrollViewReader { reader in ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 hero
@@ -105,9 +105,10 @@ struct TitlePage: View {
         async let e: Void = fillSeries()
         _ = await (a, b, c, d, e)
     }
-    private func fillWork() async { let got = await model.catalog.detail(hit); if !Task.isCancelled { work = got } }
+    private func fillWork() async { let got = await model.catalog.detail(hit); if !Task.isCancelled { work = got; model.learned(got) } }
     private func fillEntries() async {
-        let got = await Self.entries(model.service, hit.id)
+        guard let s = model.snapshot else { return }
+        let got = await Self.entries(model.service, hit.id, [s.me.id] + s.friendIds.sorted())
         if !Task.isCancelled { entries = got ?? known }
     }
     private func fillWatch() async {
@@ -124,8 +125,8 @@ struct TitlePage: View {
         return feed + s.taste.filter { $0.workId == hit.id && !have.contains($0.userId) }
     }
 
-    private static func entries(_ svc: RoomsService, _ id: String) async -> [Entry]? {
-        try? await svc.entries(forWork: id)
+    private static func entries(_ svc: RoomsService, _ id: String, _ people: [String]) async -> [Entry]? {
+        try? await svc.entries(forWork: id, by: people)
     }
 
     // MARK: the top
@@ -567,6 +568,8 @@ struct People: View {
                     }
                     .blur(radius: rated ? 0 : 9)
                     .allowsHitTesting(rated)
+                    // blurred for the eye, so not read out either
+                    .accessibilityHidden(!rated)
                     if !rated && !entries.isEmpty {
                         VStack(spacing: 4) {
                             Text("\(entries.count) of your people logged it").font(K.row).foregroundStyle(K.text)
@@ -772,7 +775,7 @@ private struct EpisodeRow: View {
         .contentShape(Rectangle())
         .opacity(soon ? 0.6 : 1)
         // one you've rated is ticked for good: a tap opens your rating
-        .onTapGesture { if soon { return }; if mine != nil && !on { rate(mine) } else { Task { await model.tick(ep, season: season, show: show, on: !on) } } }
+        .onTapGesture { if soon { return }; if let mine { rate(mine) } else { Task { await model.tick(ep, season: season, show: show, on: !on) } } }
         .onLongPressGesture { if !soon { Haptics.tap(); rate(mine) } }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)

@@ -38,10 +38,18 @@ extension AppModel {
             if w.title.isEmpty { say("Couldn't open that"); return }
             front = .title(w)
         case .room(let id):
-            guard snapshot?.rooms.contains(where: { $0.id == id }) == true else { return }
-            UserDefaults.standard.set(id, forKey: "feedRoom")
-            front = nil; tab = .feed
-        case .bell: front = .notes
+            // a notification brings you here, so what it's about has to be: it's all read again
+            let here = snapshot?.rooms.contains { $0.id == id } == true
+            if here { UserDefaults.standard.set(id, forKey: "feedRoom"); front = nil; tab = .feed }
+            await freshen(5)
+            if !here {
+                let joined = snapshot?.rooms.contains { $0.id == id } == true
+                UserDefaults.standard.set(joined ? id : "", forKey: "feedRoom")
+                front = nil; tab = .feed
+            }
+        case .bell:
+            front = .notes
+            await freshen(5)
         case .year:
             // on offer in December and January, as on your page
             guard let y = Review.storyYear(today: Stamp.today()) else { front = .you; return }

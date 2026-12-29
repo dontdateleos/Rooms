@@ -366,7 +366,7 @@ struct PersonPage: View {
             VStack(spacing: 6) {
                 CharacterView(p.profile, size: FaceSize.big, poke: true)
                 Text(p.profile.handle).font(K.title).foregroundStyle(K.text).padding(.top, 8)
-                Text("\(RoomsKit.People.desk(p.entries)) · \(p.entries.count) \(p.entries.count == 1 ? "review" : "reviews")")
+                Text("\(RoomsKit.People.desk(p.entries)) · \(p.count) \(p.count == 1 ? "review" : "reviews")")
                     .font(K.sub).foregroundStyle(K.secondary)
                 if let bio = p.profile.bio, !bio.isEmpty {
                     Text(bio).font(K.body).foregroundStyle(K.text).multilineTextAlignment(.center).padding(.top, 2)

@@ -94,7 +94,7 @@ struct StepButton: View {
     let on: RoomSnapshot.On
     var wide = false
     var body: some View {
-        if let s = NextStep.after(on.at, kind: on.kind) {
+        if let s = NextStep.after(on.at, kind: on.kind, lengths: on.lengths ?? []) {
             Button(intent: WatchedIntent(key: on.key, at: s.at)) {
                 Text(s.label).font(.system(size: 13, weight: .heavy)).foregroundColor(Look.onOrange)
                     .lineLimit(1).minimumScaleFactor(0.8).fixedSize(horizontal: !wide, vertical: false)
@@ -159,7 +159,7 @@ struct RoomFaces: View {
     }
 
     private func stepping(_ s: RoomSnapshot) -> RoomSnapshot.On? {
-        s.on?.first { NextStep.after($0.at, kind: $0.kind) != nil }
+        s.on?.first { NextStep.after($0.at, kind: $0.kind, lengths: $0.lengths ?? []) != nil }
     }
 
     func smallView(_ s: RoomSnapshot) -> some View {

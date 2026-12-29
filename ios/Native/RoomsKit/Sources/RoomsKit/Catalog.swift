@@ -101,9 +101,15 @@ public enum Sources {
         return "https://images.igdb.com/igdb/image/upload/t_cover_big/\(id).jpg"
     }
     static func year(fromUnix v: JSONValue?) -> String? {
-        guard let t = v?.int, t != 0 else { return nil }
+        guard let t = v?.int, t != 0, abs(t) < 10_000_000_000 else { return nil }
         var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!
         return String(c.component(.year, from: Date(timeIntervalSince1970: TimeInterval(t))))
+    }
+
+    /// the day it came out, "2026-12-17"
+    static func day(fromUnix v: JSONValue?) -> String? {
+        guard let t = v?.int, t != 0, abs(t) < 10_000_000_000 else { return nil }
+        return String(Stamp.iso(Date(timeIntervalSince1970: TimeInterval(t))).prefix(10))
     }
 
     /// the exact title first, then the better known, then the source's own order (`known`)
@@ -132,7 +138,9 @@ public enum Sources {
         known(d["results"]?.array ?? [], term: term, title: { $0["name"]?.string }, weight: { Double($0["popularity"]?.string ?? "") ?? 0 })
             .prefix(6).compactMap { r in
                 guard let id = r["id"]?.int, let t = r["name"]?.string else { return nil }
-                return Work(id: "tv:\(id)", kind: .tv, title: t, year: (r["first_air_date"]?.string).map { String($0.prefix(4)) }, cover: tmdbImage(r["poster_path"]))
+                var w = Work(id: "tv:\(id)", kind: .tv, title: t, year: (r["first_air_date"]?.string).map { String($0.prefix(4)) }, cover: tmdbImage(r["poster_path"]))
+                if let d = r["first_air_date"]?.string, !d.isEmpty { w.release = d }
+                return w
             }
     }
 
@@ -155,8 +163,10 @@ public enum Sources {
 
     static func game(_ x: JSONValue) -> Work? {
         guard let id = x["id"]?.int, let t = x["name"]?.string else { return nil }
-        return Work(id: "game:\(id)", kind: .game, title: t, year: year(fromUnix: x["first_release_date"]), cover: igdbCover(x),
-                    creator: x["involved_companies"]?.array?.first?["company"]?["name"]?.string)
+        var w = Work(id: "game:\(id)", kind: .game, title: t, year: year(fromUnix: x["first_release_date"]), cover: igdbCover(x),
+                     creator: x["involved_companies"]?.array?.first?["company"]?["name"]?.string)
+        w.release = day(fromUnix: x["first_release_date"])
+        return w
     }
 
     static func crewName(_ credits: JSONValue?, _ jobs: String...) -> String {
@@ -197,6 +207,7 @@ public enum Sources {
         if let p = tmdbImage(d["poster_path"]) { w.cover = p }
         if !made.isEmpty { w.creator = made }
         if let n = d["number_of_episodes"]?.int, n > 0 { w.length = n }
+        if let a = d["first_air_date"]?.string, !a.isEmpty { w.release = a }
         w.meta = .object(["genres": .array((d["genres"]?.array ?? []).compactMap { $0["name"] }), "overview": .string(d["overview"]?.string ?? ""),
                           "backdrop": .string(d["backdrop_path"]?.string ?? "")])
         w.credits = obj([("creator", made), ("writer", made), ("director", crewName(cr, "Director")), ("dp", crewName(cr, "Director of Photography")),
@@ -222,6 +233,7 @@ public enum Sources {
         var genres: [String] = []
         for n in (x["genres"]?.array ?? []) + (x["themes"]?.array ?? []) { if let s = n["name"]?.string, !genres.contains(s) { genres.append(s) } }
         if !dev.isEmpty { w.creator = dev }
+        if let d = day(fromUnix: x["first_release_date"]) { w.release = d }
         w.meta = .object(["genres": .array(genres.map { .string($0) }), "overview": .string(x["summary"]?.string ?? "")])
         w.credits = obj([("studio", dev)])
         return w
@@ -483,7 +495,7 @@ public struct WorkerCatalog: Catalog {
         case .tv: return (try? await worker.tmdb("tv/\(raw)", ["append_to_response": "credits"])).map { Sources.showDetail($0, over: hit) } ?? hit
         case .book: return (try? await worker.openLibrary("/works/\(raw).json")).map { Sources.bookDetail($0, over: hit) } ?? hit
         case .game:
-            let q = "where id = \(Int(raw) ?? 0); fields name,summary,genres.name,themes.name,involved_companies.company.name,involved_companies.developer;"
+            let q = "where id = \(Int(raw) ?? 0); fields name,summary,first_release_date,genres.name,themes.name,involved_companies.company.name,involved_companies.developer;"
             return (try? await worker.igdb("games", body: q)).map { Sources.gameDetail($0, over: hit) } ?? hit
         }
     }

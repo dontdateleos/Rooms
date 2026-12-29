@@ -45,6 +45,8 @@ struct NotesPage: View {
             mark = model.noteMark
             model.notesSeen()
         }
+        // what comes in while it's open is being looked at
+        .onChange(of: model.freshNotes) { _, n in if n > 0 { model.notesSeen() } }
     }
 }
 

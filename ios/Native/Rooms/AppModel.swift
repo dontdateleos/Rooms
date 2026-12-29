@@ -92,6 +92,15 @@ final class AppModel {
     var shownAhead = Set(UserDefaults.standard.stringArray(forKey: "shownAhead") ?? [])
     /// what the phone says about telling you when something's out
     var canTell = CanTell.unknown
+    /// logs you've reacted to or answered that the snapshot doesn't hold, by id
+    var opened: [String: Entry] = [:]
+    /// loads are numbered as they start: one that comes back after a newer one is let go, and so
+    /// is one that began before you signed out
+    @ObservationIgnored private var loads = 0
+    @ObservationIgnored private var newest = 0
+    @ObservationIgnored private var visit = 0
+    /// when the last load that worked began
+    @ObservationIgnored private(set) var loadedAt: Date?
     /// logs made with no signal, waiting to go
     let outbox: Outbox
     @ObservationIgnored var sending = false
@@ -163,7 +172,10 @@ final class AppModel {
     /// the Feed tab's dot: something from your people since you last looked
     var feedDot: Bool {
         guard let s = snapshot else { return false }
-        return Feed.fresh(Feed.entries(s), me: s.me.id, since: feedMark)
+        // only the newest is read, so the bar costs nothing to draw
+        let yours = s.friendIds
+        guard let at = s.feed.lazy.filter({ yours.contains($0.userId) && !Feed.quiet($0) }).compactMap(\.createdAt).max() else { return false }
+        return (Stamp.date(at) ?? .distantPast) > feedMark
     }
     func feedSeen() {
         feedMark = Date()
@@ -334,18 +346,19 @@ final class AppModel {
     /// after any way of signing in: load you, or ask for a handle
     func enter(userId: String) async {
         loadError = nil
+        visit += 1; loadedAt = nil; snapshot = nil
         do {
             let me: Profile
             do {
                 guard let p = try await service.profile(id: userId) else { phase = .claim(userId: userId); return }
                 me = p
                 Self.keepProfile(p)
-            } catch where outbox.isOffline(error) {
-                // no signal: open on the you we kept, not the sign-in screen; it all loads
-                // when the line comes back
+            } catch {
+                // no signal, or the server fell over: open on the you we kept, not the sign-in
+                // screen; it all loads when the line comes back, or the next time you open it
                 guard let kept = Self.keptProfile(userId) else { throw error }
                 snapshot = Snapshot(me: kept)
-                loadError = "No connection. Logs you make now send when you're back."
+                loadError = outbox.isOffline(error) ? "No connection. Logs you make now send when you're back." : "Couldn't load everything. Pull down to try again."
                 phase = .ready
                 return
             }
@@ -374,17 +387,29 @@ final class AppModel {
 
     func load(_ me: Profile? = nil) async {
         guard let me = me ?? self.me else { return }
+        loads += 1
+        let turn = loads, whose = visit, began = Date()
         do {
-            var new = try await service.snapshot(for: me)
+            var new = try await service.snapshot(for: me, keeping: snapshot)
             // runs from further afield than the snapshot goes, kept while the app's open
             let away = outsideRuns.filter { id in !new.themeLists.contains { $0.id == id } }
             if !away.isEmpty, let more = try? await service.runs(ids: away) { new.add(more) }
+            guard whose == visit, turn > newest else { return }
+            newest = turn
             keepOlder(under: snapshot, new: new)
             snapshot = new
+            loadedAt = began
             loadError = nil
+            // what's here now is newer than what was kept hold of; changes still to send go on top
+            for id in new.feed.map(\.id) + new.mine.map(\.id) { opened[id] = nil }
+            for p in outbox.waiting(for: me.id) where p.isChange == true { if let id = p.sentAs { editEntry(id) { $0 = p.draft.on($0) } } }
+            if tab == .feed, phase == .ready, !service.isDemo { feedSeen() }
             findCurated()
             syncNative()
+            // the line's good: anything still waiting goes
+            if !service.isDemo, !sending, !outbox.waiting(for: me.id).isEmpty { Task { await sendWaiting() } }
         } catch {
+            guard whose == visit else { return }
             if snapshot == nil { snapshot = Snapshot(me: me) }
             loadError = RoomsError.plain(error)
         }
@@ -393,10 +418,25 @@ final class AppModel {
     /// the line came back: send what waited, and if the app opened with no signal, load it all
     func backOnline() async {
         await sendWaiting()
-        if loadError != nil, let me { await load(me) }
+        guard loadError != nil, let me else { return }
+        await load(me)
+        // what a start with no signal had to leave
+        guard loadError == nil, phase == .ready else { return }
+        await followHeld()
+        await refreshPush()
+        await cameForward()
+    }
+
+    /// load again if the last one's older than this; true if it did
+    @discardableResult
+    func freshen(_ seconds: TimeInterval = 60) async -> Bool {
+        if let at = loadedAt, Date().timeIntervalSince(at) < seconds { return false }
+        await load()
+        return true
     }
 
     func claimed(_ me: Profile) async {
+        Self.keepProfile(me)
         await load(me)
         phase = .ready
         // the invite that brought you here, tapped before you had an account
@@ -407,7 +447,16 @@ final class AppModel {
         await service.signOut()
         UserDefaults.standard.removeObject(forKey: "keptProfile")
         forgetOnPhone()
-        snapshot = nil
+        visit += 1; loadedAt = nil
+        snapshot = nil; loadError = nil; opened = [:]; quietUndo = nil; logging = nil; toast = nil
+        picks = []; pickWorks = [:]
+        // what the phone remembered about this person, so the next one starts fresh. The bell and
+        // the Feed count from now, as they do for anyone arriving
+        for k in ["feedRoom", "startDone", "recentSearches", "hearAnswered", "inviteClosed", "nowHidden", "staleSnooze", "shownAhead", "monthReviewed"] {
+            UserDefaults.standard.removeObject(forKey: k)
+        }
+        nowHidden = [:]; snoozed = [:]; shownAhead = []
+        notesSeen(); feedSeen()
         older = [:]; feedEnds = []; monthLogs = [:]; everyone = []; everyoneIs = .idle; outsideRuns = []
         front = nil
         tab = .home

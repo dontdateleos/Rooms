@@ -768,7 +768,13 @@ async function pushSend(request, env, ctx, cors) {
   const asked = await Promise.all((rooms.length ? rooms : [b.room || null]).map(room =>
     rpc("push_targets_for", { p_sender:sender, p_room:room, p_user:b.to || null, p_kind:kind }).then(r => r.ok ? r.json() : null).catch(() => null)));
   if (asked.every(x => !x)) return json({ error:"couldn't check who to tell" }, 502, cors);
-  await deliver(env, asked.flatMap(x => x || []), note, ctx);
+  /* each phone once, with the room it's in to open: someone in only the second room of two
+     would otherwise be sent to one they can't see */
+  const told = new Set();
+  await Promise.all(asked.map((list, i) => {
+    const fresh = (list || []).filter(s => !told.has(s.endpoint) && told.add(s.endpoint));
+    const its = i && rooms[i] ? { ...note, url:String(note.url || "").replace(rooms[0], rooms[i]), tag:String(note.tag || "").replace(rooms[0], rooms[i]) } : note;
+    return fresh.length ? deliver(env, fresh, its, ctx) : null; }));
   /* not how many phones it reached: that would say who has turned you off */
   return json({ ok:true }, 200, cors);
 }

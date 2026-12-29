@@ -27,7 +27,7 @@ public final class DemoService: RoomsService, @unchecked Sendable {
         if let p = NameFilter.handleProblem(handle) { throw RoomsError.message(p) }
         var me = data.me; me.handle = handle; return me
     }
-    public func snapshot(for me: Profile) async throws -> Snapshot { data.snapshot() }
+    public func snapshot(for me: Profile, keeping was: Snapshot?) async throws -> Snapshot { data.snapshot() }
 
     // MARK: logging, in memory
 
@@ -52,6 +52,9 @@ public final class DemoService: RoomsService, @unchecked Sendable {
         }
     }
 
+    public func entries(forWork id: String, by people: [String]) async throws -> [Entry] {
+        try await entries(forWork: id).filter { people.contains($0.userId) }
+    }
     public func entries(forWork id: String) async throws -> [Entry] {
         let d = data, snap = d.snapshot()
         return d.entries.filter { $0.workId == id }.map { d.dressed($0, works: snap.works, people: snap.people.merging([d.me.id: d.me]) { a, _ in a }) }
@@ -62,6 +65,7 @@ public final class DemoService: RoomsService, @unchecked Sendable {
         if let p = draft.problem { throw RoomsError.message(p) }
         await wait()
         let id = change { d -> String in
+            let editId = editId ?? draft.id
             var e = Entry(id: editId ?? "e-\(UUID().uuidString.prefix(8).lowercased())", userId: userId, workId: draft.workId, ratedOn: draft.ratedOn, score: draft.score)
             let note = draft.note?.trimmingCharacters(in: .whitespacesAndNewlines)
             e.note = note?.isEmpty == false ? note : nil

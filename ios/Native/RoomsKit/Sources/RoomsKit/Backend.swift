@@ -91,18 +91,22 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
 
     // MARK: the tabs
 
-    public func snapshot(for me: Profile) async throws -> Snapshot {
+    public func snapshot(for me: Profile, keeping was: Snapshot?) async throws -> Snapshot {
         let db = client
+        // what a part falls back to when it can't be read: what you had, if it's still you
+        let was = was?.me.id == me.id ? was : nil
         // every one of yours, however many: what isn't here drops out of your Journal and your
         // order, and saving the order would then lose its place for good
         async let mine: [Entry] = Self.pages { from, to in
             try await db.from("entries").select(Self.entrySelect).eq("user_id", value: me.id)
                 .order("rated_on", ascending: false).order("created_at", ascending: false).order("id").range(from: from, to: to).execute().value
         }
-        async let nows: [Now] = db.from("nows").select("*,works(*)").order("updated_at", ascending: false).limit(60).execute().value
+        // yours on their own, so a busy room can't push what you're on off the end
+        async let myNows: [Now] = db.from("nows").select("*,works(*)").eq("user_id", value: me.id).order("updated_at", ascending: false).execute().value
+        async let nows: [Now] = db.from("nows").select("*,works(*)").neq("user_id", value: me.id).order("updated_at", ascending: false).limit(200).execute().value
         async let follows: [Follow] = db.from("follows").select("follower,followee").eq("follower", value: me.id).execute().value
         async let followers: [Follow] = db.from("follows").select("follower,followee,created_at").eq("followee", value: me.id)
-            .order("created_at", ascending: false).limit(60).execute().value
+            .order("created_at", ascending: false).limit(500).execute().value
         // the newest runs from anyone, and every one of yours, so an old run of yours can't
         // fall off the end
         async let themeLists: [ThemeList] = db.from("theme_lists").select("*").order("updated_at", ascending: false).limit(60).execute().value
@@ -110,25 +114,31 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         async let members: [RoomMember] = db.from("room_members").select("room_id,user_id,joined_at").eq("user_id", value: me.id).execute().value
         async let lists: [UserList] = db.from("lists").select("id,owner,name,created_at").eq("owner", value: me.id).order("created_at").limit(1).execute().value
         async let tops: [TopList] = db.from("top_lists").select("id,owner,name").eq("owner", value: me.id).execute().value
-        async let seen: [Seen] = db.from("seen").select("user_id,work_id").eq("user_id", value: me.id).execute().value
+        async let seen: [Seen] = Self.pages { from, to in
+            try await db.from("seen").select("user_id,work_id").eq("user_id", value: me.id).order("work_id").range(from: from, to: to).execute().value
+        }
         // row level security gives back only the ones you sent or were sent
         async let hands: [Handover] = db.from("handovers").select("id,sender,recipient,work_id,note,created_at,acted_at,accepted,works(*)")
             .order("created_at", ascending: false).limit(100).execute().value
 
         var snap = Snapshot(me: me)
         snap.mine = try await mine
-        snap.nows = (try? await nows) ?? []
-        snap.follows = (try? await follows) ?? []
-        snap.followers = (try? await followers) ?? []
-        let ownRuns = (try? await myThemeLists) ?? []
+        snap.nows = ((try? await myNows) ?? was?.nows.filter { $0.userId == me.id } ?? [])
+            + ((try? await nows) ?? was?.nows.filter { $0.userId != me.id } ?? [])
+        snap.follows = (try? await follows) ?? was?.follows ?? []
+        snap.followers = (try? await followers) ?? was?.followers ?? []
+        let ownRuns = (try? await myThemeLists) ?? was?.themeLists.filter { $0.owner == me.id } ?? []
         let ownIds = Set(ownRuns.map(\.id))
-        snap.themeLists = ownRuns + ((try? await themeLists) ?? []).filter { !ownIds.contains($0.id) }
-        let myRooms = (try? await members) ?? []
-        let upNextList = (try? await lists)?.first
-        do { snap.topLists = try await tops } catch { snap.topLists = []; snap.ranksLoaded = false }
-        snap.seen = Set(((try? await seen) ?? []).map(\.workId))
-        snap.handovers = (try? await hands) ?? []
-        snap.upNextListId = upNextList?.id
+        snap.themeLists = ownRuns + ((try? await themeLists) ?? was?.themeLists ?? []).filter { !ownIds.contains($0.id) && $0.owner != me.id }
+        let gotRooms = try? await members
+        let myRooms = gotRooms ?? was?.roomMembers.filter { $0.userId == me.id } ?? []
+        let gotLists = try? await lists
+        let upNextList = gotLists?.first
+        // an order that couldn't be read is the one you had, and never looks like having none
+        do { snap.topLists = try await tops } catch { snap.topLists = was?.topLists ?? []; snap.ranksLoaded = was?.ranksLoaded ?? false }
+        snap.seen = (try? await seen).map { Set($0.map(\.workId)) } ?? was?.seen ?? []
+        snap.handovers = (try? await hands) ?? was?.handovers ?? []
+        snap.upNextListId = gotLists == nil ? was?.upNextListId : upNextList?.id
 
         async let upNext: [ListItem] = Self.items(db, of: upNextList)
         let listIds = snap.themeLists.map(\.id)
@@ -143,12 +153,15 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
                 .order("top_list_id").order("work_id").range(from: from, to: to).execute().value
         }
 
-        snap.upNext = (try? await upNext) ?? []
-        snap.themeItems = (try? await items) ?? []
-        snap.themeLikes = (try? await likes) ?? []
-        snap.rooms = (try? await rooms) ?? []
-        snap.roomMembers = (try? await roomPeople) ?? []
-        do { snap.topItems = try await topItems } catch { snap.topItems = []; snap.ranksLoaded = false }
+        let gotNext = try? await upNext
+        snap.upNext = (gotLists == nil ? nil : gotNext) ?? was?.upNext ?? []
+        snap.themeItems = (try? await items) ?? was?.themeItems.filter { listIds.contains($0.listId) } ?? []
+        snap.themeLikes = (try? await likes) ?? was?.themeLikes.filter { listIds.contains($0.listId) } ?? []
+        snap.rooms = (try? await rooms) ?? was?.rooms ?? []
+        snap.roomMembers = (try? await roomPeople) ?? was?.roomMembers ?? []
+        do { snap.topItems = try await topItems } catch {
+            snap.topLists = was?.topLists ?? snap.topLists; snap.topItems = was?.topItems ?? []; snap.ranksLoaded = was?.ranksLoaded ?? false
+        }
 
         // Feed: the newest from the people you follow and share a room with. Row level
         // security lets every public entry through, so asking for everyone's newest would
@@ -173,8 +186,8 @@ public final class SupabaseService: RoomsService, @unchecked Sendable {
         async let saves: [Save] = db.from("theme_list_saves").select("list_id").eq("user_id", value: me.id).execute().value
         async let theirRuns: [ThemeList] = myPeople.isEmpty ? [] : db.from("theme_lists").select("*").in("owner", values: myPeople)
             .order("updated_at", ascending: false).limit(100).execute().value
-        snap.taste = (try? await taste) ?? []
-        snap.savedLists = Set(((try? await saves) ?? []).map(\.list_id))
+        snap.taste = (try? await taste) ?? was?.taste ?? []
+        snap.savedLists = (try? await saves).map { Set($0.map(\.list_id)) } ?? was?.savedLists ?? []
         // your people's runs come whole, however many strangers have moved one since
         var had = Set(snap.themeLists.map(\.id))
         var more = ((try? await theirRuns) ?? []).filter { had.insert($0.id).inserted }
@@ -219,16 +232,27 @@ extension SupabaseService {
         return full
     }
 
-    public func entries(forWork id: String) async throws -> [Entry] {
-        try await client.from("entries").select(Self.entrySelect).eq("work_id", value: id)
-            .order("created_at", ascending: false).limit(200).execute().value
+    public func entries(forWork id: String, by people: [String]) async throws -> [Entry] {
+        // asked for by name: the newest from anyone would be strangers, with yours off the end
+        var out: [Entry] = []
+        for start in stride(from: 0, to: people.count, by: 80) {
+            out += try await client.from("entries").select(Self.entrySelect).eq("work_id", value: id)
+                .in("user_id", values: Array(people[start..<min(start + 80, people.count)]))
+                .order("created_at", ascending: false).limit(200).execute().value as [Entry]
+        }
+        return people.count <= 80 ? out : out.sorted { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
     }
 
     public func save(_ draft: EntryDraft, userId: String, editId: String?) async throws -> Entry {
         if let p = draft.problem { throw RoomsError.message(p) }
-        let row = EntryRow(draft: draft, userId: userId)
+        var row = EntryRow(draft: draft, userId: userId)
         if let editId {
             return try await client.from("entries").update(row).eq("id", value: editId).select(Self.entrySelect).single().execute().value
+        }
+        // the id is the phone's own, so one whose answer was lost and is sent again lands on itself
+        if let id = draft.id {
+            row.id = id
+            return try await client.from("entries").upsert(row, onConflict: "id").select(Self.entrySelect).single().execute().value
         }
         return try await client.from("entries").insert(row).select(Self.entrySelect).single().execute().value
     }
@@ -514,9 +538,12 @@ extension SupabaseService {
         guard let p = try await profile(id: id) else { throw RoomsError.message("Couldn't find them.") }
         async let es: [Entry] = client.from("entries").select(Self.entrySelect).eq("user_id", value: id).eq("part", value: false)
             .order("created_at", ascending: false).limit(200).execute().value
+        async let all = client.from("entries").select("id", head: true, count: .exact).eq("user_id", value: id).eq("part", value: false)
+            .is("context->before", value: nil).execute().count
         async let ls: [ThemeList] = client.from("theme_lists").select("*").eq("owner", value: id).order("updated_at", ascending: false).limit(30).execute().value
         async let tops: [TopList] = client.from("top_lists").select("id,owner,name").eq("owner", value: id).eq("name", value: "all time").limit(1).execute().value
         var page = ProfilePage(profile: p, entries: (try? await es) ?? [], lists: (try? await ls) ?? [])
+        page.total = try? await all
         if !page.lists.isEmpty {
             page.listItems = (try? await client.from("theme_list_items").select("*").in("list_id", values: page.lists.map(\.id)).execute().value) ?? []
         }
@@ -659,12 +686,10 @@ extension SupabaseService {
         async let people: [Profile] = db.from("profiles").select("id,handle,bio,avatar").in("id", values: owners).execute().value
         let items = try await Self.runItems(db, ids)
         let workIds = Array(Set(items.map(\.workId)))
-        let works: [Work] = workIds.isEmpty ? [] : try await db.from("works").select("*").in("id", values: workIds).execute().value
+        let works: [Work] = try await Self.works(db, workIds)
         return RunsFound(lists: lists, items: items, likes: (try? await likes) ?? [], works: works, people: (try? await people) ?? [])
     }
 
-    /// everything on these runs, a thousand rows at a time: one answer never holds more, and
-    /// the rest used to go missing without a word
     /// titles by id, eighty at a time: any more and the address gets too long to send
     static func works(_ db: SupabaseClient, _ ids: [String]) async throws -> [Work] {
         var out: [Work] = []
@@ -674,6 +699,8 @@ extension SupabaseService {
         return out
     }
 
+    /// everything on these runs, a thousand rows at a time: one answer never holds more, and
+    /// the rest used to go missing without a word
     static func runItems(_ db: SupabaseClient, _ ids: [String]) async throws -> [ThemeListItem] {
         var out: [ThemeListItem] = []
         for start in stride(from: 0, to: ids.count, by: 80) {

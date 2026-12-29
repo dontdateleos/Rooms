@@ -175,20 +175,39 @@ extension AppModel {
     @discardableResult
     /// `quiet`: the log sheet shows what happened itself (no toast, no flight); a new log's undo
     /// is kept for `undoQuietLog`
-    func saveLog(_ draft: EntryDraft, work: Work, parents: [Work], edit: Entry?, quiet: Bool = false) async throws -> Entry? {
+    func saveLog(_ given: EntryDraft, work: Work, parents: [Work], edit: Entry?, quiet: Bool = false) async throws -> Entry? {
         guard let me else { throw RoomsError.message("Sign in first.") }
+        // a change to this one is waiting: it goes with that, or the older could land on top
+        if let edit, outbox.change(edit.id, to: given) {
+            let now = given.on(edit)
+            hold(now); editEntry(edit.id) { $0 = now }
+            Task { await sendWaiting() }
+            return now
+        }
+        let id = edit == nil ? given.id ?? UUID().uuidString.lowercased() : nil
+        var kept = given; kept.id = id
+        let draft = kept
         let saved: Work, entry: Entry
         do {
             saved = try await service.ensureWork(work, parents: parents)
             var d = draft; d.workId = saved.id
             entry = try await service.save(d, userId: me.id, editId: edit?.id)
-        } catch where edit == nil && !service.isDemo && outbox.isOffline(error) {
+        } catch where !service.isDemo && outbox.isOffline(error) {
+            // a change to a log that's up already: a note, new stars, "Just me". It waits as a
+            // new log does, and it's shown here as changed meanwhile
+            if let edit {
+                outbox.add(PendingLog(draft: draft, work: work, parents: parents, userId: me.id, sentAs: edit.id, isChange: true))
+                let now = draft.on(edit)
+                hold(now); editEntry(edit.id) { $0 = now }
+                say("Saved on your phone · it'll send when you're back online")
+                return now
+            }
             let nows = snapshot?.nows ?? [], next = snapshot?.upNext ?? []
-            let kept = PendingLog(draft: draft, work: work, parents: parents, userId: me.id)
+            let waiting = PendingLog(draft: draft, work: work, parents: parents, userId: me.id)
             quietUndo = { [weak self] in
                 guard let self else { return false }
                 // it may have gone while the sheet was open: then it's taken back from there
-                let there = self.outbox.find(kept.id)?.sentAs ?? (self.outbox.find(kept.id) == nil ? self.outbox.sent[work.id]?.id : nil)
+                let there = self.outbox.find(waiting.id)?.sentAs ?? (self.outbox.find(waiting.id) == nil ? self.outbox.sent[work.id]?.id : nil)
                 if let there {
                     do { try await self.service.deleteEntry(id: there) }
                     catch { self.oops(error, "Couldn't take that back"); return false }
@@ -198,18 +217,20 @@ extension AppModel {
                     if let n = nows.first(where: { $0.userId == me.id && $0.workId == work.id }) {
                         try? await self.service.startNow(work.id, at: n.at, userId: me.id, started: false)
                     }
-                    self.outbox.drop(kept.id)
+                    self.outbox.drop(waiting.id)
                     await self.load()
                     self.say("Taken back")
                     return true
                 }
-                self.outbox.drop(kept.id)
+                self.outbox.drop(waiting.id)
+                // it can have got there with only the answer lost
+                if let id { Task { try? await self.service.deleteEntry(id: id) } }
                 self.optimistic { s in s.nows = nows; s.upNext = next }
                 self.say("Taken back")
                 return true
             }
             withAnimation {
-                outbox.add(kept)
+                outbox.add(waiting)
                 // out of what you're on and Up next here and now, as a sent log would be;
                 // the send takes them out on the server too
                 optimistic { s in
@@ -279,15 +300,18 @@ extension AppModel {
     func tellRooms(_ w: Work, score: Int, note: String?, day: String, justMe: Bool) {
         guard let s = snapshot, !justMe, !PartID.isPart(w.id),
               day >= Stamp.today(Date().addingTimeInterval(-2 * 86400)) else { return }
-        for r in s.rooms where s.members(of: r.id).count > 1 {
-            let n = Ping.logged(w, score: score, note: note, by: s.me.handle, room: r.id, quiet: Ahead.someoneIsOn(w.id, in: r.id, s))
-            Task { await service.tell(n) }
-        }
+        // one message for all of them, so someone in two of your rooms hears it once
+        let rooms = s.rooms.map(\.id).filter { s.members(of: $0).count > 1 }
+        guard let first = rooms.first else { return }
+        let n = Ping.logged(w, score: score, note: note, by: s.me.handle, room: first,
+                            quiet: rooms.contains { Ahead.someoneIsOn(w.id, in: $0, s) }).toRooms(rooms)
+        Task { await service.tell(n) }
     }
 
     func deleteLog(_ e: Entry) async {
         do {
             try await service.deleteEntry(id: e.id)
+            outbox.dropChange(e.id)
             Haptics.done()
             await load()
             say("Deleted")
@@ -299,7 +323,8 @@ extension AppModel {
 
 extension AppModel {
     /// change one entry wherever the snapshot holds it
-    private func editEntry(_ id: String, _ f: (inout Entry) -> Void) {
+    func editEntry(_ id: String, _ f: (inout Entry) -> Void) {
+        if opened[id] != nil { f(&opened[id]!) }
         guard var s = snapshot else { return }
         if let i = s.feed.firstIndex(where: { $0.id == id }) { f(&s.feed[i]) }
         if let i = s.mine.firstIndex(where: { $0.id == id }) { f(&s.mine[i]) }
@@ -309,10 +334,15 @@ extension AppModel {
         for (k, es) in older { if let i = es.firstIndex(where: { $0.id == id }) { f(&older[k]![i]) } }
     }
 
+    /// keep hold of one the snapshot doesn't have (from a title's page, or somebody's own), so a
+    /// heart or a reply on it has somewhere to go
+    func hold(_ e: Entry) { opened[e.id] = e }
+
     /// the entry as we hold it now, so a reaction or a reply shows at once
     func live(_ e: Entry) -> Entry {
         if let s = snapshot, let x = s.feed.first(where: { $0.id == e.id }) ?? s.mine.first(where: { $0.id == e.id })
             ?? s.myParts.first(where: { $0.id == e.id }) { return x }
+        if let x = opened[e.id] { return x }
         if let x = everyone.first(where: { $0.id == e.id }) { return x }
         for es in older.values { if let x = es.first(where: { $0.id == e.id }) { return x } }
         return e
@@ -360,7 +390,7 @@ extension AppModel {
         guard let me else { return }
         let since = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-7 * 86400))
         if everyone.isEmpty { everyoneIs = .busy }
-        do { everyone = try await service.everyone(userId: me.id, since: since); everyoneIs = .done }
+        do { everyone = try await service.everyone(userId: me.id, since: since); everyoneIs = .done; for e in everyone { opened[e.id] = nil } }
         catch { if everyone.isEmpty { everyoneIs = Task.isCancelled ? .idle : .failed } }
     }
 
@@ -379,7 +409,21 @@ extension AppModel {
     func loadSoon() async {
         if let at = soonAt, Date().timeIntervalSince(at) < 12 * 3600, !soon.isEmpty { return }
         let got = await catalog.soon(kinds: Set(Kind.allCases))
-        if !got.isEmpty { soon = got; soonAt = Date() }
+        if !got.isEmpty { soon = got; soonAt = Date(); await keepOutDays() }
+    }
+
+    /// a title's page has asked its source: if the day it's out has moved, what's on your Up next
+    /// moves with it, and so does the notification
+    func learned(_ w: Work) {
+        guard let r = w.release, !r.isEmpty, let s = snapshot, s.inUpNext(w.id), s.work(w.id)?.release != r else { return }
+        optimistic { s in
+            s.works[w.id]?.release = r
+            for i in s.upNext.indices where s.upNext[i].workId == w.id { s.upNext[i].work?.release = r }
+        }
+        Task {
+            await keepOutDays()
+            _ = try? await service.ensureWork(w, parents: [])
+        }
     }
 
     /// a heart, or a face; the same one again takes it back
@@ -388,6 +432,7 @@ extension AppModel {
         let cur = e.reactions?.first { $0.userId == me.id }
         let off = cur.map(ReactionKind.kind) == kind
         Haptics.tap()
+        hold(e)
         editEntry(e.id) { x in
             x.reactions = (x.reactions ?? []).filter { $0.userId != me.id }
             if !off { x.reactions?.append(Reaction(entryId: e.id, userId: me.id, kind: kind == "like" ? nil : kind)) }
@@ -414,6 +459,7 @@ extension AppModel {
             var r = try await service.reply(entryId: e.id, body: body, userId: me.id)
             r.profile = r.profile ?? me
             if e.userId != me.id { let n = Ping.replied(body, to: e, by: me.handle); Task { await service.tell(n) } }
+            hold(live(e))
             editEntry(e.id) { x in x.replies = (x.replies ?? []) + [r] }
             Haptics.done()
             return true
@@ -424,6 +470,7 @@ extension AppModel {
     }
 
     func deleteReply(_ r: Reply, on e: Entry) async {
+        hold(live(e))
         editEntry(e.id) { x in x.replies?.removeAll { $0.id == r.id } }
         do { try await service.deleteReply(id: r.id); say("Taken back") }
         catch { editEntry(e.id) { x in x.replies = e.replies }; say("Couldn't take it back") }

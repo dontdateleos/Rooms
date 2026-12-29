@@ -14,6 +14,11 @@ extension AppModel {
             .compactMap { n in (n.work ?? s.work(n.workId)).map { (n, $0) } }
     }
 
+    /// the next step on it, knowing where its seasons end once they've been found
+    func nextStep(_ n: Now, _ w: Work) -> NextStep? {
+        NextStep.after(n.at, kind: w.kind.rawValue, lengths: seasonLengths(SeasonsOf.shared.of(w)))
+    }
+
     /// one step on, and says so
     func step(_ w: Work, _ s: NextStep) async {
         guard await startNow(w, at: s.at) else { return }
@@ -27,7 +32,7 @@ extension AppModel {
     func quickActions() {
         var items: [UIApplicationShortcutItem] = []
         for (n, w) in onTheGo.prefix(2) {
-            guard let s = NextStep.after(n.at, kind: w.kind.rawValue) else { continue }
+            guard let s = nextStep(n, w) else { continue }
             items.append(UIApplicationShortcutItem(
                 type: QuickAction.step, localizedTitle: s.label, localizedSubtitle: w.title,
                 icon: UIApplicationShortcutIcon(systemImageName: w.kind == .tv ? "checkmark.circle" : "book"),
@@ -88,7 +93,7 @@ struct PlusMenu: View {
         ForEach(Array(model.onTheGo.prefix(3)), id: \.work.id) { item in
             let n = item.now, w = item.work
             Section(w.title) {
-                if let s = NextStep.after(n.at, kind: w.kind.rawValue) {
+                if let s = model.nextStep(n, w) {
                     Button(s.label, systemImage: w.kind == .tv ? "checkmark.circle" : "book") {
                         Task { await model.step(w, s) }
                     }

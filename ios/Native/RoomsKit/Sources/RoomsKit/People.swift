@@ -13,6 +13,9 @@ public struct ProfilePage: Sendable {
     public var listItems: [ThemeListItem]
     /// their all-time four
     public var four: [String]
+    /// how many they have in all: `entries` stops at the newest two hundred
+    public var total: Int?
+    public var count: Int { max(total ?? 0, entries.count) }
     public init(profile: Profile, entries: [Entry] = [], lists: [ThemeList] = [], listItems: [ThemeListItem] = [], four: [String] = []) {
         self.profile = profile; self.entries = entries; self.lists = lists; self.listItems = listItems; self.four = four
     }

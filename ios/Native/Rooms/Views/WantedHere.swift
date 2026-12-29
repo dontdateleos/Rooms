@@ -28,7 +28,7 @@ struct WantedHere: View {
 
     @ViewBuilder private func wanted(_ got: RoomWants) -> some View {
         if got.wants.isEmpty {
-            Text(got.sharers.count < 2 ? "You're the first to share yours. Titles show up here once someone else does." : "Nothing's on two lists yet.")
+            Text(got.sharers.count < 2 ? "You're the first to share yours. Titles show up here once someone else does." : "Nothing's on two lists yet. A title counts from the day after you add it.")
                 .font(K.sub).foregroundStyle(K.secondary).padding(.horizontal, K.gutter)
         }
         ForEach(got.wants.prefix(5)) { w in
@@ -74,7 +74,7 @@ struct WantedHere: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(others.isEmpty ? "See what you all want to watch" : "\(Feed.list(others, max: 3)) \(others.count == 1 ? "shares theirs" : "share theirs")")
                     .font(K.row).foregroundStyle(K.text)
-                Text("Share your Up next with \(room.name) and titles on two or more lists show up here. Nobody sees the rest of yours.")
+                Text("Share your Up next with \(room.name) and titles on two or more lists show up here, from the day after they're added. Nobody sees the rest of yours.")
                     .font(K.sub).foregroundStyle(K.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Button("Share my Up next") { share(true) }.buttonStyle(GreyPillButtonStyle(wide: false)).disabled(busy)
@@ -87,10 +87,17 @@ struct WantedHere: View {
         busy = true
         Haptics.tap()
         Task {
-            do { try await model.service.setShareNext(room.id, on: yes) }
-            catch { model.oops(error, "Couldn't change that") }
-            await look()
+            do {
+                try await model.service.setShareNext(room.id, on: yes)
+                // done, whatever comes of asking what's wanted: the button says so now
+                withAnimation(.easeOut(duration: 0.2)) {
+                    got?.on = yes
+                    if !yes { got?.wants = []; got?.sharers.removeAll { $0 == snap.me.id } }
+                    else if got?.sharers.contains(snap.me.id) == false { got?.sharers.append(snap.me.id) }
+                }
+            } catch { model.oops(error, "Couldn't change that") }
             busy = false
+            await look()
         }
     }
 

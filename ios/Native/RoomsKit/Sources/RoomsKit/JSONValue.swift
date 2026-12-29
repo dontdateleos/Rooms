@@ -40,13 +40,13 @@ public enum JSONValue: Codable, Hashable, Sendable {
     public var string: String? {
         switch self {
         case .string(let s): return s
-        case .number(let n): return n == n.rounded() ? String(Int(n)) : String(n)
+        case .number(let n): return Int(exactly: n).map { String($0) } ?? String(n)
         default: return nil
         }
     }
     public var int: Int? {
         switch self {
-        case .number(let n): return Int(n)
+        case .number(let n): return Int(exactly: n.rounded(.towardZero))  // nil when it's too big to be one
         case .string(let s): return Int(s)
         default: return nil
         }

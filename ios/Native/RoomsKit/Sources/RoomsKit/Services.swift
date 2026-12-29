@@ -5,7 +5,7 @@ import Foundation
 /// since "Disney Plus" and "Disney+" are the same thing to anyone holding a remote.
 public enum Services {
     public static let all: [(key: String, name: String)] = [
-        ("netflix", "Netflix"), ("disney", "Disney+"), ("prime", "Prime Video"), ("apple", "Apple TV+"), ("max", "Max"),
+        ("netflix", "Netflix"), ("disney", "Disney+"), ("prime", "Prime Video"), ("apple", "Apple TV+"), ("max", "HBO Max"),
         ("paramount", "Paramount+"), ("hulu", "Hulu"), ("peacock", "Peacock"), ("stan", "Stan"), ("binge", "Binge"),
         ("now", "NOW"), ("iplayer", "BBC iPlayer"), ("crave", "Crave"), ("mubi", "MUBI"), ("criterion", "Criterion"),
     ]

@@ -99,6 +99,7 @@ one in the logo, the site and the other apps. Small orange words go on black onl
   A notification leaves the stars and words out when someone in the room is partway through it.
 - **Wanted in here** (`WantedHere`, `room_wants`) is what two or more of a room have on Up next, for the
   people who chose to share theirs with it. It's off until each person turns it on, and `privacy.html` says how it works, so change both together.
+  A title counts from the day after it was added, so nobody can fill a list to see what comes back.
 - Someone else's post has Report and Block in its ••• menu; a reply is reported by pressing and
   holding it; an entry's own page has "Report this". App Review's guideline 1.2 needs all three.
 - "+ Me too" on a friend's post fills in their stars and bubbles but logs nothing until you say so.
@@ -164,7 +165,8 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 - Every log, new or being changed, has Today / Yesterday / a calendar and Rewatch in view (the owner's pick). The calendar
   turns into the date once you've picked one. "Just me" sits under the words,
   beside Hide a spoiler. "Still watching it" never loses your place.
-- With no signal, a log waits on the phone and goes when you're back (`Outbox`).
+- With no signal, a log or a change to one waits on the phone and goes when you're back (`Outbox`).
+  A new log's id is made on the phone, so sending it twice still leaves one.
 - A show **jumps the shark** when a later season scores 1½★ or more under its best earlier
   season. The sheet picks the bubble for you and says why; taking it off sticks.
 

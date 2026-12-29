@@ -67,6 +67,17 @@ public struct PartID: Equatable, Sendable {
     public var parentId: String { isEpisode ? seasonId : show }
 }
 
+/// how many episodes each season has, the first season first; 0 where it isn't known
+public func seasonLengths(_ seasons: [Work]) -> [Int] {
+    var out: [Int] = []
+    for w in seasons {
+        guard let n = PartID(w.id)?.season, n > 0, n < 200 else { continue }
+        while out.count < n { out.append(0) }
+        out[n - 1] = max(0, w.length ?? 0)
+    }
+    return out
+}
+
 /// How far through something you are, read from what you said ("S2 E4", "40%", "p. 310 of 496").
 public struct Progress: Equatable, Sendable {
     public var season: Int?
@@ -139,11 +150,25 @@ public struct EntryDraft: Codable, Sendable, Equatable {
     public var roomOnly: Bool
     /// only sent when it's private, or was
     public var isPrivate: Bool?
+    /// the id a new log goes in under, made on the phone: sent twice, it's still one log
+    public var id: String?
 
     public init(workId: String, ratedOn: String, score: Int, note: String? = nil, loved: [String]? = nil,
-                context: [String: JSONValue]? = nil, roomOnly: Bool = true, isPrivate: Bool? = nil) {
+                context: [String: JSONValue]? = nil, roomOnly: Bool = true, isPrivate: Bool? = nil, id: String? = nil) {
         self.workId = workId; self.ratedOn = ratedOn; self.score = score; self.note = note; self.loved = loved
-        self.context = context; self.roomOnly = roomOnly; self.isPrivate = isPrivate
+        self.context = context; self.roomOnly = roomOnly; self.isPrivate = isPrivate; self.id = id
+    }
+
+    /// an entry as it'll be once this is saved onto it
+    public func on(_ e: Entry) -> Entry {
+        var e = e
+        let n = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        e.ratedOn = ratedOn; e.score = score; e.note = n?.isEmpty == false ? n : nil
+        e.loved = loved?.isEmpty == false ? loved : nil
+        e.context = context?.isEmpty == false ? .object(context!) : nil
+        e.roomOnly = roomOnly
+        if let isPrivate { e.private = isPrivate }
+        return e
     }
 
     /// what a person writes has to pass willNotPost

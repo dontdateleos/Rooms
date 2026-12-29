@@ -39,10 +39,13 @@ struct WorkRow: Encodable {
 struct EntryRow: Encodable {
     var draft: EntryDraft
     var userId: String
+    /// only on the way in
+    var id: String? = nil
 
     func encode(to encoder: Encoder) throws {
-        enum K: String, CodingKey { case user_id, work_id, rated_on, score, note, loved, context, breakdown, room_only, `private` }
+        enum K: String, CodingKey { case id, user_id, work_id, rated_on, score, note, loved, context, breakdown, room_only, `private` }
         var c = encoder.container(keyedBy: K.self)
+        try c.encodeIfPresent(id, forKey: .id)
         try c.encode(userId, forKey: .user_id); try c.encode(draft.workId, forKey: .work_id)
         try c.encode(draft.ratedOn, forKey: .rated_on); try c.encode(draft.score, forKey: .score)
         // nulls are sent, so an edit that clears a note clears it
@@ -75,13 +78,14 @@ struct NowRow: Encodable {
 extension Stamp {
     /// now, the way Postgres takes it
     public static func now(_ d: Date = Date()) -> String {
-        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.string(from: d)
+        iso(d)
     }
     /// today on your own calendar (today() in index.html), not UTC's
     public static func today(_ d: Date = Date()) -> String {
-        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = .current; f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: d)
+        let c = Calendar.current.timeZone
+        var g = Calendar(identifier: .gregorian); g.timeZone = c
+        let p = g.dateComponents([.year, .month, .day], from: d)
+        func two(_ n: Int?) -> String { let n = n ?? 1; return n < 10 ? "0\(n)" : "\(n)" }
+        return "\(p.year ?? 2000)-\(two(p.month))-\(two(p.day))"
     }
 }
