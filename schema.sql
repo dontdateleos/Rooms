@@ -2919,3 +2919,243 @@ begin
 end $$;
 revoke all on function room_wants(uuid) from public, anon;
 grant execute on function room_wants(uuid) to authenticated;
+
+-- ---------- v67: what the second audit found ----------
+-- Safe to re-run. Every check is NOT VALID: rows already here are put right by the updates
+-- beside them, and a save is what gets checked.
+
+-- 1. A number too big for a phone to hold. The app reads these columns as it finds them, so
+-- they hold nothing it can't.
+create or replace function sane_json(j jsonb) returns boolean language sql immutable as $$
+  select j is null or not jsonb_path_exists(j, '$.** ? (@.type() == "number" && (@ > 1000000000000 || @ < -1000000000000))')
+$$;
+revoke all on function sane_json(jsonb) from public, anon;
+grant execute on function sane_json(jsonb) to authenticated, service_role;
+update works set meta = case when sane_json(meta) then meta end, credits = case when sane_json(credits) then credits end
+ where not sane_json(meta) or not sane_json(credits);
+update entries set context = case when sane_json(context) then context end, breakdown = case when sane_json(breakdown) then breakdown end
+ where not sane_json(context) or not sane_json(breakdown);
+do $$
+declare x record;
+begin
+  for x in select * from (values ('works', 'meta'), ('works', 'credits'), ('entries', 'context'), ('entries', 'breakdown'),
+                                 ('profiles', 'goals'), ('profiles', 'avatar'), ('profiles', 'covers')) as t(tbl, col) loop
+    if not exists (select 1 from pg_constraint where conname = x.tbl || '_' || x.col || '_sane') then
+      execute format('alter table %I add constraint %I check (sane_json(%I)) not valid', x.tbl, x.tbl || '_' || x.col || '_sane', x.col);
+    end if;
+  end loop;
+  -- where you're up to is read by your rooms, so it's held to the same rule as a note
+  if not exists (select 1 from pg_constraint where conname = 'nows_at_clean') then
+    alter table nows add constraint nows_at_clean check (not bad_word(at)) not valid;
+  end if;
+end $$;
+
+-- 2. The shared catalogue. Only a season or an episode sits under something, and only under
+-- its own show or season. What a title is called is looked up at its source by the worker
+-- (works_to_check, work_checked); once it has been, only the worker changes it.
+create or replace function is_part_of(id text, parent text) returns boolean language sql immutable as $$
+  select coalesce((parent ~ '^tv:[0-9]+$' and id ~ ('^' || parent || ':s[0-9]+(e[0-9]+)?$'))
+               or (parent ~ '^tv:[0-9]+:s[0-9]+$' and id ~ ('^' || parent || 'e[0-9]+$')), false)
+$$;
+revoke all on function is_part_of(text, text) from public, anon;
+grant execute on function is_part_of(text, text) to authenticated, service_role;
+alter table works add column if not exists checked boolean not null default false;
+alter table works add column if not exists checked_at timestamptz;
+create index if not exists works_unchecked_idx on works (checked_at nulls first) where not checked;
+
+create or replace function works_keep_title() returns trigger language plpgsql as $$
+declare looked boolean := coalesce(current_setting('app.checking', true), '') = 'on';
+begin
+  if tg_op = 'UPDATE' then
+    new.id := old.id; new.kind := old.kind;
+    if not looked then
+      new.checked := old.checked; new.checked_at := old.checked_at;
+      if coalesce(old.title, '') <> '' then new.title := old.title; end if;
+      if old.checked then
+        if coalesce(old.year, '') <> '' then new.year := old.year; end if;
+        if coalesce(old.cover, '') <> '' then new.cover := old.cover; end if;
+        if coalesce(old.creator, '') <> '' then new.creator := old.creator; end if;
+      end if;
+    end if;
+    if is_part_of(old.id, old.parent_id) then new.parent_id := old.parent_id; end if;
+  elsif not looked then
+    new.checked := false; new.checked_at := null;
+  end if;
+  if new.parent_id is not null and not is_part_of(new.id, new.parent_id) then new.parent_id := null; end if;
+  return new;
+end $$;
+-- anything put under what it isn't part of comes out, and its logs count again
+update works set parent_id = null where parent_id is not null and not is_part_of(id, parent_id);
+update entries e set part = false from works w where w.id = e.work_id and e.part and w.parent_id is null;
+
+-- the next few titles to look up: ones never looked at, then ones still to come out, whose
+-- names and posters change
+create or replace function works_to_check(p_max int default 20) returns table (id text, kind text)
+language sql security definer stable set search_path = public as $$
+  select w.id, w.kind from works w
+   where w.id ~ '^(film:[0-9]+|tv:[0-9]+(:s[0-9]+(e[0-9]+)?)?|book:OL[0-9]+W|game:[0-9]+)$'
+     and ((not w.checked and (w.checked_at is null or w.checked_at < now() - interval '3 days'))
+       or (w.checked and w.checked_at < now() - interval '7 days' and w.release > to_char(now() - interval '14 days', 'YYYY-MM-DD')))
+   order by w.checked, w.checked_at nulls first, (w.parent_id is not null), w.updated_at desc
+   limit least(greatest(p_max, 1), 40)
+$$;
+revoke all on function works_to_check(int) from public, anon, authenticated;
+grant execute on function works_to_check(int) to service_role;
+
+-- what the source says. Nothing in p_title means it couldn't be found: it's asked again later
+create or replace function work_checked(p_id text, p_title text default null, p_year text default null, p_cover text default null, p_creator text default null)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform set_config('app.checking', 'on', true);
+  if coalesce(p_title, '') = '' then
+    update works set checked_at = now() where id = p_id;
+  else
+    update works set title = left(p_title, 500), year = coalesce(nullif(p_year, ''), year), cover = coalesce(nullif(p_cover, ''), cover),
+      creator = case when coalesce(p_creator, '') <> '' then left(p_creator, 500) when bad_word(creator) then '' else creator end,
+      checked = true, checked_at = now() where id = p_id;
+  end if;
+  perform set_config('app.checking', '', true);
+end $$;
+revoke all on function work_checked(text, text, text, text, text) from public, anon, authenticated;
+grant execute on function work_checked(text, text, text, text, text) to service_role;
+
+-- 3. A report keeps a copy of what it's about, so taking the post down doesn't take the report
+-- with it. It still goes if the person it's about closes their account.
+alter table reports add column if not exists copy jsonb;
+create or replace function reports_keep_copy() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'UPDATE' then return new; end if;
+  new.copy := null;
+  if new.about_entry is not null then
+    select jsonb_strip_nulls(jsonb_build_object('post_by', p.handle, 'title', w.title, 'stars', e.score / 2.0, 'note', e.note, 'loved', to_jsonb(e.loved), 'context', e.context)),
+           coalesce(new.about_user, e.user_id)
+      into new.copy, new.about_user from entries e join profiles p on p.id = e.user_id join works w on w.id = e.work_id where e.id = new.about_entry;
+  elsif new.about_list is not null then
+    select jsonb_strip_nulls(jsonb_build_object('run_by', p.handle, 'title', l.title, 'note', l.note)), coalesce(new.about_user, l.owner)
+      into new.copy, new.about_user from theme_lists l join profiles p on p.id = l.owner where l.id = new.about_list;
+  elsif new.about_answer is not null then
+    select jsonb_strip_nulls(jsonb_build_object('answer', to_jsonb(a) - 'id')), coalesce(new.about_user, a.user_id)
+      into new.copy, new.about_user from round_answers a where a.id = new.about_answer;
+  end if;
+  if new.about_user is not null then
+    new.copy := coalesce(new.copy, '{}') || (select jsonb_strip_nulls(jsonb_build_object('about', p.handle, 'bio', p.bio)) from profiles p where p.id = new.about_user);
+  end if;
+  return new;
+end $$;
+drop trigger if exists reports_keep_copy on reports;
+create trigger reports_keep_copy before insert on reports for each row execute function reports_keep_copy();
+update reports r set copy = jsonb_strip_nulls(jsonb_build_object('note', e.note, 'stars', e.score / 2.0)), about_user = coalesce(r.about_user, e.user_id)
+  from entries e where e.id = r.about_entry and r.copy is null;
+update reports r set copy = jsonb_strip_nulls(jsonb_build_object('title', l.title, 'note', l.note)), about_user = coalesce(r.about_user, l.owner)
+  from theme_lists l where l.id = r.about_list and r.copy is null;
+do $$
+declare x record;
+begin
+  for x in select c.conname, a.attname, c.confrelid::regclass as ref from pg_constraint c
+             join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+            where c.conrelid = 'reports'::regclass and c.contype = 'f' and c.confdeltype = 'c'
+              and a.attname in ('about_entry', 'about_list', 'about_answer') loop
+    execute format('alter table reports drop constraint %I', x.conname);
+    execute format('alter table reports add constraint %I foreign key (%I) references %s on delete set null', x.conname, x.attname, x.ref);
+  end loop;
+end $$;
+
+-- 4. Handles. You can see that a name is taken, and whose it is now. Whose it used to be is
+-- theirs to know.
+drop policy if exists handles_read on handles;
+create policy handles_read on handles for select to authenticated
+  using (owner is null or owner = auth.uid()
+    or exists (select 1 from profiles p where p.id = handles.owner and p.handle = handles.handle));
+
+-- 5. Blocking covers your order in Ranked, and who follows whom is between the two of them.
+drop policy if exists top_read on top_lists;
+create policy top_read on top_lists for select to authenticated
+  using (owner = auth.uid() or (shares_room(owner) and not apart_from(owner)));
+drop policy if exists topi_read on top_list_items;
+create policy topi_read on top_list_items for select to authenticated
+  using (top_list_id in (select id from top_lists where owner = auth.uid() or (shares_room(owner) and not apart_from(owner))));
+drop policy if exists follows_read on follows;
+create policy follows_read on follows for select to authenticated
+  using (follower = auth.uid() or followee = auth.uid());
+
+-- 6. When something was added is the database's to say, not the phone's: the feeds are sorted
+-- by it and the upper rates count by it.
+create or replace function stamp_time() returns trigger language plpgsql as $$
+declare col text; was jsonb; is_ jsonb;
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  is_ := '{}';
+  foreach col in array tg_argv loop
+    if tg_op = 'INSERT' then is_ := is_ || jsonb_build_object(col, now());
+    else
+      was := to_jsonb(old);
+      -- "last changed" moves to now when a save moves it; "added" never moves
+      is_ := is_ || jsonb_build_object(col, case when col = 'updated_at' and to_jsonb(new) -> col is distinct from was -> col then to_jsonb(now()) else was -> col end);
+    end if;
+  end loop;
+  return jsonb_populate_record(new, is_);
+end $$;
+do $$
+declare x record;
+begin
+  for x in select * from (values ('entries', 'created_at', null), ('replies', 'created_at', null), ('reactions', 'created_at', null),
+      ('handovers', 'created_at', null), ('follows', 'created_at', null), ('reports', 'created_at', null), ('list_items', 'added_at', null),
+      ('theme_list_items', 'added_at', null), ('theme_lists', 'created_at', 'updated_at')) as t(tbl, a, b) loop
+    if exists (select 1 from information_schema.columns c where c.table_schema = 'public' and c.table_name = x.tbl and c.column_name = x.a) then
+      execute format('drop trigger if exists a_stamp_time on %I', x.tbl);
+      execute format('create trigger a_stamp_time before insert or update on %I for each row execute function stamp_time(%L%s)',
+        x.tbl, x.a, case when x.b is null then '' else ', ' || quote_literal(x.b) end);
+    end if;
+  end loop;
+end $$;
+update entries set created_at = now() where created_at > now() + interval '1 day';
+update theme_lists set updated_at = now() where updated_at > now() + interval '1 day';
+
+-- public logs reach people you've never met, so they have an upper rate as well. What you
+-- bring in from another app isn't in that feed and isn't counted
+create or replace function public_brake() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.room_only or new.private or new.part or new.context ? 'imported' then return new; end if;
+  if (select count(*) from entries e where e.user_id = new.user_id and e.created_at > now() - interval '1 hour'
+        and not e.room_only and not e.private and not e.part and not coalesce(e.context ? 'imported', false)) >= 60 then
+    raise exception 'That''s a lot at once. Give it a little while and try again.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists public_brake on entries;
+create trigger public_brake before insert on entries for each row execute function public_brake();
+-- Everyone asks for the newest public logs, which nothing was indexed for
+create index if not exists entries_created_idx on entries (created_at desc);
+
+-- 7. What a room wants to watch. A title counts from the day after someone adds it, and each
+-- person's newest two hundred count, so filling a list to see what comes back is slow going.
+create or replace function room_wants(p_room uuid)
+returns jsonb language plpgsql security definer stable set search_path = public as $$
+declare sharing boolean; them uuid[]; wants jsonb := '[]';
+begin
+  select m.share_next into sharing from room_members m where m.room_id = p_room and m.user_id = auth.uid();
+  if not found then raise exception 'not in this room'; end if;
+  select coalesce(array_agg(m.user_id order by m.joined_at, m.user_id), '{}') into them
+    from room_members m where m.room_id = p_room and m.share_next and not apart_from(m.user_id);
+  if sharing then
+    -- each person's Up next is their oldest list, as the app reads it
+    with shelf as (select distinct on (l.owner) l.id, l.owner from lists l where l.owner = any(them) order by l.owner, l.created_at, l.id),
+    newest as (select i.work_id, i.added_at, s.owner, row_number() over (partition by s.owner order by i.added_at desc, i.work_id) as n
+                 from list_items i join shelf s on s.id = i.list_id),
+    picked as (select n.work_id, array_agg(n.owner) as who, max(n.added_at) as at
+                 from newest n where n.n <= 200 and n.added_at < now() - interval '1 day'
+                group by n.work_id having count(*) >= 2
+                order by count(*) desc, max(n.added_at) desc limit 20)
+    select coalesce(jsonb_agg(jsonb_build_object('work_id', p.work_id, 'who', p.who, 'work', to_jsonb(w))
+                              order by cardinality(p.who) desc, p.at desc), '[]')
+      into wants from picked p join works w on w.id = p.work_id;
+  end if;
+  return jsonb_build_object('on', sharing, 'sharers', to_jsonb(them), 'wants', wants);
+end $$;
+revoke all on function room_wants(uuid) from public, anon;
+grant execute on function room_wants(uuid) to authenticated;
+revoke all on function reports_keep_copy() from public, anon, authenticated;
+revoke all on function stamp_time() from public, anon, authenticated;
+revoke all on function public_brake() from public, anon, authenticated;

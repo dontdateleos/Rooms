@@ -266,18 +266,20 @@ async function igdb(request, url, env, ctx, cors) {
   /* IGDB allows four requests a second across everybody using the app, so the same question
      is answered from memory, and a "too many" gets one polite retry rather than an error */
   const key = "https://igdb.cache/" + endpoint + "?q=" + encodeURIComponent(body);
-  const res = await cached(key, ctx, CACHE.igdb, async () => {
-    const token = await igdbToken(env);
-    const ask = () => fetch("https://api.igdb.com/v4/" + endpoint, {
-      method: "POST",
-      headers: { "Client-ID": env.IGDB_CLIENT_ID, "Authorization": "Bearer " + token, "Content-Type": "text/plain" },
-      body
-    });
-    let r = await ask();
-    if (r.status === 429) { await new Promise(go => setTimeout(go, 350)); r = await ask(); }
-    return r; });
+  const res = await cached(key, ctx, CACHE.igdb, () => igdbAsk(env, endpoint, body));
   return withCors(res, cors);
 }
+/* one question of IGDB, with a second go when it's busy or the token's no longer good */
+async function igdbAsk(env, endpoint, body) {
+  const ask = async () => fetch("https://api.igdb.com/v4/" + endpoint, {
+    method: "POST",
+    headers: { "Client-ID": env.IGDB_CLIENT_ID, "Authorization": "Bearer " + await igdbToken(env), "Content-Type": "text/plain" },
+    body
+  });
+  let r = await ask();
+  if (r.status === 429) { await new Promise(go => setTimeout(go, 350)); r = await ask(); }
+  else if (r.status === 401) { igdbTok = null; await caches.default.delete(new Request("https://igdb.token/internal")).catch(() => {}); r = await ask(); }
+  return r; }
 
 function withCors(res, cors) {
   if (!cors) return res;
@@ -719,6 +721,10 @@ async function pushSend(request, env, ctx, cors) {
   const home = (env.ORIGIN || "").split(",")[0].trim();
   let url = ""; try { const u = new URL(clip(b.url, 300)); if (u.origin === home) url = u.pathname + u.hash.replace(/[^\w#=&-]/g, ""); } catch {}
   let note = { title:clip(b.title, 80) || "Print Run", body:clip(b.body, 180), url, tag:clip(b.tag, 60) };
+  /* one log told to several rooms is one notification: a phone in two of them hears it once */
+  const rooms = Array.isArray(b.rooms) ? [...new Set(b.rooms.map(String))].slice(0, 5) : [];
+  if (rooms.some(r => !UUID.test(r))) return json({ error:"who to?" }, 400, cors);
+  if (rooms.length) b.room = rooms[0];
   if (!b.room && !b.to) return json({ error:"who to?" }, 400, cors);
   if ((b.room && !UUID.test(String(b.room))) || (b.to && !UUID.test(String(b.to)))) return json({ error:"who to?" }, 400, cors);
   /* a token is checked with Supabase, so one address can only offer so many */
@@ -759,9 +765,10 @@ async function pushSend(request, env, ctx, cors) {
   /* "activity" (somebody finished something) and "reminders" can be turned off per room;
      anything else is about the person themselves */
   const kind = b.kind === "activity" || b.kind === "reminders" ? b.kind : b.room ? "activity" : null;
-  const r = await rpc("push_targets_for", { p_sender:sender, p_room:b.room || null, p_user:b.to || null, p_kind:kind });
-  if (!r.ok) return json({ error:"couldn't check who to tell" }, 502, cors);
-  await deliver(env, await r.json(), note, ctx);
+  const asked = await Promise.all((rooms.length ? rooms : [b.room || null]).map(room =>
+    rpc("push_targets_for", { p_sender:sender, p_room:room, p_user:b.to || null, p_kind:kind }).then(r => r.ok ? r.json() : null).catch(() => null)));
+  if (asked.every(x => !x)) return json({ error:"couldn't check who to tell" }, 502, cors);
+  await deliver(env, asked.flatMap(x => x || []), note, ctx);
   /* not how many phones it reached: that would say who has turned you off */
   return json({ ok:true }, 200, cors);
 }
@@ -770,7 +777,14 @@ const PUSH_HOSTS = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mo
 const svcRpc = (env, fn, args) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method:"POST",
   headers:{ "Content-Type":"application/json", apikey:env.SUPABASE_SERVICE_KEY, Authorization:`Bearer ${env.SUPABASE_SERVICE_KEY}` }, body:JSON.stringify(args) });
 async function deliver(env, targets, note, ctx) {
-  const subs = (targets || []).filter(s => PUSH_HOSTS.test(s.endpoint) || (/^apns:[0-9a-f]{64,200}$/.test(s.endpoint) && apnsReady(env))).slice(0, 200);
+  const all = (targets || []).filter(s => PUSH_HOSTS.test(s.endpoint) || (/^apns:[0-9a-f]{64,200}$/.test(s.endpoint) && apnsReady(env)));
+  /* two hundred at a time, and a phone once however many ways it was reached */
+  const subs = [...new Map(all.map(s => [s.endpoint, s])).values()];
+  let sent = 0;
+  for (let i = 0; i < subs.length; i += 200) sent += await deliverSome(env, subs.slice(i, i + 200), note, ctx);
+  return { sent, of:subs.length };
+}
+async function deliverSome(env, subs, note, ctx) {
   const payload = JSON.stringify(note);
   const forget = async s => { const gone = svcRpc(env, "push_gone", { p_endpoint:s.endpoint }).catch(() => {}); if (ctx) ctx.waitUntil(gone); else await gone; };
   const results = await Promise.all(subs.map(async s => {
@@ -781,7 +795,7 @@ async function deliver(env, targets, note, ctx) {
         Authorization:`vapid t=${await vapidJWT(env, s.endpoint)}, k=${env.VAPID_PUBLIC}` } });
       if (res.status === 404 || res.status === 410) await forget(s);
       return res.ok; } catch { return false; } }));
-  return { sent:results.filter(Boolean).length, of:subs.length };
+  return results.filter(Boolean).length;
 }
 
 /* ---------- the worker's own schedule ----------
@@ -803,9 +817,56 @@ async function runSchedule(env, at = localNow(env.TZ || "Australia/Sydney")) {
       for (const x of rows) (by[x.work_id + "|" + x.label] ||= { x, subs:[] }).subs.push(x);
       for (const { x, subs } of Object.values(by)) sent.push(await deliver(env, subs, { title:`New ${x.title} out today`,
         body:`${x.label || "A new episode"} is out. Tap to see it and say where you're up to.`, url:`./#work=${encodeURIComponent(x.work_id)}`, tag:`ep-${x.work_id}`.slice(0, 60) })); } }
-  /* 1 December: everybody who logged this year hears their year in review is ready */
-  if (ymd.slice(5) === "12-01" && hour === 10) { const r = await svcRpc(env, "push_targets_season", { p_since:ymd.slice(0, 4) + "-01-01" }).catch(() => null);
+  /* everybody who logged this year hears their year in review is ready. The app opens it from
+     1 December by the phone's own date, and ten in the morning on the 2nd here is the 1st
+     or later everywhere */
+  if (ymd.slice(5) === "12-02" && hour === 10) { const r = await svcRpc(env, "push_targets_season", { p_since:ymd.slice(0, 4) + "-01-01" }).catch(() => null);
     if (r?.ok) { const subs = await r.json(); if (subs.length) sent.push(await deliver(env, subs, { title:`Your ${ymd.slice(0, 4)} in review is ready`,
       body:"What you finished, your best five, and a picture to share.", url:"./#year", tag:"year" })); } }
-  return { at, sent };
+  /* the quiet hours: what titles are called, checked with where they came from */
+  const checked = hour === 18 || hour === 10 ? 0 : await checkTitles(env).catch(e => { console.error("titles", e?.message || e); return 0; });
+  return { at, sent, checked };
 }
+
+/* ---------- what a title is called ----------
+   Anyone signed in can add a title to the shared catalogue, and the app sends what it's
+   called. Each hour the next few are looked up at their source and the answer is saved; from
+   then on only this changes them (works_to_check and work_checked in schema.sql). Kept to
+   fifteen, so a run stays inside what Cloudflare lets one worker ask for at a time. */
+async function checkTitles(env, max = 15) {
+  if (!env.SUPABASE_SERVICE_KEY || !env.TMDB_KEY) return 0;
+  const r = await svcRpc(env, "works_to_check", { p_max:max });
+  if (!r.ok) return 0;
+  let done = 0;
+  for (const w of await r.json()) {
+    const said = await sourceSays(env, w.id).catch(() => undefined);
+    if (said === undefined) continue;   /* the source didn't answer: next hour */
+    const s = await svcRpc(env, "work_checked", { p_id:w.id, p_title:said?.title || null, p_year:said?.year || null, p_cover:said?.cover || null, p_creator:said?.creator || null });
+    if (s.ok && said) done++; }
+  return done; }
+/* {title, year, cover, creator}, null when there's no such thing, undefined when it can't say.
+   The same fields, read the same way, as Sources in Catalog.swift */
+async function sourceSays(env, id) {
+  const [kind, raw, part] = id.split(":");
+  const get = async (url, init) => { const r = await fetch(url, init); if (r.status === 404) return null; if (!r.ok) throw new Error(String(r.status)); return r.json(); };
+  const tm = (path, more = "") => get(`https://api.themoviedb.org/3/${path}?api_key=${env.TMDB_KEY}${more}`);
+  const pic = p => p ? `https://image.tmdb.org/t/p/w342${p}` : "";
+  const year = d => String(d || "").slice(0, 4);
+  const names = xs => [...new Set(xs.map(x => x?.name).filter(Boolean))].join(", ");
+  if (kind === "film") { const d = await tm(`movie/${raw}`, "&append_to_response=credits");
+    return d && { title:d.title, year:year(d.release_date), cover:pic(d.poster_path), creator:names((d.credits?.crew || []).filter(c => c.job === "Director").slice(0, 3)) }; }
+  if (kind === "tv" && !part) { const d = await tm(`tv/${raw}`);
+    return d && { title:d.name, year:year(d.first_air_date), cover:pic(d.poster_path), creator:names(d.created_by || []) }; }
+  if (kind === "tv") { const m = /^s(\d+)(?:e(\d+))?$/.exec(part); if (!m) return null;
+    const d = await tm(`tv/${raw}/season/${m[1]}${m[2] ? `/episode/${m[2]}` : ""}`);
+    return d && { title:d.name || (m[2] ? `Episode ${m[2]}` : `Season ${m[1]}`), year:year(d.air_date), cover:pic(d.poster_path || d.still_path) }; }
+  if (kind === "book") { const d = await get(`https://openlibrary.org/works/${raw}.json`, { headers:{ "User-Agent":whoWeAre(env) } });
+    return d?.title ? { title:d.title } : null; }
+  if (kind === "game") { if (!env.IGDB_CLIENT_ID || !env.IGDB_CLIENT_SECRET) return undefined;
+    const r = await igdbAsk(env, "games", `where id = ${+raw}; fields name,first_release_date,cover.image_id,involved_companies.developer,involved_companies.company.name; limit 1;`);
+    if (!r.ok) return undefined;
+    const g = (await r.json())[0]; if (!g) return null;
+    const co = (g.involved_companies || []).find(c => c.developer) || g.involved_companies?.[0];
+    return { title:g.name, year:g.first_release_date ? String(new Date(g.first_release_date * 1000).getUTCFullYear()) : "",
+      cover:g.cover?.image_id ? `https://images.igdb.com/igdb/image/upload/t_cover_big/${g.cover.image_id}.jpg` : "", creator:co?.company?.name || "" }; }
+  return null; }

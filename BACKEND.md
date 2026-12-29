@@ -19,7 +19,12 @@ Three parts, all deployed from this repo by `.github/workflows/backend.yml` when
   and is set last, so every deploy closes whatever was added above it. Something made in the
   database any other way starts open to them, because the other app needs it that way.
 - **Signed in** means your own rows, your rooms' rows, and what people have made public.
-  Text has an upper size, and the writes that reach other people have an upper rate.
+  Text has an upper size, and the writes that reach other people have an upper rate. The
+  database says when something was added, not the phone.
+- **Titles are shared.** Anyone signed in can add one, so each hour the worker looks up the next
+  few at their source and saves what they're really called (`works_to_check`, `work_checked`).
+  From then on only the worker changes a title, year, cover or maker.
+- **A report keeps a copy** of what it's about, so it outlives the post.
 - **The worker holds the secrets** (TMDB, IGDB, the push keys and Supabase's service key),
   set as Cloudflare secrets from GitHub secrets. It answers only the app's origins, asks each
   source only the questions the app asks, limits how often one address may ask, and sends a
