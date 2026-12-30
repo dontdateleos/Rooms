@@ -31,12 +31,15 @@ public protocol Catalog: Sendable {
     func soon(kinds: Set<Kind>) async -> [OutSoon.Item]
     /// everything a director, showrunner, author or studio made, newest first (creatorWorks)
     func creator(_ name: String, kind: Kind) async -> [Work]
+    /// the best rated films or shows of a year; nil when it couldn't be looked up
+    func best(of year: Int, kind: Kind) async -> [Work]?
 }
 
 extension Catalog {
     public func series(_ w: Work) async -> Series? { try? await findSeries(w) }
     public func backdrop(_ w: Work) async -> String? { nil }
     public func creator(_ name: String, kind: Kind) async -> [Work] { [] }
+    public func best(of year: Int, kind: Kind) async -> [Work]? { [] }
 }
 
 /// a show's latest episode out and the one coming, as TMDB has them
@@ -437,6 +440,18 @@ public struct WorkerCatalog: Catalog {
             guard let g = try? await worker.igdb("games", body: "where involved_companies.company.name = \"\(n)\" & version_parent = null; fields name,first_release_date,cover.image_id; sort first_release_date desc; limit 60;") else { return [] }
             return Creators.games(g, name: name)
         }
+    }
+
+    public func best(of year: Int, kind: Kind) async -> [Work]? {
+        guard ByYear.canFind(kind) else { return [] }
+        // enough votes that a handful of tens can't lead: fewer for old years and this one
+        let now = Int(Stamp.today().prefix(4)) ?? year
+        let film = kind == .film
+        let votes: Int = year >= now ? (film ? 500 : 100) : year >= 1990 ? (film ? 3000 : 500) : year >= 1970 ? (film ? 1000 : 100) : (film ? 150 : 40)
+        let q = ["sort_by": "vote_average.desc", "vote_count.gte": String(votes), "include_adult": "false", "page": "1",
+                 film ? "primary_release_year" : "first_air_date_year": String(year)]
+        guard let d = try? await worker.tmdb(film ? "discover/movie" : "discover/tv", q) else { return nil }
+        return OutSoon.screen(d, kind: kind).map { var w = $0.work; w.release = $0.date; return w }.filter { $0.cover != nil }
     }
 
     public func popular() async -> [Work] {

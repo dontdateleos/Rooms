@@ -132,6 +132,11 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
   after you've dragged goes on top.
 - **Journal** opens on the year as twelve bars that go to their month. A month's episodes of one
   season are gathered into one. Search, kinds and the list view are behind one button.
+- **Best by year** (the owner's pick, A: one cover a year): your best of each year things came out,
+  apart from the Journal, which is about when you logged it. Your stars, then Ranked, then the newest
+  log; what you put down comes last. Gaps show for films and shows only, in the last ten years, below
+  your newest. A year's page lists yours, then well-rated ones you haven't logged. The picture to share
+  leaves out Just me. **How you get to it isn't decided, so nothing links to it yet.** `ByYear`, `ByYearViews`.
 - **Ranked:** drag a row by its grip or hold it anywhere. Anything not yet in your order leads
   (the owner's pick, A): "3 films to place", and Place them asks about each in turn. Placing asks
   only against things with the same stars, four questions at most. Sharpen asks about close pairs.

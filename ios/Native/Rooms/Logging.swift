@@ -19,10 +19,13 @@ enum Front: Identifiable, Equatable {
     case importer
     /// Tonight's reel
     case spin
+    /// your best of each year things came out, and one year of it
+    case byYear, year(YearRef)
     var id: String {
         switch self {
         case .search: "search"; case .title(let w): "title:" + w.id; case .entry(let e): "entry:" + e.id; case .list(let id): "list:" + id
         case .you: "you"; case .person(let id): "person:" + id; case .notes: "notes"; case .importer: "importer"; case .spin: "spin"
+        case .byYear: "byyear"; case .year(let y): "year:\(y.kind.rawValue):\(y.year)"
         }
     }
     /// a title page grows out of its poster

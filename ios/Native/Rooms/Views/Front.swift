@@ -22,11 +22,14 @@ struct FrontSheet: View {
                 case .notes: NotesPage()
                 case .importer: ImportView()
                 case .spin: SpinView()
+                case .byYear: ByYearPage()
+                case .year(let y): YearPage(ref: y)
                 }
             }
             .navigationDestination(for: Work.self) { TitlePage(hit: $0).environment(\.pushed, true) }
             .navigationDestination(for: ListRef.self) { ListPage(listId: $0.id).environment(\.pushed, true) }
             .navigationDestination(for: CreatorRef.self) { CreatorPage(ref: $0).environment(\.pushed, true) }
+            .navigationDestination(for: YearRef.self) { YearPage(ref: $0).environment(\.pushed, true) }
             .navigationDestination(for: PersonRef.self) { PersonPage(id: $0.id).environment(\.pushed, true) }
             .navigationDestination(for: YouStop.self) { stop in
                 Group { switch stop { 

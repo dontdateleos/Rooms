@@ -480,6 +480,8 @@ public struct DemoCatalog: Catalog {
         })
     }
 
+    public func best(of year: Int, kind: Kind) async -> [Work]? { whole.filter { $0.kind == kind && $0.year == String(year) } }
+
     public func popular() async -> [Work] {
         let logged = Set(data.entries.map(\.workId))
         let fresh = whole.filter { !logged.contains($0.id) }

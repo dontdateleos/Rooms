@@ -10,9 +10,12 @@ enum ShareWhat: Identifiable {
     /// a room's best of a year, the year settled when it's opened so midnight can't change it
     case roomYear(Room, String)
     case page
+    /// your best that came out in a year
+    case best(YearRef)
     var id: String {
         switch self {
         case .page: "page"
+        case .best(let y): "best\(y.kind.rawValue)\(y.year)"
         case .log(let e, _): "log" + e.id
         case .week: "week"
         case .roomYear(let r, let y): "year" + r.id + y
@@ -94,6 +97,7 @@ struct SharePictureSheet: View {
         case .week: "Share your week"
         case .roomYear(let r, _): "Share \(r.name)'s year"
         case .page: "Share your page"
+        case .best(let y): "Share your \(y.year)"
         }
     }
 
@@ -104,6 +108,7 @@ struct SharePictureSheet: View {
         case .week: return (ShareCards.week(s, today: Stamp.today())?.entries ?? []).compactMap { $0.work ?? s.work($0.workId) }
         case .roomYear(let r, let y): return ShareCards.roomYear(s, roomId: r.id, year: y).compactMap { s.work($0.workId) }
         case .page: return []
+        case .best(let y): return ByYear.best(s, kind: y.kind, year: y.year, shared: true).prefix(5).compactMap { s.work($0) }
         }
     }
 
@@ -121,6 +126,7 @@ struct SharePictureSheet: View {
             case .roomYear(let r, let y):
                 RoomYearCard(room: r, picks: ShareCards.roomYear(s, roomId: r.id, year: y), year: y, snap: s)
             case .page: PageCard(snap: s)
+            case .best(let y): BestYearCard(ref: y, snap: s)
             }
         }
     }
@@ -172,7 +178,7 @@ struct PageCard: View {
 }
 
 /// PRINT RUN 1/1, at the foot of every card
-private struct CardFoot: View {
+struct CardFoot: View {
     var tint: Color = K.orange
     var words: Color = .white
     var body: some View {

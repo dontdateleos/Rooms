@@ -81,6 +81,8 @@ struct Launch {
         // a title page's sheets: add to a run, tell someone
         case addrun, tell
         // share as a picture: a log, your week, a room's year
+        // your best of each year, one year of it, and that year as a picture
+        case byyear, byyearone, byyearshare
         case sharelog, shareweek, shareyear
         // the room page's symbol picker
         case roomsymbol
