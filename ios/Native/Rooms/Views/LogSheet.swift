@@ -16,7 +16,7 @@ struct LogSheet: View {
     @State private var note = ""
     @State private var day = Date()
     @State private var ctx: [String: JSONValue] = [:]
-    @State private var who: Who = .room
+    @State private var who: Who = .all
     @State private var other = ""
     @State private var addingOther = false
     @State private var message: String?
@@ -45,7 +45,17 @@ struct LogSheet: View {
     @State private var sharkOff = false
     @FocusState private var noteFocused: Bool
 
-    enum Who: String, CaseIterable { case all = "Everyone", room = "My rooms", me = "Just me" }
+    /// a new log starts with everyone (the owner's pick); your rooms or just you is a tap
+    enum Who: String, CaseIterable {
+        case all = "Everyone", room = "My rooms", me = "Just me"
+        var seen: String {
+            switch self {
+            case .all: "Everyone on Print Run can see this."
+            case .room: "Only people in your rooms can see this."
+            case .me: "Only you can see this."
+            }
+        }
+    }
 
     private var w: Work { target.work }
     private var edit: Entry? { target.edit }
@@ -226,7 +236,7 @@ struct LogSheet: View {
                     .frame(minHeight: 96)
             }
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(K.card))
-            HStack {
+            Wrap(spacing: 8) {
                 Chip(text: Spoiler.hasOne(note) ? "Spoiler hidden" : "Hide a spoiler", on: Spoiler.hasOne(note)) {
                     Haptics.tap()
                     note = Spoiler.toggleWhole(note)
@@ -234,10 +244,15 @@ struct LogSheet: View {
                 .disabled(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 // changing a log has the whole choice, in the card below
                 if edit == nil {
-                    Chip(text: "Just me", on: who == .me) { Haptics.tap(); who = who == .me ? .room : .me }
-                        .accessibilityHint("Keeps this one off everyone's feed")
+                    ForEach([Who.room, .me], id: \.self) { x in
+                        Chip(text: x.rawValue, on: who == x) { Haptics.tap(); who = who == x ? .all : x }
+                            .accessibilityHint(x.seen)
+                    }
                 }
-                Spacer()
+            }
+            if edit == nil {
+                Text(who.seen).font(K.sub).foregroundStyle(K.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -454,11 +469,10 @@ struct LogSheet: View {
         message = nil
         var context = ctx
         if let e = edit, e.score != score { context["was"] = .number(Double(e.score)); context["fixed"] = .string(Stamp.today()) }
-        let wasPrivate = current?.private == true
         let draft = EntryDraft(workId: w.id, ratedOn: Stamp.today(day), score: score,
                                note: note.trimmingCharacters(in: .whitespacesAndNewlines),
                                loved: loved, context: context, roomOnly: who == .room,
-                               isPrivate: who == .me || wasPrivate ? who == .me : nil, id: edit == nil && logged == nil ? newId : nil)
+                               isPrivate: who == .me, id: edit == nil && logged == nil ? newId : nil)
         if let p = draft.problem { Haptics.nope(); if closing { model.say(p) } else { message = p }; return }
         // no signal when you logged it: what you add waits with it
         pending = false
@@ -494,7 +508,7 @@ struct LogSheet: View {
         saving = false
         guard back else { return }
         pending = false; touched = false; newId = UUID().uuidString.lowercased()
-        withAnimation { logged = nil; queued = false; score = 0; loved = []; note = ""; ctx = [:]; day = Date(); who = .room }
+        withAnimation { logged = nil; queued = false; score = 0; loved = []; note = ""; ctx = [:]; day = Date(); who = .all }
     }
 }
 

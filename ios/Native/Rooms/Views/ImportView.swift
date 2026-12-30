@@ -320,6 +320,7 @@ extension AppModel {
             case .log(let score):
                 var ctx: [String: JSONValue] = ["imported": .bool(true)]
                 if x.day == nil { ctx["before"] = .bool(true) }
+                // years of old logs at once stay with your rooms: only what you log here starts with everyone
                 let d = EntryDraft(workId: w.id, ratedOn: x.day ?? Stamp.today(), score: score, context: ctx)
                 _ = try await service.save(d, userId: me.id, editId: nil)
             case .watching:

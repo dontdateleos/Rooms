@@ -263,7 +263,9 @@ extension AppModel {
                 quietUndo = undo
             } else {
                 if !PartID.isPart(saved.id) { flight = saved }
-                say(wasUpNext ? "Logged · out of Up next" : "Logged", undo: { _ = await undo() })
+                // Home's stars have no choice beside them, so this says who sees it
+                let said = draft.roomOnly || draft.isPrivate == true ? "Logged" : "Logged for everyone"
+                say(wasUpNext ? said + " · out of Up next" : said, undo: { _ = await undo() })
             }
             checkMilestone(saved, score: entry.score)
         } else if quiet {

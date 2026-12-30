@@ -58,7 +58,7 @@ one in the logo, the site and the other apps. Small orange words go on black onl
 ## Home
 
 - What you're on, "Finished it?" and what your AI sent are slim rows sharing one card (the
-  owner's pick, A). "Finished it?" has small stars to drag (they log to My rooms, as the log sheet does) and an × that hides it for a week; a
+  owner's pick, A). "Finished it?" has small stars to drag (they log to Everyone, as the log sheet does) and an × that hides it for a week; a
   long press can say you gave up.
 - Then Tonight (one thing from Up next to start now, with the reason), For you, Out this week,
   your people, Popular this week and Coming out.
@@ -163,8 +163,9 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 - One set of bubbles follows the score (`Reasons`), with "+ other". Pick as many as you like.
   They show as plain words, not "Loved …". The two you use most come first.
 - Every log, new or being changed, has Today / Yesterday / a calendar and Rewatch in view (the owner's pick). The calendar
-  turns into the date once you've picked one. "Just me" sits under the words,
-  beside Hide a spoiler. "Still watching it" never loses your place.
+  turns into the date once you've picked one. "My rooms" and "Just me" sit under
+  the words, beside Hide a spoiler. With neither on, everyone sees it (the owner's pick, 30 December 2026), and a line
+  underneath always says who can. An import stays with your rooms. "Still watching it" never loses your place.
 - With no signal, a log or a change to one waits on the phone and goes when you're back (`Outbox`).
   A new log's id is made on the phone, so sending it twice still leaves one.
 - A show **jumps the shark** when a later season scores 1½★ or more under its best earlier
