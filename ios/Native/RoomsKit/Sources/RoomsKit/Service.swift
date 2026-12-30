@@ -196,8 +196,8 @@ public protocol RoomsService: Sendable {
 
     // MARK: the Feed
 
-    /// public posts from anyone since that day, newest first (the Everyone feed)
-    func everyone(userId: String, since: String) async throws -> [Entry]
+    /// the newest public posts from anyone, however old (the Everyone feed)
+    func everyone(userId: String) async throws -> [Entry]
     /// these people's logs from before then, newest first: further down a feed
     func older(than before: String, by people: [String], limit: Int) async throws -> [Entry]
     /// everything these people logged since that day (yyyy-MM-dd), and every season and episode

@@ -87,7 +87,8 @@ one in the logo, the site and the other apps. Small orange words go on black onl
 - A title two or more people logged is one group, a run of bare logs by one person is a line,
   anything with words is a card. Posts lead with the title's wide still; a book is its cover on
   a blurred copy of itself.
-- Everyone (the owner's pick, A) is public posts from the last week, most talked about first.
+- Everyone (the owner's pick, A) is public posts from the last week, most talked about first. Until a week has
+  40 of them, older public posts follow underneath, newest first, so it never looks empty.
 - With nobody to follow and nobody in a room with you, the Feed opens on Everyone with a "Find
   someone" card on top (the owner's pick, A). Friends is still there to tap.
 - Imports and what you loved when you joined are history, not news, so they're in no feed and

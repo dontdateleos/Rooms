@@ -387,12 +387,11 @@ extension AppModel {
         if let es = try? await service.month(of: who, since: since) { monthLogs[room] = es }
     }
 
-    /// the Everyone feed: a week of public posts from anyone
+    /// the Everyone feed: the newest public posts from anyone. `Feed.everyone` cuts it to a week once it's busy
     func loadEveryone() async {
         guard let me else { return }
-        let since = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-7 * 86400))
         if everyone.isEmpty { everyoneIs = .busy }
-        do { everyone = try await service.everyone(userId: me.id, since: since); everyoneIs = .done; for e in everyone { opened[e.id] = nil } }
+        do { everyone = try await service.everyone(userId: me.id); everyoneIs = .done; for e in everyone { opened[e.id] = nil } }
         catch { if everyone.isEmpty { everyoneIs = Task.isCancelled ? .idle : .failed } }
     }
 

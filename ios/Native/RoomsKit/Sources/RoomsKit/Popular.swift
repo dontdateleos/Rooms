@@ -48,11 +48,20 @@ public enum Popular {
 extension Feed {
     /// The Everyone feed: public posts from anyone, the most talked about first (hearts and
     /// replies, replies counting double), then the newest. Yours aren't in it.
-    public static func everyone(_ es: [Entry], me: String, limit: Int = 60) -> [Entry] {
+    /// It's this week's once the week is `busy`. Until then everything older follows, newest first.
+    public static func everyone(_ es: [Entry], me: String, week: String = weekAgo(), limit: Int = 60) -> [Entry] {
         func heat(_ e: Entry) -> Int { (e.reactions?.count ?? 0) + 2 * (e.replies?.count ?? 0) }
         var seen = Set<String>()
-        return Array(es.filter { $0.userId != me && $0.roomOnly != true && $0.private != true && !quiet($0) && seen.insert($0.id).inserted }
-            .sorted { (heat($0), $0.createdAt ?? $0.ratedOn) > (heat($1), $1.createdAt ?? $1.ratedOn) }
-            .prefix(limit))
+        func at(_ e: Entry) -> String { e.createdAt ?? e.ratedOn }
+        let all = es.filter { $0.userId != me && $0.roomOnly != true && $0.private != true && !quiet($0) && seen.insert($0.id).inserted }
+        let now = all.filter { at($0) >= week }.sorted { (heat($0), at($0)) > (heat($1), at($1)) }
+        if now.count >= busy { return Array(now.prefix(limit)) }
+        return now + all.filter { at($0) < week }.sorted { at($0) > at($1) }
+    }
+
+    /// how many public posts in a week are enough for the Everyone feed to be only that week's
+    public static let busy = 40
+    public static func weekAgo(_ now: Date = Date()) -> String {
+        ISO8601DateFormatter().string(from: now.addingTimeInterval(-7 * 86400))
     }
 }

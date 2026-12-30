@@ -42,7 +42,10 @@ struct FeedTab: View {
         let ended = snap.feedWhole || model.feedEnds.contains(key)
         let older = model.older[key] ?? []
         let logs = all ? [] : Feed.entries(snap, room: roomId, older: older, ended: ended)
-        let rows = all ? Feed.everyone(model.everyone, me: snap.me.id).map { FeedRow.card($0) } : Feed.pages(logs, count: pages)
+        let week = Feed.weekAgo()
+        let posts: [Entry] = all ? Feed.everyone(model.everyone, me: snap.me.id, week: week) : []
+        let reachesBack = posts.contains { ($0.createdAt ?? $0.ratedOn) < week }
+        let rows = all ? posts.map { FeedRow.card($0) } : Feed.pages(logs, count: pages)
         // nothing to show, and nothing more to look through
         let quiet = rows.isEmpty && (all ? model.everyoneIs == .done : ended)
         VStack(alignment: .leading, spacing: 16) {
@@ -95,7 +98,7 @@ struct FeedTab: View {
                 VStack(alignment: .leading, spacing: 6) {
                     EmptyFace().padding(.bottom, 8)
                     Text("It's quiet in here").font(K.section).foregroundStyle(K.text)
-                    Text(all ? "Nobody's posted anything public this week yet." : roomId == nil ? "When your people log something, it shows up here." : "When someone in the room logs something, it shows up here.")
+                    Text(all ? "Nobody's posted anything public yet." : roomId == nil ? "When your people log something, it shows up here." : "When someone in the room logs something, it shows up here.")
                         .font(K.body).foregroundStyle(K.secondary)
                 }
                 .padding(.horizontal, K.gutter).padding(.top, 20)
@@ -106,7 +109,8 @@ struct FeedTab: View {
                 } else { HeadsLoading().frame(maxWidth: .infinity).padding(.top, 60) }
             }
             if all && !rows.isEmpty {
-                Text("Public posts from anyone this week, the most talked about first.")
+                Text(reachesBack
+                     ? "Public posts from anyone, this week's first." : "Public posts from anyone this week, the most talked about first.")
                     .font(K.sub).foregroundStyle(K.secondary).padding(.horizontal, K.gutter)
             }
             let line = all ? nil : lastLook.flatMap { Feed.newLine(rows, me: snap.me.id, since: $0) }

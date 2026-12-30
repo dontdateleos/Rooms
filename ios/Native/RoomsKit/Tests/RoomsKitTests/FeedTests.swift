@@ -216,7 +216,17 @@ final class EveryoneAndPopularTests: XCTestCase {
         a.reactions = [Reaction(entryId: "a", userId: "x", kind: nil), Reaction(entryId: "a", userId: "y", kind: nil)]
         var hidden = Entry(id: "d", userId: "u4", workId: "film:4", ratedOn: "2026-12-12", score: 7); hidden.roomOnly = true
         let mine = Entry(id: "e", userId: "me", workId: "film:5", ratedOn: "2026-12-12", score: 7)
-        XCTAssertEqual(Feed.everyone([a, b, c, hidden, mine, a], me: "me").map(\.id), ["a", "b", "c"])
+        XCTAssertEqual(Feed.everyone([a, b, c, hidden, mine, a], me: "me", week: "2026-12-09T00:00:00Z").map(\.id), ["a", "b", "c"])
+        // a quiet week: this week's first, then what came before, newest first and private ones still left out
+        XCTAssertEqual(Feed.everyone([a, b, c, hidden, mine], me: "me", week: "2026-12-12T00:00:00Z").map(\.id), ["b", "c", "a"])
+        XCTAssertEqual(Feed.everyone([a, b, c, hidden, mine], me: "me", week: "2027-01-01T00:00:00Z").map(\.id), ["b", "c", "a"])
+    }
+
+    func testABusyWeekIsOnlyThatWeek() {
+        let old = Entry(id: "old", userId: "u1", workId: "film:1", ratedOn: "2026-11-01", score: 8)
+        let now = (0..<Feed.busy).map { Entry(id: "n\($0)", userId: "u2", workId: "film:\($0)", ratedOn: "2026-12-12", score: 7) }
+        XCTAssertFalse(Feed.everyone(now + [old], me: "me", week: "2026-12-09").contains { $0.id == "old" })
+        XCTAssertTrue(Feed.everyone(Array(now.dropLast()) + [old], me: "me", week: "2026-12-09").contains { $0.id == "old" })
     }
 
     func testPopularDealsTheKindsInTurn() {

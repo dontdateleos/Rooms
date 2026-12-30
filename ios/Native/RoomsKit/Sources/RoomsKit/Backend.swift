@@ -590,9 +590,9 @@ extension SupabaseService {
         try await client.from("reports").insert(Row(reporter: userId, about_user: id, about_entry: entry, about_list: list, reason: reason, note: note)).execute()
     }
 
-    public func everyone(userId: String, since: String) async throws -> [Entry] {
+    public func everyone(userId: String) async throws -> [Entry] {
         try await client.from("entries").select(Self.entrySelect).neq("user_id", value: userId).eq("room_only", value: false)
-            .is("context->imported", value: nil).gte("created_at", value: since).order("created_at", ascending: false).limit(150).execute().value
+            .is("context->imported", value: nil).order("created_at", ascending: false).limit(150).execute().value
     }
 
     public func older(than before: String, by people: [String], limit: Int) async throws -> [Entry] {
