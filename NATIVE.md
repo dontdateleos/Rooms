@@ -175,7 +175,8 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 ## You
 
 Tap your head to change it. Settings is one list that fits a screen, and each row opens its own small
-page. In the bell an orange dot marks what's new, and what one person finished off your Up next within a
+page. "Show older logs to everyone" is there while you have logs only your rooms can see; it asks first and
+leaves "Just me" alone. In the bell an orange dot marks what's new, and what one person finished off your Up next within a
 day shares a row (the owner's picks). How you rate is the same chart your friends' pages have. The year, the week and the page to share are one card. A count opens the Journal on that kind.
 Your year in review opens from here in December and January, and ends on the whole year as one
 orange poster to share (the owner's pick, A): your count, five covers and your handle. A

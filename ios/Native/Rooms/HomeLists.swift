@@ -85,6 +85,16 @@ extension AppModel {
         catch { Haptics.nope(); say(RoomsError.plain(error)); return false }
     }
 
+    /// Settings: what only your rooms could see, shown to everyone
+    func openMyLogs() async {
+        do {
+            let n = try await service.openMyLogs()
+            await load()
+            Haptics.done()
+            say(n == 0 ? "Nothing to change" : "Everyone can see them now")
+        } catch { Haptics.nope(); say(RoomsError.plain(error)) }
+    }
+
     /// Home's row for what you're on, hidden for a week by its ×
     func hideNow(_ w: Work) {
         quiet(w)

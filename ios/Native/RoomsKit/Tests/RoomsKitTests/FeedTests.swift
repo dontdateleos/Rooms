@@ -222,6 +222,15 @@ final class EveryoneAndPopularTests: XCTestCase {
         XCTAssertEqual(Feed.everyone([a, b, c, hidden, mine], me: "me", week: "2027-01-01T00:00:00Z").map(\.id), ["b", "c", "a"])
     }
 
+    func testOpeningOlderLogsLeavesJustMeAlone() {
+        var s = Snapshot(me: Profile(id: "me", handle: "jord"))
+        var room = Entry(id: "r", userId: "me", workId: "film:1", ratedOn: "2026-12-10", score: 8); room.roomOnly = true
+        var mine = room; mine.id = "p"; mine.private = true
+        let open = Entry(id: "o", userId: "me", workId: "film:2", ratedOn: "2026-12-10", score: 8)
+        s.mine = [room, mine, open]
+        XCTAssertEqual(Feed.forRooms(s).map(\.id), ["r"])
+    }
+
     func testABusyWeekIsOnlyThatWeek() {
         let old = Entry(id: "old", userId: "u1", workId: "film:1", ratedOn: "2026-11-01", score: 8)
         let now = (0..<Feed.busy).map { Entry(id: "n\($0)", userId: "u2", workId: "film:\($0)", ratedOn: "2026-12-12", score: 7) }

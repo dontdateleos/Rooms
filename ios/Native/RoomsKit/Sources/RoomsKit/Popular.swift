@@ -59,6 +59,11 @@ extension Feed {
         return now + all.filter { at($0) < week }.sorted { at($0) > at($1) }
     }
 
+    /// yours that only your rooms can see
+    public static func forRooms(_ s: Snapshot) -> [Entry] {
+        (s.mine + s.myParts).filter { $0.roomOnly == true && $0.private != true }
+    }
+
     /// how many public posts in a week are enough for the Everyone feed to be only that week's
     public static let busy = 40
     public static func weekAgo(_ now: Date = Date()) -> String {

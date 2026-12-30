@@ -28,7 +28,7 @@ film,films,movies,log,watchlist,review,rating,friends,club,reading,series,journa
 
 ## Description
 
-Print Run is a small, private place for you and your friends to keep track of everything you watch, read and play, and to see what everyone else made of it.
+Print Run is a place for you and your friends to keep track of everything you watch, read and play, and to see what everyone else made of it.
 
 LOG IT IN A FEW TAPS
 Films, TV, books and games, side by side. Drag across the stars in half stars, tap what made it or what went wrong, add a line if you want one. Seasons and episodes too, and a shark for the season where it all went downhill.

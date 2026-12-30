@@ -3136,7 +3136,7 @@ begin
     if not (old.room_only or old.private or old.part or coalesce(old.context ? 'imported', false)) or old.created_at < now() - interval '1 day' then return new; end if;
   elsif exists (select 1 from entries e where e.id = new.id and e.user_id = new.user_id) then return new; end if;
   if (select count(*) from entries e where e.user_id = new.user_id and e.created_at > now() - interval '1 hour'
-        and not e.room_only and not e.private and not e.part and not coalesce(e.context ? 'imported', false)) >= 60 then
+        and not e.room_only and not e.private and not e.part and not coalesce(e.context ? 'imported', false)) >= 150 then
     raise exception 'That''s a lot at once. Give it a little while and try again.';
   end if;
   return new;
@@ -3145,6 +3145,23 @@ drop trigger if exists public_brake on entries;
 create trigger public_brake before insert or update on entries for each row execute function public_brake();
 -- Everyone asks for the newest public logs, which nothing was indexed for
 create index if not exists entries_created_idx on entries (created_at desc);
+
+-- Settings' "Show my older logs to everyone": your own logs that were for your rooms. "Just me"
+-- stays with you. One with a word that wouldn't be let up today is left as it was, so it can't
+-- stop the rest. Gives back how many were opened
+create or replace function open_my_logs() returns integer
+language plpgsql security definer set search_path = public as $$
+declare n integer;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  update entries set room_only = false
+   where user_id = auth.uid() and room_only and not private
+     and not coalesce(bad_word(note), false) and not coalesce(bad_word(context->>'line'), false);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function open_my_logs() from public, anon;
+grant execute on function open_my_logs() to authenticated;
 
 -- 7. What a room wants to watch. A title counts from the day after someone adds it, and each
 -- person's newest two hundred count, so filling a list to see what comes back is slow going.

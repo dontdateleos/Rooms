@@ -341,6 +341,11 @@ extension DemoService {
 
     public func report(user id: String, entry: String?, list: String?, reason: String, note: String?, userId: String) async throws {}
     public func deleteMe() async throws {}
+    public func openMyLogs() async throws -> Int {
+        let ids = Set(Feed.forRooms(data.snapshot()).map(\.id))
+        change { d in for i in d.entries.indices where ids.contains(d.entries[i].id) { d.entries[i].roomOnly = false } }
+        return ids.count
+    }
     public func exportMe() async throws -> Data { try Export.pretty(Data(#"{"profile":{"handle":"jord"},"entries":[]}"#.utf8)) }
     public func everyone(userId: String) async throws -> [Entry] {
         data.snapshot().feed.filter { $0.userId != userId && $0.roomOnly != true }

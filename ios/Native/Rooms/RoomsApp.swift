@@ -115,7 +115,7 @@ struct Launch {
         // the opening, held at its end
         case splash
         // your AI: its page, a key just made, a log it sent (its pick on Home is in home)
-        case yourai, aikey, ailog
+        case yourai, aikey, ailog, openlogs
     }
 
     static var current: Launch {

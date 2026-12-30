@@ -240,7 +240,7 @@ final class AppModel {
                 }
             }
         case .you: front = .you
-        case .settings, .settingsyou, .services, .credits, .closing, .crest, .yourai, .aikey: front = .you
+        case .settings, .settingsyou, .services, .credits, .closing, .crest, .yourai, .aikey, .openlogs: front = .you
         case .ailog:
             Task { @MainActor in
                 await self.loadPicks()

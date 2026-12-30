@@ -619,6 +619,8 @@ extension SupabaseService {
         try await client.rpc("delete_me").execute()
     }
 
+    public func openMyLogs() async throws -> Int { try await client.rpc("open_my_logs").execute().value }
+
     public func exportMe() async throws -> Data {
         try Export.pretty(try await client.rpc("export_me").execute().data)
     }

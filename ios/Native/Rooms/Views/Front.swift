@@ -49,7 +49,7 @@ struct FrontSheet: View {
         .environment(\.zoomSpace, nil)
         .task {
             // CI's shot of settings goes there from You, and a director's page from Heat
-            if start == .you, let sc = model.launch.screen, [Launch.Screen.settings, .settingsyou, .services, .credits, .closing, .crest, .yourai, .aikey].contains(sc) {
+            if start == .you, let sc = model.launch.screen, [Launch.Screen.settings, .settingsyou, .services, .credits, .closing, .crest, .yourai, .aikey, .openlogs].contains(sc) {
                 try? await Task.sleep(for: .seconds(0.6))
                 path.append(YouStop.settings)
                 let stops: [Launch.Screen: YouStop] = [.settingsyou: .name, .services: .services, .credits: .credits, .closing: .closing, .yourai: .ai, .aikey: .ai]

@@ -254,6 +254,8 @@ public protocol RoomsService: Sendable {
     func deleteMe() async throws
     /// everything your account holds, as readable JSON (export_me)
     func exportMe() async throws -> Data
+    /// your logs that were for your rooms, shown to everyone; "Just me" stays yours. How many
+    func openMyLogs() async throws -> Int
 
     // MARK: rooms
 

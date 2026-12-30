@@ -92,6 +92,8 @@ struct SettingsPage: View {
     @State private var blocked = 0
     @State private var ai = ""
     @State private var leaving = false
+    @State private var opening = false
+    @State private var opened = false
     @State private var packing = false
     @State private var packSaid = ""
     @State private var file: SavedFile?
@@ -123,6 +125,16 @@ struct SettingsPage: View {
                     NavigationLink(value: YouStop.importer) { SettingsRow(title: "Bring your log from another app") }
                     line
                     NavigationLink(value: YouStop.ai) { SettingsRow(title: "Your AI", value: ai) }
+                    if forRooms > 0 {
+                        line
+                        Button { opening = true } label: { SettingsRow(title: "Show older logs to everyone", value: "\(forRooms)") }
+                            .disabled(opened)
+                            .confirmationDialog(forRooms == 1 ? "Show 1 older log to everyone?" : "Show \(forRooms) older logs to everyone?", isPresented: $opening, titleVisibility: .visible) {
+                                Button("Show them") { Task { opened = true; await model.openMyLogs(); opened = false } }
+                            } message: {
+                                Text("Anyone on Print Run will see the stars and what you wrote, including logs you brought in from another app. Just me logs stay with you. You can change each one back later.")
+                            }
+                    }
                     line
                     Button { download() } label: { SettingsRow(title: "Download everything", value: packing ? "Getting it ready" : "") }
                         .disabled(packing)
@@ -169,9 +181,18 @@ struct SettingsPage: View {
             // again on the way back from the pages that change them
             Task { await count() }
         }
-        .task { await look() }
+        .task {
+            await look()
+            if model.launch.screen == .openlogs { try? await Task.sleep(for: .seconds(0.6)); opening = true }
+        }
         // back from the iPhone's own settings: it may be on now
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in Task { await look() } }
+    }
+
+    /// logs only your rooms can see. The demo has none, so CI's shots are given a number
+    private var forRooms: Int {
+        if model.service.isDemo { return 48 }
+        return model.snapshot.map { Feed.forRooms($0).count } ?? 0
     }
 
     private var line: some View { Hairline().padding(.leading, 16) }
