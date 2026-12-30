@@ -166,7 +166,7 @@ The owner's picks, 1A and 2A. **Ranked's look stays as it is.**
 - Every log, new or being changed, has Today / Yesterday / a calendar and Rewatch in view (the owner's pick). The calendar
   turns into the date once you've picked one. "My rooms" and "Just me" sit under
   the words, beside Hide a spoiler. With neither on, everyone sees it (the owner's pick, 30 December 2026), and a line
-  underneath always says who can. An import stays with your rooms. "Still watching it" never loses your place.
+  says who can: under the words, then in the Logged bar once it's logged. An import stays with your rooms. "Still watching it" never loses your place.
 - With no signal, a log or a change to one waits on the phone and goes when you're back (`Outbox`).
   A new log's id is made on the phone, so sending it twice still leaves one.
 - A show **jumps the shark** when a later season scores 1½★ or more under its best earlier

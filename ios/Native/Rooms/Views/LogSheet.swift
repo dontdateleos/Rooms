@@ -48,6 +48,7 @@ struct LogSheet: View {
     /// a new log starts with everyone (the owner's pick); your rooms or just you is a tap
     enum Who: String, CaseIterable {
         case all = "Everyone", room = "My rooms", me = "Just me"
+        var told: String { self == .all ? "for everyone" : self == .room ? "for your rooms" : "just for you" }
         var seen: String {
             switch self {
             case .all: "Everyone on Print Run can see this."
@@ -142,7 +143,7 @@ struct LogSheet: View {
             // once the logged bar says "Logged · 4★", the stars don't say it again above it
             if logged == nil && !queued {
             let theirs = target.copy.map { $0.score == score } == true
-            Text(score == 0 ? "Press and drag across the stars. Let go and it's logged."
+            Text(score == 0 ? "Press and drag across the stars. Let go and it's logged \(who.told)."
                  : theirs ? "\(Score.label(score)), as \(model.name(target.copy?.userId ?? "") ?? "they") gave it. Drag to make it yours." : Score.label(score))
                 .font(score == 0 || theirs ? K.sub : .fit(size: 15, weight: .bold))
                 .foregroundStyle(score == 0 || theirs ? K.secondary : K.text)
@@ -156,10 +157,16 @@ struct LogSheet: View {
         HStack(spacing: 12) {
             Image(systemName: queued ? "hourglass" : "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(queued ? .white : K.onOrange)
                 .frame(width: 28, height: 28).background(Circle().fill(queued ? K.raised : K.orange))
-            Text(queued ? "Waiting on your phone · sends when you're back online"
-                 : edit != nil ? "Saved · \(Score.label(score))" : "Logged · \(Score.label(score))" + withWho)
-                .font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text)
-                .lineLimit(2).monospacedDigit()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(queued ? "Waiting on your phone · sends when you're back online"
+                     : edit != nil ? "Saved · \(Score.label(score))" : "Logged · \(Score.label(score))" + withWho)
+                    .font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text)
+                    .lineLimit(2).monospacedDigit()
+                // the choice is under the words, which can be off the bottom of the screen
+                if edit == nil {
+                    Text(who.seen).font(K.sub).foregroundStyle(K.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Spacer(minLength: 0)
             if saving { ProgressView().tint(K.secondary) }
             else if (logged != nil || queued) && edit == nil {
@@ -250,7 +257,8 @@ struct LogSheet: View {
                     }
                 }
             }
-            if edit == nil {
+            // once it's logged, the bar under the stars says it
+            if edit == nil, logged == nil, !queued {
                 Text(who.seen).font(K.sub).foregroundStyle(K.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
