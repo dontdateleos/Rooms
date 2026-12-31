@@ -104,8 +104,8 @@ struct TabScreen: View {
             if pull.rest == nil { pull.rest = v }
             let gone = v - rest < off
             if gone != past { past = gone }
-            let off = !Flags.quietFan || v - rest < -6
-            if off != moved { withAnimation(.easeOut(duration: 0.15)) { moved = off } }
+            let away = !Flags.quietFan || v - rest < -6
+            if away != moved { withAnimation(.easeOut(duration: 0.15)) { moved = away } }
             let by = max(0, v - rest)
             if abs(by - pull.by) > 0.5 || (by == 0 && pull.by != 0) { pull.by = by }
         }
