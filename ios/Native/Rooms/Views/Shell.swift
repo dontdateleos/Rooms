@@ -73,7 +73,6 @@ struct TabScreen: View {
     @State private var moved = !Flags.quietFan
 
     var body: some View {
-        let off = -(FanBanner.depth + 80)
         ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -99,16 +98,14 @@ struct TabScreen: View {
         // a screen inside can send the page to one of its parts (the Journal's bars)
         .environment(\.jump, { id in withAnimation(.easeInOut(duration: 0.35)) { reader.scrollTo(id, anchor: .top) } })
         .coordinateSpace(.named("pull"))
-        .onPreferenceChange(PullKey.self) { v in
-            let rest = pull.rest ?? v
-            if pull.rest == nil { pull.rest = v }
-            let gone = v - rest < off
+        .modifier(ScrollTrack(pull: pull) { y in
+            let gone = y > FanBanner.depth + 80
             if gone != past { past = gone }
-            let away = !Flags.quietFan || v - rest < -6
+            let away = !Flags.quietFan || y > 6
             if away != moved { withAnimation(.easeOut(duration: 0.15)) { moved = away } }
-            let by = max(0, v - rest)
+            let by = max(0, -y)
             if abs(by - pull.by) > 0.5 || (by == 0 && pull.by != 0) { pull.by = by }
-        }
+        })
         .overlay(alignment: .top) { if !calm { PullFace(pull: pull) } }
         .scrollIndicators(.hidden)
         .contentMargins(.bottom, TabBar.height + 12, for: .scrollContent)
@@ -135,6 +132,24 @@ struct TabScreen: View {
             try? await Task.sleep(for: .seconds(1.5))
             withAnimation { reader.scrollTo(to, anchor: .top) }
         }
+        }
+    }
+}
+
+/// How far a tab is scrolled from the top, less than nothing while it's pulled down. The scroll
+/// view says so itself from iOS 18; reading the content's place through a preference stops
+/// hearing about scrolling on newer versions, so that's only for iOS 17.
+struct ScrollTrack: ViewModifier {
+    var pull: Pull
+    var moved: (CGFloat) -> Void
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in moved(y) }
+        } else {
+            content.onPreferenceChange(PullKey.self) { v in
+                if pull.rest == nil { pull.rest = v }
+                moved((pull.rest ?? v) - v)
+            }
         }
     }
 }

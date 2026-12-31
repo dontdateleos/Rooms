@@ -86,6 +86,8 @@ struct HomeTab: View {
             PopularRow(snap: snap, without: shown.union(queued).subtracting(addedPopular)) { addedPopular.insert($0) }.id("popular")
             ComingOut(snap: snap, without: shown).id("soon")
         }
+        // the first card sits up close under a headline of its own; under the bar it needs room
+        .padding(.top, Flags.quietFan && start == nil ? 10 : 0)
         // the month just gone, once, in the first week of the next (CI's -screen month asks for it)
         .task(id: snap.mine.count) {
             try? await Task.sleep(for: .seconds(1.2))
