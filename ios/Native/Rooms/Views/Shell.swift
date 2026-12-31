@@ -50,7 +50,8 @@ struct Shell: View {
         .sheet(item: $model.invite) { InviteSheet(offer: $0) }
         .modifier(YearStoryHost(here: model.front == nil))
         .modifier(MilestoneHost(here: model.front == nil))
-        .overlay(alignment: .topLeading) { WaitingNote().padding(.leading, K.gutter).padding(.top, 16) }
+        // with the title up there, the note has a line of its own (TabHeader)
+        .overlay(alignment: .topLeading) { if !Flags.quietFan { WaitingNote().padding(.leading, K.gutter).padding(.top, 16) } }
         .overlay { if model.front == nil { ToastView(bottom: 96) } }
         .overlay { FlightView() }
     }
@@ -68,6 +69,8 @@ struct TabScreen: View {
     @State private var pull = Pull()
     /// scrolled past the fan, so it stops moving where nobody can see it
     @State private var past = false
+    /// off the top at all: the clock gets its black strip then, and not before
+    @State private var moved = !Flags.quietFan
 
     var body: some View {
         let off = -(FanBanner.depth + 80)
@@ -101,6 +104,8 @@ struct TabScreen: View {
             if pull.rest == nil { pull.rest = v }
             let gone = v - rest < off
             if gone != past { past = gone }
+            let off = !Flags.quietFan || v - rest < -6
+            if off != moved { withAnimation(.easeOut(duration: 0.15)) { moved = off } }
             let by = max(0, v - rest)
             if abs(by - pull.by) > 0.5 || (by == 0 && pull.by != 0) { pull.by = by }
         }
@@ -114,7 +119,7 @@ struct TabScreen: View {
             pull.busy = false
         }
         .background(K.ground)
-        .overlay(alignment: .top) { TopFade() }
+        .overlay(alignment: .top) { TopFade().opacity(moved ? 1 : 0) }
         .onChange(of: model.tab) { was, now in
             guard now == tab, was != tab, !calm else { return }
             withAnimation(.linear(duration: 0.34)) { riseT += 1 }
@@ -143,6 +148,42 @@ struct TabHeader: View {
     var showing = true
 
     var body: some View {
+        if Flags.quietFan { quiet } else { band }
+    }
+
+    /// title, bell and head on one line, the fan in charcoal behind them and up under the clock
+    private var quiet: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                if title.isEmpty {
+                    if let s = model.snapshot { HomeLine(snap: s) }
+                } else {
+                    Text(title).font(K.display).foregroundStyle(K.text).lineLimit(1).minimumScaleFactor(0.6)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                Spacer(minLength: 0)
+                if title == Tab.lists.label { newRun }
+                buttons.fixedSize()
+            }
+            .frame(minHeight: 46)
+            WaitingNote()
+        }
+        .padding(.horizontal, K.gutter).padding(.top, 10).padding(.bottom, 14)
+        .background {
+            // drawn well past the top, so the wedges run up under the clock and a pull down
+            // doesn't show where they stop
+            FanBanner(opened: opened, running: showing, quiet: true)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0.2), .init(color: .clear, location: 0.95)], startPoint: .leading, endPoint: .trailing))
+                .padding(.top, -240)
+        }
+        .padding(.bottom, 8)
+    }
+
+    private var newRun: some View {
+        Button("+ New run") { Haptics.tap(); model.makingRun = true }.buttonStyle(UpNextChipStyle(on: false)).fixedSize()
+    }
+
+    private var band: some View {
         VStack(alignment: .leading, spacing: 0) {
             // the fan's a band across the top of every tab, right under the clock, with the bell
             // and your head sitting on it (the owner's pick, C)
@@ -153,9 +194,7 @@ struct TabHeader: View {
                 HStack(alignment: .center) {
                     Text(title).font(K.display).foregroundStyle(K.text)
                     Spacer()
-                    if title == Tab.lists.label {
-                        Button("+ New run") { Haptics.tap(); model.makingRun = true }.buttonStyle(UpNextChipStyle(on: false))
-                    }
+                    if title == Tab.lists.label { newRun }
                 }
                 .padding(.horizontal, K.gutter).padding(.top, 12)
             }
@@ -201,6 +240,8 @@ struct FanBanner: View {
     @Environment(\.accessibilityReduceMotion) private var calm
     var opened: Date
     var running = true
+    /// charcoal on black, behind a title, rather than black on the site's grey
+    var quiet = false
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: calm || !running)) { tl in
@@ -208,8 +249,8 @@ struct FanBanner: View {
             let open = calm ? 1 : 0.04 + 0.96 * Self.ease((t - 0.15) / 1.2)
             let drift = calm ? 0 : tl.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
-                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0xE8E9EB)))
-                ctx.fill(Self.wedges(size, open: open, t: drift), with: .color(Color(hex: 0x0D0D0D)))
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(quiet ? K.ground : Color(hex: 0xE8E9EB)))
+                ctx.fill(Self.wedges(size, open: open, t: drift), with: .color(Color(hex: quiet ? 0x232326 : 0x0D0D0D)))
             }
         }
         .clipped()

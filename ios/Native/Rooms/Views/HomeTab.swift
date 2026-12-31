@@ -21,7 +21,8 @@ struct HomeTab: View {
     @State private var addedPopular: Set<String> = []
 
     /// what you're on, newest first, whole things only
-    private var go: [Now] {
+    private var go: [Now] { Self.going(snap) }
+    static func going(_ snap: Snapshot) -> [Now] {
         snap.nows.filter { $0.userId == snap.me.id && !PartID.isPart($0.workId) && ($0.work ?? snap.work($0.workId)) != nil }
             .sorted { ($0.updatedAt ?? $0.startedOn ?? "") > ($1.updatedAt ?? $1.startedOn ?? "") }
     }
@@ -43,7 +44,9 @@ struct HomeTab: View {
         let on = askHero ? nil : go.first.flatMap { n in (n.work ?? snap.work(n.workId)).map { (now: n, work: $0) } }
         let pick = start == nil ? model.picks.first : nil
         VStack(alignment: .leading, spacing: 28) {
-            HomeHero(start: start, onTheGo: self.go.count, upNext: Library.waiting(snap, today: Stamp.today()), handle: snap.me.handle)
+            if !Flags.quietFan {
+                HomeHero(start: start, onTheGo: self.go.count, upNext: Library.waiting(snap, today: Stamp.today()), handle: snap.me.handle)
+            }
             if let start {
                 let room = StartState.preview != nil ? nil : snap.rooms.first
                 StartSteps(state: start, room: room, members: room.map { snap.members(of: $0.id).count } ?? 0)
@@ -94,6 +97,25 @@ struct HomeTab: View {
                onDismiss: { reviewed = MonthReview.key(Stamp.today()) }) {
             if let m = review { MonthReview(m: m, snap: snap) }
         }
+    }
+}
+
+/// Home's line beside the bell: the day and what's waiting, then how much is on the go
+struct HomeLine: View {
+    var snap: Snapshot
+    var body: some View {
+        let start = StartState(snap), on = HomeTab.going(snap).count
+        let next = Library.waiting(snap, today: Stamp.today())
+        let day = Date().formatted(.dateTime.weekday(.wide))
+        VStack(alignment: .leading, spacing: 0) {
+            Text(start != nil ? "Two things to start" : next > 0 ? "\(day) · \(next) up next" : day)
+                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
+            Text(start != nil ? "Welcome, \(snap.me.handle)" : on > 0 ? "\(on) on the go." : "Nothing on the go.")
+                .font(.fit(size: 28, weight: .bold)).tracking(-0.8).foregroundStyle(K.text)
+        }
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

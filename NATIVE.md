@@ -40,10 +40,10 @@ one in the logo, the site and the other apps. Small orange words go on black onl
 - **Scores** are half stars stored as integers 1–10, shown as `4½★`, never `4.5★`.
 - **Motion** (`Motion.swift`) respects Reduce Motion everywhere. CI's shots keep characters still.
 - **The mark** is the owner's square fan (`Shared/FanMark.swift`, measured off their artwork).
-- **The top of every tab:** the fan as a band from edge to edge (the owner's pick, C), square
-  corners, right under the clock, with the bell and your head sitting on it. It comes down far
-  enough to show the point the wedges open from (the owner's pick, B: about 120), and is
-  shallower on short phones so Tonight's buttons stay in view (`FanBanner.depth`).
+- **The top of every tab** (the owner's pick, A, on trial): the title, bell and your head on one line,
+  with the fan in charcoal on black behind them, running up under the clock. On Home the title is
+  "1 on the go." under the day and how many are up next. The clock gets a black strip once you scroll.
+  The bright band it replaced (their earlier pick, C at depth B) is kept behind `Flags.quietFan`.
 - **The +** is an orange pill, 56 by 38, flat, no glow (the owner's call). The whole slot takes the tap.
 - **Orange marks what's new for you:** a dot on the Feed tab and a NEW line where the unseen
   posts end, "New episode" (last week) or "Out now" (last fortnight) on Up next covers, and the

@@ -5,6 +5,9 @@ import RoomsKit
 enum Flags {
     /// "Wanted in here" on a room's page. The privacy page says how sharing Up next works
     static let roomWants = true
+    /// The top of every tab: the fan in charcoal behind the title (the owner's pick, A, on trial).
+    /// Off brings back the bright band over it
+    static let quietFan = true
 }
 
 extension AppModel {
