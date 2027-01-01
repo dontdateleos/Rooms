@@ -42,23 +42,23 @@ struct TitleFan: View {
 
     /// angles are up from the base, from the bottom right corner
     static func fan(_ size: CGSize, words: [CGRect], spread: Double) -> Path {
-        let o = CGPoint(x: size.width, y: size.height), far = 3 * max(size.width, size.height)
-        func angle(_ x: CGFloat, _ y: CGFloat) -> Double { atan2(Double(o.y - y), Double(max(1, o.x - x))) }
+        let w = Double(size.width), h = Double(size.height), far = 3 * max(w, h)
+        func angle(_ x: CGFloat, _ y: CGFloat) -> Double { atan2(h - Double(y), max(1, w - Double(x))) }
         // under the words at their left end, and over them at their right end
         let low = words.map { angle($0.minX, $0.maxY) }.min() ?? angle(0, size.height - foot)
         let high = words.map { angle($0.maxX, $0.minY) }.max() ?? angle(0, size.height * 0.25)
         let top = min(1.2, max(0.27, high + 0.02))
         var p = Path()
         func wedge(_ a: Double, _ b: Double) {
-            p.move(to: o)
-            p.addLine(to: CGPoint(x: o.x - far * cos(a), y: o.y - far * sin(a)))
-            p.addLine(to: CGPoint(x: o.x - far * cos(b), y: o.y - far * sin(b)))
+            p.move(to: CGPoint(x: w, y: h))
+            p.addLine(to: CGPoint(x: w - far * cos(a), y: h - far * sin(a)))
+            p.addLine(to: CGPoint(x: w - far * cos(b), y: h - far * sin(b)))
             p.closeSubpath()
         }
         wedge(0, max(0, low * 0.72))
-        for w in wedges {
-            func at(_ s: Double) -> Double { .pi / 2 - (.pi / 2 - (top + (.pi / 2 - top) * s)) * spread }
-            wedge(at(w.from), at(w.to))
+        for s in wedges {
+            func at(_ share: Double) -> Double { Double.pi / 2 - (Double.pi / 2 - (top + (Double.pi / 2 - top) * share)) * spread }
+            wedge(at(s.from), at(s.to))
         }
         return p
     }
