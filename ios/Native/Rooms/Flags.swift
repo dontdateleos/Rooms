@@ -8,6 +8,9 @@ enum Flags {
     /// The top of every tab: the fan in charcoal behind the title (the owner's pick, A, on trial).
     /// Off brings back the bright band over it
     static let quietFan = true
+    /// The title printed on the bright fan, in black on its widest white stripe (the owner's pick).
+    /// Off brings back the charcoal fan behind it
+    static let titleOnFan = true
     /// The cover lights the top of each tab, no grey boxes, bigger covers. Tried, and turned down
     /// for the grey cards on black
     static let coverLight = false

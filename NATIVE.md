@@ -43,10 +43,12 @@ one in the logo, the site and the other apps. Small orange words go on black onl
 - **Black, with grey cards** (the owner's pick, after trying others). Cream, white, coffee, blocks,
   shelves, one card at a time and a cover lighting the top of each tab were all shown and turned
   down. That last one is built and kept off behind `Flags.coverLight`.
-- **The top of every tab:** the title, bell and your head on one line, with the fan behind them in
-  charcoal on black, running up under the clock. On Home the title is
-  "1 on the go." under the day and how many are up next. The clock gets a black strip once you scroll.
-  The bright band it replaced (their earlier pick, C at depth B) is kept behind `Flags.quietFan`.
+- **The top of every tab** (the owner's pick): the bright fan under the clock, with the title printed
+  on it in black (`TitleFan.swift`). It opens from the bottom right, so its widest white stripe is on
+  the left, where the words go; the stripe is cut to fit them. The last black wedge runs into the
+  page. The bell, your head and "+ New run" are dark buttons at its top right. On Home the title is
+  "1 on the go." under the day and how many are up next. Short phones keep it on one line.
+  The charcoal fan is kept behind `Flags.titleOnFan`, the first bright band behind `Flags.quietFan`.
 - **The +** is an orange pill, 56 by 38, flat, no glow (the owner's call). The whole slot takes the tap.
 - **Orange marks what's new for you:** a dot on the Feed tab and a NEW line where the unseen
   posts end, "New episode" (last week) or "Out now" (last fortnight) on Up next covers, and the

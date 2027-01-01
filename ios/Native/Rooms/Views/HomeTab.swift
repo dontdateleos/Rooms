@@ -108,15 +108,17 @@ struct HomeTab: View {
 /// Home's line beside the bell: the day and what's waiting, then how much is on the go
 struct HomeLine: View {
     var snap: Snapshot
+    /// black words, on the fan's white
+    var ink = false
     var body: some View {
         let start = StartState(snap), on = HomeTab.going(snap).count
         let next = Library.waiting(snap, today: Stamp.today())
         let day = Date().formatted(.dateTime.weekday(.wide))
         VStack(alignment: .leading, spacing: 0) {
             Text(start != nil ? "Two things to start" : next > 0 ? "\(day) · \(next) up next" : day)
-                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.secondary)
+                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(ink ? TitleFan.sub : K.secondary).onFan()
             Text(start != nil ? "Welcome, \(snap.me.handle)" : on > 0 ? "\(on) on the go." : "Nothing on the go.")
-                .font(.fit(size: 28, weight: .bold)).tracking(-0.8).foregroundStyle(K.text)
+                .font(.fit(size: 28, weight: .bold)).tracking(-0.8).foregroundStyle(ink ? TitleFan.ink : K.text).onFan()
         }
         .lineLimit(1).minimumScaleFactor(0.6)
         .accessibilityElement(children: .combine)

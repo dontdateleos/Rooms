@@ -70,7 +70,7 @@ struct TabScreen: View {
     /// scrolled past the fan, so it stops moving where nobody can see it
     @State private var past = false
     /// off the top at all: the clock gets its black strip then, and not before
-    @State private var moved = !Flags.quietFan
+    @State private var moved = !Flags.quietFan || Flags.titleOnFan
 
     var body: some View {
         ScrollViewReader { reader in
@@ -102,7 +102,7 @@ struct TabScreen: View {
         .modifier(ScrollTrack(pull: pull) { y in
             let gone = y > FanBanner.depth + 80
             if gone != past { past = gone }
-            let away = !Flags.quietFan || y > 6
+            let away = !Flags.quietFan || Flags.titleOnFan || y > 6
             if away != moved { withAnimation(.easeOut(duration: 0.15)) { moved = away } }
             let by = max(0, -y)
             if abs(by - pull.by) > 0.5 || (by == 0 && pull.by != 0) { pull.by = by }
@@ -164,7 +164,50 @@ struct TabHeader: View {
     var showing = true
 
     var body: some View {
-        if Flags.quietFan { quiet } else { band }
+        if Flags.titleOnFan { printed } else if Flags.quietFan { quiet } else { band }
+    }
+
+    /// the title printed on the fan itself: black on its widest white stripe, low on the left where
+    /// that stripe is deepest. The fan's point is on the right for that, and its last black wedge
+    /// runs into the page, so the band has no hard bottom edge
+    private var printed: some View {
+        let tall = FanBanner.depth >= 96  // short phones keep it all on one line
+        return VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                if tall {
+                    HStack(spacing: 10) {
+                        Spacer(minLength: 0)
+                        if title == Tab.lists.label { newRun }
+                        buttons
+                    }
+                    Spacer(minLength: 0)
+                    words
+                } else {
+                    HStack(spacing: 10) {
+                        words
+                        Spacer(minLength: 0)
+                        if title == Tab.lists.label { newRun }
+                        buttons.fixedSize()
+                    }
+                }
+            }
+            .padding(.horizontal, K.gutter).padding(.top, 11).padding(.bottom, TitleFan.foot)
+            .frame(maxWidth: .infinity, minHeight: tall ? FanBanner.depth + 16 : 78, alignment: .leading)
+            .backgroundPreferenceValue(FanWords.self) { words in
+                GeometryReader { g in TitleFan(words: words.map { g[$0] }, opened: opened, running: showing) }
+            }
+            WaitingNote().padding(.horizontal, K.gutter).padding(.top, 12)
+        }
+        .padding(.bottom, title.isEmpty ? 8 : 16)
+    }
+
+    @ViewBuilder private var words: some View {
+        if title.isEmpty {
+            if let s = model.snapshot { HomeLine(snap: s, ink: true) }
+        } else {
+            Text(title).font(K.display).foregroundStyle(TitleFan.ink).lineLimit(1).minimumScaleFactor(0.6).onFan()
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 
     /// title, bell and head on one line, the fan in charcoal behind them and up under the clock
@@ -197,8 +240,18 @@ struct TabHeader: View {
         .padding(.bottom, 8)
     }
 
-    private var newRun: some View {
-        Button("+ New run") { Haptics.tap(); model.makingRun = true }.buttonStyle(UpNextChipStyle(on: false)).fixedSize()
+    @ViewBuilder private var newRun: some View {
+        let make = { Haptics.tap(); model.makingRun = true }
+        if Flags.titleOnFan {
+            // dark like the bell beside it: a white one goes missing on the white stripes
+            Button(action: make) {
+                Text("+ New run").font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text)
+                    .padding(.horizontal, 14).frame(height: 38).background(Capsule().fill(K.glass))
+            }
+            .fixedSize()
+        } else {
+            Button("+ New run", action: make).buttonStyle(UpNextChipStyle(on: false)).fixedSize()
+        }
     }
 
     private var band: some View {
