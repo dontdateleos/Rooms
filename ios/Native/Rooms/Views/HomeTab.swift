@@ -27,6 +27,8 @@ struct HomeTab: View {
             .sorted { ($0.updatedAt ?? $0.startedOn ?? "") > ($1.updatedAt ?? $1.startedOn ?? "") }
     }
 
+    private var split: some View { Hairline().padding(.leading, Flags.coverLight ? 12 : 64).padding(.trailing, Flags.coverLight ? 12 : 0) }
+
     var body: some View {
         // the row's × hides one for a week; the count above still has it
         let go = Array(self.go.filter { !model.nowIsHidden($0.workId) }.prefix(6))
@@ -64,17 +66,15 @@ struct HomeTab: View {
                 VStack(spacing: 0) {
                     if let ask { AskCard(now: ask.now, work: ask.work, hero: askHero).id("ask:" + ask.work.id) }
                     if let on {
-                        if ask != nil { Hairline().padding(.leading, 64) }
+                        if ask != nil { split }
                         NowRow(now: on.now, work: on.work).id("now:" + on.work.id).transition(.opacity)
                     }
                     if let pick {
-                        if ask != nil || on != nil { Hairline().padding(.leading, 64) }
+                        if ask != nil || on != nil { split }
                         PickRow(pick: pick, work: model.pickWorks[pick.id]).id("pick:" + pick.id).transition(.opacity)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .padding(.horizontal, K.gutter)
+                .box()
                 .padding(.top, -10)
             }
             if go.count > 1 { AlsoOnTheGo(nows: Array(go.dropFirst()), snap: snap) }
@@ -88,6 +88,7 @@ struct HomeTab: View {
         }
         // the first card sits up close under a headline of its own; under the bar it needs room
         .padding(.top, Flags.quietFan && start == nil ? 10 : 0)
+        .lit(by: start == nil ? TonightCard.pick(snap, model)?.work ?? on?.work ?? ask?.work : nil, tab: .home)
         // the month just gone, once, in the first week of the next (CI's -screen month asks for it)
         .task(id: snap.mine.count) {
             try? await Task.sleep(for: .seconds(1.2))
@@ -215,7 +216,7 @@ struct StartSteps: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 62).padding(.trailing, 16).padding(.bottom, 16).padding(.top, -2)
         }
-        .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous).fill(K.card))
+        .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous).fill(K.panel))
         .padding(.horizontal, K.gutter)
         .buttonStyle(.plain)
         .sheet(isPresented: $roomSheet) { NewRoomSheet() }
@@ -288,7 +289,7 @@ struct InviteRow: View {
         }
         .buttonStyle(.plain)
         .padding(.leading, 16).padding(.trailing, 10).padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.panel))
         .padding(.horizontal, K.gutter)
         .sheet(isPresented: $roomSheet) { NewRoomSheet() }
     }

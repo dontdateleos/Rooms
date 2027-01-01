@@ -77,6 +77,7 @@ struct TabScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 TabHeader(title: tab == .home ? "" : tab.label, opened: FanBanner.launched, showing: model.tab == tab && !past)
+                    .zIndex(1)  // over the light, which comes up from the content
                 if let snap = model.snapshot {
                     switch tab {
                     case .home: HomeTab(snap: snap)
@@ -187,9 +188,11 @@ struct TabHeader: View {
         .background {
             // drawn well past the top, so the wedges run up under the clock and a pull down
             // doesn't show where they stop
-            FanBanner(opened: opened, running: showing, quiet: true)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0.2), .init(color: .clear, location: 0.95)], startPoint: .leading, endPoint: .trailing))
-                .padding(.top, -240)
+            if !Flags.coverLight {
+                FanBanner(opened: opened, running: showing, quiet: true)
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.2), .init(color: .clear, location: 0.95)], startPoint: .leading, endPoint: .trailing))
+                    .padding(.top, -240)
+            }
         }
         .padding(.bottom, 8)
     }
@@ -226,13 +229,13 @@ struct TabHeader: View {
                     model.open(.search)
                 } label: {
                     Image(systemName: "person.badge.plus").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
-                        .frame(width: 38, height: 38).background(Circle().fill(K.raised))
+                        .frame(width: 38, height: 38).background(Circle().fill(K.glass))
                 }
                 .accessibilityLabel("Find people")
             }
             BellButton()
             Button { model.open(.you) } label: {
-                CharacterView(model.me, size: 24).frame(width: 38, height: 38).background(Circle().fill(K.raised))
+                CharacterView(model.me, size: 24).frame(width: 38, height: 38).background(Circle().fill(K.glass))
             }
             .accessibilityLabel("You")
         }
@@ -306,7 +309,7 @@ struct BellButton: View {
         let n = model.freshNotes
         Button { model.open(.notes) } label: {
             Image(systemName: "bell").font(.system(size: 16, weight: .semibold)).foregroundStyle(K.text)
-                .frame(width: 38, height: 38).background(Circle().fill(K.raised))
+                .frame(width: 38, height: 38).background(Circle().fill(K.glass))
                 .rotationEffect(.degrees(jolt ? 14 : 0), anchor: .top)
                 .overlay(alignment: .topTrailing) {
                     if n > 0 {
@@ -469,9 +472,10 @@ struct TopFade: View {
         // only as tall as the clock's strip, so it never darkens the fan's top edge
         GeometryReader { g in
             let top = g.safeAreaInsets.top
-            LinearGradient(stops: [.init(color: K.ground, location: 0), .init(color: K.ground, location: 0.8), .init(color: K.ground.opacity(0), location: 1)],
+            LinearGradient(stops: [.init(color: K.ground, location: 0), .init(color: K.ground, location: Flags.coverLight ? 0.5 : 0.8), .init(color: K.ground.opacity(0), location: 1)],
                            startPoint: .top, endPoint: .bottom)
-                .frame(height: top)
+                // longer and softer over a lit page, where a hard edge would show
+                .frame(height: top + (Flags.coverLight ? 24 : 0))
                 .offset(y: -top)
         }
         .allowsHitTesting(false)

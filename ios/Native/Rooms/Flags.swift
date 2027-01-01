@@ -8,6 +8,9 @@ enum Flags {
     /// The top of every tab: the fan in charcoal behind the title (the owner's pick, A, on trial).
     /// Off brings back the bright band over it
     static let quietFan = true
+    /// The cover lights the top of each tab, no grey boxes, bigger covers (the owner's pick, D).
+    /// Off brings back the grey cards on black
+    static let coverLight = true
 }
 
 extension AppModel {

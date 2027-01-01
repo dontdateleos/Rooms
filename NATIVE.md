@@ -40,8 +40,15 @@ one in the logo, the site and the other apps. Small orange words go on black onl
 - **Scores** are half stars stored as integers 1–10, shown as `4½★`, never `4.5★`.
 - **Motion** (`Motion.swift`) respects Reduce Motion everywhere. CI's shots keep characters still.
 - **The mark** is the owner's square fan (`Shared/FanMark.swift`, measured off their artwork).
-- **The top of every tab** (the owner's pick, A, on trial): the title, bell and your head on one line,
-  with the fan in charcoal on black behind them, running up under the clock. On Home the title is
+- **Cover light** (the owner's pick, D, with two touches from E; `CoverLight.swift`): the cover each
+  tab leads with lights the top of it, dimmed until white words read on it. Tonight's pick on Home,
+  the newest post on Feed, the run to finish on Runs, what you're on in Library. No grey boxes: thin
+  lines between things, covers at the page's edge. Tonight and every post lead with a big cover, not
+  a wide still. Library's three have an orange line under the one you're on. Small prompts you can
+  close keep a see-through box. Apple's lettering stays. Ranked keeps the look it had. The grey cards
+  are kept behind `Flags.coverLight`.
+- **The top of every tab:** the title, bell and your head on one line. Where there's no cover to lead
+  on, and on Ranked, the fan is behind them in charcoal on black, running up under the clock. On Home the title is
   "1 on the go." under the day and how many are up next. The clock gets a black strip once you scroll.
   The bright band it replaced (their earlier pick, C at depth B) is kept behind `Flags.quietFan`.
 - **The +** is an orange pill, 56 by 38, flat, no glow (the owner's call). The whole slot takes the tap.

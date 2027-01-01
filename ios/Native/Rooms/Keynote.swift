@@ -10,12 +10,17 @@ enum K {
     static let ground = Color.black
     static let card = Color(hex: 0x1C1C1E)
     static let raised = Color(hex: 0x2C2C2E)
-    static let hairline = Color(hex: 0x2C2C2E)
-    static let hairlineStrong = Color(hex: 0x3A3A3C)
+    // greys are see-through white, the same as the old ones on black, so they still read when a
+    // cover lights what's behind them
+    static let hairline = Flags.coverLight ? Color.white.opacity(0.17) : Color(hex: 0x2C2C2E)
+    static let hairlineStrong = Flags.coverLight ? Color.white.opacity(0.23) : Color(hex: 0x3A3A3C)
+    /// a box, and a round button, that let the light through
+    static let panel = Flags.coverLight ? Color.white.opacity(0.11) : card
+    static let glass = Flags.coverLight ? Color.white.opacity(0.17) : raised
     // text
     static let text = Color.white
-    static let secondary = Color(hex: 0x8E8E93)
-    static let tertiary = Color(hex: 0x636366)
+    static let secondary = Flags.coverLight ? Color.white.opacity(0.56) : Color(hex: 0x8E8E93)
+    static let tertiary = Flags.coverLight ? Color.white.opacity(0.39) : Color(hex: 0x636366)
     // accents
     static let orange = Color(hex: 0xFF5A1F)
     /// words and signs on orange: ink, twice as easy to read there as white

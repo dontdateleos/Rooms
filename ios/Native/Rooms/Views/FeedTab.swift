@@ -116,7 +116,7 @@ struct FeedTab: View {
             let line = all ? nil : lastLook.flatMap { Feed.newLine(rows, me: snap.me.id, since: $0) }
             LazyVStack(spacing: 12) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-                    if i == line { NewLine() }
+                    if i == line { NewLine() } else if i > 0, Flags.coverLight { Hairline() }
                     switch row {
                     case .group(let g): GroupCard(group: g)
                     case .line(let es): LogLine(entries: es)
@@ -132,6 +132,7 @@ struct FeedTab: View {
             }
             .padding(.horizontal, K.gutter)
         }
+        .lit(by: rows.first.flatMap { lead($0) }, tab: .feed)
         .task {
             // the demo never asks, but for CI's shot of the row
             if model.service.isDemo { unasked = model.launch.screen == .hear; return }
@@ -167,6 +168,15 @@ struct FeedTab: View {
             case .newroom: adding = true
             default: break
             }
+        }
+    }
+
+    /// the title a row leads with: the show, when it's a season of one
+    private func lead(_ r: FeedRow) -> Work? {
+        switch r {
+        case .group(let g): snap.work(g.workId) ?? g.entries.first?.work
+        case .line(let es): es.first.flatMap { snap.whole($0.work).work ?? $0.work }
+        case .card(let e): snap.whole(e.work).work ?? e.work
         }
     }
 
@@ -237,7 +247,7 @@ private struct HearRow: View {
         }
         .buttonStyle(.plain)
         .padding(.leading, 16).padding(.trailing, 10).padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.panel))
         .padding(.horizontal, K.gutter)
     }
 }
@@ -322,7 +332,7 @@ struct GroupCard: View {
                 }
             }
         }
-        .card()
+        .post()
         .onAppear { if !dealt { withAnimation { dealt = true } } }
     }
 }
@@ -471,7 +481,7 @@ struct LogLine: View {
                 .buttonStyle(.plain)
             }
         }
-        .card(padding: 14)
+        .post(padding: 14)
     }
 }
 
@@ -517,13 +527,14 @@ struct FeedCard: View {
             }
 
             Button { if let w = of.work { model.open(.title(w)) } } label: {
-                FeedLead(work: of.work, score: held == nil ? e.score : nil, part: of.part)
+                if Flags.coverLight { CoverLead(work: of.work, score: held == nil ? e.score : nil, part: of.part) }
+                else { FeedLead(work: of.work, score: held == nil ? e.score : nil, part: of.part) }
             }
             .buttonStyle(.plain)
 
             if let held { HeldNote(entry: e, held: held) } else { said(e, mine: mine, note: note) }
         }
-        .card()
+        .post()
         .sharePicture($picture)
     }
 

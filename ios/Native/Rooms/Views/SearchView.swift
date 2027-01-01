@@ -245,7 +245,7 @@ struct Chip: View {
     /// a cut-out symbol before the words (a log reason's)
     var symbol: String? = nil
     /// what it sits on when it's off: raised on a card, where the card's own grey wouldn't show
-    var ground = K.card
+    var ground = K.panel
     var action: () -> Void
     var body: some View {
         Button(action: action) {

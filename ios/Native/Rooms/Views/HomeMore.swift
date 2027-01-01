@@ -13,6 +13,12 @@ struct TonightCard: View {
     /// Library opens on whichever shelf it was left on, so this says which
     @AppStorage("shelf") private var shelf = LibraryTab.Shelf.upNext
 
+    /// the one it leads with, for the page's light
+    static func pick(_ snap: Snapshot, _ model: AppModel) -> Tonight.Pick? {
+        let picks = Tonight.picks(snap, today: Stamp.today(), on: { model.services.onMine($0).map(Services.name) })
+        return picks.isEmpty ? nil : picks[Tonight.start(picks, today: Stamp.today())]
+    }
+
     var body: some View {
         let picks = Tonight.picks(snap, today: Stamp.today(), on: { model.services.onMine($0).map(Services.name) })
         if !picks.isEmpty {
@@ -29,12 +35,45 @@ struct TonightCard: View {
                     }
                     .buttonStyle(.plain)
                 }
-                card(p, more: picks.count > 1 || !model.popular.isEmpty)
+                Group {
+                    if Flags.coverLight { big(p, more: picks.count > 1 || !model.popular.isEmpty) }
+                    else { card(p, more: picks.count > 1 || !model.popular.isEmpty) }
+                }
                     .id(p.id)
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 if !model.services.onMine(p.work.id).isEmpty { JustWatchCredit() }
             }
         }
+    }
+
+    /// the cover itself, big, and everything about it under it
+    private func big(_ p: Tonight.Pick, more: Bool) -> some View {
+        let w = p.work
+        return VStack(spacing: 16) {
+            VStack(spacing: 4) {
+                Poster(work: w, width: 172, radius: 10).shadow(color: .black.opacity(0.5), radius: 22, y: 12)
+                    .padding(.bottom, 12)
+                HStack(spacing: 6) {
+                    if let who = p.who { CharacterView(snap.person(who), size: FaceSize.small) }
+                    Text(p.reason).font(.fit(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                }
+                Text(w.title).font(K.title).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                Text([w.kind.label, w.year].compactMap { $0 }.joined(separator: " · "))
+                    .font(K.sub).foregroundStyle(.white.opacity(0.7))
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture { model.open(.title(w)) }
+            HStack(spacing: 10) {
+                Button { Task { await model.startNow(w) } } label: {
+                    Label("Start " + w.kind.verbTo + "ing", systemImage: "play.fill").lineLimit(1)
+                }
+                .buttonStyle(PillButtonStyle(wide: false))
+                if more { Button("Spin") { model.open(.spin) }.buttonStyle(GreyPillButtonStyle(wide: false)) }
+            }
+        }
+        .padding(.top, 4)
+        .padding(.horizontal, K.gutter)
     }
 
     private func card(_ p: Tonight.Pick, more: Bool) -> some View {

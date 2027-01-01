@@ -10,14 +10,25 @@ struct LibraryTab: View {
     var snap: Snapshot
     @AppStorage("shelf") private var shelf = Shelf.upNext
 
+    /// what you're on, else what's first on Up next
+    private var lead: Work? {
+        Library.onNow(snap).lazy.compactMap { $0.work ?? snap.work($0.workId) }.first ?? Library.upNext(snap, today: Stamp.today()).first
+    }
+
     enum Shelf: String, CaseIterable { case upNext = "Up next", journal = "Journal", ranked = "Ranked" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Picker("", selection: $shelf.animation(.easeOut(duration: 0.2))) {
-                ForEach(Shelf.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            Group {
+                if Flags.coverLight {
+                    LineTabs(all: Shelf.allCases, on: $shelf) { $0.rawValue }
+                } else {
+                    Picker("", selection: $shelf.animation(.easeOut(duration: 0.2))) {
+                        ForEach(Shelf.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                }
             }
-            .pickerStyle(.segmented)
             .padding(.horizontal, K.gutter)
             .onChange(of: shelf) { _, _ in Haptics.tap() }
 
@@ -27,6 +38,8 @@ struct LibraryTab: View {
             case .ranked: RankedShelf(snap: snap)
             }
         }
+        // Ranked keeps the look it had, charcoal fan and all
+        .lit(by: shelf == .ranked ? nil : lead, tab: .library)
     }
 }
 
@@ -275,8 +288,7 @@ struct OnCard: View {
                             .buttonStyle(.quiet).frame(maxWidth: .infinity, minHeight: 44)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
-                .padding(.horizontal, K.gutter)
+                .box()
             }
         }
         .task(id: snap.upNext.count + snap.mine.count + on.count) { episodes = await TVWeek.load(snap, catalog: model.catalog) }

@@ -21,7 +21,8 @@ struct ListsTab: View {
         let finish = finishing(pool)
         VStack(alignment: .leading, spacing: 26) {
             VStack(spacing: 12) {
-                if q.isEmpty, let finish { FinishCard(list: finish.list, next: finish.next, snap: snap) }
+                if q.isEmpty, let finish { FinishCard(list: finish.list, next: finish.next, snap: snap)
+                    .padding(.horizontal, Flags.coverLight ? -14 : 0).padding(.top, Flags.coverLight ? -14 : 0) }
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(K.secondary)
                     TextField("", text: $query, prompt: Text("Search runs or titles").foregroundStyle(K.tertiary))
@@ -33,7 +34,7 @@ struct ListsTab: View {
                     }
                 }
                 .padding(.horizontal, 14).frame(height: 44)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(K.card))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(K.panel))
             }
             .padding(.horizontal, K.gutter)
 
@@ -45,6 +46,7 @@ struct ListsTab: View {
                 Sections(pool: pool, snap: snap, leading: finish?.list.id) { model.makingRun = true }
             }
         }
+        .lit(by: finish?.next, tab: .lists)
         // the ones already here show at once; anybody else's by that name come after
         .task(id: q) {
             guard q.count >= 2 else { looking = false; return }
@@ -101,7 +103,7 @@ struct FinishCard: View {
             .frame(minHeight: 144, alignment: .top)
             .fixedSize(horizontal: false, vertical: true)
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Flags.coverLight ? .clear : K.card))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
