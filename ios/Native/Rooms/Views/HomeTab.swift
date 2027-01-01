@@ -92,6 +92,8 @@ struct HomeTab: View {
         .task(id: snap.mine.count) {
             try? await Task.sleep(for: .seconds(1.2))
             guard review == nil, model.front == nil, model.logging == nil else { return }
+            // the demo's other pictures and tests don't get it just because it's the 1st
+            guard model.launch.screen == nil || model.launch.screen == .month else { return }
             let today = Stamp.today()
             review = model.launch.screen == .month ? MonthReview.gone(snap, today: today) : MonthReview.due(snap, today: today, shown: reviewed)
         }
