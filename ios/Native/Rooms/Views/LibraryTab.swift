@@ -279,11 +279,11 @@ struct OnCard: View {
             if !lines.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { i, l in
-                        if i > 0 { Hairline().padding(.leading, 12) }
+                        if i > 0 { Hairline().padding(.leading, 12).padding(.trailing, Flags.coverLight ? 12 : 0) }
                         row(l, lead: i == 0)
                     }
                     if lines.count > 3 {
-                        Hairline().padding(.leading, 12)
+                        Hairline().padding(.leading, 12).padding(.trailing, Flags.coverLight ? 12 : 0)
                         Button(whole ? "Show less" : "\(lines.count - 3) more") { withAnimation(.easeOut(duration: 0.2)) { whole.toggle() } }
                             .buttonStyle(.quiet).frame(maxWidth: .infinity, minHeight: 44)
                     }
@@ -590,7 +590,7 @@ struct YearCard: View {
             }
         }
         .buttonStyle(.plain)
-        .card(padding: 16)
+        .card(padding: 16, ground: K.panel)
         .padding(.horizontal, K.gutter)
     }
 

@@ -136,9 +136,9 @@ extension ButtonStyle where Self == QuietButtonStyle { static var quiet: QuietBu
 
 extension View {
     /// a grey card on the black ground
-    func card(padding: CGFloat = 16) -> some View {
+    func card(padding: CGFloat = 16, ground: Color = K.card) -> some View {
         self.padding(padding).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous).fill(K.card))
+            .background(RoundedRectangle(cornerRadius: K.radius, style: .continuous).fill(ground))
     }
     func keynoteField() -> some View {
         self.font(K.body).foregroundStyle(K.text).tint(K.orange)

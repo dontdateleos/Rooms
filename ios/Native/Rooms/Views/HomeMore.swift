@@ -51,7 +51,8 @@ struct TonightCard: View {
         let w = p.work
         return VStack(spacing: 16) {
             VStack(spacing: 4) {
-                Poster(work: w, width: 172, radius: 10).shadow(color: .black.opacity(0.5), radius: 22, y: 12)
+                // this size keeps Start above the tab bar on Home's first screen
+                Poster(work: w, width: 132, radius: 9).shadow(color: .black.opacity(0.5), radius: 22, y: 12)
                     .padding(.bottom, 12)
                 HStack(spacing: 6) {
                     if let who = p.who { CharacterView(snap.person(who), size: FaceSize.small) }

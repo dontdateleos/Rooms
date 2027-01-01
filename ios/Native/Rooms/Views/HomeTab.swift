@@ -567,7 +567,7 @@ struct RowX: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(K.secondary)
-                .frame(width: 28, height: 28).background(Circle().fill(K.raised))
+                .frame(width: 28, height: 28).background(Circle().fill(K.glass))
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)

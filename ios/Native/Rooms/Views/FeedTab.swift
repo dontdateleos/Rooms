@@ -91,7 +91,7 @@ struct FeedTab: View {
                     Button("Find someone") { model.peopleSearch = true; model.open(.search) }.buttonStyle(PillButtonStyle(wide: false))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .card(padding: 16)
+                .card(padding: 16, ground: K.panel)
                 .padding(.horizontal, K.gutter)
             }
             if quiet {
