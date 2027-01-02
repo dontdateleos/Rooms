@@ -6,29 +6,44 @@ import RoomsKit
 /// one orange accent, the system font. Every screen takes its colours, type and buttons from
 /// here, so the look is changed in one place.
 enum K {
+    /// a colour with a day side, for the tabs printed on paper (Paper.swift). Everything else in
+    /// the app is always dark, so there it's the night side
+    static func two(_ day: UInt32, _ night: UInt32, _ dayAlpha: Double = 1) -> Color {
+        let d = UIColor(Color(hex: day, opacity: dayAlpha)), n = UIColor(Color(hex: night))
+        return Color(uiColor: UIColor { $0.userInterfaceStyle == .light ? d : n })
+    }
     // grounds
-    static let ground = Color.black
-    static let card = Color(hex: 0x1C1C1E)
-    static let raised = Color(hex: 0x2C2C2E)
+    static let ground = two(0xECEAE3, 0x000000)
+    /// every sheet's, day or night
+    static let sheet = Color.black
+    static let card = two(0xE0DDD3, 0x1C1C1E)
+    static let raised = two(0xD9D5CA, 0x2C2C2E)
     // greys are see-through white, the same as the old ones on black, so they still read when a
     // cover lights what's behind them
-    static let hairline = Flags.coverLight ? Color.white.opacity(0.17) : Color(hex: 0x2C2C2E)
-    static let hairlineStrong = Flags.coverLight ? Color.white.opacity(0.23) : Color(hex: 0x3A3A3C)
+    static let hairline = Flags.coverLight ? Color.white.opacity(0.17) : two(0x111010, 0x2C2C2E, 0.18)
+    static let hairlineStrong = Flags.coverLight ? Color.white.opacity(0.23) : two(0x111010, 0x3A3A3C, 0.32)
     /// a box, and a round button, that let the light through
     static let panel = Flags.coverLight ? Color.white.opacity(0.11) : card
     static let glass = Flags.coverLight ? Color.white.opacity(0.17) : raised
     // text
-    static let text = Color.white
-    static let secondary = Flags.coverLight ? Color.white.opacity(0.56) : Color(hex: 0x8E8E93)
-    static let tertiary = Flags.coverLight ? Color.white.opacity(0.39) : Color(hex: 0x636366)
+    static let text = two(0x111010, 0xFFFFFF)
+    /// the main pill, and the words on it
+    static let pill = two(0x111010, 0xFFFFFF)
+    static let onPill = two(0xF4F2EC, 0x000000)
+    /// what a thin bar runs along
+    static let track = two(0xC9C5B9, 0x3A3A3C)
+    static let secondary = Flags.coverLight ? Color.white.opacity(0.56) : two(0x5F5D59, 0x8E8E93)
+    static let tertiary = Flags.coverLight ? Color.white.opacity(0.39) : two(0x7D7A74, 0x636366)
     // accents
     static let orange = Color(hex: 0xFF5A1F)
+    /// small orange words: a darker print on paper, where the orange is hard to read
+    static let orangeText = two(0xB33407, 0xFF5A1F)
     /// words and signs on orange: ink, twice as easy to read there as white
     static let onOrange = Color(hex: 0x0D0D0D)
     /// what can't be undone
     static let red = Color(hex: 0xFF453A)
     /// "you'd likely give it"
-    static let likely = Color(hex: 0xFFD60A)
+    static let likely = two(0xB33407, 0xFFD60A)
 
     // type: everything on screen follows the phone's Text Size (Font.fit). Pictures you share
     // stay the size they were drawn.
@@ -96,10 +111,10 @@ struct PillButtonStyle: ButtonStyle {
     func makeBody(configuration c: Configuration) -> some View {
         c.label
             .font(.fit(size: 17, weight: .semibold))
-            .foregroundStyle(.black)
+            .foregroundStyle(K.onPill)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: 50)
             .padding(.horizontal, wide ? 0 : 22)
-            .background(Capsule().fill(.white.opacity(enabled ? 1 : 0.35)))
+            .background(Capsule().fill(K.pill.opacity(enabled ? 1 : 0.35)))
             .scaleEffect(c.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.15), value: c.isPressed)
     }
@@ -111,7 +126,7 @@ struct GreyPillButtonStyle: ButtonStyle {
     func makeBody(configuration c: Configuration) -> some View {
         c.label
             .font(.fit(size: 17, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(K.text)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: 50)
             .padding(.horizontal, wide ? 0 : 22)
             .background(Capsule().fill(K.raised))
@@ -157,9 +172,10 @@ struct Hairline: View {
 struct SectionHead<Trailing: View>: View {
     var title: String
     @ViewBuilder var trailing: Trailing
+    @Environment(\.paper) private var paper
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(K.section).foregroundStyle(K.text)
+            (paper ? Text(title).big(24) : Text(title).font(K.section)).foregroundStyle(K.text)
             Spacer()
             trailing
         }

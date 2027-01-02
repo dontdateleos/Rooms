@@ -617,7 +617,7 @@ private struct AwardsSheet: View {
         .scrollIndicators(.hidden)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.ground)
+        .presentationBackground(K.sheet).night()
         .sheet(item: $sharing) { ActivitySheet(items: [$0.image]).presentationDetents([.medium, .large]) }
     }
 
@@ -746,7 +746,7 @@ struct ShareFrame<Content: View>: View {
 
 /// draws a view into a picture at 3x (covers already on screen come from memory)
 @MainActor func renderShare<V: View>(_ v: V, model: AppModel) -> UIImage? {
-    let r = ImageRenderer(content: v.environment(model))
+    let r = ImageRenderer(content: v.environment(model).environment(\.colorScheme, .dark))
     r.scale = 3
     return r.uiImage
 }

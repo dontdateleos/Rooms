@@ -67,7 +67,7 @@ struct FrontSheet: View {
             }
         }
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.ground)
+        .presentationBackground(K.sheet).night()
         .overlay { ToastView(bottom: 24) }
         .sheet(item: $model.logging) { t in
             LogSheet(target: t)

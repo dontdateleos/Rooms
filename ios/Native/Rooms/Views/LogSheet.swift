@@ -93,7 +93,7 @@ struct LogSheet: View {
         .scrollDismissesKeyboard(.interactively)
         .background(K.ground)
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.ground)
+        .presentationBackground(K.sheet).night()
         .presentationDetents([.large])
         .onAppear(perform: fillFromEdit)
         .onChange(of: loved) { _, _ in soon(0.5) }

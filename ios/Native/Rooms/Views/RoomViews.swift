@@ -31,7 +31,7 @@ struct NewRoomSheet: View {
         .background(K.ground)
         .presentationDetents([.height(330)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.ground)
+        .presentationBackground(K.sheet).night()
         .alert("Name the room", isPresented: Binding(get: { asking == .open }, set: { if !$0 { asking = nil } })) {
             TextField("The Pit", text: $text)
             Button("Open it") { go { await model.createRoom(text) } }
@@ -313,7 +313,7 @@ struct RoomPeopleSheet: View {
         .background(K.ground)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.ground)
+        .presentationBackground(K.sheet).night()
         .confirmationDialog("Take \(going.flatMap { s?.person($0)?.handle } ?? "them") out of \(room.name)?",
                             isPresented: Binding(get: { going != nil }, set: { if !$0 { going = nil } }), titleVisibility: .visible) {
             Button("Remove", role: .destructive) { if let id = going { Task { await model.removeFromRoom(room, id) } } }
@@ -352,7 +352,7 @@ struct RoomSymbolPicker: View {
         .background(K.ground)
         .presentationDetents([.height(380)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.ground)
+        .presentationBackground(K.sheet).night()
     }
 }
 
@@ -392,11 +392,13 @@ struct WaitingRow: View {
 struct QueueButton: View {
     var on: Bool
     var action: () -> Void
+    @Environment(\.paper) private var paper
     var body: some View {
         Button(action: action) {
             Image(systemName: on ? "bookmark.fill" : "plus").contentTransition(.symbolEffect(.replace))
-                .font(.system(size: 14, weight: .bold)).foregroundStyle(on ? K.onOrange : .black)
-                .frame(width: 34, height: 34).background(Circle().fill(on ? K.orange : .white))
+                .font(.system(size: 14, weight: .bold)).foregroundStyle(on ? K.onOrange : paper ? K.text : .black)
+                .frame(width: 34, height: 34).background(Circle().fill(on ? K.orange : paper ? .clear : .white))
+                .overlay { if paper, !on { Circle().strokeBorder(K.text, lineWidth: 1) } }
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)

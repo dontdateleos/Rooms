@@ -249,7 +249,7 @@ struct StartSteps: View {
                         }
                     }
                     Button("Or find someone by name") { model.peopleSearch = true; model.open(.search) }
-                        .font(K.sub).foregroundStyle(K.orange)
+                        .font(K.sub).foregroundStyle(K.orangeText)
                 }
                 .padding(.leading, 62).padding(.trailing, 16).padding(.bottom, 16).padding(.top, -4)
             }
@@ -297,8 +297,8 @@ struct InviteRow: View {
     }
 
     private var invite: some View {
-        Text("Invite").font(.fit(size: 15, weight: .semibold)).foregroundStyle(.black).lineLimit(1).fixedSize()
-            .padding(.horizontal, 15).frame(height: 36).background(Capsule().fill(.white))
+        Text("Invite").font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.onPill).lineLimit(1).fixedSize()
+            .padding(.horizontal, 15).frame(height: 36).background(Capsule().fill(K.pill))
     }
 }
 
@@ -314,7 +314,7 @@ struct StepRow: View {
         HStack(alignment: .top, spacing: 14) {
             ZStack {
                 Circle().fill(ok ? K.orange : K.raised)
-                Text(ok ? "✓" : "\(n)").font(.fit(size: 15, weight: .bold)).foregroundStyle(ok ? K.onOrange : .white)
+                Text(ok ? "✓" : "\(n)").font(.fit(size: 15, weight: .bold)).foregroundStyle(ok ? K.onOrange : K.text)
             }
             .frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 4) {
@@ -341,7 +341,7 @@ struct Meter: View {
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.16))
+                Capsule().fill(K.track)
                 Capsule().fill(colour).frame(width: max(height, g.size.width * min(1, max(0, fraction))))
             }
         }
@@ -419,9 +419,9 @@ struct AskCard: View {
                 Button("Watched \(SeasonsOf.short(next, after: progress))") {
                     Task { await model.watched(work, next: next) }
                 }
-                .font(.fit(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
+                .font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.onPill).lineLimit(1)
                 .minimumScaleFactor(squeeze ? 0.8 : 1).fixedSize(horizontal: !squeeze, vertical: false)
-                .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white))
+                .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(K.pill))
                 .buttonStyle(.plain)
                 .disabled(busy)
             }
@@ -555,9 +555,9 @@ struct NowAction: View {
                 Button("Finished") { model.openLog(LogTarget(work: work)) }
             }
         }
-        .font(.fit(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
+        .font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.onPill).lineLimit(1)
         .fixedSize()
-        .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white))
+        .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(K.pill))
         .buttonStyle(.plain)
     }
 }
@@ -824,9 +824,9 @@ struct UpNextChipStyle: ButtonStyle {
     var on: Bool
     func makeBody(configuration c: Configuration) -> some View {
         c.label.font(.fit(size: 14, weight: .semibold))
-            .foregroundStyle(on ? K.secondary : .black)
+            .foregroundStyle(on ? K.secondary : K.onPill)
             .padding(.horizontal, 14).frame(height: 32)
-            .background(Capsule().fill(on ? K.raised : .white))
+            .background(Capsule().fill(on ? K.raised : K.pill))
             .opacity(c.isPressed ? 0.6 : 1)
     }
 }

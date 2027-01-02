@@ -156,7 +156,7 @@ struct FeedTab: View {
             .overlay { ToastView(bottom: 24) }
             .sheet(item: Binding(get: { model.front == nil ? model.logging : nil }, set: { model.logging = $0 })) { LogSheet(target: $0) }
             .presentationDragIndicator(.visible)
-            .presentationBackground(K.ground)
+            .presentationBackground(K.sheet).night()
         }
         .onAppear {
             alone = Self.nobody(snap)
@@ -234,8 +234,8 @@ private struct HearRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button { Haptics.tap(); answer(true) } label: {
-                Text("Turn on").font(.fit(size: 15, weight: .semibold)).foregroundStyle(.black).lineLimit(1).fixedSize()
-                    .padding(.horizontal, 15).frame(height: 36).background(Capsule().fill(.white))
+                Text("Turn on").font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.onPill).lineLimit(1).fixedSize()
+                    .padding(.horizontal, 15).frame(height: 36).background(Capsule().fill(K.pill))
             }
             .accessibilityLabel("Turn on notifications")
             Button { Haptics.tap(); answer(false) } label: {
@@ -405,7 +405,7 @@ private struct MeToo: View {
     var action: () -> Void
     var body: some View {
         Button { Haptics.tap(); action() } label: {
-            Text("+ " + label).font(.fit(size: 13, weight: .bold)).foregroundStyle(K.orange)
+            Text("+ " + label).font(.fit(size: 13, weight: .bold)).foregroundStyle(K.orangeText)
                 .padding(.horizontal, 12).frame(height: 30)
                 .background(Capsule().fill(K.orange.opacity(0.16)))
                 .contentShape(Rectangle().inset(by: -7))
@@ -543,7 +543,7 @@ struct FeedCard: View {
         Group {
             if let dnf = e.didNotFinish, dnf != "Finished it" {
                 Text([dnf, e.stoppedAt.map { "at " + $0 }].compactMap { $0 }.joined(separator: " "))
-                    .font(K.caption).foregroundStyle(K.orange)
+                    .font(K.caption).foregroundStyle(K.orangeText)
             }
             if !(e.loved ?? []).isEmpty {
                 HStack(spacing: 8) {
@@ -772,8 +772,8 @@ struct ReplyThread: View {
                             sending = false
                         }
                     } label: {
-                        Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold)).foregroundStyle(.black)
-                            .frame(width: 32, height: 32).background(Circle().fill(.white.opacity(text.isEmpty ? 0.35 : 1)))
+                        Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold)).foregroundStyle(K.onPill)
+                            .frame(width: 32, height: 32).background(Circle().fill(K.pill.opacity(text.isEmpty ? 0.35 : 1)))
                     }
                     .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || sending)
                     .accessibilityLabel("Send")
@@ -933,7 +933,7 @@ struct NewLine: View {
     var body: some View {
         HStack(spacing: 8) {
             Rectangle().fill(K.orange).frame(width: 18, height: 1.5)
-            Text("NEW").font(.fit(size: 12, weight: .heavy)).tracking(0.6).foregroundStyle(K.orange)
+            Text("NEW").font(.fit(size: 12, weight: .heavy)).tracking(0.6).foregroundStyle(K.orangeText)
             Rectangle().fill(K.orange).frame(height: 1.5)
         }
         .padding(.vertical, 2)

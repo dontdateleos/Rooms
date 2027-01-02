@@ -73,7 +73,7 @@ struct SharePictureSheet: View {
         .background(K.ground)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.ground)
+        .presentationBackground(K.sheet).night()
         .sheet(item: $sending) { ActivitySheet(items: [$0.image]).presentationDetents([.medium, .large]) }
         // every picture on the card is fetched first, so the drawn copy has them all
         .task {

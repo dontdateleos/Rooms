@@ -11,6 +11,9 @@ enum Flags {
     /// The title printed on the bright fan, in black on its widest white stripe (the owner's pick).
     /// Off brings back the charcoal fan behind it
     static let titleOnFan = true
+    /// The printed look on Home and Feed (Paper.swift): pale paper by day, black at night, big light
+    /// letters, thin lines, people as stamps, words for tabs. Off brings back the grey cards and the fan
+    static let paper = true
     /// The cover lights the top of each tab, no grey boxes, bigger covers. Tried, and turned down
     /// for the grey cards on black
     static let coverLight = false

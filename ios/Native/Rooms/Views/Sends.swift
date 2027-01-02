@@ -67,7 +67,7 @@ struct AddToRunSheet: View {
         .overlay { ToastView(bottom: 24) }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.ground)
+        .presentationBackground(K.sheet).night()
     }
 
     private func row(_ l: ListCard) -> some View {
@@ -153,7 +153,7 @@ struct TellSheet: View {
         .overlay { ToastView(bottom: 24) }
         .presentationDetents([.height(people.isEmpty ? 260 : 470), .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.ground)
+        .presentationBackground(K.sheet).night()
     }
 
     private var head: some View {

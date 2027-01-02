@@ -105,6 +105,6 @@ struct InviteSheet: View {
         .background(K.ground)
         .presentationDetents([.height(380)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.ground)
+        .presentationBackground(K.sheet).night()
     }
 }

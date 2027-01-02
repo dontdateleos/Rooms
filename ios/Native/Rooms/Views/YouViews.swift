@@ -275,7 +275,7 @@ struct CharacterPicker: View {
         .padding(.horizontal, K.gutter)
         .background(K.ground)
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.ground)
+        .presentationBackground(K.sheet).night()
     }
 }
 
@@ -600,7 +600,7 @@ struct ReportSheet: View {
         .background(K.ground)
         .overlay { ToastView(bottom: 24) }
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.ground)
+        .presentationBackground(K.sheet).night()
     }
 }
 

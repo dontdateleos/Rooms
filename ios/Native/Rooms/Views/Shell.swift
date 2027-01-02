@@ -513,7 +513,7 @@ struct RankHost: ViewModifier {
                                                 removal: .move(edge: .leading).combined(with: .opacity)))
                 }
             }
-            .presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.ground)
+            .presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.sheet).night()
         }
     }
 }
@@ -544,7 +544,7 @@ struct MilestoneHost: ViewModifier {
     var here: Bool
     func body(content: Content) -> some View {
         content.sheet(item: Binding(get: { here ? model.milestone : nil }, set: { if $0 == nil { model.milestone = nil } })) {
-            MilestoneSheet(m: $0)
+            MilestoneSheet(m: $0).night()
         }
     }
 }
@@ -554,7 +554,7 @@ struct YearStoryHost: ViewModifier {
     var here: Bool
     func body(content: Content) -> some View {
         content.fullScreenCover(isPresented: Binding(get: { here && model.yearStory != nil }, set: { if !$0 { model.yearStory = nil } })) {
-            if let y = model.yearStory { YearStoryView(year: y, startAt: model.yearStoryAt) }
+            if let y = model.yearStory { YearStoryView(year: y, startAt: model.yearStoryAt).night() }
         }
     }
 }

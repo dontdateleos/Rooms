@@ -313,6 +313,7 @@ struct MonthReview: View {
         .background(K.ground)
         .presentationDetents([.fraction(0.72), .large])
         .presentationDragIndicator(.visible)
+        .night()
     }
 
     private func bars(_ weeks: [Int]) -> some View {
