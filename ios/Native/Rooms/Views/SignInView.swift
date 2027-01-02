@@ -194,7 +194,7 @@ struct ClaimView: View {
 /// "PRINT RUN 1/1", as the share cards sign off
 struct PrintRunMark: View {
     var body: some View {
-        (Text("PRINT RUN ").foregroundColor(K.text) + Text("1/1").foregroundColor(K.orange))
+        (Text("PRINT RUN ").foregroundColor(K.text) + Text("1/1").foregroundColor(K.orangeText))
             .font(.fit(size: 15, weight: .heavy)).tracking(2.5)
             .accessibilityLabel("Print Run 1 of 1")
     }

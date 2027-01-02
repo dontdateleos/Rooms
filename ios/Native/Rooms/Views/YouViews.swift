@@ -66,7 +66,7 @@ struct YouPage: View {
                 shareRow("Share your week", { Image(systemName: "square.and.arrow.up").font(.system(size: 16, weight: .semibold)).foregroundStyle(K.orange) }) { picture = .week }
                 Hairline().padding(.leading, 50)
             }
-            shareRow("Share your page", { CharacterView(s.me, size: 24) }) { picture = .page }
+            shareRow("Share your page", { CharacterView(s.me, size: 24, whole: true) }) { picture = .page }
         }
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(K.card))
         .padding(.horizontal, K.gutter)
@@ -90,7 +90,7 @@ struct YouPage: View {
     /// character standing big, then the handle and what you say about yourself
     private func cover(_ s: Snapshot) -> some View {
         let c = Blob(s.me)
-        let tone = Inks.of(c, onPaper: false).head
+        let tone = Inks.of(c, onPaper: Flags.paper).head
         return VStack(spacing: 4) {
             ZStack {
                 Text(s.me.handle).font(.system(size: 140, weight: .black)).tracking(-6)
@@ -126,7 +126,7 @@ struct YouPage: View {
         .overlay(alignment: .topLeading) {
             Button { dismiss() } label: {
                 Image(systemName: "chevron.down").font(.system(size: 15, weight: .bold)).foregroundStyle(K.text)
-                    .frame(width: 38, height: 38).background(Circle().fill(.white.opacity(0.08)))
+                    .frame(width: 38, height: 38).background(Circle().fill(K.text.opacity(0.08)))
             }
             .accessibilityLabel("Close")
             .padding(12)
@@ -134,7 +134,7 @@ struct YouPage: View {
         .overlay(alignment: .topTrailing) {
             NavigationLink(value: YouStop.settings) {
                 Image(systemName: "gearshape").font(.system(size: 17, weight: .semibold)).foregroundStyle(K.text)
-                    .frame(width: 38, height: 38).background(Circle().fill(.white.opacity(0.08)))
+                    .frame(width: 38, height: 38).background(Circle().fill(K.text.opacity(0.08)))
             }
             .accessibilityLabel("Settings")
             .padding(12)
@@ -182,7 +182,7 @@ struct YouPage: View {
                         NavigationLink(value: w) {
                             VStack(alignment: .leading, spacing: 5) {
                                 FlexPoster(work: w)
-                                Text("#1 " + (w.kind == .tv ? "show" : w.kind.label.lowercased())).font(K.caption).foregroundStyle(K.orange)
+                                Text("#1 " + (w.kind == .tv ? "show" : w.kind.label.lowercased())).font(K.caption).foregroundStyle(K.orangeText)
                                 Text(w.title).font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                             }
                         }
@@ -228,7 +228,7 @@ struct CharacterPicker: View {
                 Text("Your head").font(K.row).foregroundStyle(K.text)
                 Spacer()
                 Button("Done") { let b = blob; dismiss(); Task { await model.saveCharacter(b) } }
-                    .font(.fit(size: 15, weight: .bold)).foregroundStyle(K.orange)
+                    .font(.fit(size: 15, weight: .bold)).foregroundStyle(K.orangeText)
             }
             .padding(.top, 18)
             CharacterView(character: blob, size: FaceSize.big, poke: true).id("\(blob.head)-\(blob.ink)")
@@ -239,7 +239,7 @@ struct CharacterPicker: View {
                     Button { start = Blob.of(head: blob.head, ink: i); Haptics.tap() } label: {
                         VStack(spacing: 5) {
                             Circle().fill(Color(hexString: Blob.inkHexes[i])).frame(width: 34, height: 34)
-                                .overlay(Circle().strokeBorder(on ? .white : .clear, lineWidth: 2.5).padding(-5))
+                                .overlay(Circle().strokeBorder(on ? K.text : .clear, lineWidth: 2.5).padding(-5))
                             Text(Blob.inks[i]).font(.fit(size: 11, weight: .semibold)).foregroundStyle(on ? K.text : K.secondary)
                         }
                     }
@@ -256,7 +256,7 @@ struct CharacterPicker: View {
                             VStack(spacing: 6) {
                                 CharacterView(character: Blob.of(head: i, ink: blob.ink), size: FaceSize.card)
                                     .padding(6)
-                                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(on ? .white : .clear, lineWidth: 2.5))
+                                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(on ? K.text : .clear, lineWidth: 2.5))
                                 Text(Blob.heads[i]).font(.fit(size: 12, weight: .semibold))
                                     .foregroundStyle(on ? K.text : K.secondary).lineLimit(1)
                             }
@@ -275,7 +275,7 @@ struct CharacterPicker: View {
         .padding(.horizontal, K.gutter)
         .background(K.ground)
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.sheet).night()
+        .presentationBackground(K.sheet).page()
     }
 }
 
@@ -600,7 +600,7 @@ struct ReportSheet: View {
         .background(K.ground)
         .overlay { ToastView(bottom: 24) }
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.sheet).night()
+        .presentationBackground(K.sheet).page()
     }
 }
 

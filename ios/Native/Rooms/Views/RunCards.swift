@@ -67,7 +67,7 @@ struct RunCard: View {
                 Text(work.title).font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                     .padding(.top, isNext ? 2 : 0)
                 Group {
-                    if isNext { Text("Next").foregroundStyle(K.orange) }
+                    if isNext { Text("Next").foregroundStyle(K.orangeText) }
                     else if mine > 0 { ScoreText(score: mine, size: 13, colour: K.secondary) }
                     else if seen { Text("Logged") }
                     else if snap.inUpNext(work.id) { Text("up next") }
@@ -112,7 +112,7 @@ struct RunNumber: View {
     var seen: Bool
     var numbered = true
     var body: some View {
-        let colour = seen ? Color(hex: 0x48484A) : K.orange
+        let colour = seen ? K.two(0xA09C93, 0x48484A) : K.orange
         Group {
             if numbered { Text("\(number)").font(.system(size: 17, weight: .heavy)).monospacedDigit().foregroundStyle(colour) }
             else { Circle().fill(colour).frame(width: 7, height: 7).accessibilityHidden(true) }

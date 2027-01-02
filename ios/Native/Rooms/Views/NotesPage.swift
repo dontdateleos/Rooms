@@ -80,9 +80,9 @@ private struct NoteRow: View {
             } else if note.kind == .follow {
                 let on = model.following(note.personId)
                 Button(on ? "Following" : "Follow back") { Task { await model.setFollow(note.personId, on: !on) } }
-                    .font(.fit(size: 14, weight: .semibold)).foregroundStyle(on ? K.text : .black)
+                    .font(.fit(size: 14, weight: .semibold)).foregroundStyle(on ? K.text : K.onPill)
                     .padding(.horizontal, 14).frame(height: 32)
-                    .background(Capsule().fill(on ? K.raised : .white))
+                    .background { if on { Capsule().fill(K.raised) } else { Color.clear.small(Capsule()) } }
                     .buttonStyle(.plain)
             } else if let work {
                 // things finished together each open from their own cover

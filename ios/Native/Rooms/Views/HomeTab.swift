@@ -116,9 +116,9 @@ struct HomeLine: View {
         let day = Date().formatted(.dateTime.weekday(.wide))
         VStack(alignment: .leading, spacing: 0) {
             Text(start != nil ? "Two things to start" : next > 0 ? "\(day) · \(next) up next" : day)
-                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(ink ? TitleFan.sub : K.secondary).onFan()
+                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(ink ? (Flags.paper ? TitleFan.ink : TitleFan.sub) : K.secondary).onFan()
             Text(start != nil ? "Welcome, \(snap.me.handle)" : on > 0 ? "\(on) on the go." : "Nothing on the go.")
-                .font(.fit(size: 28, weight: .bold)).tracking(-0.8).foregroundStyle(ink ? TitleFan.ink : K.text).onFan()
+                .font(.fit(size: 29, weight: .bold)).tracking(Flags.paper ? -1.2 : -0.8).foregroundStyle(ink ? TitleFan.ink : K.text).onFan()
         }
         .lineLimit(1).minimumScaleFactor(0.6)
         .accessibilityElement(children: .combine)
@@ -298,7 +298,7 @@ struct InviteRow: View {
 
     private var invite: some View {
         Text("Invite").font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.onPill).lineLimit(1).fixedSize()
-            .padding(.horizontal, 15).frame(height: 36).background(Capsule().fill(K.pill))
+            .padding(.horizontal, 15).frame(height: 36).small(Capsule())
     }
 }
 
@@ -421,7 +421,7 @@ struct AskCard: View {
                 }
                 .font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.onPill).lineLimit(1)
                 .minimumScaleFactor(squeeze ? 0.8 : 1).fixedSize(horizontal: !squeeze, vertical: false)
-                .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(K.pill))
+                .padding(.horizontal, 12).frame(height: 32).small(Capsule())
                 .buttonStyle(.plain)
                 .disabled(busy)
             }
@@ -557,7 +557,7 @@ struct NowAction: View {
         }
         .font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.onPill).lineLimit(1)
         .fixedSize()
-        .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(K.pill))
+        .padding(.horizontal, 12).frame(height: 32).small(Capsule())
         .buttonStyle(.plain)
     }
 }
@@ -605,7 +605,7 @@ struct AddCircle: View {
             Image(systemName: on ? "bookmark.fill" : "plus").font(.system(size: 13, weight: .bold))
                 .foregroundStyle(on ? K.onOrange : Color.black)
                 .frame(width: 30, height: 30).background(Circle().fill(on ? K.orange : Color.white))
-                .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
+                .shadow(color: K.shade(0.4), radius: 4, y: 2)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -826,7 +826,7 @@ struct UpNextChipStyle: ButtonStyle {
         c.label.font(.fit(size: 14, weight: .semibold))
             .foregroundStyle(on ? K.secondary : K.onPill)
             .padding(.horizontal, 14).frame(height: 32)
-            .background(Capsule().fill(on ? K.raised : K.pill))
+            .background { if on { Capsule().fill(K.raised) } else { Color.clear.small(Capsule()) } }
             .opacity(c.isPressed ? 0.6 : 1)
     }
 }

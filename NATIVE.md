@@ -33,20 +33,26 @@ Views are in `ios/Native/Rooms/Views`, the logic in `ios/Native/RoomsKit`.
 
 ## Look
 
-Forced dark. Colours and type are in `Keynote.swift`. Accent orange `#FF5A1F`, the studio's: the same
+White and orange, whatever the phone is set to. Colours and type are in `Keynote.swift`, each colour
+with a day and a night side; `Paper.swift` says which a screen is in (`.page()`, `.night()`). Accent orange `#FF5A1F`, the studio's: the same
 one in the logo, the site and the other apps. Small orange words go on black only; on paper use `#B33407`.
 
-- **Main action:** a white pill button with black text. Haptics on taps that change something.
+- **Main action:** an orange pill button with black text; smaller ones are outlined. Haptics on taps that change something.
 - **Scores** are half stars stored as integers 1–10, shown as `4½★`, never `4.5★`.
 - **Motion** (`Motion.swift`) respects Reduce Motion everywhere. CI's shots keep characters still.
 - **The mark** is the owner's square fan (`Shared/FanMark.swift`, measured off their artwork).
-- **Black, with grey cards** (the owner's pick, after trying others). Cream, white, coffee, blocks,
-  shelves, one card at a time and a cover lighting the top of each tab were all shown and turned
-  down. That last one is built and kept off behind `Flags.coverLight`.
+- **White and orange** (the owner's pick): the black version's layout, unmoved, on warm white with
+  slightly lighter cards. Titles are in light Helvetica Neue, names and small print in the phone's font.
+  Tonight and Feed are plain behind a cover, with no blurred colour. `Flags.paper` off brings back
+  the black one.
+- **Still dark:** Ranked (until the owner has seen it in white: `Flags.paperRanked`, CI's `rankedpaper`
+  shot), the opening, the year in review, shared pictures and the widgets.
+- **Shown and turned down:** everything on black with the new layout, big dotted figures, orange light,
+  grain on covers, cream, coffee, blocks, shelves, one card at a time, a cover lighting the top of each tab.
 - **The top of every tab** (the owner's pick): the bright fan under the clock, with the title printed
-  on it in black (`TitleFan.swift`). It opens from the bottom right, so its widest white stripe is on
-  the left, where the words go; the stripe is cut to fit them. The last black wedge runs into the
-  page. The bell, your head and "+ New run" are dark buttons at its top right. On Home the title is
+  on it in black (`TitleFan.swift`), orange wedges on the page's white. It opens from the bottom right,
+  so its widest white stripe is on the left, where the words go; the stripe is cut to fit them.
+  The bell, your head and "+ New run" are pale buttons at its top right. On Home the title is
   "1 on the go." under the day and how many are up next. Short phones keep it on one line.
   The charcoal fan is kept behind `Flags.titleOnFan`, the first bright band behind `Flags.quietFan`.
 - **The +** is an orange pill, 56 by 38, flat, no glow (the owner's call). The whole slot takes the tap.
@@ -59,6 +65,8 @@ one in the logo, the site and the other apps. Small orange words go on black onl
   stay still (the owner's call: small life, no bouncing); from 28pt up only their eyes move. A
   head saves in the web app's old "colourway-getup" form, so everyone already has one.
   `tools/head-eyes.py` cuts the eyes out.
+- **Stamps** (`StampFace`): beside a name a head is a small square stamp, zoomed in, white eyes
+  (`tools/head-stamps.py`). Your own top right, bigger ones and the ones you choose from stay whole.
 
 ## Home
 

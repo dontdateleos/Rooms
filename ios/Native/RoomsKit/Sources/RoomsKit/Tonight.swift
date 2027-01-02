@@ -9,9 +9,6 @@ public enum Tonight {
         /// the friend whose score is the reason, if one is
         public var who: String?
         public var weight: Int
-        /// what they gave it and what they said, a spoiler left out
-        public var score: Int?
-        public var note: String?
         public var id: String { work.id }
     }
 
@@ -56,8 +53,7 @@ public enum Tonight {
             if let first = services.first { bits.append("on " + first) }
             let said = bits.joined(separator: " · ")
             let reason = bits.isEmpty ? "From your Up next" : who == nil ? said.capitalisedFirst : said
-            let note = who == nil ? "" : Feed.noteText(best?.note)
-            out.append(Pick(work: w, reason: reason, who: who, weight: weight, score: who == nil ? nil : best?.score, note: note.isEmpty ? nil : note))
+            out.append(Pick(work: w, reason: reason, who: who, weight: weight))
         }
         return out.sorted { $0.weight > $1.weight }
     }

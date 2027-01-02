@@ -123,7 +123,7 @@ struct CoverLead: View {
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             Poster(work: work, width: 150)
-                .shadow(color: .black.opacity(0.45), radius: 14, y: 8)
+                .shadow(color: K.shade(0.45), radius: 14, y: 8)
                 .modifier(Drift(seed: work?.id ?? ""))
             VStack(alignment: .leading, spacing: 4) {
                 Spacer(minLength: 0)

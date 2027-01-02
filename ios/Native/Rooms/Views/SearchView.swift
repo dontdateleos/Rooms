@@ -245,7 +245,7 @@ struct Chip: View {
     /// a cut-out symbol before the words (a log reason's)
     var symbol: String? = nil
     /// what it sits on when it's off: raised on a card, where the card's own grey wouldn't show
-    var ground = K.panel
+    var ground = K.two(0xE2DFD6, 0x1C1C1E)
     var action: () -> Void
     var body: some View {
         Button(action: action) {
@@ -254,7 +254,7 @@ struct Chip: View {
                 (dot ? Text("• ").foregroundColor(K.orange) + Text(text) : Text(text))
             }
             .font(.fit(size: 14, weight: .semibold))
-                .foregroundStyle(on ? K.onPill : tint ? K.orange : K.text)
+                .foregroundStyle(on ? K.onPill : tint ? K.orangeText : K.text)
                 .padding(.leading, symbol == nil ? 14 : 11).padding(.trailing, 14).frame(height: 34)
                 .background(Capsule().fill(on ? K.pill : tint ? K.orange.opacity(0.16) : ground))
                 .modifier(Land(on: on, frames: Moves.chipPop, duration: 0.32))
@@ -285,9 +285,9 @@ struct PersonHitRow: View {
             .buttonStyle(.plain)
             let on = model.following(person.id)
             Button(on ? "Following" : "Follow") { Task { await model.setFollow(person.id, on: !on) } }
-                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(on ? K.text : .black)
+                .font(.fit(size: 14, weight: .semibold)).foregroundStyle(on ? K.text : K.onPill)
                 .padding(.horizontal, 14).frame(height: 32)
-                .background(Capsule().fill(on ? K.raised : .white))
+                .background { if on { Capsule().fill(K.raised) } else { Color.clear.small(Capsule()) } }
                 .buttonStyle(.plain)
         }
         .padding(.horizontal, K.gutter).padding(.vertical, 8)

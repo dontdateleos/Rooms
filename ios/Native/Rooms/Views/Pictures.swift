@@ -75,7 +75,7 @@ struct Poster: View {
         WebImage(url: work?.coverURL) { DrawnCover(work: work) }
             .frame(width: width, height: width * 1.5)
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(K.two(0x000000, 0xFFFFFF, 0.06, 0.08), lineWidth: 0.5))
             .modifier(ZoomSource(id: work?.id))
             .accessibilityLabel(work?.title ?? "")
     }
@@ -88,7 +88,7 @@ struct FlexPoster: View {
         Color.clear.aspectRatio(2 / 3, contentMode: .fit)
             .overlay { WebImage(url: work?.coverURL) { DrawnCover(work: work) } }
             .clipShape(RoundedRectangle(cornerRadius: K.posterRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: K.posterRadius, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+            .overlay(RoundedRectangle(cornerRadius: K.posterRadius, style: .continuous).strokeBorder(K.two(0x000000, 0xFFFFFF, 0.06, 0.08), lineWidth: 0.5))
             .modifier(ZoomSource(id: work?.id))
             .accessibilityLabel(work?.title ?? "")
     }
@@ -184,8 +184,9 @@ extension View {
 struct FaceStack: View {
     var people: [Profile?]
     var size: CGFloat = FaceSize.small
+    @Environment(\.paper) private var paper
     var body: some View {
-        HStack(spacing: -size * 0.28) {
+        HStack(spacing: paper && size <= FaceSize.row ? 2 : -size * 0.28) {
             ForEach(Array(people.enumerated()), id: \.offset) { _, p in
                 CharacterView(p, size: size).printed()
             }
@@ -206,19 +207,29 @@ struct CharacterView: View {
     /// blinks when you poke it. Only where it stands on its own: a tap on a character inside a
     /// button (your face top right, someone's face in the Feed) must open what the button opens
     var poke = false
+    /// the head itself, where a small one would be a stamp: your own, top right
+    var whole = false
+    private var named = false
+    @Environment(\.paper) private var paper
     @Environment(\.accessibilityReduceMotion) private var calm
     @State private var mover = Mover()
 
-    init(_ p: Profile?, size: CGFloat, cue: Int = 0, cueMove: Move = .hop, poke: Bool = false) {
+    init(_ p: Profile?, size: CGFloat, cue: Int = 0, cueMove: Move = .hop, poke: Bool = false, whole: Bool = false) {
         self.character = p.map { Blob($0) } ?? Blob(profileId: nil, handle: "?", avatar: nil)
-        self.size = size; self.cue = cue; self.cueMove = cueMove; self.poke = poke
+        self.size = size; self.cue = cue; self.cueMove = cueMove; self.poke = poke; self.whole = whole; self.named = true
     }
     init(character: Blob, size: CGFloat, poke: Bool = false) { self.character = character; self.size = size; self.poke = poke }
 
     /// below this the eyes are a couple of pixels: not worth moving
     private var alive: Bool { !calm && size >= 28 }
 
-    var body: some View {
+    /// beside someone's name in the white look they're a stamp; big ones, and the ones you
+    /// choose from, are whole heads
+    @ViewBuilder var body: some View {
+        if paper && named && !whole && size <= FaceSize.row { StampFace(character: character, size: size) } else { living }
+    }
+
+    private var living: some View {
         headBody
         .modifier(Poke(on: poke && alive) { mover.play(.boing) })
         .onAppear { if alive { Life.shared.add(mover) } }
@@ -231,7 +242,7 @@ struct CharacterView: View {
     @Environment(\.faceGroundInk) private var groundInk
 
     private var headBody: some View {
-        let ink = Inks.of(character, onPaper: onPaper, ground: groundInk)
+        let ink = Inks.of(character, onPaper: onPaper || paper, ground: groundInk)
         return ZStack {
             if let bare = CharacterImages.head(character.head, "bare"), let eyes = CharacterImages.head(character.head, "eyes") {
                 Image(uiImage: bare).renderingMode(.template).resizable().interpolation(.high).foregroundStyle(ink.head)
@@ -293,12 +304,17 @@ struct FeedLead: View {
     /// which season or episode of it
     var part: String? = nil
 
+    /// plain under a cover in the white look; words on a wide still stay white
+    @Environment(\.paper) private var paper
     var body: some View {
         let still = Stills.shared.url(work)
+        let plain = paper && still == nil
         Color.clear.aspectRatio(16 / 9, contentMode: .fit)
             .overlay {
                 if let still {
                     WebImage(url: still) { Rectangle().fill(K.raised) }
+                } else if plain {
+                    K.raised
                 } else {
                     WebImage(url: work?.coverURL) { DrawnCover(work: work) }
                         .scaleEffect(1.6)
@@ -311,7 +327,7 @@ struct FeedLead: View {
                 if still != nil {
                     LinearGradient(stops: [.init(color: .clear, location: 0.36), .init(color: .black.opacity(0.85), location: 1)],
                                    startPoint: .top, endPoint: .bottom)
-                } else {
+                } else if !plain {
                     LinearGradient(stops: [.init(color: .clear, location: 0.5), .init(color: .black.opacity(0.4), location: 1)],
                                    startPoint: .top, endPoint: .bottom)
                 }
@@ -322,12 +338,12 @@ struct FeedLead: View {
                         let h = g.size.height - 28
                         HStack(alignment: .top, spacing: 13) {
                             Poster(work: work, width: h / 1.5, radius: 4)
-                                .shadow(color: .black.opacity(0.55), radius: 14, y: 10)
+                                .shadow(color: K.shade(0.55), radius: 14, y: 10)
                                 .modifier(Drift(seed: work?.id ?? ""))
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(work?.title ?? "").font(.fit(size: 24, weight: .semibold)).foregroundStyle(.white)
+                                Text(work?.title ?? "").font(.fit(size: 24, weight: .semibold)).tight(24).foregroundStyle(plain ? K.text : .white)
                                     .lineLimit(3).multilineTextAlignment(.leading)
-                                if let by = byline { Text(by).font(.fit(size: 15, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1) }
+                                if let by = byline { Text(by).font(.fit(size: 15, weight: .medium)).foregroundStyle(plain ? K.secondary : .white.opacity(0.75)).lineLimit(1) }
                             }
                             .padding(.top, 2)
                         }
@@ -349,9 +365,9 @@ struct FeedLead: View {
                     Spacer(minLength: 0)
                     if let score {
                         (Text(Score.stars(score)).font(.fit(size: 40, weight: .semibold))
-                         + Text("★").font(.fit(size: 20, weight: .medium)).foregroundColor(.white.opacity(0.6)))
-                            .monospacedDigit().foregroundStyle(.white)
-                            .shadow(color: .black.opacity(0.4), radius: 6, y: 1)
+                         + Text("★").font(.fit(size: 20, weight: .medium)).foregroundColor(plain ? K.text : .white.opacity(0.6)))
+                            .monospacedDigit().foregroundStyle(plain ? K.text : .white)
+                            .shadow(color: plain ? .clear : .black.opacity(0.4), radius: 6, y: 1)
                     }
                 }
                 .padding(.leading, 14).padding(.trailing, 14).padding(.bottom, 12)

@@ -84,7 +84,7 @@ struct ImportView: View {
                 Button("Read it") { fileName = ""; take(Importer.read(text)) }.buttonStyle(.greyPill).disabled(text.isEmpty)
             }
         }
-        if !msg.isEmpty { Text(msg).font(K.sub).foregroundStyle(K.orange).fixedSize(horizontal: false, vertical: true) }
+        if !msg.isEmpty { Text(msg).font(K.sub).foregroundStyle(K.orangeText).fixedSize(horizontal: false, vertical: true) }
         // only when the file doesn't say
         if let unsure {
             label("What are they?") {
@@ -181,7 +181,7 @@ struct ImportView: View {
             }
             if r.failed > 0 {
                 Text("\(r.failed) didn't go in: the connection dropped. Run the same file again and only those come in.")
-                    .font(K.sub).foregroundStyle(K.orange).fixedSize(horizontal: false, vertical: true)
+                    .font(K.sub).foregroundStyle(K.orangeText).fixedSize(horizontal: false, vertical: true)
             }
             if r.missed.isEmpty && r.failed == 0 {
                 Text("All matched. Your taste just got a lot sharper.").font(K.sub).foregroundStyle(K.secondary)

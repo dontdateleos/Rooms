@@ -165,14 +165,14 @@ struct MakeKeySheet: View {
                 Button(busy ? "Making it" : "Make the key") { Task { await make() } }
                     .buttonStyle(.pill).disabled(busy).padding(.top, 4)
             }
-            if let said { Text(said).font(K.sub).foregroundStyle(K.orange) }
+            if let said { Text(said).font(K.sub).foregroundStyle(K.orangeText) }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, K.gutter)
         .background(K.card)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.card)
+        .presentationBackground(K.card).page()
         .interactiveDismissDisabled(key != nil && !copied)
         .task {
             if model.launch.screen == .aikey { await make() }
@@ -218,7 +218,7 @@ struct PickRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(pick.sender) \(pick.action == .log ? "sent a log" : "suggests")")
-                    .font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.orange).lineLimit(1)
+                    .font(.fit(size: 12, weight: .semibold)).foregroundStyle(K.orangeText).lineLimit(1)
                 Text(title).font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text).lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(pick.line).font(K.sub).foregroundStyle(K.secondary).lineLimit(2)
@@ -227,9 +227,9 @@ struct PickRow: View {
             Group {
                 if pick.action == .log {
                     Button("Log it", action: take)
-                        .font(.fit(size: 13, weight: .semibold)).foregroundStyle(.black).lineLimit(1)
+                        .font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.onPill).lineLimit(1)
                         .fixedSize()
-                        .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(.white))
+                        .padding(.horizontal, 12).frame(height: 32).small(Capsule())
                         .buttonStyle(.plain)
                 } else {
                     QueueButton(on: false, action: take)

@@ -195,7 +195,7 @@ struct ListFan: View {
                 Poster(work: w, width: width, radius: width / 8)
                     .rotationEffect(.degrees(Double(i) * 4))
                     .offset(x: CGFloat(i) * width * 0.32)
-                    .shadow(color: .black.opacity(0.5), radius: 4, x: 2)
+                    .shadow(color: K.shade(0.5), radius: 4, x: 2)
             }
         }
         .frame(width: width * (1 + 0.32 * 3) + 4, height: width * 1.5 + 6, alignment: .leading)
@@ -392,7 +392,7 @@ struct RunAdder: View {
                     Task { await add(w); term = ""; hits = [] }
                 } label: {
                     HomeRow(work: w, sub: [w.kind.label, w.year, w.creator].compactMap { $0 }.joined(separator: " · ")) {
-                        Image(systemName: "plus.circle.fill").font(.system(size: 22)).foregroundStyle(.white)
+                        Image(systemName: "plus.circle.fill").font(.system(size: 22)).foregroundStyle(K.text)
                     }
                     .padding(.horizontal, -K.gutter)
                 }

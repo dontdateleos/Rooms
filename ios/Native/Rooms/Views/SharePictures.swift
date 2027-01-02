@@ -55,7 +55,7 @@ struct SharePictureSheet: View {
                     .scaleEffect(k)
                     .frame(width: 360 * k, height: 640 * k)
                     .clipShape(RoundedRectangle(cornerRadius: 22 * k, style: .continuous))
-                    .shadow(color: .black.opacity(0.5), radius: 20, y: 8)
+                    .shadow(color: K.shade(0.5), radius: 20, y: 8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .opacity(ready ? 1 : 0.4)
             }
@@ -73,7 +73,7 @@ struct SharePictureSheet: View {
         .background(K.ground)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.sheet).night()
+        .presentationBackground(K.sheet).page()
         .sheet(item: $sending) { ActivitySheet(items: [$0.image]).presentationDetents([.medium, .large]) }
         // every picture on the card is fetched first, so the drawn copy has them all
         .task {
@@ -225,7 +225,7 @@ struct LogCard: View {
     private var poster: some View {
         VStack(spacing: 0) {
             Poster(work: work, width: 196, radius: 10)
-                .shadow(color: .black.opacity(0.35), radius: 18, y: 10)
+                .shadow(color: K.shade(0.35), radius: 18, y: 10)
                 .padding(.top, 44)
             Text(work.title).font(.system(size: 28, weight: .heavy)).foregroundStyle(K.onOrange)
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
@@ -247,7 +247,7 @@ struct LogCard: View {
         .frame(width: 360, height: 640)
         .background(K.orange)
         .environment(\.faceGroundInk, 0)
-        .environment(\.colorScheme, .dark)
+        .night()
     }
 
     private var still: some View {
@@ -277,7 +277,7 @@ struct LogCard: View {
         }
         .frame(width: 360, height: 640)
         .background(.black)
-        .environment(\.colorScheme, .dark)
+        .night()
     }
 }
 
@@ -321,7 +321,7 @@ struct WeekCard: View {
         .padding(.horizontal, 26).padding(.top, 40)
         .frame(width: 360, height: 640)
         .background(LinearGradient(colors: [Color(hex: 0x2A1710), .black], startPoint: .top, endPoint: .bottom))
-        .environment(\.colorScheme, .dark)
+        .night()
     }
 }
 
@@ -358,6 +358,6 @@ struct RoomYearCard: View {
         .padding(.horizontal, 26).padding(.top, 40)
         .frame(width: 360, height: 640)
         .background(LinearGradient(colors: [Color(hex: 0x1C2340), .black], startPoint: .top, endPoint: .bottom))
-        .environment(\.colorScheme, .dark)
+        .night()
     }
 }

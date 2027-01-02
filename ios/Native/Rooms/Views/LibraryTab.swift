@@ -65,9 +65,10 @@ struct ShelfHero<Actions: View>: View {
     var title: String
     var sub: String? = nil
     @ViewBuilder var actions: Actions
+    @Environment(\.paper) private var paper
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.fit(size: 22, weight: .bold)).foregroundStyle(K.text).fixedSize(horizontal: false, vertical: true)
+            Text(title).font(paper ? .fit(size: 22, weight: .bold) : .plain(size: 22, weight: .bold)).foregroundStyle(K.text).fixedSize(horizontal: false, vertical: true)
             if let sub { Text(sub).font(K.sub).foregroundStyle(K.secondary) }
             HStack(spacing: 10) { actions }
         }
@@ -390,7 +391,7 @@ struct UpNextCell: View {
                 }
                 .overlay(alignment: .bottomTrailing) { tick }
             Text(work.title).font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
-            Text(caption).font(.fit(size: 12)).foregroundStyle(soon ? K.orange : K.secondary).lineLimit(1)
+            Text(caption).font(.fit(size: 12)).foregroundStyle(soon ? K.orangeText : K.secondary).lineLimit(1)
             friends
         }
         .contentShape(Rectangle())
@@ -563,8 +564,8 @@ struct YearCard: View {
                 }
                 Button { Haptics.tap(); withAnimation(.easeOut(duration: 0.2)) { finding.toggle() } } label: {
                     Image(systemName: "magnifyingglass").font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(finding || narrowed ? .black : K.text)
-                        .frame(width: 34, height: 34).background(Circle().fill(finding || narrowed ? .white : K.raised))
+                        .foregroundStyle(finding || narrowed ? K.onPill : K.text)
+                        .frame(width: 34, height: 34).background(Circle().fill(finding || narrowed ? K.pill : K.raised))
                         .contentShape(Circle().inset(by: -5))
                 }
                 .accessibilityLabel("Search and filter")
@@ -706,6 +707,7 @@ struct JournalRow: View {
 // MARK: Ranked
 
 struct RankedShelf: View {
+    @Environment(\.paper) private var paper
     @Environment(AppModel.self) private var model
     var snap: Snapshot
     @AppStorage("rankKind") private var kind = Kind.film
@@ -759,7 +761,7 @@ struct RankedShelf: View {
         let word = ids.count == 1 ? Self.one(kind).split(separator: " ").last.map(String.init) ?? "" : kind.plural.lowercased()
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(ids.count) \(word) to place").font(.fit(size: 22, weight: .bold)).foregroundStyle(K.text)
+                Text("\(ids.count) \(word) to place").font(paper ? .fit(size: 22, weight: .bold) : .plain(size: 22, weight: .bold)).foregroundStyle(K.text)
                 Text(ids.count == 1 ? "A few quick this-or-that questions" : "A few quick this-or-that questions each")
                     .font(K.sub).foregroundStyle(K.secondary)
             }
@@ -767,7 +769,7 @@ struct RankedShelf: View {
                 ForEach(Array(ids.prefix(5).enumerated()), id: \.element) { i, id in
                     Poster(work: model.work(id), width: 46, radius: 5)
                         .overlay(RoundedRectangle(cornerRadius: 5).stroke(K.card, lineWidth: 2))
-                        .shadow(color: .black.opacity(0.5), radius: 6, y: 4)
+                        .shadow(color: K.shade(0.5), radius: 6, y: 4)
                         .zIndex(Double(10 - i))
                 }
                 if ids.count > 5 {
@@ -834,7 +836,7 @@ struct RankList: View {
                 RankRow(rank: i + 1, work: model.work(held), entry: snap.myEntry(held), score: scores[held])
                     .frame(height: Self.row)
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(K.raised).padding(.horizontal, 8))
-                    .shadow(color: .black.opacity(0.6), radius: 14, y: 8)
+                    .shadow(color: K.shade(0.6), radius: 14, y: 8)
                     .offset(y: top)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -894,6 +896,7 @@ struct RankList: View {
 }
 
 struct RankRow: View {
+    @Environment(\.paper) private var paper
     var rank: Int
     var work: Work?
     var entry: Entry?
@@ -901,11 +904,11 @@ struct RankRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Text("\(rank)").font(.fit(size: 20, weight: .bold)).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(rank == 1 ? K.orange : K.secondary).frame(width: 30 * K.textScale)
+            Text("\(rank)").font(paper ? .fit(size: 20, weight: .bold) : .plain(size: 20, weight: .bold)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(rank == 1 ? K.orangeText : K.secondary).frame(width: 30 * K.textScale)
             Poster(work: work, width: 40, radius: 5)
             VStack(alignment: .leading, spacing: 2) {
-                Text(work?.title ?? "").font(K.row).foregroundStyle(K.text).lineLimit(1)
+                Text(work?.title ?? "").font(paper ? K.row : .plain(size: 16, weight: .semibold)).foregroundStyle(K.text).lineLimit(1)
                 Text(sub).font(K.sub).foregroundStyle(K.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)

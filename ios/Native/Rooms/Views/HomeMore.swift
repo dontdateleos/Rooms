@@ -12,6 +12,7 @@ struct TonightCard: View {
     var snap: Snapshot
     /// Library opens on whichever shelf it was left on, so this says which
     @AppStorage("shelf") private var shelf = LibraryTab.Shelf.upNext
+    @Environment(\.paper) private var paper
 
     /// the one it leads with, for the page's light
     static func pick(_ snap: Snapshot, _ model: AppModel) -> Tonight.Pick? {
@@ -52,7 +53,7 @@ struct TonightCard: View {
         return VStack(spacing: 16) {
             VStack(spacing: 4) {
                 // this size keeps Start above the tab bar on Home's first screen
-                Poster(work: w, width: 132, radius: 9).shadow(color: .black.opacity(0.5), radius: 22, y: 12)
+                Poster(work: w, width: 132, radius: 9).shadow(color: K.shade(0.5), radius: 22, y: 12)
                     .padding(.bottom, 12)
                 HStack(spacing: 6) {
                     if let who = p.who { CharacterView(snap.person(who), size: FaceSize.small) }
@@ -79,22 +80,26 @@ struct TonightCard: View {
 
     private func card(_ p: Tonight.Pick, more: Bool) -> some View {
         let w = p.work
+        // plain under a cover in the white look; words on a wide still stay white
+        let plain = paper && Stills.shared.url(w) == nil
         return ZStack(alignment: .bottomLeading) {
-            Backdrop(work: w, height: 260)
-            LinearGradient(colors: [.clear, .black.opacity(0.92)], startPoint: .init(x: 0.5, y: 0.2), endPoint: .bottom)
+            if plain { K.card } else {
+                Backdrop(work: w, height: 260)
+                LinearGradient(colors: [.clear, .black.opacity(0.92)], startPoint: .init(x: 0.5, y: 0.2), endPoint: .bottom)
+            }
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .bottom, spacing: 14) {
                     if Stills.shared.url(w) == nil {
-                        Poster(work: w, width: 84, radius: 4).shadow(color: .black.opacity(0.5), radius: 12, y: 8)
+                        Poster(work: w, width: 84, radius: 4).shadow(color: K.shade(0.5), radius: 12, y: 8)
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
                             if let who = p.who { CharacterView(snap.person(who), size: FaceSize.small) }
-                            Text(p.reason).font(.fit(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                            Text(p.reason).font(.fit(size: 14, weight: .semibold)).foregroundStyle(plain ? K.text : .white.opacity(0.85)).lineLimit(1)
                         }
-                        Text(w.title).font(K.title).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+                        Text(w.title).font(K.title).tight(28).foregroundStyle(plain ? K.text : .white).lineLimit(2).minimumScaleFactor(0.8)
                         Text([w.kind.label, w.year].compactMap { $0 }.joined(separator: " · "))
-                            .font(K.sub).foregroundStyle(.white.opacity(0.7))
+                            .font(K.sub).foregroundStyle(plain ? K.secondary : .white.opacity(0.7))
                     }
                 }
                 HStack(spacing: 10) {
@@ -185,7 +190,7 @@ struct OutThisWeek: View {
             Poster(work: i.work, width: 112)
                 .overlay(alignment: .topLeading) {
                     Text(i.tag).lineLimit(1).minimumScaleFactor(0.7).font(.fit(size: 11, weight: .bold))
-                        .foregroundStyle(i.out ? K.onOrange : K.text)
+                        .foregroundStyle(i.out ? K.onOrange : .white)
                         .padding(.horizontal, 8).frame(height: 20)
                         .background(Capsule().fill(i.out ? K.orange : Color.black.opacity(0.7)))
                         .padding(6)
@@ -230,7 +235,7 @@ struct ComingOut: View {
             Button { model.open(.title(i.work)) } label: {
                 Poster(work: i.work, width: 112)
                     .overlay(alignment: .topLeading) {
-                        Text(Said.ahead(i.date)).font(.fit(size: 11, weight: .bold)).foregroundStyle(K.text)
+                        Text(Said.ahead(i.date)).font(.fit(size: 11, weight: .bold)).foregroundStyle(.white)
                             .padding(.horizontal, 8).frame(height: 20)
                             .background(Capsule().fill(Color.black.opacity(0.7)))
                             .padding(6)
@@ -294,7 +299,7 @@ struct MonthReview: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Best of the month").font(K.caption).foregroundStyle(K.secondary)
                             Text(w.title).font(.fit(size: 19, weight: .bold)).foregroundStyle(K.text).lineLimit(2)
-                            Text(Score.label(best.score)).font(.fit(size: 17, weight: .bold)).foregroundStyle(K.orange)
+                            Text(Score.label(best.score)).font(.fit(size: 17, weight: .bold)).foregroundStyle(K.orangeText)
                         }
                         Spacer(minLength: 0)
                     }
@@ -313,7 +318,7 @@ struct MonthReview: View {
         .background(K.ground)
         .presentationDetents([.fraction(0.72), .large])
         .presentationDragIndicator(.visible)
-        .night()
+        .page()
     }
 
     private func bars(_ weeks: [Int]) -> some View {
@@ -321,7 +326,7 @@ struct MonthReview: View {
         return HStack(alignment: .bottom, spacing: 6) {
             ForEach(Array(weeks.enumerated()), id: \.offset) { i, n in
                 VStack(spacing: 4) {
-                    Capsule().fill(n == top && n > 0 ? K.orange : Color.white.opacity(0.32))
+                    Capsule().fill(n == top && n > 0 ? K.orange : K.two(0xC9C5B9, 0xFFFFFF, 1, 0.32))
                         .frame(width: 14, height: max(6, CGFloat(n) / CGFloat(top) * 56))
                     Text("W\(i + 1)").font(.fit(size: 10, weight: .semibold)).foregroundStyle(K.tertiary)
                 }

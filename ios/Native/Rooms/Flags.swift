@@ -11,16 +11,21 @@ enum Flags {
     /// The title printed on the bright fan, in black on its widest white stripe (the owner's pick).
     /// Off brings back the charcoal fan behind it
     static let titleOnFan = true
-    /// The printed look on Home and Feed (Paper.swift): pale paper by day, black at night, big light
-    /// letters, thin lines, people as stamps, words for tabs. Off brings back the grey cards and the fan
+    /// The white and orange look everywhere, whatever the phone is set to (Paper.swift): the same
+    /// layout on warm white, an orange fan, light Helvetica titles, people as small stamps. Off
+    /// brings back the black one
     static let paper = true
     /// The cover lights the top of each tab, no grey boxes, bigger covers. Tried, and turned down
     /// for the grey cards on black
     static let coverLight = false
+    /// Ranked in white and orange as well. Off until the owner has seen it
+    static let paperRanked = false
 }
 
 extension AppModel {
     var roomWantsOn: Bool { Flags.roomWants }
+    /// CI photographs Ranked in the white look too, for the owner to choose from
+    var paperRanked: Bool { Flags.paperRanked || launch.screen == .rankedpaper }
 
     /// why this post waits until you get there, or nil when it's fine to show
     func held(_ e: Entry) -> Ahead.Held? {

@@ -155,7 +155,7 @@ struct YearPage: View {
                 NavigationLink(value: w) {
                     HStack(spacing: 14) {
                         Text("\(n)").font(.fit(size: 20, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                            .foregroundStyle(n == 1 ? K.orange : K.secondary).frame(width: 24 * K.textScale, alignment: .leading)
+                            .foregroundStyle(n == 1 ? K.orangeText : K.secondary).frame(width: 24 * K.textScale, alignment: .leading)
                         words(w, s.myEntry(id).flatMap(Library.dnfWord))
                         if let sc = Rank.scoreOf(s, id) { ScoreText(score: Int(sc.rounded()), size: 15, colour: K.secondary) }
                     }
@@ -257,7 +257,7 @@ struct BestYearCard: View {
         .padding(.horizontal, 26).padding(.top, 40)
         .frame(width: 360, height: 640, alignment: .leading)
         .background(.black)
-        .environment(\.colorScheme, .dark)
+        .night()
     }
 
     @ViewBuilder private func stars(_ id: String) -> some View {

@@ -12,7 +12,6 @@ struct RoomsApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
-                .preferredColorScheme(.dark)
                 .tint(K.orange)
                 .modifier(CalmMotion())
                 .task {
@@ -113,7 +112,7 @@ struct Launch {
         // what the room wants to watch, shared and not yet; something on Up next not out yet
         case roomwants, roomwantsask, titleout
         // Ranked with a row held, on its way up; the Journal's search and filters open
-        case rankdrag, journalfind
+        case rankdrag, rankedpaper, journalfind
         // the opening, held at its end
         case splash
         // your AI: its page, a key just made, a log it sent (its pick on Home is in home)

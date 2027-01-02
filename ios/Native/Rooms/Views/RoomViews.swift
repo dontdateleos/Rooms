@@ -24,14 +24,14 @@ struct NewRoomSheet: View {
                 .font(K.sub).foregroundStyle(K.secondary).multilineTextAlignment(.center)
             Button("Open a room") { text = ""; asking = .open }.buttonStyle(.pill).disabled(n >= AppModel.roomLimit).padding(.top, 6)
             Button("Join with a code") { text = ""; asking = .join }.buttonStyle(.greyPill)
-            if !said.isEmpty { Text(said).font(K.sub).foregroundStyle(K.orange).multilineTextAlignment(.center) }
+            if !said.isEmpty { Text(said).font(K.sub).foregroundStyle(K.orangeText).multilineTextAlignment(.center) }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, K.gutter)
         .background(K.ground)
         .presentationDetents([.height(330)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.sheet).night()
+        .presentationBackground(K.sheet).page()
         .alert("Name the room", isPresented: Binding(get: { asking == .open }, set: { if !$0 { asking = nil } })) {
             TextField("The Pit", text: $text)
             Button("Open it") { go { await model.createRoom(text) } }
@@ -105,7 +105,7 @@ struct RoomSheet: View {
                     } else {
                         Text(live.name).font(K.title).foregroundStyle(K.text).multilineTextAlignment(.center)
                     }
-                    if !nameSaid.isEmpty { Text(nameSaid).font(K.sub).foregroundStyle(K.orange).multilineTextAlignment(.center) }
+                    if !nameSaid.isEmpty { Text(nameSaid).font(K.sub).foregroundStyle(K.orangeText).multilineTextAlignment(.center) }
                     HStack(spacing: -FaceSize.card * 0.25) {
                         ForEach(ids, id: \.self) { id in
                             if id == s?.me.id { CharacterView(s?.me, size: FaceSize.card).printed() }
@@ -220,7 +220,7 @@ struct RoomSheet: View {
                                 Text(e.userId == s.me.id ? "You" : s.person(e.userId)?.handle ?? "someone").font(K.row).foregroundStyle(K.text)
                                     + Text("  \(s.named(w))").font(K.body).foregroundStyle(K.secondary)
                                 Spacer(minLength: 8)
-                                if model.held(e) != nil { HeldMark() } else { ScoreText(score: e.score, size: 15, colour: e.userId == s.me.id ? K.orange : K.text) }
+                                if model.held(e) != nil { HeldMark() } else { ScoreText(score: e.score, size: 15, colour: e.userId == s.me.id ? K.orangeText : K.text) }
                             }
                             .lineLimit(1)
                             .padding(.horizontal, K.gutter).padding(.vertical, 7)
@@ -313,7 +313,7 @@ struct RoomPeopleSheet: View {
         .background(K.ground)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.sheet).night()
+        .presentationBackground(K.sheet).page()
         .confirmationDialog("Take \(going.flatMap { s?.person($0)?.handle } ?? "them") out of \(room.name)?",
                             isPresented: Binding(get: { going != nil }, set: { if !$0 { going = nil } }), titleVisibility: .visible) {
             Button("Remove", role: .destructive) { if let id = going { Task { await model.removeFromRoom(room, id) } } }
@@ -337,9 +337,9 @@ struct RoomSymbolPicker: View {
             LazyVGrid(columns: cols, spacing: 10) {
                 ForEach(Symbols.rooms, id: \.self) { s in
                     Button { Task { await model.setRoomSymbol(room, s) }; dismiss() } label: {
-                        Cut(name: s, size: 28).foregroundStyle(s == now ? Color.black : K.text)
+                        Cut(name: s, size: 28).foregroundStyle(s == now ? K.onPill : K.text)
                             .frame(maxWidth: .infinity).frame(height: 50)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(s == now ? Color.white : K.card))
+                            .background(RoundedRectangle(cornerRadius: 14).fill(s == now ? K.pill : K.card))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(s)
@@ -352,7 +352,7 @@ struct RoomSymbolPicker: View {
         .background(K.ground)
         .presentationDetents([.height(380)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.sheet).night()
+        .presentationBackground(K.sheet).page()
     }
 }
 
@@ -398,7 +398,7 @@ struct QueueButton: View {
             Image(systemName: on ? "bookmark.fill" : "plus").contentTransition(.symbolEffect(.replace))
                 .font(.system(size: 14, weight: .bold)).foregroundStyle(on ? K.onOrange : paper ? K.text : .black)
                 .frame(width: 34, height: 34).background(Circle().fill(on ? K.orange : paper ? .clear : .white))
-                .overlay { if paper, !on { Circle().strokeBorder(K.text, lineWidth: 1) } }
+                .overlay { if paper, !on { Circle().strokeBorder(K.text, lineWidth: 1.2) } }
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)

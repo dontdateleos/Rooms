@@ -40,7 +40,7 @@ struct RunEditor: View {
                 Button("Cancel") { done() }.foregroundStyle(K.secondary)
                 Spacer()
                 if saving { ProgressView().tint(K.secondary) }
-                else { Button("Done", action: save).fontWeight(.bold).foregroundStyle(K.orange) }
+                else { Button("Done", action: save).fontWeight(.bold).foregroundStyle(K.orangeText) }
             }
             .font(K.body)
             .padding(.horizontal, K.gutter).padding(.top, 26).padding(.bottom, 10)
@@ -88,7 +88,7 @@ struct RunEditor: View {
                     Toggle(isOn: $ends.animation()) { setting("End date", nil) }.padding(14)
                     if ends {
                         DatePicker("Ends", selection: $due, displayedComponents: .date)
-                            .font(K.body).foregroundStyle(K.text).environment(\.colorScheme, .dark)
+                            .font(K.body).foregroundStyle(K.text).page()
                             .padding(.horizontal, 14).padding(.bottom, 14)
                     }
                 }

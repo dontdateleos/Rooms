@@ -184,7 +184,7 @@ struct WaitingNote: View {
                 .font(.fit(size: 12.5, weight: .bold)).foregroundStyle(K.onOrange)
                 .padding(.horizontal, 12).frame(height: 28)
                 .background(Capsule().fill(K.orange))
-                .shadow(color: .black.opacity(0.45), radius: 8, y: 3)
+                .shadow(color: K.shade(0.45), radius: 8, y: 3)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .allowsHitTesting(false)
                 .accessibilityLabel("\(n) waiting to send when you're back online")

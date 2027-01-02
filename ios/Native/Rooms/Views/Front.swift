@@ -47,7 +47,7 @@ struct FrontSheet: View {
         .modifier(RankHost(here: model.logging == nil))
         .modifier(YearStoryHost(here: model.logging == nil))
         .modifier(MilestoneHost(here: model.logging == nil))
-        .tint(.white)
+        .tint(K.text)
         // posters in here aren't what a page zooms out of
         .environment(\.zoomSpace, nil)
         .task {
@@ -67,7 +67,7 @@ struct FrontSheet: View {
             }
         }
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.sheet).night()
+        .presentationBackground(K.sheet).page()
         .overlay { ToastView(bottom: 24) }
         .sheet(item: $model.logging) { t in
             LogSheet(target: t)
@@ -86,7 +86,7 @@ struct FlightView: View {
         GeometryReader { g in
             if let w = flying {
                 Poster(work: w, width: 120)
-                    .shadow(color: .black.opacity(0.5), radius: 18, y: 8)
+                    .shadow(color: K.shade(0.5), radius: 18, y: 8)
                     .scaleEffect(landed ? 0.16 : 1)
                     .opacity(landed ? 0.2 : 1)
                     .rotationEffect(.degrees(landed ? 8 : 0))

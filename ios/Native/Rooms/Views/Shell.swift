@@ -7,11 +7,14 @@ import RoomsKit
 struct Shell: View {
     @Environment(AppModel.self) private var model
     @Namespace private var zoom
+    @AppStorage("shelf") private var shelf = LibraryTab.Shelf.upNext
 
     init() {
         let a = UITabBarAppearance()
         a.configureWithOpaqueBackground()
         a.backgroundColor = .black
+        // what's picked in a segmented control is orange too; in the dark it's the phone's grey
+        if Flags.paper { UISegmentedControl.appearance().selectedSegmentTintColor = UIColor(K.two(0xFF5A1F, 0x636366)) }
         a.shadowColor = UIColor(white: 1, alpha: 0.12)
         let item = UITabBarItemAppearance()
         item.normal.iconColor = UIColor(red: 0.39, green: 0.39, blue: 0.40, alpha: 1)
@@ -40,7 +43,7 @@ struct Shell: View {
         }
         .tint(K.orange)
         .environment(\.zoomSpace, zoom)
-        .overlay(alignment: .bottom) { TabBar() }
+        .overlay(alignment: .bottom) { TabBar().page(!(model.tab == .library && shelf == .ranked && !model.paperRanked)) }
         .onChange(of: model.tab) { _, _ in Haptics.tap() }
         .sheet(item: $model.front) { f in
             FrontSheet(start: f)
@@ -65,6 +68,7 @@ struct TabScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var calm
     var tab: Tab
+    @AppStorage("shelf") private var shelf = LibraryTab.Shelf.upNext
     @State private var riseT = 1.0
     @State private var pull = Pull()
     /// scrolled past the fan, so it stops moving where nobody can see it
@@ -118,6 +122,8 @@ struct TabScreen: View {
         }
         .background(K.ground)
         .overlay(alignment: .top) { TopFade().opacity(moved ? 1 : 0) }
+        // Ranked stays as it was
+        .page(!(tab == .library && shelf == .ranked && !model.paperRanked))
         .onChange(of: model.tab) { was, now in
             guard now == tab, was != tab, !calm else { return }
             withAnimation(.linear(duration: 0.34)) { riseT += 1 }
@@ -157,6 +163,7 @@ struct ScrollTrack: ViewModifier {
 
 struct TabHeader: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.paper) private var paper
     var title: String
 
     /// when this tab was last arrived on: the fan opens from then
@@ -205,7 +212,7 @@ struct TabHeader: View {
         if title.isEmpty {
             if let s = model.snapshot { HomeLine(snap: s, ink: true) }
         } else {
-            Text(title).font(K.display).foregroundStyle(TitleFan.ink).lineLimit(1).minimumScaleFactor(0.6).onFan()
+            Text(title).font(paper ? .fit(size: 38, weight: .bold) : .plain(size: 34, weight: .bold)).tight(38).foregroundStyle(TitleFan.ink).lineLimit(1).minimumScaleFactor(0.6).onFan()
                 .accessibilityAddTraits(.isHeader)
         }
     }
@@ -246,7 +253,7 @@ struct TabHeader: View {
             // dark like the bell beside it: a white one goes missing on the white stripes
             Button(action: make) {
                 Text("+ New run").font(.fit(size: 14, weight: .semibold)).foregroundStyle(K.text)
-                    .padding(.horizontal, 14).frame(height: 38).background(Capsule().fill(K.glass))
+                    .padding(.horizontal, 14).frame(height: 38).background(Capsule().fill(K.plate))
             }
             .fixedSize()
         } else {
@@ -282,13 +289,13 @@ struct TabHeader: View {
                     model.open(.search)
                 } label: {
                     Image(systemName: "person.badge.plus").font(.system(size: 15, weight: .semibold)).foregroundStyle(K.text)
-                        .frame(width: 38, height: 38).background(Circle().fill(K.glass))
+                        .frame(width: 38, height: 38).background(Circle().fill(K.plate))
                 }
                 .accessibilityLabel("Find people")
             }
             BellButton()
             Button { model.open(.you) } label: {
-                CharacterView(model.me, size: 24).frame(width: 38, height: 38).background(Circle().fill(K.glass))
+                CharacterView(model.me, size: 24, whole: true).frame(width: 38, height: 38).background(Circle().fill(K.plate))
             }
             .accessibilityLabel("You")
         }
@@ -362,13 +369,13 @@ struct BellButton: View {
         let n = model.freshNotes
         Button { model.open(.notes) } label: {
             Image(systemName: "bell").font(.system(size: 16, weight: .semibold)).foregroundStyle(K.text)
-                .frame(width: 38, height: 38).background(Circle().fill(K.glass))
+                .frame(width: 38, height: 38).background(Circle().fill(K.plate))
                 .rotationEffect(.degrees(jolt ? 14 : 0), anchor: .top)
                 .overlay(alignment: .topTrailing) {
                     if n > 0 {
-                        Text(n > 9 ? "9+" : "\(n)").font(.fit(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(K.onOrange)
+                        Text(n > 9 ? "9+" : "\(n)").font(.fit(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(K.two(0xFFFFFF, 0x0D0D0D))
                             .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
-                            .background(Capsule().fill(K.orange))
+                            .background(Capsule().fill(K.two(0x111010, 0xFF5A1F)))
                             .offset(x: 5, y: -4)
                     }
                 }
@@ -447,12 +454,13 @@ struct TabBar: View {
         } label: {
             VStack(spacing: 3) {
                 Image(systemName: t.symbol).font(.system(size: 19, weight: .medium)).symbolVariant(on ? .fill : .none)
+                    .foregroundStyle(on ? K.orange : K.text)
                     .frame(height: 24)
                     .modifier(Play(t: pops[t] ?? 1, frames: again.contains(t) ? Moves.tabAgain : Moves.tabPop, anchor: UnitPoint(x: 0.5, y: 0.9)))
                     .overlay(alignment: .topTrailing) {
                         if t == .feed && model.tab != .feed && model.feedDot {
                             Circle().fill(K.orange).frame(width: 9, height: 9)
-                                .overlay(Circle().strokeBorder(Color(white: 0.17), lineWidth: 2))
+                                .overlay(Circle().strokeBorder(K.two(0xF8F6F1, 0x2B2B2B), lineWidth: 2))
                                 .offset(x: 6, y: -1)
                                 .transition(.scale.combined(with: .opacity))
                                 .allowsHitTesting(false)
@@ -470,9 +478,9 @@ struct TabBar: View {
                     }
                 Text(t.label).font(.fit(size: 11, weight: .medium))
             }
-            .foregroundStyle(on ? K.orange : K.text)
+            .foregroundStyle(on ? K.orangeText : K.text)
             .frame(maxWidth: .infinity).frame(height: 54)
-            .background { if on { Capsule().fill(.white.opacity(0.09)).padding(.horizontal, TabBar.gap) } }
+            .background { if on { Capsule().fill(K.two(0xE2DFD6, 0xFFFFFF, 1, 0.09)).padding(.horizontal, TabBar.gap) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -483,7 +491,7 @@ struct TabBar: View {
     @ViewBuilder private var bar: some View {
         #if compiler(>=6.2)
         if #available(iOS 26, *) {
-            Color.clear.glassEffect(.regular.tint(K.raised.opacity(0.6)), in: Capsule())
+            Color.clear.glassEffect(.regular.tint(K.two(0xF8F6F1, 0x2C2C2E, 0.75, 0.6)), in: Capsule())
         } else {
             plain
         }
@@ -494,8 +502,8 @@ struct TabBar: View {
 
     private var plain: some View {
         Capsule().fill(.ultraThinMaterial)
-            .overlay(Capsule().fill(K.raised.opacity(0.7)))
-            .overlay(Capsule().stroke(.white.opacity(0.12)))
+            .overlay(Capsule().fill(K.two(0xF8F6F1, 0x2C2C2E, 0.8, 0.7)))
+            .overlay(Capsule().stroke(K.two(0x111010, 0xFFFFFF, 0.13, 0.12)))
     }
 }
 
@@ -513,7 +521,7 @@ struct RankHost: ViewModifier {
                                                 removal: .move(edge: .leading).combined(with: .opacity)))
                 }
             }
-            .presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.sheet).night()
+            .presentationDetents([.height(480)]).presentationDragIndicator(.visible).presentationBackground(K.sheet).page()
         }
     }
 }
@@ -544,7 +552,7 @@ struct MilestoneHost: ViewModifier {
     var here: Bool
     func body(content: Content) -> some View {
         content.sheet(item: Binding(get: { here ? model.milestone : nil }, set: { if $0 == nil { model.milestone = nil } })) {
-            MilestoneSheet(m: $0).night()
+            MilestoneSheet(m: $0).page()
         }
     }
 }

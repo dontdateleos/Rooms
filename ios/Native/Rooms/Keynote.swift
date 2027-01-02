@@ -2,38 +2,45 @@ import SwiftUI
 import UIKit
 import RoomsKit
 
-/// The Keynote look (NATIVE.md, "Look"): forced dark, black ground, grey cards, white text,
-/// one orange accent, the system font. Every screen takes its colours, type and buttons from
+/// The look (NATIVE.md, "Look"): each colour has a day side, the white and orange the app is in,
+/// and a night side, the black and grey Ranked and shared pictures keep (Paper.swift). Every screen takes its colours, type and buttons from
 /// here, so the look is changed in one place.
 enum K {
-    /// a colour with a day side, for the tabs printed on paper (Paper.swift). Everything else in
-    /// the app is always dark, so there it's the night side
-    static func two(_ day: UInt32, _ night: UInt32, _ dayAlpha: Double = 1) -> Color {
-        let d = UIColor(Color(hex: day, opacity: dayAlpha)), n = UIColor(Color(hex: night))
+    static func two(_ day: UInt32, _ night: UInt32, _ dayAlpha: Double = 1, _ nightAlpha: Double = 1) -> Color {
+        let d = UIColor(Color(hex: day, opacity: dayAlpha)), n = UIColor(Color(hex: night, opacity: nightAlpha))
         return Color(uiColor: UIColor { $0.userInterfaceStyle == .light ? d : n })
     }
     // grounds
     static let ground = two(0xECEAE3, 0x000000)
     /// every sheet's, day or night
-    static let sheet = Color.black
-    static let card = two(0xE0DDD3, 0x1C1C1E)
-    static let raised = two(0xD9D5CA, 0x2C2C2E)
+    static let sheet = ground
+    static let card = two(0xF8F6F1, 0x1C1C1E)
+    static let raised = two(0xE2DFD6, 0x2C2C2E)
     // greys are see-through white, the same as the old ones on black, so they still read when a
     // cover lights what's behind them
-    static let hairline = Flags.coverLight ? Color.white.opacity(0.17) : two(0x111010, 0x2C2C2E, 0.18)
-    static let hairlineStrong = Flags.coverLight ? Color.white.opacity(0.23) : two(0x111010, 0x3A3A3C, 0.32)
+    static let hairline = Flags.coverLight ? Color.white.opacity(0.17) : two(0x111010, 0x2C2C2E, 0.13)
+    static let hairlineStrong = Flags.coverLight ? Color.white.opacity(0.23) : two(0x111010, 0x3A3A3C, 0.24)
     /// a box, and a round button, that let the light through
     static let panel = Flags.coverLight ? Color.white.opacity(0.11) : card
     static let glass = Flags.coverLight ? Color.white.opacity(0.17) : raised
+    /// a round button on the fan
+    static let plate = Flags.coverLight ? glass : two(0xF8F6F1, 0x2C2C2E)
+    /// behind words that sit over something blurred
+    static let veil = two(0xF8F6F1, 0x000000, 0.92, 0.55)
+    /// what a cover throws on the page: softer on white
+    static func shade(_ a: Double) -> Color { two(0x000000, 0x000000, a * 0.4, a) }
     // text
     static let text = two(0x111010, 0xFFFFFF)
-    /// the main pill, and the words on it
-    static let pill = two(0x111010, 0xFFFFFF)
-    static let onPill = two(0xF4F2EC, 0x000000)
+    /// the main pill, or what's picked, and the words on it
+    static let pill = two(0xFF5A1F, 0xFFFFFF)
+    static let onPill = two(0x0D0D0D, 0x000000)
+    /// a small pill beside it (View.small)
+    static let small = two(0xFFFFFF, 0xFFFFFF, 0)
+    static let smallEdge = two(0x111010, 0xFFFFFF, 1, 0)
     /// what a thin bar runs along
-    static let track = two(0xC9C5B9, 0x3A3A3C)
+    static let track = two(0xD3CFC4, 0x3A3A3C)
     static let secondary = Flags.coverLight ? Color.white.opacity(0.56) : two(0x5F5D59, 0x8E8E93)
-    static let tertiary = Flags.coverLight ? Color.white.opacity(0.39) : two(0x7D7A74, 0x636366)
+    static let tertiary = Flags.coverLight ? Color.white.opacity(0.39) : two(0x716E68, 0x636366)
     // accents
     static let orange = Color(hex: 0xFF5A1F)
     /// small orange words: a darker print on paper, where the orange is hard to read
@@ -57,7 +64,7 @@ enum K {
     static var display: Font { .fit(size: 34, weight: .bold) }
     static var title: Font { .fit(size: 28, weight: .bold) }
     static var section: Font { .fit(size: 20, weight: .bold) }
-    static var row: Font { .fit(size: 16, weight: .semibold) }
+    static var row: Font { Flags.paper ? .custom("HelveticaNeue", fixedSize: 17 * textScale) : .fit(size: 16, weight: .semibold) }
     static var sub: Font { .fit(size: 13, weight: .regular) }
     static var body: Font { .fit(size: 16, weight: .regular) }
     static var caption: Font { .fit(size: 12, weight: .semibold) }
@@ -86,7 +93,14 @@ extension Font {
     /// a size from the design, at the phone's Text Size; headings grow half as fast, as Apple's do
     static func fit(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
         let k = size >= 26 ? 1 + (K.textScale - 1) / 2 : K.textScale
+        // titles are in light Helvetica in the white look; names, buttons and small print stay the phone's
+        if Flags.paper, size >= 19, weight != .regular, design == .default { return .custom("HelveticaNeue", fixedSize: size * k * 1.06) }
         return .system(size: size * k, weight: weight, design: design)
+    }
+    /// the phone's own font at any size: what Ranked is set in
+    static func plain(size: CGFloat, weight: Font.Weight) -> Font {
+        let k = size >= 26 ? 1 + (K.textScale - 1) / 2 : K.textScale
+        return .system(size: size * k, weight: weight)
     }
 }
 
@@ -104,7 +118,7 @@ extension Color {
 
 // MARK: buttons
 
-/// the main action: a white pill with black text
+/// the main action: an orange pill with black text
 struct PillButtonStyle: ButtonStyle {
     var wide = true
     @Environment(\.isEnabled) private var enabled
@@ -120,7 +134,7 @@ struct PillButtonStyle: ButtonStyle {
     }
 }
 
-/// the second action: a grey pill with white text
+/// the second action: a soft grey pill
 struct GreyPillButtonStyle: ButtonStyle {
     var wide = true
     func makeBody(configuration c: Configuration) -> some View {
@@ -172,10 +186,9 @@ struct Hairline: View {
 struct SectionHead<Trailing: View>: View {
     var title: String
     @ViewBuilder var trailing: Trailing
-    @Environment(\.paper) private var paper
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            (paper ? Text(title).big(24) : Text(title).font(K.section)).foregroundStyle(K.text)
+            Text(title).font(Flags.paper ? .fit(size: 23, weight: .bold) : K.section).tight(24).foregroundStyle(K.text)
             Spacer()
             trailing
         }

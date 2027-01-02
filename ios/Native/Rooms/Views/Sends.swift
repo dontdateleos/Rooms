@@ -52,7 +52,7 @@ struct AddToRunSheet: View {
                                 Text("New run with \(work.title) in it").font(K.row).lineLimit(1)
                                 Spacer()
                             }
-                            .foregroundStyle(K.orange)
+                            .foregroundStyle(K.orangeText)
                             .padding(.horizontal, K.gutter).padding(.vertical, 16)
                             .contentShape(Rectangle())
                         }
@@ -67,7 +67,7 @@ struct AddToRunSheet: View {
         .overlay { ToastView(bottom: 24) }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.sheet).night()
+        .presentationBackground(K.sheet).page()
     }
 
     private func row(_ l: ListCard) -> some View {
@@ -153,7 +153,7 @@ struct TellSheet: View {
         .overlay { ToastView(bottom: 24) }
         .presentationDetents([.height(people.isEmpty ? 260 : 470), .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.sheet).night()
+        .presentationBackground(K.sheet).page()
     }
 
     private var head: some View {

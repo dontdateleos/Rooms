@@ -139,7 +139,7 @@ final class AppModel {
             FeedTab.previewAlone = true; tab = .feed
             UserDefaults.standard.set("", forKey: "feedRoom")
         case .start: StartState.preview = StartState(logs: 1, friend: false)
-        case .library, .journal, .journallist, .ranked, .rankask, .rankask2, .upnextmore, .toplace, .rankdrag, .journalfind:
+        case .library, .journal, .journallist, .ranked, .rankedpaper, .rankask, .rankask2, .upnextmore, .toplace, .rankdrag, .journalfind:
             tab = .library
             let shelf: [Launch.Screen: String] = [.library: "Up next", .upnextmore: "Up next", .journal: "Journal", .journallist: "Journal", .journalfind: "Journal"]
             UserDefaults.standard.set(shelf[launch.screen!] ?? "Ranked", forKey: "shelf")
@@ -477,9 +477,14 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var opening = true
     @Environment(\.dynamicTypeSize) private var textSize
+    @AppStorage("shelf") private var shelf = LibraryTab.Shelf.upNext
 
     var body: some View {
         let _ = K.fit(textSize)
+        // CI's other shots go straight in; its splash shot holds the opening at its end
+        let splash = opening && (model.launch.screen == nil || model.launch.screen == .splash)
+        let ranked = model.phase == .ready && model.tab == .library && shelf == .ranked && !model.paperRanked
+            && model.front == nil && model.invite == nil && model.ranking == nil && model.milestone == nil
         ZStack {
             K.ground.ignoresSafeArea()
             switch model.phase {
@@ -492,17 +497,17 @@ struct RootView: View {
                 ClaimView(userId: id)
                     .transition(.opacity)
             case .ready:
-                if model.launch.screen == .styles { StylesView() } else if model.launch.screen == .widgets { WidgetGallery() } else if model.launch.screen == .loading { LoadingGallery() } else { Shell() }
+                if model.launch.screen == .styles { StylesView() } else if model.launch.screen == .widgets { WidgetGallery().night() } else if model.launch.screen == .loading { LoadingGallery() } else { Shell() }
             }
         }
+        .page()
         // a new Text Size draws everything again
         .id(textSize)
         .animation(.easeInOut(duration: 0.25), value: model.phase)
         .overlay {
-            // CI's other shots go straight in; its splash shot holds the opening at its end
-            if opening && (model.launch.screen == nil || model.launch.screen == .splash) {
-                SplashView(hold: model.launch.screen == .splash) { opening = false }
-            }
+            if splash { SplashView(hold: model.launch.screen == .splash) { opening = false }.night() }
         }
+        // the clock and the keyboard go with what's on screen
+        .preferredColorScheme(Flags.paper && !splash && !ranked ? .light : .dark)
     }
 }

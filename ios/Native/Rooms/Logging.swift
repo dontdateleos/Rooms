@@ -493,7 +493,7 @@ private struct ToastFace: View {
     var bad: Bool
     @State private var cue = 0
     var body: some View {
-        CharacterView(model.me, size: FaceSize.row, cue: cue, cueMove: bad ? .shake : .hop)
+        CharacterView(model.me, size: FaceSize.row, cue: cue, cueMove: bad ? .shake : .hop, whole: true)
             .task {
                 try? await Task.sleep(for: .milliseconds(420))
                 cue += 1
@@ -513,7 +513,7 @@ struct ToastView: View {
             if let t = model.toast {
                 HStack(spacing: 10) {
                     ToastFace(bad: t.bad)
-                    Text(t.text).font(.fit(size: 15, weight: .semibold)).foregroundStyle(.black)
+                    Text(t.text).font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.ground)
                     if let undo = t.undo {
                         Button("Undo") {
                             model.toast = nil
@@ -523,8 +523,8 @@ struct ToastView: View {
                     }
                 }
                 .padding(.leading, 10).padding(.trailing, 20).frame(height: 46)
-                .background(Capsule().fill(.white))
-                .shadow(color: .black.opacity(0.4), radius: 16, y: 6)
+                .background(Capsule().fill(K.text))
+                .shadow(color: K.shade(0.4), radius: 16, y: 6)
                 .modifier(Intro(frames: Moves.squish, duration: 0.45, anchor: .bottom))
                 .padding(.bottom, bottom)
                 .transition(calm ? .opacity : .move(edge: .bottom).combined(with: .opacity))

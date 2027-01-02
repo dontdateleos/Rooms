@@ -282,7 +282,7 @@ struct YearStoryView: View {
                     Spacer()
                     Text("\(room.name)'s worst of \(year)").font(.system(size: 15, weight: .bold)).tracking(0.5)
                         .textCase(.uppercase).foregroundStyle(.white.opacity(0.75))
-                    Poster(work: w, width: 150, radius: 10).shadow(color: .black.opacity(0.4), radius: 18, y: 12)
+                    Poster(work: w, width: 150, radius: 10).shadow(color: K.shade(0.4), radius: 18, y: 12)
                     big(w?.title ?? "", 32)
                     small(String(format: "%@ average", Score.label(Int(p.average.rounded()))))
                     HStack(spacing: 14) {
@@ -428,7 +428,7 @@ struct YearPoster: View {
         .frame(width: 360, height: 640)
         .background(K.orange)
         .environment(\.faceGroundInk, 0)
-        .environment(\.colorScheme, .dark)
+        .night()
     }
 
     private func row(_ ws: [Work?], _ width: CGFloat) -> some View {
@@ -617,7 +617,7 @@ private struct AwardsSheet: View {
         .scrollIndicators(.hidden)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.sheet).night()
+        .presentationBackground(K.sheet).page()
         .sheet(item: $sharing) { ActivitySheet(items: [$0.image]).presentationDetents([.medium, .large]) }
     }
 
@@ -740,13 +740,13 @@ struct ShareFrame<Content: View>: View {
         .padding(26)
         .frame(width: 360, height: 640)
         .background(colour)
-        .environment(\.colorScheme, .dark)
+        .night()
     }
 }
 
 /// draws a view into a picture at 3x (covers already on screen come from memory)
 @MainActor func renderShare<V: View>(_ v: V, model: AppModel) -> UIImage? {
-    let r = ImageRenderer(content: v.environment(model).environment(\.colorScheme, .dark))
+    let r = ImageRenderer(content: v.environment(model).night())
     r.scale = 3
     return r.uiImage
 }

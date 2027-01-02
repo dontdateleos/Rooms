@@ -246,7 +246,7 @@ extension AppModel {
         let key = "head\(b.head)-\(b.ink)"
         if let d = cache[key] { return d }
         let art = CharacterView(character: b, size: 28)
-        let r = ImageRenderer(content: art.environment(\.colorScheme, .dark))
+        let r = ImageRenderer(content: art.night())
         r.scale = 3
         r.isOpaque = false
         guard let d = r.uiImage?.pngData() else { return nil }

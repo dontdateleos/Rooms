@@ -140,7 +140,7 @@ struct SettingsPage: View {
                         .disabled(packing)
                         .accessibilityHint("Everything your account holds, in one file")
                 }
-                if !packSaid.isEmpty { Text(packSaid).font(K.sub).foregroundStyle(K.orange).padding(.leading, 16).padding(.top, -12) }
+                if !packSaid.isEmpty { Text(packSaid).font(K.sub).foregroundStyle(K.orangeText).padding(.leading, 16).padding(.top, -12) }
                 SettingsGroup(title: "About") {
                     Link(destination: URL(string: "https://thinkswim.com.au/printrun-privacy.html")!) { SettingsRow(title: "Privacy policy") }
                     line
@@ -248,7 +248,7 @@ struct SettingsName: View {
             }
             HStack {
                 Button(saving ? "Saving" : "Save") { save() }.buttonStyle(PillButtonStyle(wide: false)).disabled(saving || !changed)
-                Text(said).font(K.sub).foregroundStyle(said == "Saved" ? K.secondary : K.orange)
+                Text(said).font(K.sub).foregroundStyle(said == "Saved" ? K.secondary : K.orangeText)
             }
         }
         .settingsPage("Your handle and line")
@@ -352,7 +352,7 @@ struct SettingsClose: View {
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(Capsule().fill(K.red.opacity(canClose ? 1 : 0.3)))
                 .disabled(!canClose || gone)
-            if !closeSaid.isEmpty { Text(closeSaid).font(K.sub).foregroundStyle(K.orange) }
+            if !closeSaid.isEmpty { Text(closeSaid).font(K.sub).foregroundStyle(K.orangeText) }
         }
         .settingsPage("Close your account")
     }

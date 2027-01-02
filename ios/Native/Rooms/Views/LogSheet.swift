@@ -68,7 +68,7 @@ struct LogSheet: View {
             VStack(alignment: .leading, spacing: 24) {
                 if let p = target.pick, logged == nil, !queued {
                     Text("From \(p.sender). Check it, then log it.")
-                        .font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.orange)
+                        .font(.fit(size: 13, weight: .semibold)).foregroundStyle(K.orangeText)
                         .padding(.bottom, -12)
                 }
                 header
@@ -80,7 +80,7 @@ struct LogSheet: View {
                     noteBox
                 }
                 if edit != nil { howAndWho }
-                if let message { Text(message).font(K.sub).foregroundStyle(K.orange) }
+                if let message { Text(message).font(K.sub).foregroundStyle(K.orangeText) }
                 footer
             }
             .padding(.horizontal, K.gutter)
@@ -93,7 +93,7 @@ struct LogSheet: View {
         .scrollDismissesKeyboard(.interactively)
         .background(K.ground)
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.sheet).night()
+        .presentationBackground(K.sheet).page()
         .presentationDetents([.large])
         .onAppear(perform: fillFromEdit)
         .onChange(of: loved) { _, _ in soon(0.5) }
@@ -155,7 +155,7 @@ struct LogSheet: View {
     /// logged the moment you let go, with Undo beside it
     private var loggedBar: some View {
         HStack(spacing: 12) {
-            Image(systemName: queued ? "hourglass" : "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(queued ? .white : K.onOrange)
+            Image(systemName: queued ? "hourglass" : "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(queued ? K.text : K.onOrange)
                 .frame(width: 28, height: 28).background(Circle().fill(queued ? K.raised : K.orange))
             VStack(alignment: .leading, spacing: 2) {
                 Text(queued ? "Waiting on your phone · sends when you're back online"
@@ -171,7 +171,7 @@ struct LogSheet: View {
             if saving { ProgressView().tint(K.secondary) }
             else if (logged != nil || queued) && edit == nil {
                 Button("Undo") { Task { await undo() } }
-                    .font(.fit(size: 15, weight: .bold)).foregroundStyle(K.orange)
+                    .font(.fit(size: 15, weight: .bold)).foregroundStyle(K.orangeText)
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
@@ -281,9 +281,9 @@ struct LogSheet: View {
                         if isToday || isYesterday { Image(systemName: "calendar") }
                         else { Text(day.formatted(.dateTime.day().month(.abbreviated))) }
                     }
-                    .font(.fit(size: 14, weight: .semibold)).foregroundStyle(isToday || isYesterday ? K.text : .black)
+                    .font(.fit(size: 14, weight: .semibold)).foregroundStyle(isToday || isYesterday ? K.text : K.onPill)
                     .padding(.horizontal, 13).frame(height: 34)
-                    .background(Capsule().fill(isToday || isYesterday ? K.card : .white))
+                    .background(Capsule().fill(isToday || isYesterday ? K.two(0xE2DFD6, 0x1C1C1E) : K.pill))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Another day")
@@ -293,7 +293,7 @@ struct LogSheet: View {
                         .labelsHidden().datePickerStyle(.graphical).tint(K.orange)
                         .frame(width: 320).padding(12)
                         .presentationCompactAdaptation(.popover)
-                        .preferredColorScheme(.dark)
+                        .preferredColorScheme(Flags.paper ? .light : .dark)
                 }
                 .onChange(of: day) { _, _ in pickingDay = false }
                 if let rewatch {

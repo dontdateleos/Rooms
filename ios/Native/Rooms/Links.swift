@@ -86,7 +86,7 @@ struct InviteSheet: View {
                 Text("Join a room").font(.fit(size: 30, weight: .heavy)).foregroundStyle(K.text).padding(.top, 30)
                 Text("With the code \(offer.code)").font(K.sub).foregroundStyle(K.secondary)
             }
-            if let problem { Text(problem).font(K.sub).foregroundStyle(K.orange).multilineTextAlignment(.center) }
+            if let problem { Text(problem).font(K.sub).foregroundStyle(K.orangeText).multilineTextAlignment(.center) }
             Button {
                 joining = true
                 Task {
@@ -105,6 +105,6 @@ struct InviteSheet: View {
         .background(K.ground)
         .presentationDetents([.height(380)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(K.sheet).night()
+        .presentationBackground(K.sheet).page()
     }
 }

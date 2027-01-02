@@ -140,9 +140,9 @@ struct TitlePage: View {
             }
             HStack(alignment: .bottom, spacing: 16) {
                 Poster(work: w, width: 104)
-                    .shadow(color: .black.opacity(0.6), radius: 14, y: 6)
+                    .shadow(color: K.shade(0.6), radius: 14, y: 6)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(w.title).font(K.title).foregroundStyle(K.text).lineLimit(3).minimumScaleFactor(0.8)
+                    Text(w.title).font(K.title).tight(28).foregroundStyle(K.text).lineLimit(3).minimumScaleFactor(0.8)
                     if let c = w.creator?.components(separatedBy: ", ").first, !c.isEmpty, !w.isPart {
                         NavigationLink(value: CreatorRef(name: c, kind: w.kind)) {
                             Text(subline(w)).font(K.sub).foregroundStyle(K.secondary).lineLimit(2).multilineTextAlignment(.leading)
@@ -307,7 +307,7 @@ struct RoundActionLabel: View {
     var body: some View {
         Image(systemName: symbol)
             .font(.fit(size: 17, weight: .semibold))
-            .foregroundStyle(on ? K.orange : K.text)
+            .foregroundStyle(on ? K.orangeText : K.text)
             .frame(width: 50, height: 50)
             .background(Circle().fill(K.raised))
             .accessibilityLabel(label)
@@ -322,9 +322,9 @@ extension EnvironmentValues { var pushed: Bool { get { self[PushedKey.self] } se
 struct SoonPill: ButtonStyle {
     var on: Bool
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.foregroundStyle(on ? .white : .black)
+        c.label.foregroundStyle(on ? K.text : K.onPill)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Capsule().fill(on ? K.raised : .white))
+            .background(Capsule().fill(on ? K.raised : K.pill))
             .scaleEffect(c.isPressed ? 0.97 : 1)
     }
 }
@@ -335,8 +335,8 @@ struct BackButton: View {
     var body: some View {
         Button { dismiss() } label: {
             Image(systemName: pushed ? "chevron.left" : "chevron.down")
-                .font(.fit(size: 15, weight: .bold)).foregroundStyle(.white)
-                .frame(width: 36, height: 36).background(Circle().fill(.black.opacity(0.45)))
+                .font(.fit(size: 15, weight: .bold)).foregroundStyle(K.text)
+                .frame(width: 36, height: 36).background(Circle().fill(K.two(0xF8F6F1, 0x000000, 0.92, 0.45)))
                 .contentShape(Circle().inset(by: -5))
         }
         .accessibilityLabel(pushed ? "Back" : "Close")
@@ -396,7 +396,7 @@ struct YourLog: View {
                 HStack(spacing: 10) {
                     CharacterView(model.me, size: FaceSize.row)
                     Text("You").font(K.row).foregroundStyle(K.text)
-                    ScoreText(score: entry.score, size: 16, colour: K.orange)
+                    ScoreText(score: entry.score, size: 16, colour: K.orangeText)
                     Spacer()
                     Text(Said.day(entry.ratedOn)).font(K.sub).foregroundStyle(K.tertiary)
                 }
@@ -462,7 +462,7 @@ struct WatchingCard<Extra: View>: View {
         let next = work.kind != .tv ? nil : p?.season == nil ? "S1 E1" : p?.nextUp(in: SeasonsOf.shared.of(work))
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(work.kind.nowVerb).font(K.caption).foregroundStyle(K.orange)
+                Text(work.kind.nowVerb).font(K.caption).foregroundStyle(K.orangeText)
                 Spacer()
                 Text(sinceLine).font(K.sub).foregroundStyle(K.secondary)
             }
@@ -576,7 +576,7 @@ struct People: View {
                             Text("Rate it to see what they gave it").font(K.sub).foregroundStyle(K.secondary)
                         }
                         .padding(.vertical, 10).padding(.horizontal, 18)
-                        .background(Capsule().fill(.black.opacity(0.55)))
+                        .background(Capsule().fill(K.veil))
                     }
                 }
             }
@@ -597,7 +597,7 @@ private struct PersonNowRow: View {
             CharacterView(who, size: FaceSize.row)
             VStack(alignment: .leading, spacing: 2) {
                 Text(who?.handle ?? "").font(K.row).foregroundStyle(K.text)
-                Text("\(work.kind.nowVerb) · \(now.at ?? "just started")").font(K.sub).foregroundStyle(K.orange)
+                Text("\(work.kind.nowVerb) · \(now.at ?? "just started")").font(K.sub).foregroundStyle(K.orangeText)
             }
             Spacer()
         }
@@ -663,7 +663,7 @@ struct SayTag: View {
             (Text(word) + (n > 1 ? Text("  ×\(n)").foregroundColor(K.secondary) : Text("")))
         }
             .font(.system(size: big ? 14 : 12, weight: .semibold))
-            .foregroundStyle(person ? K.orange : K.text)
+            .foregroundStyle(person ? K.orangeText : K.text)
             .padding(.horizontal, big ? 13 : 9).frame(height: big ? 32 : 24)
             .background(Capsule().fill(person ? K.orange.opacity(0.16) : (big ? K.card : K.raised)))
     }
@@ -729,7 +729,7 @@ extension Episodes {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text("Season \(n)").font(.fit(size: 15, weight: .semibold)).foregroundStyle(K.text)
-                    if let mine { ScoreText(score: mine.score, size: 15, colour: K.orange) }
+                    if let mine { ScoreText(score: mine.score, size: 15, colour: K.orangeText) }
                 }
                 if !eps.isEmpty { Text("\(done) of \(eps.count) seen").font(K.sub).monospacedDigit().foregroundStyle(K.secondary) }
             }
@@ -740,9 +740,9 @@ extension Episodes {
                 Haptics.tap()
                 model.logging = LogTarget(work: s, edit: mine, parents: [show])
             }
-            .font(.fit(size: 14, weight: .semibold)).foregroundStyle(ready ? .black : K.text)
+            .font(.fit(size: 14, weight: .semibold)).foregroundStyle(ready ? K.onPill : K.text)
             .padding(.horizontal, 14).frame(height: 34)
-            .background(Capsule().fill(ready ? .white : K.raised))
+            .background(Capsule().fill(ready ? K.pill : K.raised))
             .buttonStyle(.plain)
         }
         .padding(14)

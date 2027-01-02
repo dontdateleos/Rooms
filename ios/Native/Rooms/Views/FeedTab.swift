@@ -151,12 +151,12 @@ struct FeedTab: View {
                     .navigationDestination(for: ListRef.self) { ListPage(listId: $0.id) }
                     .navigationDestination(for: CreatorRef.self) { CreatorPage(ref: $0) }
             }
-            .tint(.white)
+            .tint(K.text)
             // a title opened in here logs in here, and says so in here
             .overlay { ToastView(bottom: 24) }
             .sheet(item: Binding(get: { model.front == nil ? model.logging : nil }, set: { model.logging = $0 })) { LogSheet(target: $0) }
             .presentationDragIndicator(.visible)
-            .presentationBackground(K.sheet).night()
+            .presentationBackground(K.sheet).page()
         }
         .onAppear {
             alone = Self.nobody(snap)
@@ -687,7 +687,7 @@ struct ReactButton: View {
                 }
                 .padding(12)
                 .presentationCompactAdaptation(.popover)
-                .presentationBackground(K.card)
+                .presentationBackground(K.card).page()
             }
             .accessibilityLabel(k == nil ? "Like this" : "\(ReactionKind.name(k!)). Tap to take it back")
             .accessibilityAddTraits(.isButton)

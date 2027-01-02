@@ -33,8 +33,8 @@ struct TitleFan: View {
             // it only ever folds away from the words as it drifts, never onto them
             let drift = calm ? 1 : 0.985 + 0.015 * sin(tl.date.timeIntervalSinceReferenceDate * 0.6)
             Canvas { ctx, size in
-                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0xE8E9EB)))
-                ctx.fill(Self.fan(size, words: words, spread: open * drift), with: .color(K.ground))
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(K.two(0xECEAE3, 0xE8E9EB)))
+                ctx.fill(Self.fan(size, words: words, spread: open * drift), with: .color(K.two(0xFF5A1F, 0x000000)))
             }
         }
         .accessibilityHidden(true)
